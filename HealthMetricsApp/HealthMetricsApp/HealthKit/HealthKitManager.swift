@@ -86,7 +86,12 @@ final class HealthKitManager {
     private func runStatisticsQuery(type: HKQuantityType, predicate: NSPredicate, options: HKStatisticsOptions) async throws -> HKStatistics? {
         try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: options) { _, statistics, error in
-                if let error {
+                // HKStatisticsQuery liefert bei komplett fehlenden Werten (z.B. neues Gerät, noch keine
+                // einzige HRV-Messung) `HKError.noData` statt einfach `nil` statistics zurück – das ist
+                // kein echter Fehler, sondern gleichbedeutend mit "kein Wert vorhanden".
+                if let error = error as NSError?, error.domain == HKErrorDomain, error.code == HKError.Code.noData.rawValue {
+                    continuation.resume(returning: nil)
+                } else if let error {
                     continuation.resume(throwing: error)
                 } else {
                     continuation.resume(returning: statistics)
