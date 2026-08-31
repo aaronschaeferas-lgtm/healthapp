@@ -76,6 +76,31 @@ Zonen-Multiplikatoren) vor und sollten nach ersten echten Nutzungsdaten kalibrie
 
 ## Setup
 
+Der gesamte Code liegt hier nur als Swift-Quelltext vor (kein `.xcodeproj`), da diese Session in einem
+Linux-Container ohne macOS/Xcode läuft und kein Projekt selbst erzeugen oder kompilieren kann. Es gibt
+zwei Wege, daraus auf deinem Mac ein lauffähiges Xcode-Projekt zu machen:
+
+### Option A – XcodeGen (empfohlen, ein Befehl)
+
+Im Ordner `HealthMetricsApp/` liegt eine `project.yml`. Damit erzeugst du das `.xcodeproj` automatisch,
+inkl. korrekt verknüpfter `Info.plist` und `.entitlements`:
+
+```bash
+brew install xcodegen        # einmalig, falls noch nicht installiert
+cd HealthMetricsApp
+xcodegen generate
+open HealthMetricsApp.xcodeproj
+```
+
+Danach in Xcode nur noch:
+1. **Signing & Capabilities** → dein Team auswählen (Bundle-ID `com.example.HealthMetricsApp` in
+   `project.yml` vorher auf deine eigene ändern, sonst Signing-Fehler).
+2. Falls HealthKit dort nicht automatisch als aktivierte Capability erscheint: **+ Capability** →
+   *HealthKit* hinzufügen – Xcode übernimmt dabei die bereits vorhandene `.entitlements`-Datei.
+3. Auf einem **echten iPhone** ausführen (siehe Hinweis unten zum Simulator).
+
+### Option B – Manuell in Xcode
+
 1. Neues Xcode-Projekt anlegen: **App** → Interface: SwiftUI, Language: Swift, Deployment Target **iOS 17.0**.
 2. Die generierten Standarddateien (`ContentView.swift`, `…App.swift`) löschen.
 3. Den kompletten Ordner `HealthMetricsApp/HealthMetricsApp/*` per Drag & Drop in den Xcode-Projektnavigator
@@ -85,9 +110,13 @@ Zonen-Multiplikatoren) vor und sollten nach ersten echten Nutzungsdaten kalibrie
 5. Die Keys aus `Resources/Info.plist` (`NSHealthShareUsageDescription` etc.) in die
    Target-Info-Einstellungen übernehmen (bei „Generate Info.plist File“ über *Custom iOS Target
    Properties*, sonst direkt die mitgelieferte Datei als Info.plist des Targets nutzen).
-6. Bundle Identifier + Team setzen, auf einem **echten iPhone** ausführen (HealthKit-Sensordaten wie
-   HRV/SpO₂/Hauttemperatur sind im Simulator nicht verfügbar; Schlaf/HF-Werte lassen sich im Simulator
-   nur über die Health-App manuell nachtragen).
+6. Bundle Identifier + Team setzen.
+
+Bei beiden Optionen gilt: Auf einem **echten iPhone** ausführen. HealthKit-Sensordaten wie
+HRV/SpO₂/Hauttemperatur sind im Simulator nicht verfügbar; Schlaf/HF-Werte lassen sich im Simulator
+nur über die Health-App manuell nachtragen. Da der Code hier nicht kompiliert werden konnte, prüfe
+beim ersten Build in Xcode auf Tippfehler/API-Abweichungen – ich habe die HealthKit-Aufrufe sorgfältig
+nach der offiziellen API geschrieben, aber ein echter Compiler-Lauf fehlt.
 
 ## Offene Punkte / nächste Schritte
 
