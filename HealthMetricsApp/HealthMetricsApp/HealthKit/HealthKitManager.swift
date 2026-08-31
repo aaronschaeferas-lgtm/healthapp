@@ -89,7 +89,7 @@ final class HealthKitManager {
                 // HKStatisticsQuery liefert bei komplett fehlenden Werten (z.B. neues Gerät, noch keine
                 // einzige HRV-Messung) `HKError.noData` statt einfach `nil` statistics zurück – das ist
                 // kein echter Fehler, sondern gleichbedeutend mit "kein Wert vorhanden".
-                if let error = error as NSError?, error.domain == HKErrorDomain, error.code == HKError.Code.noData.rawValue {
+                if let error = error as NSError?, error.domain == HKErrorDomain, error.code == HKError.Code.errorNoData.rawValue {
                     continuation.resume(returning: nil)
                 } else if let error {
                     continuation.resume(throwing: error)
