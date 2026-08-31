@@ -13,7 +13,7 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    MetricRingsHeaderView(
+                    MetricSummaryCard(
                         sleepScore: viewModel.sleepScore,
                         recoveryScore: viewModel.recoveryScore,
                         strainScore: viewModel.strainScore
