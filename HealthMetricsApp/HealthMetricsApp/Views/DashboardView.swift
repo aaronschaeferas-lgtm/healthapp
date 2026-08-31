@@ -3,8 +3,10 @@ import SwiftUI
 struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
 
-    init(viewModel: DashboardViewModel = DashboardViewModel()) {
-        _viewModel = StateObject(wrappedValue: viewModel)
+    // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
+    // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
+    init(viewModel: DashboardViewModel? = nil) {
+        _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel())
     }
 
     var body: some View {

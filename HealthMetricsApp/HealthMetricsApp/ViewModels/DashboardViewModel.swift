@@ -13,8 +13,11 @@ final class DashboardViewModel: ObservableObject {
     /// Anzahl Tage, die für Baselines (HRV/RHR 30 Tage) und Konsistenz-Score rückwirkend geladen werden.
     private let historyDays: Int
 
-    init(dataStore: HealthKitDataStore = HealthKitDataStore(), healthKitManager: HealthKitManager = .shared, historyDays: Int = 30) {
-        self.dataStore = dataStore
+    // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
+    // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
+    // Im Init-Body (main-actor-isoliert) ist die Konstruktion dagegen unproblematisch.
+    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, historyDays: Int = 30) {
+        self.dataStore = dataStore ?? HealthKitDataStore()
         self.healthKitManager = healthKitManager
         self.historyDays = historyDays
     }
