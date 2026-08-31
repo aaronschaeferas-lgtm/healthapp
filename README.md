@@ -1,1 +1,105 @@
 # healthapp
+
+Erste iOS-App im Bereich **Gesundheit & Fitness**. Liest Daten aus Apple Health (HealthKit) aus und
+zeigt – ähnlich wie WHOOP – drei primäre Metriken über animierte Ringe an: **Schlaf**, **Erholung**, **Belastung**.
+
+> Dieses Repo enthält aktuell nur den Swift-Quellcode (kein `.xcodeproj`, da hier keine Xcode-Umgebung
+> zur Verfügung steht). Die Dateien sind so strukturiert, dass sie 1:1 in ein neues Xcode-Projekt
+> übernommen werden können – siehe [Setup](#setup) unten.
+
+## Architektur
+
+MVVM, in vier klar getrennte Schichten:
+
+```
+HealthMetricsApp/HealthMetricsApp/
+├── App/
+│   └── HealthMetricsAppApp.swift        # @main Einstiegspunkt
+├── Models/                              # reine Datenstrukturen, keine HealthKit-Abhängigkeit
+│   ├── UserProfile.swift                # Alter, Geschlecht, Sleep-Need-Baseline, Max-HF
+│   ├── SleepMetrics.swift                # inkl. SleepStageSample / SleepStage
+│   ├── RecoveryMetrics.swift
+│   ├── StrainMetrics.swift               # inkl. HeartRateZone(Duration), WorkoutSummary
+│   └── HealthKitDataStore.swift          # ObservableObject: Historie + Baseline-Helfer
+├── HealthKit/
+│   └── HealthKitManager.swift            # Autorisierung + alle HK-Queries (async/await)
+├── Calculators/                          # reine Berechnungslogik, unit-testbar ohne HealthKit
+│   ├── SleepScoreCalculator.swift
+│   ├── RecoveryScoreCalculator.swift
+│   ├── StrainScoreCalculator.swift
+│   └── HeartRateZoneCalculator.swift
+├── ViewModels/
+│   └── DashboardViewModel.swift          # orchestriert HealthKitManager + Calculators → DataStore
+├── Views/
+│   ├── DashboardView.swift
+│   └── Components/
+│       ├── MetricRingView.swift          # wiederverwendbarer animierter Ring
+│       ├── MetricRingsHeaderView.swift   # die drei Ringe oben
+│       ├── RawMetricRow.swift
+│       ├── SleepDetailCard.swift
+│       ├── RecoveryDetailCard.swift
+│       └── StrainDetailCard.swift
+├── Utilities/
+│   ├── Statistics.swift                  # mean/stdDev/zScore/sigmoid/triangularScore/clamp
+│   ├── DateHelpers.swift                 # Tages-/Schlaffenster, zirkuläre Uhrzeit-Referenz
+│   └── HKWorkoutActivityType+DisplayName.swift
+└── Resources/
+    ├── Info.plist                        # NSHealthShareUsageDescription etc.
+    └── HealthMetricsApp.entitlements     # HealthKit-Capability
+```
+
+**Datenfluss:** `DashboardView` → `DashboardViewModel` (fordert HealthKit-Autorisierung an, lädt
+Rohdaten über `HealthKitManager`, berechnet Scores über die `Calculators`) → schreibt Ergebnisse in
+`HealthKitDataStore` (`@Published`) → `DashboardView` reagiert automatisch auf Änderungen.
+
+## Berechnungslogik (WHOOP-ähnlich, dokumentierte Annahmen)
+
+Exakte WHOOP-Formeln sind nicht öffentlich – die Implementierung ist eine plausible Annäherung mit
+klar benannten, in den Dateien selbst kommentierten Konstanten, die sich leicht kalibrieren lassen.
+
+- **Schlaf** (`SleepScoreCalculator.swift`): Sleep Need = Basis (Default 8h, `UserProfile.baselineSleepNeed`)
+  + gedeckeltes Schlafdefizit der letzten 3 Nächte + Zuschlag je nach Vortages-Strain. Gesamtscore =
+  gewichtete Summe aus Suffizienz (45%), Konsistenz (20%, Standardabweichung von Einschlaf-/Aufwachzeit
+  der letzten 4 Nächte), Effizienz (15%), Qualität (20%, REM-/Tiefschlafanteil ggü. Zielkorridor + Wachzeit-Abzug).
+- **Erholung** (`RecoveryScoreCalculator.swift`): HRV (65%) und RHR (35%) als z-Score gegen die
+  persönliche 30-Tage-Baseline, über eine Sigmoid-Funktion auf 0-100 gemappt. Modifiziert durch den
+  Sleep-Performance-Score der Vornacht (bis -15%) sowie Abzüge bei auffälliger Atemfrequenz,
+  Hauttemperatur oder SpO₂ < 94%.
+- **Belastung** (`StrainScoreCalculator.swift` + `HeartRateZoneCalculator.swift`): Herzfrequenz wird
+  in 5 Zonen (%HRmax, Tanaka-Formel oder manueller Override) eingeteilt, Zeit je Zone gewichtet
+  aufsummiert und über eine Sättigungskurve (exponentiell abnehmender Grenznutzen) auf die 0-21-Skala
+  gemappt – analog zu WHOOPs Strain-Charakteristik, bei der hohe Werte überproportional schwer zu
+  erreichen sind. Workouts erhalten denselben Algorithmus separat für ihren eigenen Beitrag.
+
+Alle Gewichtungen liegen als benannte Konstanten/Structs (`SleepScoreWeights`, `RecoveryScoreWeights`,
+Zonen-Multiplikatoren) vor und sollten nach ersten echten Nutzungsdaten kalibriert werden.
+
+## Setup
+
+1. Neues Xcode-Projekt anlegen: **App** → Interface: SwiftUI, Language: Swift, Deployment Target **iOS 17.0**.
+2. Die generierten Standarddateien (`ContentView.swift`, `…App.swift`) löschen.
+3. Den kompletten Ordner `HealthMetricsApp/HealthMetricsApp/*` per Drag & Drop in den Xcode-Projektnavigator
+   ziehen ("Copy items if needed", Zielgruppe = App-Target auswählen).
+4. **Signing & Capabilities** → **+ Capability** → *HealthKit* hinzufügen (übernimmt/ersetzt die
+   mitgelieferte `.entitlements`-Datei automatisch; alternativ die mitgelieferte Datei referenzieren).
+5. Die Keys aus `Resources/Info.plist` (`NSHealthShareUsageDescription` etc.) in die
+   Target-Info-Einstellungen übernehmen (bei „Generate Info.plist File“ über *Custom iOS Target
+   Properties*, sonst direkt die mitgelieferte Datei als Info.plist des Targets nutzen).
+6. Bundle Identifier + Team setzen, auf einem **echten iPhone** ausführen (HealthKit-Sensordaten wie
+   HRV/SpO₂/Hauttemperatur sind im Simulator nicht verfügbar; Schlaf/HF-Werte lassen sich im Simulator
+   nur über die Health-App manuell nachtragen).
+
+## Offene Punkte / nächste Schritte
+
+- **Hintergrund-Updates:** `HKObserverQuery` + `enableBackgroundDelivery` für automatische Aktualisierung,
+  wenn neue Watch-Daten einlaufen (aktuell wird nur bei App-Start / Pull-to-Refresh geladen).
+- **Performance:** `DashboardViewModel.loadHistory()` lädt aktuell sequenziell Tag für Tag; für 30 Tage
+  Historie lohnt sich eine Parallelisierung (z.B. `TaskGroup`) oder ein einzelner Batch-Fetch pro
+  Metriktyp mit lokaler Tages-Bucketierung.
+- **Einstellungen-UI:** `UserProfile` (Sleep-Need-Baseline, Max-HF-Override) ist bereits als Modell da,
+  aber noch nicht über eine Settings-View editierbar.
+- **Unit-Tests:** Die `Calculators/`-Schicht hat keine HealthKit-Abhängigkeit und eignet sich sehr gut
+  für Unit-Tests mit synthetischen `SleepMetrics`/`RecoveryMetrics`/`HeartRateSample`-Daten.
+- **Kalibrierung:** Gewichtungen und Konstanten (Sleep-Need-Zuschläge, Recovery-Penalties,
+  Strain-Sättigungskonstante) sind bewusst zentral und benannt, um sie später gegen echte
+  WHOOP-Vergleichsdaten zu justieren.

@@ -1,0 +1,208 @@
+import Foundation
+import HealthKit
+
+enum HealthKitError: LocalizedError {
+    case notAvailable
+    case authorizationFailed(Error)
+
+    var errorDescription: String? {
+        switch self {
+        case .notAvailable:
+            return "HealthKit ist auf diesem Gerät nicht verfügbar."
+        case .authorizationFailed(let error):
+            return "HealthKit-Autorisierung fehlgeschlagen: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// Kapselt sämtlichen Zugriff auf Apple Health (HealthKit): Autorisierung, Lesen von Roh-Samples und
+/// Tages-Aggregation. Klassische completion-basierte HK-APIs werden per `withCheckedThrowingContinuation`
+/// als async/await zugänglich gemacht.
+final class HealthKitManager {
+    static let shared = HealthKitManager()
+
+    private let healthStore = HKHealthStore()
+
+    private init() {}
+
+    var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    private var readTypes: Set<HKObjectType> {
+        [
+            HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
+            HKObjectType.quantityType(forIdentifier: .heartRate)!,
+            HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
+            HKObjectType.quantityType(forIdentifier: .respiratoryRate)!,
+            HKObjectType.quantityType(forIdentifier: .oxygenSaturation)!,
+            HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
+            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
+            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!,
+            HKObjectType.workoutType(),
+            HKObjectType.characteristicType(forIdentifier: .dateOfBirth)!,
+            HKObjectType.characteristicType(forIdentifier: .biologicalSex)!,
+        ]
+    }
+
+    func requestAuthorization() async throws {
+        guard isHealthDataAvailable else { throw HealthKitError.notAvailable }
+        do {
+            try await healthStore.requestAuthorization(toShare: [], read: readTypes)
+        } catch {
+            throw HealthKitError.authorizationFailed(error)
+        }
+    }
+
+    /// Liefert Geburtsdatum/Geschlecht für die individuelle Maximalherzfrequenz-Schätzung. Fehlt der Nutzer diese
+    /// Angaben in der Health-App, kommen `nil`/`.notSet` zurück und der Aufrufer fällt auf Defaults zurück.
+    func fetchCharacteristics() -> (dateOfBirth: Date?, biologicalSex: UserProfile.BiologicalSex) {
+        let dateOfBirth = try? healthStore.dateOfBirthComponents().date
+        let sex: UserProfile.BiologicalSex
+        switch try? healthStore.biologicalSex().biologicalSex {
+        case .male: sex = .male
+        case .female: sex = .female
+        case .other: sex = .other
+        default: sex = .notSet
+        }
+        return (dateOfBirth, sex)
+    }
+
+    // MARK: - Generische Query-Helfer
+
+    private func runSampleQuery(type: HKSampleType, predicate: NSPredicate) async throws -> [HKSample] {
+        try await withCheckedThrowingContinuation { continuation in
+            let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: sort) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: samples ?? [])
+                }
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    private func runStatisticsQuery(type: HKQuantityType, predicate: NSPredicate, options: HKStatisticsOptions) async throws -> HKStatistics? {
+        try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: options) { _, statistics, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: statistics)
+                }
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    /// `strict: false` erlaubt Samples, die das Zeitfenster überlappen (z.B. Schlaf über Mitternacht hinweg).
+    private func predicate(from start: Date, to end: Date, strict: Bool = true) -> NSPredicate {
+        HKQuery.predicateForSamples(withStart: start, end: end, options: strict ? [.strictStartDate] : [])
+    }
+
+    // MARK: - Schlaf
+
+    func fetchSleepSamples(from start: Date, to end: Date) async throws -> [SleepStageSample] {
+        let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!
+        let samples = try await runSampleQuery(type: type, predicate: predicate(from: start, to: end, strict: false))
+        return samples.compactMap { sample in
+            guard let categorySample = sample as? HKCategorySample,
+                  let value = HKCategoryValueSleepAnalysis(rawValue: categorySample.value) else { return nil }
+            let stage: SleepStage
+            switch value {
+            case .inBed: stage = .inBed
+            case .awake: stage = .awake
+            case .asleepREM: stage = .rem
+            case .asleepCore: stage = .core
+            case .asleepDeep: stage = .deep
+            case .asleepUnspecified: stage = .unspecified
+            @unknown default: stage = .unspecified
+            }
+            return SleepStageSample(startDate: categorySample.startDate, endDate: categorySample.endDate, stage: stage)
+        }
+    }
+
+    // MARK: - Herzfrequenz
+
+    func fetchHeartRateSamples(from start: Date, to end: Date) async throws -> [HeartRateSample] {
+        let type = HKObjectType.quantityType(forIdentifier: .heartRate)!
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let samples = try await runSampleQuery(type: type, predicate: predicate(from: start, to: end))
+        return samples.compactMap { sample in
+            guard let quantitySample = sample as? HKQuantitySample else { return nil }
+            return HeartRateSample(date: quantitySample.startDate, bpm: quantitySample.quantity.doubleValue(for: unit))
+        }
+    }
+
+    func fetchRestingHeartRate(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .restingHeartRate)!
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: unit)
+    }
+
+    func heartRateStatistics(from start: Date, to end: Date) async throws -> (average: Double?, max: Double?) {
+        let type = HKObjectType.quantityType(forIdentifier: .heartRate)!
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: [.discreteAverage, .discreteMax])
+        return (stats?.averageQuantity()?.doubleValue(for: unit), stats?.maximumQuantity()?.doubleValue(for: unit))
+    }
+
+    // MARK: - HRV
+
+    func fetchAverageHRV(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!
+        let unit = HKUnit.secondUnit(with: .milli)
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: unit)
+    }
+
+    // MARK: - Atemfrequenz
+
+    func fetchRespiratoryRate(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .respiratoryRate)!
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: unit)
+    }
+
+    // MARK: - SpO2
+
+    func fetchOxygenSaturation(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .oxygenSaturation)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        guard let fraction = stats?.averageQuantity()?.doubleValue(for: .percent()) else { return nil }
+        return fraction * 100
+    }
+
+    // MARK: - Hauttemperatur
+
+    func fetchWristTemperature(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: .degreeCelsius())
+    }
+
+    // MARK: - Aktivität
+
+    func fetchActiveEnergy(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        return stats?.sumQuantity()?.doubleValue(for: .kilocalorie())
+    }
+
+    func fetchDistance(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        return stats?.sumQuantity()?.doubleValue(for: .meter())
+    }
+
+    // MARK: - Workouts
+
+    func fetchWorkouts(from start: Date, to end: Date) async throws -> [HKWorkout] {
+        let type = HKObjectType.workoutType()
+        let samples = try await runSampleQuery(type: type, predicate: predicate(from: start, to: end))
+        return samples.compactMap { $0 as? HKWorkout }
+    }
+}

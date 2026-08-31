@@ -1,0 +1,32 @@
+import Foundation
+
+enum DateHelpers {
+    static func startOfDay(_ date: Date, calendar: Calendar = .current) -> Date {
+        calendar.startOfDay(for: date)
+    }
+
+    static func dayInterval(for date: Date, calendar: Calendar = .current) -> DateInterval {
+        let start = startOfDay(date, calendar: calendar)
+        let end = calendar.date(byAdding: .day, value: 1, to: start)!
+        return DateInterval(start: start, end: end)
+    }
+
+    /// Nachtfenster 18:00 (Vortag) bis 12:00 (aktueller Tag), damit eine Schlafepisode dem richtigen Kalendertag zugeordnet wird,
+    /// unabhängig davon, ob der Nutzer vor oder nach Mitternacht einschläft.
+    static func sleepWindow(for date: Date, calendar: Calendar = .current) -> DateInterval {
+        let day = startOfDay(date, calendar: calendar)
+        let previousDay = calendar.date(byAdding: .day, value: -1, to: day)!
+        let start = calendar.date(byAdding: .hour, value: 18, to: previousDay)!
+        let end = calendar.date(byAdding: .hour, value: 12, to: day)!
+        return DateInterval(start: start, end: end)
+    }
+
+    /// Minuten relativ zu 12:00 Uhr Mittag als stabile Referenz, damit Schlaf-/Aufwachzeiten rund um Mitternacht
+    /// ohne Sprungstelle für Konsistenz-Berechnungen (Standardabweichung) verglichen werden können.
+    static func minutesFromNoonReference(_ date: Date, calendar: Calendar = .current) -> Double {
+        let comps = calendar.dateComponents([.hour, .minute], from: date)
+        let minutesSinceMidnight = Double((comps.hour ?? 0) * 60 + (comps.minute ?? 0))
+        let minutesFromNoon = minutesSinceMidnight - 12 * 60
+        return minutesFromNoon < -12 * 60 ? minutesFromNoon + 24 * 60 : minutesFromNoon
+    }
+}
