@@ -29,40 +29,46 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(dateText)
-                            .font(.system(size: 13))
-                            .foregroundStyle(AppPalette.textMuted)
-                        Text(greeting)
-                            .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+            // Hintergrund als eigene, den ganzen Bildschirm füllende Ebene ganz unten im ZStack –
+            // zuvor hing die Farbe nur am ScrollView, wodurch der eigentliche NavigationStack-
+            // Hintergrund (leicht anderer Ton) an den Rändern/im Nav-Bar-Bereich als Rahmen
+            // durchschien. So ist garantiert alles inkl. Safe-Area-Bereiche einheitlich gefüllt.
+            ZStack {
+                AppPalette.bgApp.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(dateText)
+                                .font(.system(size: 13))
+                                .foregroundStyle(AppPalette.textMuted)
+                            Text(greeting)
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                        }
+                        .padding(.top, 8)
+
+                        MetricSummaryCard(
+                            sleepMetrics: viewModel.dataStore.today,
+                            recoveryMetrics: viewModel.dataStore.todayRecovery,
+                            strainMetrics: viewModel.dataStore.todayStrain
+                        )
+
+                        TrainingAvatarCard()
                     }
-                    .padding(.top, 8)
-
-                    MetricSummaryCard(
-                        sleepMetrics: viewModel.dataStore.today,
-                        recoveryMetrics: viewModel.dataStore.todayRecovery,
-                        strainMetrics: viewModel.dataStore.todayStrain
-                    )
-
-                    TrainingAvatarCard()
+                    .padding()
                 }
-                .padding()
-            }
-            .background(AppPalette.bgApp.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
-            .refreshable {
-                await viewModel.refresh()
-            }
-            .overlay {
+                .refreshable {
+                    await viewModel.refresh()
+                }
+
                 if viewModel.isLoading && viewModel.dataStore.today == nil {
                     ProgressView("Lade Health-Daten…")
                         .tint(AppPalette.textPrimary)
                         .foregroundStyle(AppPalette.textPrimary)
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
             .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
                 Button("OK") { viewModel.errorMessage = nil }
             }, message: {
