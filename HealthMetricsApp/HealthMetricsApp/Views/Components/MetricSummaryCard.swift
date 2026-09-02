@@ -17,7 +17,6 @@ struct MetricSummaryCard: View {
                 title: "Schlaf",
                 progress: sleepScore / 100,
                 ringValue: "\(Int(sleepScore.rounded()))",
-                valueText: "\(Int(sleepScore.rounded())) %",
                 color: .blue,
                 systemImage: "moon.fill"
             )
@@ -28,7 +27,6 @@ struct MetricSummaryCard: View {
                 title: "Erholung",
                 progress: recoveryScore / 100,
                 ringValue: "\(Int(recoveryScore.rounded()))",
-                valueText: "\(Int(recoveryScore.rounded())) %",
                 color: .green,
                 systemImage: "leaf.fill"
             )
@@ -39,7 +37,6 @@ struct MetricSummaryCard: View {
                 title: "Belastung",
                 progress: strainScore / 21,
                 ringValue: "\(Int(strainScore.rounded()))",
-                valueText: String(format: "%.1f", strainScore),
                 color: .red,
                 systemImage: "waveform.path.ecg"
             )

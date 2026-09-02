@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// Eine Zeile der `MetricSummaryCard`: Ring links, Titel + großer Wert daneben, Icon rechtsbündig.
+/// Eine Zeile der `MetricSummaryCard`: Ring links (Zahl steht nur hier), Titel daneben, Icon rechtsbündig.
 struct MetricSummaryRow: View {
     let title: String
     let progress: Double
     let ringValue: String
-    let valueText: String
     let color: Color
     let systemImage: String
 
@@ -13,14 +12,9 @@ struct MetricSummaryRow: View {
         HStack(spacing: 14) {
             MetricProgressRing(progress: progress, displayValue: ringValue, color: color)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text(valueText)
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-            }
+            Text(title)
+                .font(.title3.bold())
+                .foregroundStyle(.white)
 
             Spacer()
 
