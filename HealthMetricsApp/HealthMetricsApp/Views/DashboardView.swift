@@ -46,10 +46,12 @@ struct DashboardView: View {
                         recoveryMetrics: viewModel.dataStore.todayRecovery,
                         strainMetrics: viewModel.dataStore.todayStrain
                     )
+
+                    TrainingAvatarCard()
                 }
                 .padding()
             }
-            .background(Color.black.ignoresSafeArea())
+            .background(AppPalette.bgApp.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 await viewModel.refresh()

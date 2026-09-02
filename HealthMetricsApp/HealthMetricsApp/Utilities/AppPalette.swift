@@ -1,22 +1,52 @@
 import SwiftUI
 
-/// Feste, dunkle Farbpalette für die Health-Dashboard-Karte – bewusst nicht Light/Dark-adaptiv,
-/// analog zu den CSS-Variablen (--surface-1, --text-primary, --c-blue, ...) im Referenz-Mockup.
+extension Color {
+    /// Erzeugt eine Color aus einem Hex-String wie "#16181C" oder "16181C".
+    init(hex: String) {
+        let hexString = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+        var rgbValue: UInt64 = 0
+        Scanner(string: hexString).scanHexInt64(&rgbValue)
+        let r = Double((rgbValue >> 16) & 0xFF) / 255
+        let g = Double((rgbValue >> 8) & 0xFF) / 255
+        let b = Double(rgbValue & 0xFF) / 255
+        self.init(red: r, green: g, blue: b)
+    }
+}
+
+/// Feste, dunkle Farbpalette – bewusst nicht Light/Dark-adaptiv. Werte sind 1:1 aus den
+/// CSS-Design-Tokens des "Trainingsavatar"-Mockups (`training_avatar_section.html`) übernommen,
+/// das damit als autoritative Quelle für das gesamte App-Design gilt (nicht nur die neue Karte).
 enum AppPalette {
-    static let surface = Color(white: 0.11)
-    static let border = Color.white.opacity(0.10)
-    static let borderAccent = Color.white.opacity(0.22)
-    static let fillControl = Color.white.opacity(0.10)
+    static let bgApp = Color(hex: "#0B0C0E")
+    static let surface = Color(hex: "#16181C")           // --surface-card
+    static let surfaceAlt = Color(hex: "#1D2024")         // --surface-card-alt
+    static let surfaceAltHover = Color(hex: "#24272C")    // --surface-card-alt-hover
 
-    static let textPrimary = Color.white.opacity(0.94)
-    static let textSecondary = Color.white.opacity(0.68)
-    static let textMuted = Color.white.opacity(0.45)
+    static let border = Color.white.opacity(0.08)         // --border
+    static let borderAccent = Color.white.opacity(0.14)   // --border-strong
 
-    static let blue = Color(red: 0.35, green: 0.62, blue: 0.93)
-    static let teal = Color(red: 0.20, green: 0.80, blue: 0.72)
-    static let coral = Color(red: 1.00, green: 0.44, blue: 0.38)
+    static let textPrimary = Color(hex: "#F5F5F3")
+    static let textSecondary = Color(hex: "#A8A8A2")
+    static let textMuted = Color(hex: "#6E6E68")
+
+    static let fillControl = Color(hex: "#3A3C40")         // --fill-control: untrainierte Muskelgruppe
+    static let fillSuccess = Color(hex: "#4E9E82")         // --fill-success: trainiert / erledigt
+
+    static let accentBlue = Color(hex: "#5B8FCC")
+    static let accentCoral = Color(hex: "#C06B45")
+
+    // Für die Health-Dashboard-Karte (Ringe/Scores) beibehalten, jetzt auf die neuen,
+    // autoritativen Tokens gemappt. purple/warning sind eigene Ergänzungen (REM-Schlafphase bzw.
+    // "Wert verschlechtert"-Trend), da das Mockup dafür keine eigenen Tokens definiert.
+    static let blue = accentBlue
+    static let teal = fillSuccess
+    static let coral = accentCoral
     static let purple = Color(red: 0.66, green: 0.56, blue: 0.98)
-
-    static let success = Color(red: 0.30, green: 0.80, blue: 0.45)
+    static let success = fillSuccess
     static let warning = Color(red: 1.00, green: 0.65, blue: 0.20)
+
+    static let radiusCard: CGFloat = 20
+    static let radiusItem: CGFloat = 14
+    static let radiusPill: CGFloat = 999
 }
