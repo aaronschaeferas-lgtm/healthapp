@@ -1,53 +1,63 @@
 import SwiftUI
 
-/// Übersichtskarte oben im Dashboard: Schlaf/Erholung/Belastung untereinander statt nebeneinander,
-/// als eigene Karte mit abgerundeten Ecken und dunkelgrauem Hintergrund (bewusst fest statt
-/// hell/dunkel-adaptiv, analog zum dunklen WHOOP-Kartenlook im Referenz-Screenshot).
+/// Übersichtskarte oben im Dashboard: Schlaf/Erholung/Belastung als auf-/zuklappbare Zeilen,
+/// abgerundete Ecken, dunkelgrauer Hintergrund – Tippen auf eine Zeile zeigt animiert den
+/// vollständigen Rohdaten-Breakdown dieser Metrik direkt darunter an.
 struct MetricSummaryCard: View {
-    let sleepScore: Double     // 0-100
-    let recoveryScore: Double  // 0-100
-    let strainScore: Double    // 0-21
+    let sleepMetrics: SleepMetrics?
+    let recoveryMetrics: RecoveryMetrics?
+    let strainMetrics: StrainMetrics?
 
-    private static let cardBackground = Color(white: 0.11)
-    private static let dividerColor = Color.white.opacity(0.08)
+    @State private var sleepExpanded = false
+    @State private var recoveryExpanded = false
+    @State private var strainExpanded = false
 
     var body: some View {
         VStack(spacing: 0) {
-            MetricSummaryRow(
+            DisclosureMetricRow(
                 title: "Schlaf",
-                progress: sleepScore / 100,
-                ringValue: "\(Int(sleepScore.rounded()))",
-                color: .blue,
-                systemImage: "moon.fill"
-            )
+                valueText: "\(Int((sleepMetrics?.sleepPerformanceScore ?? 0).rounded())) %",
+                progress: (sleepMetrics?.sleepPerformanceScore ?? 0) / 100,
+                ringValue: "\(Int((sleepMetrics?.sleepPerformanceScore ?? 0).rounded()))",
+                ringColor: AppPalette.blue,
+                showDivider: true,
+                isExpanded: $sleepExpanded
+            ) {
+                SleepExpandedDetail(metrics: sleepMetrics)
+            }
 
-            Rectangle().fill(Self.dividerColor).frame(height: 1)
-
-            MetricSummaryRow(
+            DisclosureMetricRow(
                 title: "Erholung",
-                progress: recoveryScore / 100,
-                ringValue: "\(Int(recoveryScore.rounded()))",
-                color: .green,
-                systemImage: "leaf.fill"
-            )
+                valueText: "\(Int((recoveryMetrics?.recoveryScore ?? 0).rounded())) %",
+                progress: (recoveryMetrics?.recoveryScore ?? 0) / 100,
+                ringValue: "\(Int((recoveryMetrics?.recoveryScore ?? 0).rounded()))",
+                ringColor: AppPalette.teal,
+                showDivider: true,
+                isExpanded: $recoveryExpanded
+            ) {
+                RecoveryExpandedDetail(metrics: recoveryMetrics)
+            }
 
-            Rectangle().fill(Self.dividerColor).frame(height: 1)
-
-            MetricSummaryRow(
+            DisclosureMetricRow(
                 title: "Belastung",
-                progress: strainScore / 21,
-                ringValue: "\(Int(strainScore.rounded()))",
-                color: .red,
-                systemImage: "waveform.path.ecg"
-            )
+                valueText: String(format: "%.1f", strainMetrics?.strainScore ?? 0),
+                progress: (strainMetrics?.strainScore ?? 0) / 21,
+                ringValue: "\(Int((strainMetrics?.strainScore ?? 0).rounded()))",
+                ringColor: AppPalette.coral,
+                showDivider: false,
+                isExpanded: $strainExpanded
+            ) {
+                StrainExpandedDetail(metrics: strainMetrics)
+            }
         }
         .padding(.horizontal, 16)
-        .background(Self.cardBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.vertical, 4)
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
 #Preview {
-    MetricSummaryCard(sleepScore: 62, recoveryScore: 65, strainScore: 21)
+    MetricSummaryCard(sleepMetrics: nil, recoveryMetrics: nil, strainMetrics: nil)
         .padding()
         .background(Color.black)
 }

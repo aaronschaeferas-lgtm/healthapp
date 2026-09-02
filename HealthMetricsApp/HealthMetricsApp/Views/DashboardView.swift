@@ -14,20 +14,10 @@ struct DashboardView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     MetricSummaryCard(
-                        sleepScore: viewModel.sleepScore,
-                        recoveryScore: viewModel.recoveryScore,
-                        strainScore: viewModel.strainScore
+                        sleepMetrics: viewModel.dataStore.today,
+                        recoveryMetrics: viewModel.dataStore.todayRecovery,
+                        strainMetrics: viewModel.dataStore.todayStrain
                     )
-
-                    if let sleep = viewModel.dataStore.today {
-                        SleepDetailCard(metrics: sleep)
-                    }
-                    if let recovery = viewModel.dataStore.todayRecovery {
-                        RecoveryDetailCard(metrics: recovery)
-                    }
-                    if let strain = viewModel.dataStore.todayStrain {
-                        StrainDetailCard(metrics: strain)
-                    }
                 }
                 .padding()
             }

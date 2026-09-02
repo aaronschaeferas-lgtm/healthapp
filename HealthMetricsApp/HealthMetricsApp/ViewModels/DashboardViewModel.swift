@@ -22,10 +22,6 @@ final class DashboardViewModel: ObservableObject {
         self.historyDays = historyDays
     }
 
-    var sleepScore: Double { dataStore.today?.sleepPerformanceScore ?? 0 }
-    var recoveryScore: Double { dataStore.todayRecovery?.recoveryScore ?? 0 }
-    var strainScore: Double { dataStore.todayStrain?.strainScore ?? 0 }
-
     func requestAuthorizationAndLoad() async {
         do {
             try await healthKitManager.requestAuthorization()

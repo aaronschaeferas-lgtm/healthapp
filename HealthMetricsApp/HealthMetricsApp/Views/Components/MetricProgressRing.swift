@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Kleiner gefüllter Ring mit farbigem Fortschritts-Rand und zentrierter Zahl – für die Zeilen der
-/// `MetricSummaryCard` (Ring + Zahl innen, statt Ring + Icon wie im ursprünglichen Header-Layout).
+/// Ring im Mockup-Stil: dünner heller Track + farbiger Fortschritts-Bogen, Zahl in Textfarbe zentriert
+/// (kein gefüllter Kreis mehr – anders als die vorherige Version).
 struct MetricProgressRing: View {
     let progress: Double     // 0...1
     let displayValue: String
     let color: Color
-    var diameter: CGFloat = 56
+    var diameter: CGFloat = 48
     var rimWidth: CGFloat = 4
 
     @State private var animatedProgress: Double = 0
@@ -16,26 +16,24 @@ struct MetricProgressRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(color.opacity(0.35))
+                .stroke(AppPalette.border, lineWidth: rimWidth)
             Circle()
                 .trim(from: 0, to: animatedProgress)
                 .stroke(color, style: StrokeStyle(lineWidth: rimWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .padding(rimWidth / 2)
             Text(displayValue)
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(.white)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppPalette.textPrimary)
                 .minimumScaleFactor(0.6)
-                .padding(4)
         }
         .frame(width: diameter, height: diameter)
         .onAppear {
-            withAnimation(.easeOut(duration: 1.1)) {
+            withAnimation(.easeOut(duration: 1.0)) {
                 animatedProgress = clampedProgress
             }
         }
         .onChange(of: progress) { _, newValue in
-            withAnimation(.easeOut(duration: 0.9)) {
+            withAnimation(.easeOut(duration: 0.8)) {
                 animatedProgress = Statistics.clamp(newValue, 0, 1)
             }
         }
@@ -44,10 +42,10 @@ struct MetricProgressRing: View {
 
 #Preview {
     HStack(spacing: 16) {
-        MetricProgressRing(progress: 0.62, displayValue: "62", color: .blue)
-        MetricProgressRing(progress: 0.65, displayValue: "65", color: .green)
-        MetricProgressRing(progress: 1.0, displayValue: "21", color: .red)
+        MetricProgressRing(progress: 0.62, displayValue: "62", color: AppPalette.blue)
+        MetricProgressRing(progress: 0.65, displayValue: "65", color: AppPalette.teal)
+        MetricProgressRing(progress: 1.0, displayValue: "21", color: AppPalette.coral)
     }
     .padding()
-    .background(Color.black)
+    .background(AppPalette.surface)
 }
