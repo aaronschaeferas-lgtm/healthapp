@@ -9,10 +9,38 @@ struct DashboardView: View {
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel())
     }
 
+    private var dateText: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE, d. MMM."
+        return formatter.string(from: Date())
+    }
+
+    /// Zeitabhängige Begrüßung statt des statischen "Heute" – ersetzt zugleich die große System-
+    /// Navigationsleiste (siehe unten), die vorher viel ungenutzten Platz oben reserviert hat.
+    private var greeting: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<12: return "Guten Morgen"
+        case 12..<18: return "Guten Mittag"
+        case 18..<22: return "Guten Abend"
+        default: return "Gute Nacht"
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(dateText)
+                            .font(.system(size: 13))
+                            .foregroundStyle(AppPalette.textMuted)
+                        Text(greeting)
+                            .font(.system(size: 28, weight: .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                    }
+                    .padding(.top, 8)
+
                     MetricSummaryCard(
                         sleepMetrics: viewModel.dataStore.today,
                         recoveryMetrics: viewModel.dataStore.todayRecovery,
@@ -21,13 +49,16 @@ struct DashboardView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Heute")
+            .background(Color.black.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 await viewModel.refresh()
             }
             .overlay {
                 if viewModel.isLoading && viewModel.dataStore.today == nil {
                     ProgressView("Lade Health-Daten…")
+                        .tint(AppPalette.textPrimary)
+                        .foregroundStyle(AppPalette.textPrimary)
                 }
             }
             .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {

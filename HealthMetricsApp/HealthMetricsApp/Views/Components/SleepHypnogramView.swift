@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// Zeichnet den nächtlichen Schlafverlauf als Stufen-Linie – aus den echten HealthKit-Schlafphasen-
-/// Samples (`SleepMetrics.stageSamples`), nicht aus Fake-Daten wie im Mockup. Annahme: die Samples
-/// decken das Bettzeit-Fenster lückenlos ab (wie es Apple Watch üblicherweise liefert).
+/// Zeichnet den nächtlichen Schlafverlauf als farbige Stufen-Linie – aus den echten HealthKit-
+/// Schlafphasen-Samples (`SleepMetrics.stageSamples`), nicht aus Fake-Daten. Jede Phase bekommt
+/// dieselbe Farbe wie ihr Balken in `SleepExpandedDetail` (Wach/Leicht/Tief/REM). Annahme: die
+/// Samples decken das Bettzeit-Fenster lückenlos ab (wie es Apple Watch üblicherweise liefert).
 struct SleepHypnogramView: View {
     let metrics: SleepMetrics
 
-    private var domain: (start: Date, end: Date)? {
-        guard let start = metrics.bedTime, let end = metrics.wakeTime, end > start else { return nil }
-        return (start, end)
+    private func color(for stage: SleepStage) -> Color {
+        switch stage {
+        case .awake: return AppPalette.textMuted
+        case .rem: return AppPalette.purple
+        case .core, .unspecified, .inBed: return AppPalette.blue
+        case .deep: return AppPalette.teal
+        }
     }
 
     private func level(for stage: SleepStage) -> CGFloat {
@@ -21,36 +26,43 @@ struct SleepHypnogramView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            if let domain {
-                let totalSeconds = domain.end.timeIntervalSince(domain.start)
-                let relevant = metrics.stageSamples
-                    .filter { $0.stage != .inBed }
-                    .sorted { $0.startDate < $1.startDate }
+        Canvas { context, size in
+            guard let start = metrics.bedTime, let end = metrics.wakeTime, end > start else { return }
+            let totalSeconds = end.timeIntervalSince(start)
+            guard totalSeconds > 0 else { return }
 
-                Path { path in
-                    guard totalSeconds > 0, !relevant.isEmpty else { return }
+            let relevant = metrics.stageSamples
+                .filter { $0.stage != .inBed }
+                .sorted { $0.startDate < $1.startDate }
+            guard !relevant.isEmpty else { return }
 
-                    func point(_ date: Date, _ stage: SleepStage) -> CGPoint {
-                        let x = geo.size.width * CGFloat(date.timeIntervalSince(domain.start) / totalSeconds)
-                        let y = geo.size.height * (level(for: stage) / 3)
-                        return CGPoint(x: min(max(x, 0), geo.size.width), y: y)
-                    }
+            func point(_ date: Date, _ stage: SleepStage) -> CGPoint {
+                let x = size.width * CGFloat(date.timeIntervalSince(start) / totalSeconds)
+                let y = size.height * (level(for: stage) / 3)
+                return CGPoint(x: min(max(x, 0), size.width), y: y)
+            }
 
-                    var isFirst = true
-                    for sample in relevant {
-                        let start = point(sample.startDate, sample.stage)
-                        let end = point(sample.endDate, sample.stage)
-                        if isFirst {
-                            path.move(to: start)
-                            isFirst = false
-                        } else {
-                            path.addLine(to: start)
-                        }
-                        path.addLine(to: end)
-                    }
+            var previousPoint: CGPoint?
+            for sample in relevant {
+                let startPoint = point(sample.startDate, sample.stage)
+                let endPoint = point(sample.endDate, sample.stage)
+                let strokeColor = color(for: sample.stage)
+                let style = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+
+                // Übergang von der vorherigen zu dieser Phase (vertikaler "Sprung"), eingefärbt in der neuen Phasenfarbe.
+                if let previousPoint, previousPoint.x < startPoint.x {
+                    var transition = Path()
+                    transition.move(to: previousPoint)
+                    transition.addLine(to: CGPoint(x: previousPoint.x, y: startPoint.y))
+                    context.stroke(transition, with: .color(strokeColor), style: style)
                 }
-                .stroke(AppPalette.borderAccent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+
+                var segment = Path()
+                segment.move(to: startPoint)
+                segment.addLine(to: endPoint)
+                context.stroke(segment, with: .color(strokeColor), style: style)
+
+                previousPoint = endPoint
             }
         }
     }
