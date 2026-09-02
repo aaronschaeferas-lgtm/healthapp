@@ -40,7 +40,7 @@ struct MetricSummaryCard: View {
 
             DisclosureMetricRow(
                 title: "Belastung",
-                valueText: String(format: "%.1f", strainMetrics?.strainScore ?? 0),
+                valueText: String(format: "%.1f", Double(strainMetrics?.strainScore ?? 0)),
                 progress: (strainMetrics?.strainScore ?? 0) / 21,
                 ringValue: "\(Int((strainMetrics?.strainScore ?? 0).rounded()))",
                 ringColor: AppPalette.coral,

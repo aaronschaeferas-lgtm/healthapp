@@ -27,7 +27,7 @@ struct RecoveryExpandedDetail: View {
                 trendRow(
                     icon: "lungs.fill",
                     label: "ATEMFREQUENZ",
-                    value: metrics.respiratoryRate.map { String(format: "%.1f", $0) } ?? "–",
+                    value: metrics.respiratoryRate.map { String(format: "%.1f", Double($0)) } ?? "–",
                     trend: neutralTrend(current: metrics.respiratoryRate, baseline: metrics.respiratoryRateBaseline),
                     showDivider: true
                 )
