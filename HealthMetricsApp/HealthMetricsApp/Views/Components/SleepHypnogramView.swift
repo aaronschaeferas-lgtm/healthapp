@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Zeichnet den nächtlichen Schlafverlauf als farbige Stufen-Linie – aus den echten HealthKit-
-/// Schlafphasen-Samples (`SleepMetrics.stageSamples`), nicht aus Fake-Daten. Jede Phase bekommt
-/// dieselbe Farbe wie ihr Balken in `SleepExpandedDetail` (Wach/Leicht/Tief/REM). Annahme: die
-/// Samples decken das Bettzeit-Fenster lückenlos ab (wie es Apple Watch üblicherweise liefert).
+/// Zeichnet den nächtlichen Schlafverlauf als farbige, durchgehende Stufen-Linie – aus den echten
+/// HealthKit-Schlafphasen-Samples (`SleepMetrics.stageSamples`). Jede Phase bekommt dieselbe Farbe
+/// wie ihr Balken in `SleepExpandedDetail` (Wach/Leicht/Tief/REM). Die Verbindung zwischen zwei
+/// Samples wird immer direkt gezogen (auch über kleine Zeitlücken in den Rohdaten hinweg), damit
+/// die Linie – wie in der einfarbigen Vorversion – durchgehend bleibt statt an Lücken abzureißen.
 struct SleepHypnogramView: View {
     let metrics: SleepMetrics
 
@@ -42,18 +43,20 @@ struct SleepHypnogramView: View {
                 return CGPoint(x: min(max(x, 0), size.width), y: y)
             }
 
+            let style = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
             var previousPoint: CGPoint?
+
             for sample in relevant {
                 let startPoint = point(sample.startDate, sample.stage)
                 let endPoint = point(sample.endDate, sample.stage)
                 let strokeColor = color(for: sample.stage)
-                let style = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
 
-                // Übergang von der vorherigen zu dieser Phase (vertikaler "Sprung"), eingefärbt in der neuen Phasenfarbe.
-                if let previousPoint, previousPoint.x < startPoint.x {
+                // Direkte Verbindung von der vorherigen zur aktuellen Phase, eingefärbt in der neuen
+                // Phasenfarbe – unabhängig davon, ob dazwischen eine kleine Zeitlücke liegt.
+                if let previousPoint {
                     var transition = Path()
                     transition.move(to: previousPoint)
-                    transition.addLine(to: CGPoint(x: previousPoint.x, y: startPoint.y))
+                    transition.addLine(to: startPoint)
                     context.stroke(transition, with: .color(strokeColor), style: style)
                 }
 
