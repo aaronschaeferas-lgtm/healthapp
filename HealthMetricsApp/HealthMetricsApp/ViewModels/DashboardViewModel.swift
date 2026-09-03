@@ -190,10 +190,10 @@ final class DashboardViewModel: ObservableObject {
     }
 
     private func loadRecoveryMetrics(for day: Date, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
-        // Gleiches Nachtfenster wie beim Schlaf (18:00 Vortag – 12:00) statt reinem Kalendertag:
-        // HRV/RHR/Atemfrequenz/Hauttemperatur werden vom Watch überwiegend während der Nacht erfasst,
-        // die oft vor Mitternacht beginnt – ein 00:00–24:00-Fenster hätte diese Samples sonst verpasst.
-        let interval = DateHelpers.sleepWindow(for: day)
+        // Breiteres Fenster (18:00 Vortag – 24:00 heute) statt reinem Kalendertag oder nur der Nacht:
+        // HRV/RHR/Atemfrequenz/Hauttemperatur werden vom Watch teils nachts, teils aber auch tagsüber
+        // erfasst (z.B. HRV aus Achtsamkeits-/Atmen-Sitzungen) – ein zu enges Fenster verpasst sonst Samples.
+        let interval = DateHelpers.recoveryWindow(for: day)
 
         let hrv = try await healthKitManager.fetchAverageHRV(from: interval.start, to: interval.end)
         let rhr = try await healthKitManager.fetchRestingHeartRate(from: interval.start, to: interval.end)
