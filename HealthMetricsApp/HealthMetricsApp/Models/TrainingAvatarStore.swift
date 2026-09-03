@@ -1,15 +1,17 @@
 import Foundation
 
-/// Hält den Erledigt-Status der vier Trainingskategorien für die laufende Kalenderwoche und
-/// persistiert ihn in UserDefaults – geschlüsselt nach ISO-Kalenderwoche (yearForWeekOfYear +
-/// weekOfYear, korrekt auch über Jahresgrenzen hinweg), damit jede neue Woche automatisch mit
-/// leerem Status startet, ohne eigene Reset-Logik.
+/// Hält den Erledigt-Status der vier Trainingskategorien für die laufende Kalenderwoche (geschlüsselt
+/// nach ISO-Kalenderwoche, damit jede neue Woche automatisch mit leerem Status startet) sowie eine
+/// dauerhafte, wochenübergreifende Historie eingetragener Trainingseinheiten – beides in UserDefaults
+/// persistiert (JSON für die Historie).
 @MainActor
 final class TrainingAvatarStore: ObservableObject {
     @Published private(set) var completed: Set<WorkoutCategory>
+    @Published private(set) var history: [WorkoutSessionEntry]
 
     private let defaults: UserDefaults
     private let weekKey: String
+    private static let historyKey = "trainingAvatar.history"
 
     init(defaults: UserDefaults = .standard, referenceDate: Date = Date(), calendar: Calendar = .current) {
         self.defaults = defaults
@@ -18,6 +20,13 @@ final class TrainingAvatarStore: ObservableObject {
 
         let storedRawValues = defaults.stringArray(forKey: weekKey) ?? []
         self.completed = Set(storedRawValues.compactMap(WorkoutCategory.init(rawValue:)))
+
+        if let historyData = defaults.data(forKey: Self.historyKey),
+           let decodedHistory = try? JSONDecoder().decode([WorkoutSessionEntry].self, from: historyData) {
+            self.history = decodedHistory
+        } else {
+            self.history = []
+        }
     }
 
     var allDone: Bool { completed.count == WorkoutCategory.allCases.count }
@@ -26,12 +35,29 @@ final class TrainingAvatarStore: ObservableObject {
         completed.contains(category)
     }
 
+    /// Für Cardio: direktes Umschalten ohne Übungs-Eintragung (keine Übungsliste vorhanden).
     func toggle(_ category: WorkoutCategory) {
         if completed.contains(category) {
             completed.remove(category)
         } else {
             completed.insert(category)
         }
+        persistCompleted()
+    }
+
+    /// Für Push/Pull/Beine+Bauch: markiert die Kategorie als erledigt und speichert die im Sheet
+    /// eingetragenen Übungswerte dauerhaft als neuen Historien-Eintrag.
+    func logSession(category: WorkoutCategory, exercises: [ExerciseEntry]) {
+        completed.insert(category)
+        persistCompleted()
+
+        history.insert(WorkoutSessionEntry(category: category, date: Date(), exercises: exercises), at: 0)
+        if let encoded = try? JSONEncoder().encode(history) {
+            defaults.set(encoded, forKey: Self.historyKey)
+        }
+    }
+
+    private func persistCompleted() {
         defaults.set(completed.map(\.rawValue), forKey: weekKey)
     }
 }

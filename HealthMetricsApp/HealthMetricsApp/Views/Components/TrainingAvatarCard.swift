@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// "Trainingsavatar"-Karte für den Home-Screen: MVP-Version mit vier festen Kategorien
-/// (Push/Pull/Beine+Bauch/Cardio), die per Antippen als erledigt markiert werden – persistiert für
-/// die laufende Kalenderwoche. Ein Rang-Abzeichen oben wechselt Farbe und Rangname mit der Anzahl
-/// erledigter Einheiten; sind alle vier erledigt, erscheint zusätzlich ein Belohnungstext.
-/// Detail-Logging einzelner Übungen ist bewusst nicht Teil dieses Schritts (siehe `WorkoutItemRow`).
+/// "Trainingsavatar"-Karte für den Home-Screen: vier feste Kategorien (Push/Pull/Beine+Bauch/Cardio).
+/// Push/Pull/Beine+Bauch öffnen per Antippen ein Sheet zum Eintragen der Übungen (Gewicht/Wdh.,
+/// siehe `WorkoutSheetView`); Cardio hat keine Übungsliste und wird direkt umgeschaltet. Der
+/// Erledigt-Status ist für die laufende Kalenderwoche persistiert, eingetragene Übungswerte dauerhaft
+/// als Historie (siehe `TrainingAvatarStore`). Ein Rang-Abzeichen oben wechselt Farbe und Rangname mit
+/// der Anzahl erledigter Einheiten; sind alle vier erledigt, erscheint zusätzlich ein Belohnungstext.
 struct TrainingAvatarCard: View {
     @StateObject private var store = TrainingAvatarStore()
+    @State private var sheetCategory: WorkoutCategory?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -26,9 +28,7 @@ struct TrainingAvatarCard: View {
                 VStack(spacing: 8) {
                     ForEach(WorkoutCategory.allCases) { category in
                         WorkoutItemRow(category: category, isDone: store.isDone(category)) {
-                            withAnimation(.easeOut(duration: 0.25)) {
-                                store.toggle(category)
-                            }
+                            handleTap(category)
                         }
                     }
                 }
@@ -51,6 +51,24 @@ struct TrainingAvatarCard: View {
         }
         .padding(24)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .sheet(item: $sheetCategory) { category in
+            WorkoutSheetView(category: category) { exercises in
+                withAnimation(.easeOut(duration: 0.25)) {
+                    store.logSession(category: category, exercises: exercises)
+                }
+            }
+        }
+    }
+
+    private func handleTap(_ category: WorkoutCategory) {
+        guard category.exercises != nil else {
+            // Cardio: keine Übungsliste, direkter Toggle wie zuvor.
+            withAnimation(.easeOut(duration: 0.25)) {
+                store.toggle(category)
+            }
+            return
+        }
+        sheetCategory = category
     }
 }
 
