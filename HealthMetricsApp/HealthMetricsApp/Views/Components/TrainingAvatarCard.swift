@@ -22,7 +22,6 @@ struct TrainingAvatarCard: View {
 
             VStack(spacing: 18) {
                 RankBadgeView(doneCount: store.completed.count)
-                    .frame(width: 176, height: 176 * 132 / 140)
 
                 VStack(spacing: 8) {
                     ForEach(WorkoutCategory.allCases) { category in

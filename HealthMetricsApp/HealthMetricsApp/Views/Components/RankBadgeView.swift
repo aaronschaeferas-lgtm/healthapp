@@ -3,10 +3,17 @@ import SwiftUI
 /// Rang-Abzeichen (Scheibe + Stern + Banner mit Rangnamen) – ersetzt die vorherige
 /// Strichmännchen-Illustration. Farbe der Scheibe und Rangname wechseln mit der Anzahl erledigter
 /// Trainingskategorien (0–4 von 4), exakt nach `BADGE_STAGES` aus dem Mockup. Alle Positionen
-/// nutzen die Original-SVG-Koordinaten (viewBox 0 0 140 132), einmalig per `.scaleEffect` auf die
-/// Zielgröße skaliert statt jede Koordinate einzeln umzurechnen.
+/// nutzen die Original-SVG-Koordinaten (viewBox 0 0 140 132), per festem Skalierungsfaktor auf
+/// `size` umgerechnet – bewusst ohne `GeometryReader`: dieser innerhalb von ScrollView-Content
+/// (wie hier auf dem Dashboard) kann dessen Höhenberechnung durcheinanderbringen und führte genau
+/// zum "Inhalt startet in der Bildschirmmitte"/"schwarzer Rahmen"-Bug. Da die Zielgröße ohnehin
+/// vorab feststeht, braucht es die Laufzeitmessung gar nicht.
 struct RankBadgeView: View {
     let doneCount: Int  // 0...4
+    /// Zielbreite des Abzeichens; die Höhe ergibt sich aus dem Seitenverhältnis der Original-SVG (140:132).
+    var size: CGFloat = 176
+
+    private let nativeSize = CGSize(width: 140, height: 132)
 
     private struct Stage {
         let diskColor: Color
@@ -28,16 +35,12 @@ struct RankBadgeView: View {
         }
     }
 
-    private let nativeSize = CGSize(width: 140, height: 132)
-
     var body: some View {
-        GeometryReader { geo in
-            let scale = min(geo.size.width / nativeSize.width, geo.size.height / nativeSize.height)
-            badgeContent
-                .frame(width: nativeSize.width, height: nativeSize.height)
-                .scaleEffect(scale)
-                .frame(width: geo.size.width, height: geo.size.height)
-        }
+        let scale = size / nativeSize.width
+        badgeContent
+            .frame(width: nativeSize.width, height: nativeSize.height)
+            .scaleEffect(scale)
+            .frame(width: size, height: size * nativeSize.height / nativeSize.width)
     }
 
     private var badgeContent: some View {
@@ -82,8 +85,7 @@ struct RankBadgeView: View {
 #Preview {
     HStack(spacing: 16) {
         ForEach(0...4, id: \.self) { count in
-            RankBadgeView(doneCount: count)
-                .frame(width: 100, height: 94)
+            RankBadgeView(doneCount: count, size: 100)
         }
     }
     .padding()
