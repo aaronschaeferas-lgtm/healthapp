@@ -31,61 +31,62 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            // Hintergrund als eigene, den ganzen Bildschirm füllende Ebene ganz unten im ZStack –
-            // zuvor hing die Farbe nur am ScrollView, wodurch der eigentliche NavigationStack-
-            // Hintergrund (leicht anderer Ton) an den Rändern/im Nav-Bar-Bereich als Rahmen
-            // durchschien. So ist garantiert alles inkl. Safe-Area-Bereiche einheitlich gefüllt.
-            ZStack {
-                AppPalette.bgApp.ignoresSafeArea()
+        // Bewusst kein NavigationStack: die App braucht keine Navigations-Push/Pop-Funktionalität
+        // (Detailansichten laufen über .sheet()), und NavigationStack + versteckter Toolbar reservierte
+        // trotzdem sichtbar Platz oben, wie im Screenshot zu sehen ("Inhalt startet in der Bildschirmmitte").
+        ZStack {
+            AppPalette.bgApp.ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(dateText)
-                                .font(.system(size: 13))
-                                .foregroundStyle(AppPalette.textMuted)
-                            Text(greeting)
-                                .font(.system(size: 28, weight: .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                        }
-                        .padding(.top, 8)
-
-                        MetricSummaryCard(
-                            sleepMetrics: viewModel.dataStore.today,
-                            recoveryMetrics: viewModel.dataStore.todayRecovery,
-                            strainMetrics: viewModel.dataStore.todayStrain
-                        )
-
-                        TrainingAvatarCard(store: trainingStore)
-
-                        DailyOverviewCard(
-                            sleepMetrics: viewModel.dataStore.today,
-                            activities: viewModel.dataStore.todayStrain?.workouts ?? [],
-                            strengthSessions: trainingStore.history.filter { Calendar.current.isDateInToday($0.date) }
-                        )
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(dateText)
+                            .font(.system(size: 13))
+                            .foregroundStyle(AppPalette.textMuted)
+                        Text(greeting)
+                            .font(.system(size: 28, weight: .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
                     }
-                    .padding()
-                }
-                .refreshable {
-                    await viewModel.refresh()
-                }
+                    .padding(.top, 8)
 
-                if viewModel.isLoading && viewModel.dataStore.today == nil {
-                    ProgressView("Lade Health-Daten…")
-                        .tint(AppPalette.textPrimary)
-                        .foregroundStyle(AppPalette.textPrimary)
+                    MetricSummaryCard(
+                        sleepMetrics: viewModel.dataStore.today,
+                        recoveryMetrics: viewModel.dataStore.todayRecovery,
+                        strainMetrics: viewModel.dataStore.todayStrain
+                    )
+
+                    TrainingAvatarCard(store: trainingStore)
+
+                    DailyOverviewCard(
+                        sleepMetrics: viewModel.dataStore.today,
+                        activities: viewModel.dataStore.todayStrain?.workouts ?? [],
+                        strengthSessions: trainingStore.history.filter { Calendar.current.isDateInToday($0.date) },
+                        onDeleteSession: { session in
+                            withAnimation(.easeOut(duration: 0.25)) {
+                                trainingStore.deleteSession(session)
+                            }
+                        }
+                    )
                 }
+                .padding()
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
-                Button("OK") { viewModel.errorMessage = nil }
-            }, message: {
-                Text(viewModel.errorMessage ?? "")
-            })
-            .task {
-                await viewModel.requestAuthorizationAndLoad()
+            .refreshable {
+                await viewModel.refresh()
             }
+
+            if viewModel.isLoading && viewModel.dataStore.today == nil {
+                ProgressView("Lade Health-Daten…")
+                    .tint(AppPalette.textPrimary)
+                    .foregroundStyle(AppPalette.textPrimary)
+            }
+        }
+        .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
+            Button("OK") { viewModel.errorMessage = nil }
+        }, message: {
+            Text(viewModel.errorMessage ?? "")
+        })
+        .task {
+            await viewModel.requestAuthorizationAndLoad()
         }
     }
 }

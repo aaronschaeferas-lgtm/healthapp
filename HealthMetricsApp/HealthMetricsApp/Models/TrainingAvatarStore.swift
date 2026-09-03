@@ -52,12 +52,34 @@ final class TrainingAvatarStore: ObservableObject {
         persistCompleted()
 
         history.insert(WorkoutSessionEntry(category: category, date: Date(), exercises: exercises), at: 0)
-        if let encoded = try? JSONEncoder().encode(history) {
-            defaults.set(encoded, forKey: Self.historyKey)
+        persistHistory()
+    }
+
+    /// Entfernt einen Historien-Eintrag (z.B. aus der Tagesübersicht). War es der letzte Eintrag dieser
+    /// Kategorie in der jeweiligen Woche, wird deren Erledigt-Status für diese Woche wieder zurückgesetzt.
+    func deleteSession(_ entry: WorkoutSessionEntry) {
+        history.removeAll { $0.id == entry.id }
+        persistHistory()
+
+        let calendar = Calendar.current
+        let stillHasEntryThisWeek = history.contains { session in
+            session.category == entry.category
+                && calendar.isDate(session.date, equalTo: entry.date, toGranularity: .weekOfYear)
+                && calendar.isDate(session.date, equalTo: entry.date, toGranularity: .yearForWeekOfYear)
+        }
+        if !stillHasEntryThisWeek {
+            completed.remove(entry.category)
+            persistCompleted()
         }
     }
 
     private func persistCompleted() {
         defaults.set(completed.map(\.rawValue), forKey: weekKey)
+    }
+
+    private func persistHistory() {
+        if let encoded = try? JSONEncoder().encode(history) {
+            defaults.set(encoded, forKey: Self.historyKey)
+        }
     }
 }
