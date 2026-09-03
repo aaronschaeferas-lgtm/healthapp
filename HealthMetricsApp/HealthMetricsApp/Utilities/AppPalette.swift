@@ -35,6 +35,9 @@ enum AppPalette {
 
     static let accentBlue = Color(hex: "#5B8FCC")
     static let accentCoral = Color(hex: "#C06B45")
+    /// Höchste Rang-Stufe im Trainingsavatar-Abzeichen ("TRUE ALPHA SIGMA") – kein eigenes
+    /// :root-Token im Mockup, dort direkt als Hex im JS-Stage-Array verwendet.
+    static let gold = Color(hex: "#D9A441")
 
     // Für die Health-Dashboard-Karte (Ringe/Scores) beibehalten, jetzt auf die neuen,
     // autoritativen Tokens gemappt. purple/warning sind eigene Ergänzungen (REM-Schlafphase bzw.

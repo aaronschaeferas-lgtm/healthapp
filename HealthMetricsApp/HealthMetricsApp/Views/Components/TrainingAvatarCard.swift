@@ -2,9 +2,9 @@ import SwiftUI
 
 /// "Trainingsavatar"-Karte für den Home-Screen: MVP-Version mit vier festen Kategorien
 /// (Push/Pull/Beine+Bauch/Cardio), die per Antippen als erledigt markiert werden – persistiert für
-/// die laufende Kalenderwoche. Sind alle vier erledigt, wechselt die Avatar-Pose zu "Laufen" und
-/// ein Belohnungstext erscheint. Detail-Logging einzelner Übungen ist bewusst nicht Teil dieses
-/// Schritts (siehe `WorkoutItemRow`).
+/// die laufende Kalenderwoche. Ein Rang-Abzeichen oben wechselt Farbe und Rangname mit der Anzahl
+/// erledigter Einheiten; sind alle vier erledigt, erscheint zusätzlich ein Belohnungstext.
+/// Detail-Logging einzelner Übungen ist bewusst nicht Teil dieses Schritts (siehe `WorkoutItemRow`).
 struct TrainingAvatarCard: View {
     @StateObject private var store = TrainingAvatarStore()
 
@@ -15,15 +15,14 @@ struct TrainingAvatarCard: View {
                 .foregroundStyle(AppPalette.textMuted)
                 .padding(.bottom, 2)
 
-            Text("Trainingsavatar")
+            Text("Dein Rang")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.bottom, 18)
 
-            HStack(alignment: .center, spacing: 12) {
-                TrainingAvatarFigure(pose: store.allDone ? .running : .standing)
-                    .frame(width: 100, height: 178)
-                    .animation(.easeInOut(duration: 0.3), value: store.allDone)
+            VStack(spacing: 18) {
+                RankBadgeView(doneCount: store.completed.count)
+                    .frame(width: 176, height: 176 * 132 / 140)
 
                 VStack(spacing: 8) {
                     ForEach(WorkoutCategory.allCases) { category in
@@ -35,6 +34,7 @@ struct TrainingAvatarCard: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity)
 
             if store.allDone {
                 VStack(spacing: 14) {
