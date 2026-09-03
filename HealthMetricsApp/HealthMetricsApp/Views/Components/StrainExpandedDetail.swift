@@ -89,19 +89,23 @@ struct StrainExpandedDetail: View {
         }
     }
 
+    /// Höhe der Skala – bewusst als Konstante statt per `GeometryReader` gemessen: der Aufrufer setzt
+    /// ohnehin schon `.frame(height: 90)` auf die umgebende HStack, ein GeometryReader innerhalb von
+    /// ScrollView-Content (wie hier) kann dessen Höhenberechnung durcheinanderbringen (siehe RankBadgeView).
+    private static let scaleBarHeight: CGFloat = 90
+
     @ViewBuilder
     private func scaleBar(score: Double) -> some View {
-        GeometryReader { geo in
-            let fraction = Statistics.clamp(score / 21, 0, 1)
-            ZStack(alignment: .bottom) {
-                Capsule().fill(AppPalette.fillControl)
-                Capsule().fill(AppPalette.borderAccent).frame(height: geo.size.height * fraction)
-                Circle()
-                    .fill(AppPalette.textPrimary)
-                    .frame(width: 10, height: 10)
-                    .overlay(Circle().stroke(AppPalette.surface, lineWidth: 2))
-                    .offset(y: -(geo.size.height * fraction) + 5)
-            }
+        let fraction = Statistics.clamp(score / 21, 0, 1)
+        ZStack(alignment: .bottom) {
+            Capsule().fill(AppPalette.fillControl)
+            Capsule().fill(AppPalette.borderAccent)
+                .scaleEffect(x: 1, y: fraction, anchor: .bottom)
+            Circle()
+                .fill(AppPalette.textPrimary)
+                .frame(width: 10, height: 10)
+                .overlay(Circle().stroke(AppPalette.surface, lineWidth: 2))
+                .offset(y: -(Self.scaleBarHeight * fraction) + 5)
         }
     }
 

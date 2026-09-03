@@ -2,6 +2,9 @@ import SwiftUI
 
 struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
+    // Hier statt in TrainingAvatarCard selbst gehalten, damit DailyOverviewCard dieselbe Historie
+    // sieht (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
+    @StateObject private var trainingStore = TrainingAvatarStore()
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
@@ -54,7 +57,13 @@ struct DashboardView: View {
                             strainMetrics: viewModel.dataStore.todayStrain
                         )
 
-                        TrainingAvatarCard()
+                        TrainingAvatarCard(store: trainingStore)
+
+                        DailyOverviewCard(
+                            sleepMetrics: viewModel.dataStore.today,
+                            activities: viewModel.dataStore.todayStrain?.workouts ?? [],
+                            strengthSessions: trainingStore.history.filter { Calendar.current.isDateInToday($0.date) }
+                        )
                     }
                     .padding()
                 }

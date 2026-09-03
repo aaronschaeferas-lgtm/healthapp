@@ -90,11 +90,13 @@ struct SleepExpandedDetail: View {
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(AppPalette.textPrimary)
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(AppPalette.fillControl)
-                    Capsule().fill(color).frame(width: geo.size.width * stageFraction)
-                }
+            // Kein GeometryReader: eine volle Capsule wird per scaleEffect von links gestaucht statt die
+            // Breite über eine Laufzeitmessung zu bestimmen – GeometryReader innerhalb von ScrollView-
+            // Content (wie hier) kann dessen Höhenberechnung durcheinanderbringen (siehe RankBadgeView).
+            ZStack(alignment: .leading) {
+                Capsule().fill(AppPalette.fillControl)
+                Capsule().fill(color)
+                    .scaleEffect(x: stageFraction, y: 1, anchor: .leading)
             }
             .frame(height: 6)
         }

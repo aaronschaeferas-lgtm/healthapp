@@ -7,7 +7,7 @@ import SwiftUI
 /// als Historie (siehe `TrainingAvatarStore`). Ein Rang-Abzeichen oben wechselt Farbe und Rangname mit
 /// der Anzahl erledigter Einheiten; sind alle vier erledigt, erscheint zusätzlich ein Belohnungstext.
 struct TrainingAvatarCard: View {
-    @StateObject private var store = TrainingAvatarStore()
+    @ObservedObject var store: TrainingAvatarStore
     @State private var sheetCategory: WorkoutCategory?
 
     var body: some View {
@@ -73,7 +73,7 @@ struct TrainingAvatarCard: View {
 }
 
 #Preview {
-    TrainingAvatarCard()
+    TrainingAvatarCard(store: TrainingAvatarStore())
         .padding()
         .background(AppPalette.bgApp)
 }
