@@ -31,3 +31,8 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Ohne explizite Geräte-Familie kann Xcode/XcodeGen die App als iPad-Build einstufen, die dann auf
+        # einem iPhone im "iPad-Kompatibilitätsmodus" läuft – verkleinert und mit echten schwarzen Rändern
+        # (nicht der App-Hintergrundfarbe) oben/unten. "1" = iPhone, da die App ausschließlich für iPhone
+        # designed ist (kein iPad-Layout vorhanden).
+        TARGETED_DEVICE_FAMILY: "1"
