@@ -24,6 +24,10 @@ struct RecoveryMetrics: Codable, Equatable {
 
     var bloodOxygen: Double?         // SpO2 in %
 
+    /// Körpergewicht in kg – fließt nicht in den Recovery-Score ein, wird nur für die "Verlauf"-Trendkarte
+    /// mitgeführt (gemeinsam mit HRV/RHR abgefragt, da im selben Tagesfenster erfasst).
+    var bodyWeightKg: Double?
+
     /// Sleep-Performance-Score der vorangegangenen Nacht – fließt als Modifikator in den Recovery-Score ein.
     var sleepPerformanceScore: Double?
 

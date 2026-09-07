@@ -36,6 +36,7 @@ final class HealthKitManager {
             HKObjectType.quantityType(forIdentifier: .respiratoryRate)!,
             HKObjectType.quantityType(forIdentifier: .oxygenSaturation)!,
             HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
+            HKObjectType.quantityType(forIdentifier: .bodyMass)!,
             HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
             HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!,
             HKObjectType.workoutType(),
@@ -187,6 +188,14 @@ final class HealthKitManager {
         let type = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
         return stats?.averageQuantity()?.doubleValue(for: .degreeCelsius())
+    }
+
+    // MARK: - Körpergewicht
+
+    func fetchBodyWeight(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .bodyMass)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
     }
 
     // MARK: - Aktivität

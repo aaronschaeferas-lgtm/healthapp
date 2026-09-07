@@ -1,17 +1,19 @@
 import SwiftUI
 
-/// Tagesübersicht: fasst Schlaf, aus Apple Health erkannte Aktivitäten/Workouts und im
-/// Trainingsavatar eingetragene Krafttraining-Einheiten des heutigen Tages chronologisch zusammen
-/// (neueste zuerst). Tippen auf einen Krafttraining-Eintrag zeigt die eingetragenen Gewichte/
-/// Wiederholungen je Übung (siehe `WorkoutSessionDetailView`); das X löscht ihn (mit Bestätigung).
-/// Schlaf und Health-Aktivitäten kommen aus Apple Health und sind hier nicht löschbar.
+/// Tagesübersicht: fasst Schlaf, aus Apple Health erkannte Aktivitäten und im Trainingsavatar
+/// eingetragene Krafttraining-Einheiten des heutigen Tages chronologisch zusammen (neueste zuerst).
+/// Aktivitäten und Krafttraining-Einträge lassen sich antippen und klappen inline eine Detailansicht
+/// auf (HF-Zonen-Chart bzw. Vergleich mit der letzten Einheit); Krafttraining-Einträge haben zusätzlich
+/// ein X zum Löschen. Schlaf kommt aus Apple Health und ist hier nicht expandierbar/löschbar.
 struct DailyOverviewCard: View {
     let sleepMetrics: SleepMetrics?
     let activities: [WorkoutSummary]
+    let heartRateSamples: [HeartRateSample]
     let strengthSessions: [WorkoutSessionEntry]
+    let store: TrainingAvatarStore
+    let maxHeartRate: Double
     let onDeleteSession: (WorkoutSessionEntry) -> Void
 
-    @State private var selectedSession: WorkoutSessionEntry?
     @State private var sessionPendingDelete: WorkoutSessionEntry?
 
     enum Kind {
@@ -28,7 +30,6 @@ struct DailyOverviewCard: View {
 
     private var rows: [Row] {
         var result: [Row] = []
-
         if let sleepMetrics, let wakeTime = sleepMetrics.wakeTime {
             result.append(Row(id: "sleep", time: wakeTime, kind: .sleep(sleepMetrics)))
         }
@@ -38,17 +39,11 @@ struct DailyOverviewCard: View {
         for session in strengthSessions {
             result.append(Row(id: "strength-\(session.id)", time: session.date, kind: .strength(session)))
         }
-
         return result.sorted { $0.time > $1.time }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Heute")
-                .font(.system(size: 13))
-                .foregroundStyle(AppPalette.textMuted)
-                .padding(.bottom, 2)
-
             Text("Tagesübersicht")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(AppPalette.textPrimary)
@@ -61,18 +56,12 @@ struct DailyOverviewCard: View {
             } else {
                 VStack(spacing: 8) {
                     ForEach(rows) { row in
-                        DailyOverviewRow(
+                        DailyOverviewRowView(
                             row: row,
-                            onTap: {
-                                if case .strength(let session) = row.kind {
-                                    selectedSession = session
-                                }
-                            },
-                            onDelete: {
-                                if case .strength(let session) = row.kind {
-                                    sessionPendingDelete = session
-                                }
-                            }
+                            heartRateSamples: heartRateSamples,
+                            maxHeartRate: maxHeartRate,
+                            store: store,
+                            onRequestDelete: { session in sessionPendingDelete = session }
                         )
                     }
                 }
@@ -80,9 +69,6 @@ struct DailyOverviewCard: View {
         }
         .padding(24)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .sheet(item: $selectedSession) { session in
-            WorkoutSessionDetailView(entry: session)
-        }
         .confirmationDialog(
             "Eintrag löschen?",
             isPresented: Binding(get: { sessionPendingDelete != nil }, set: { if !$0 { sessionPendingDelete = nil } }),
@@ -105,10 +91,14 @@ struct DailyOverviewCard: View {
     }
 }
 
-private struct DailyOverviewRow: View {
+private struct DailyOverviewRowView: View {
     let row: DailyOverviewCard.Row
-    let onTap: () -> Void
-    let onDelete: () -> Void
+    let heartRateSamples: [HeartRateSample]
+    let maxHeartRate: Double
+    let store: TrainingAvatarStore
+    let onRequestDelete: (WorkoutSessionEntry) -> Void
+
+    @State private var isExpanded = false
 
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -116,43 +106,32 @@ private struct DailyOverviewRow: View {
         return formatter
     }()
 
-    var body: some View {
+    private var isExpandable: Bool {
         switch row.kind {
-        case .sleep(let metrics):
-            content(icon: "moon.fill", tint: AppPalette.blue, title: "Schlaf", subtitle: sleepSubtitle(metrics), trailing: durationText(metrics.timeAsleep), isTappable: false, isDeletable: false)
-        case .activity(let activity):
-            content(
-                icon: "flame.fill",
-                tint: AppPalette.coral,
-                title: activity.activityName,
-                subtitle: Self.timeFormatter.string(from: activity.startDate),
-                trailing: "\(Int(activity.endDate.timeIntervalSince(activity.startDate) / 60)) min",
-                isTappable: false,
-                isDeletable: false
-            )
-        case .strength(let session):
-            content(
-                icon: session.category.systemImage,
-                tint: AppPalette.fillSuccess,
-                title: session.category.label,
-                subtitle: "Gespeichert um \(Self.timeFormatter.string(from: session.date))",
-                trailing: nil,
-                isTappable: true,
-                isDeletable: true
-            )
+        case .sleep: return false
+        case .activity, .strength: return true
         }
     }
 
-    @ViewBuilder
-    private func content(icon: String, tint: Color, title: String, subtitle: String, trailing: String?, isTappable: Bool, isDeletable: Bool) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(tint.opacity(0.18)).frame(width: 34, height: 34)
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(tint)
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if isExpanded {
+                Rectangle().fill(AppPalette.border).frame(height: 0.5).padding(.vertical, 10)
+                detail
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+    }
 
+    // MARK: - Kopfzeile
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            iconCircle
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.system(size: 14, weight: .medium))
@@ -162,25 +141,23 @@ private struct DailyOverviewRow: View {
                     .font(.system(size: 12))
                     .foregroundStyle(AppPalette.textMuted)
             }
-
             Spacer(minLength: 4)
-
-            if let trailing {
-                Text(trailing)
+            if let trailingText {
+                Text(trailingText)
                     .font(.system(size: 12))
                     .foregroundStyle(AppPalette.textSecondary)
             }
-
-            if isTappable {
-                Image(systemName: "chevron.right")
+            if isExpandable {
+                Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppPalette.textMuted)
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .animation(.easeOut(duration: 0.25), value: isExpanded)
             }
-
-            // Eigener Button statt die ganze Zeile in einen Button zu packen: so lässt sich das X
-            // unabhängig vom Zeilen-Tap (öffnet die Detailansicht) antippen.
-            if isDeletable {
-                Button(action: onDelete) {
+            if case .strength(let session) = row.kind {
+                Button {
+                    onRequestDelete(session)
+                } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(AppPalette.textMuted)
@@ -190,28 +167,238 @@ private struct DailyOverviewRow: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.vertical, 9)
-        .padding(.horizontal, 10)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusItem))
+        .contentShape(Rectangle())
         .onTapGesture {
-            if isTappable { onTap() }
+            guard isExpandable else { return }
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.35)) {
+                isExpanded.toggle()
+            }
         }
     }
 
-    private func sleepSubtitle(_ metrics: SleepMetrics) -> String {
-        guard let bedTime = metrics.bedTime, let wakeTime = metrics.wakeTime else { return "–" }
-        return "\(Self.timeFormatter.string(from: bedTime)) – \(Self.timeFormatter.string(from: wakeTime))"
+    private var iconCircle: some View {
+        let (icon, tint): (String, Color) = {
+            switch row.kind {
+            case .sleep: return ("moon.fill", AppPalette.blue)
+            case .activity: return ("flame.fill", AppPalette.accentCoral)
+            case .strength(let session): return (session.category.systemImage, AppPalette.fillSuccess)
+            }
+        }()
+        return ZStack {
+            Circle().fill(tint.opacity(0.18)).frame(width: 34, height: 34)
+            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(tint)
+        }
     }
 
-    private func durationText(_ interval: TimeInterval) -> String {
-        let totalMinutes = Int(interval / 60)
-        return "\(totalMinutes / 60):\(String(format: "%02d", totalMinutes % 60))"
+    private var title: String {
+        switch row.kind {
+        case .sleep: return "Schlaf"
+        case .activity(let activity): return activity.activityName
+        case .strength(let session): return session.category.label
+        }
+    }
+
+    private var subtitle: String {
+        switch row.kind {
+        case .sleep(let metrics):
+            guard let bedTime = metrics.bedTime, let wakeTime = metrics.wakeTime else { return "–" }
+            return "\(Self.timeFormatter.string(from: bedTime)) – \(Self.timeFormatter.string(from: wakeTime))"
+        case .activity(let activity):
+            return Self.timeFormatter.string(from: activity.startDate)
+        case .strength(let session):
+            return "Gespeichert um \(Self.timeFormatter.string(from: session.date))"
+        }
+    }
+
+    private var trailingText: String? {
+        switch row.kind {
+        case .sleep(let metrics):
+            let totalMinutes = Int(metrics.timeAsleep / 60)
+            return "\(totalMinutes / 60):\(String(format: "%02d", totalMinutes % 60))"
+        case .activity(let activity):
+            return "\(Int(activity.endDate.timeIntervalSince(activity.startDate) / 60)) min"
+        case .strength:
+            return nil
+        }
+    }
+
+    // MARK: - Detail
+
+    @ViewBuilder
+    private var detail: some View {
+        switch row.kind {
+        case .sleep:
+            EmptyView()
+        case .activity(let activity):
+            cardioDetail(activity)
+        case .strength(let session):
+            strengthDetail(session)
+        }
+    }
+
+    @ViewBuilder
+    private func cardioDetail(_ workout: WorkoutSummary) -> some View {
+        let duration = workout.endDate.timeIntervalSince(workout.startDate)
+        let durationMin = Int(duration / 60)
+        let samples = heartRateSamples
+            .filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
+            .sorted { $0.date < $1.date }
+        let totalZoneDuration = workout.zoneDurations.reduce(0) { $0 + $1.duration }
+
+        VStack(alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
+                statBlock(value: "\(durationMin) min", label: "DAUER", color: AppPalette.accentBlue)
+                statBlock(value: workout.totalEnergyBurned.map { "\(Int($0)) kcal" } ?? "–", label: "KALORIEN", color: AppPalette.accentCoral)
+                statBlock(value: workout.totalDistance.map { String(format: "%.1f km", $0 / 1000) } ?? "–", label: "DISTANZ", color: AppPalette.textPrimary)
+                statBlock(value: paceText(distance: workout.totalDistance, duration: duration), label: "PACE", color: AppPalette.textPrimary)
+            }
+
+            if samples.count >= 2 {
+                Text("HERZFREQUENZ NACH ZONE")
+                    .font(.system(size: 11))
+                    .tracking(0.3)
+                    .foregroundStyle(AppPalette.textMuted)
+                WorkoutHeartRateZoneChart(samples: samples, maxHeartRate: maxHeartRate)
+                    .frame(height: 70)
+                HStack {
+                    Text(Self.timeFormatter.string(from: workout.startDate))
+                    Spacer()
+                    Text(Self.timeFormatter.string(from: workout.endDate))
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(AppPalette.textMuted)
+            }
+
+            if totalZoneDuration > 0 {
+                VStack(spacing: 8) {
+                    ForEach(workout.zoneDurations, id: \.zone) { zoneDuration in
+                        zoneBar(zoneDuration, total: totalZoneDuration)
+                    }
+                }
+            }
+        }
+    }
+
+    private func paceText(distance: Double?, duration: TimeInterval) -> String {
+        guard let distance, distance > 0 else { return "–" }
+        let paceSecondsPerKm = duration / (distance / 1000)
+        let minutes = Int(paceSecondsPerKm) / 60
+        let seconds = Int(paceSecondsPerKm) % 60
+        return String(format: "%d:%02d /km", minutes, seconds)
+    }
+
+    @ViewBuilder
+    private func statBlock(value: String, label: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(color)
+            Text(label)
+                .font(.system(size: 10.5))
+                .tracking(0.3)
+                .foregroundStyle(AppPalette.textMuted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func zoneLabel(_ zone: HeartRateZone) -> String {
+        switch zone {
+        case .zone1: return "Zone 1 · Aufwärmen"
+        case .zone2: return "Zone 2 · Leicht"
+        case .zone3: return "Zone 3 · Moderat"
+        case .zone4: return "Zone 4 · Hart"
+        case .zone5: return "Zone 5 · Maximal"
+        }
+    }
+
+    private func zoneColor(_ zone: HeartRateZone) -> Color {
+        switch zone {
+        case .zone1: return AppPalette.accentBlue
+        case .zone2: return AppPalette.fillSuccess
+        case .zone3: return AppPalette.gold
+        case .zone4: return AppPalette.accentCoral
+        case .zone5: return Color(hex: "#B33F3F")
+        }
+    }
+
+    @ViewBuilder
+    private func zoneBar(_ zoneDuration: HeartRateZoneDuration, total: TimeInterval) -> some View {
+        let fraction = total > 0 ? zoneDuration.duration / total : 0
+        let minutes = Int(zoneDuration.duration / 60)
+        VStack(spacing: 4) {
+            HStack {
+                HStack(spacing: 4) {
+                    Text(zoneLabel(zoneDuration.zone))
+                        .foregroundStyle(AppPalette.textSecondary)
+                    Text("\(Int((fraction * 100).rounded())) %")
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                .font(.system(size: 12.5))
+                Spacer()
+                Text("\(minutes) min")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(AppPalette.textPrimary)
+            }
+            ZStack(alignment: .leading) {
+                Capsule().fill(AppPalette.fillControl)
+                Capsule().fill(zoneColor(zoneDuration.zone))
+                    .scaleEffect(x: Statistics.clamp(fraction, 0, 1), y: 1, anchor: .leading)
+            }
+            .frame(height: 6)
+        }
+    }
+
+    @ViewBuilder
+    private func strengthDetail(_ session: WorkoutSessionEntry) -> some View {
+        let result = SessionComparison.compare(
+            exercises: session.exercises,
+            reference: { name in store.lastSnapshot(forExercise: name, category: session.category, excluding: session.id) }
+        )
+
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(result.summary)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(result.color)
+                Text(result.detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+
+            VStack(spacing: 8) {
+                ForEach(result.rows) { row in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.name)
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(AppPalette.textPrimary)
+                            Text(row.today)
+                                .font(.system(size: 11))
+                                .foregroundStyle(AppPalette.textSecondary)
+                        }
+                        Spacer()
+                        if !row.delta.isEmpty {
+                            Text(row.delta)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(row.deltaColor)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 #Preview {
-    DailyOverviewCard(sleepMetrics: nil, activities: [], strengthSessions: [], onDeleteSession: { _ in })
-        .padding()
-        .background(AppPalette.bgApp)
+    DailyOverviewCard(
+        sleepMetrics: nil,
+        activities: [],
+        heartRateSamples: [],
+        strengthSessions: [],
+        store: TrainingAvatarStore(),
+        maxHeartRate: 190,
+        onDeleteSession: { _ in }
+    )
+    .padding()
+    .background(AppPalette.bgApp)
 }

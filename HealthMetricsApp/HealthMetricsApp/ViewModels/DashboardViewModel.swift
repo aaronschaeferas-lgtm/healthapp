@@ -200,6 +200,7 @@ final class DashboardViewModel: ObservableObject {
         let respiratoryRate = try await healthKitManager.fetchRespiratoryRate(from: interval.start, to: interval.end)
         let skinTemp = try await healthKitManager.fetchWristTemperature(from: interval.start, to: interval.end)
         let spo2 = try await healthKitManager.fetchOxygenSaturation(from: interval.start, to: interval.end)
+        let bodyWeight = try await healthKitManager.fetchBodyWeight(from: interval.start, to: interval.end)
 
         let hrvValues = recoveryHistorySoFar.suffix(30).compactMap(\.hrv)
         let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
@@ -235,6 +236,7 @@ final class DashboardViewModel: ObservableObject {
             skinTemperature: skinTemp,
             skinTemperatureBaseline: tempBaseline,
             bloodOxygen: spo2,
+            bodyWeightKg: bodyWeight,
             sleepPerformanceScore: sleepPerformanceScore,
             recoveryScore: score
         )

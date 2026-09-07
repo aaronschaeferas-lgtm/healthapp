@@ -52,7 +52,7 @@ struct TrainingAvatarCard: View {
         .padding(24)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         .sheet(item: $sheetCategory) { category in
-            WorkoutSheetView(category: category) { exercises in
+            WorkoutSheetView(category: category, store: store) { exercises in
                 withAnimation(.easeOut(duration: 0.25)) {
                     store.logSession(category: category, exercises: exercises)
                 }

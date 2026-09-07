@@ -2,9 +2,10 @@ import SwiftUI
 
 struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
-    // Hier statt in TrainingAvatarCard selbst gehalten, damit DailyOverviewCard dieselbe Historie
-    // sieht (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
+    // Hier statt in TrainingAvatarCard selbst gehalten, damit DailyOverviewCard/TrainingProgressCard
+    // dieselbe Historie sehen (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
     @StateObject private var trainingStore = TrainingAvatarStore()
+    @StateObject private var todoStore = TodoStore()
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
@@ -57,10 +58,19 @@ struct DashboardView: View {
 
                     TrainingAvatarCard(store: trainingStore)
 
+                    TrendCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
+
+                    TrainingProgressCard(store: trainingStore)
+
+                    TodoCard(store: todoStore)
+
                     DailyOverviewCard(
                         sleepMetrics: viewModel.dataStore.today,
                         activities: viewModel.dataStore.todayStrain?.workouts ?? [],
+                        heartRateSamples: viewModel.dataStore.todayStrain?.heartRateSamples ?? [],
                         strengthSessions: trainingStore.history.filter { Calendar.current.isDateInToday($0.date) },
+                        store: trainingStore,
+                        maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
                         onDeleteSession: { session in
                             withAnimation(.easeOut(duration: 0.25)) {
                                 trainingStore.deleteSession(session)

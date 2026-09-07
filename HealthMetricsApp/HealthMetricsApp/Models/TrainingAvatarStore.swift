@@ -73,6 +73,28 @@ final class TrainingAvatarStore: ObservableObject {
         }
     }
 
+    /// Bisherige Sitzungen dieser Kategorie, neueste zuerst. `excluding` lässt eine bestimmte Sitzung
+    /// (z.B. die gerade in der Tagesübersicht angezeigte) aus dem Ergebnis heraus.
+    func pastSessions(for category: WorkoutCategory, excluding: UUID? = nil, limit: Int = 20) -> [WorkoutSessionEntry] {
+        history
+            .filter { $0.category == category && $0.id != excluding }
+            .sorted { $0.date > $1.date }
+            .prefix(limit)
+            .map { $0 }
+    }
+
+    /// Letzter bekannter Snapshot einer Übung aus vergangenen Sitzungen dieser Kategorie (neueste zuerst
+    /// durchsucht, bis eine Sitzung mit mindestens einem abgeschlossenen Satz dieser Übung gefunden wird).
+    func lastSnapshot(forExercise name: String, category: WorkoutCategory, excluding: UUID? = nil) -> ExerciseSnapshot? {
+        for session in pastSessions(for: category, excluding: excluding) {
+            if let exercise = session.exercises.first(where: { $0.name == name }),
+               let snapshot = ExerciseSnapshot.from(exercise) {
+                return snapshot
+            }
+        }
+        return nil
+    }
+
     private func persistCompleted() {
         defaults.set(completed.map(\.rawValue), forKey: weekKey)
     }

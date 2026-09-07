@@ -1,20 +1,48 @@
 import Foundation
 
-/// Eingetragenes Gewicht/Wiederholungen zu einer einzelnen Übung – beide optional, da im Sheet
-/// nichts eingegeben werden muss, um eine Einheit als erledigt zu markieren.
+/// Ein einzelner Satz einer Übung: Gewicht/Wiederholungen sind optional, bis der Satz per
+/// Häkchen als abgeschlossen markiert wird (`isDone`) – nur abgeschlossene Sätze zählen für
+/// Vergleiche/Historie.
+struct SetEntry: Identifiable, Codable {
+    var id = UUID()
+    var kg: Double?
+    var reps: Int?
+    var isDone: Bool = false
+}
+
+/// Eine Übung innerhalb einer Trainingseinheit, mit ihren einzelnen Sätzen.
 struct ExerciseEntry: Identifiable, Codable {
     var id = UUID()
     let name: String
-    let weightKg: Double?
-    let reps: Int?
+    var sets: [SetEntry]
 }
 
-/// Ein gespeicherter Trainingseintrag (eine "Speichern"-Aktion im Übungs-Sheet). Wird dauerhaft
-/// persistiert, damit eine künftige Historien-Ansicht vergangene Einheiten anzeigen kann – die
-/// History-UI selbst ist nicht Teil dieses Schritts.
+/// Ein gespeicherter Trainingseintrag (eine abgeschlossene Einheit). Wird dauerhaft persistiert,
+/// sowohl für die Tagesübersicht als auch als Referenz für künftige Einheiten derselben Kategorie
+/// (Vergleich "besser/schlechter als letztes Mal", Verlaufs-Sparkline, Trainingsentwicklung).
 struct WorkoutSessionEntry: Identifiable, Codable {
     var id = UUID()
     let category: WorkoutCategory
     let date: Date
-    let exercises: [ExerciseEntry]
+    var exercises: [ExerciseEntry]
+}
+
+/// Verdichtete Kennzahl einer Übung innerhalb einer Sitzung, für Vergleiche zwischen Sitzungen:
+/// Anzahl abgeschlossener Sätze, die niedrigsten Wiederholungen und das höchste Gewicht darunter
+/// (konservative Zusammenfassung – ein Satz mit weniger Wiederholungen zählt als das schwächste Glied).
+struct ExerciseSnapshot {
+    let sets: Int
+    let reps: Int
+    let kg: Double
+
+    /// `nil`, wenn keine abgeschlossenen Sätze mit gültigen Wiederholungen vorliegen.
+    static func from(_ exercise: ExerciseEntry) -> ExerciseSnapshot? {
+        let doneSets = exercise.sets.filter { $0.isDone && ($0.reps ?? 0) > 0 }
+        guard !doneSets.isEmpty else { return nil }
+        return ExerciseSnapshot(
+            sets: doneSets.count,
+            reps: doneSets.compactMap(\.reps).min() ?? 0,
+            kg: doneSets.compactMap(\.kg).max() ?? 0
+        )
+    }
 }
