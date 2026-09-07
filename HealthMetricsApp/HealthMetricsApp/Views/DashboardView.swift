@@ -40,13 +40,28 @@ struct DashboardView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(dateText)
-                            .font(.system(size: 13))
-                            .foregroundStyle(AppPalette.textMuted)
-                        Text(greeting)
-                            .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(dateText)
+                                .font(.system(size: 13))
+                                .foregroundStyle(AppPalette.textMuted)
+                            Text(greeting)
+                                .font(.system(size: 28, weight: .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            Task { await viewModel.refresh() }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(AppPalette.textMuted)
+                                .padding(10)
+                                .background(AppPalette.surface, in: Circle())
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.top, 8)
 
@@ -79,9 +94,6 @@ struct DashboardView: View {
                     )
                 }
                 .padding()
-            }
-            .refreshable {
-                await viewModel.refresh()
             }
 
             if viewModel.isLoading && viewModel.dataStore.today == nil {
