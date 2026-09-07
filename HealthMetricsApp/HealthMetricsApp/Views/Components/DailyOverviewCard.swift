@@ -1,25 +1,36 @@
 import SwiftUI
 
-/// Tagesübersicht: fasst Schlaf, aus Apple Health erkannte Aktivitäten und im Trainingsavatar
-/// eingetragene Krafttraining-Einheiten des heutigen Tages chronologisch zusammen (neueste zuerst).
-/// Aktivitäten und Krafttraining-Einträge lassen sich antippen und klappen inline eine Detailansicht
-/// auf (HF-Zonen-Chart bzw. Vergleich mit der letzten Einheit); Krafttraining-Einträge haben zusätzlich
-/// ein X zum Löschen. Schlaf kommt aus Apple Health und ist hier nicht expandierbar/löschbar.
+/// Tagesübersicht: fasst Schlaf, aus Apple Health erkannte Aktivitäten und im Trainingsavatar eingetragene
+/// Krafttraining-Einheiten chronologisch zusammen (neueste zuerst) – umschaltbar zwischen "Tag" (nur heute)
+/// und "Woche" (letzte 7 Tage). Eine manuell eingetragene Krafttraining-Einheit und ein zeitlich
+/// naheliegendes, automatisch erkanntes Apple-Health-Workout werden zu einer einzigen Zeile verknüpft,
+/// damit dasselbe Training nicht doppelt auftaucht. Aktivitäten und Krafttraining-Einträge lassen sich
+/// antippen und klappen inline eine Detailansicht auf; Krafttraining-Einträge haben zusätzlich ein X zum
+/// Löschen. Schlaf kommt aus Apple Health und ist hier nicht expandierbar/löschbar.
 struct DailyOverviewCard: View {
-    let sleepMetrics: SleepMetrics?
-    let activities: [WorkoutSummary]
-    let heartRateSamples: [HeartRateSample]
-    let strengthSessions: [WorkoutSessionEntry]
+    let sleepHistory: [SleepMetrics]            // letzte 7 Tage
+    let activities: [WorkoutSummary]            // letzte 7 Tage
+    let heartRateSamples: [HeartRateSample]     // letzte 7 Tage
+    let strengthSessions: [WorkoutSessionEntry] // letzte 7 Tage
     let store: TrainingAvatarStore
     let maxHeartRate: Double
     let onDeleteSession: (WorkoutSessionEntry) -> Void
 
     @State private var sessionPendingDelete: WorkoutSessionEntry?
+    @State private var range: OverviewRange = .day
+
+    enum OverviewRange: String, CaseIterable, Identifiable {
+        case day, week
+        var id: String { rawValue }
+        var label: String { self == .day ? "Tag" : "Woche" }
+    }
 
     enum Kind {
         case sleep(SleepMetrics)
         case activity(WorkoutSummary)
         case strength(WorkoutSessionEntry)
+        /// Manuell eingetragene Einheit + zeitlich zusammengehöriges automatisch erkanntes Workout.
+        case combined(session: WorkoutSessionEntry, activity: WorkoutSummary)
     }
 
     struct Row: Identifiable {
@@ -28,29 +39,83 @@ struct DailyOverviewCard: View {
         let kind: Kind
     }
 
-    private var rows: [Row] {
+    /// Maximaler Abstand zwischen manuell eingetragener Einheit und automatisch erkanntem Workout,
+    /// damit beide noch als "dasselbe Training" gelten (z.B. Apple Watch erkennt den Beginn, die Sätze
+    /// werden aber erst nach dem Training in der App eingetragen).
+    private static let linkWindow: TimeInterval = 3 * 60 * 60
+
+    /// Ordnet jeder Krafttraining-Einheit das zeitlich naheliegendste (noch nicht verwendete) automatisch
+    /// erkannte Workout zu, statt beide als getrennte Zeilen zu zeigen.
+    private func matchedRows(activities: [WorkoutSummary], sessions: [WorkoutSessionEntry]) -> [Row] {
+        var remainingActivities = activities
         var result: [Row] = []
-        if let sleepMetrics, let wakeTime = sleepMetrics.wakeTime {
-            result.append(Row(id: "sleep", time: wakeTime, kind: .sleep(sleepMetrics)))
+
+        for session in sessions {
+            let candidates = remainingActivities.indices.filter {
+                abs(remainingActivities[$0].startDate.timeIntervalSince(session.date)) <= Self.linkWindow
+            }
+            if let bestIndex = candidates.min(by: {
+                abs(remainingActivities[$0].startDate.timeIntervalSince(session.date))
+                    < abs(remainingActivities[$1].startDate.timeIntervalSince(session.date))
+            }) {
+                let activity = remainingActivities.remove(at: bestIndex)
+                result.append(Row(id: "combined-\(session.id)", time: session.date, kind: .combined(session: session, activity: activity)))
+            } else {
+                result.append(Row(id: "strength-\(session.id)", time: session.date, kind: .strength(session)))
+            }
         }
-        for activity in activities {
+
+        for activity in remainingActivities {
             result.append(Row(id: "activity-\(activity.id)", time: activity.startDate, kind: .activity(activity)))
         }
-        for session in strengthSessions {
-            result.append(Row(id: "strength-\(session.id)", time: session.date, kind: .strength(session)))
+        return result
+    }
+
+    private var rows: [Row] {
+        let calendar = Calendar.current
+        let filteredSleep = range == .day ? sleepHistory.filter { calendar.isDateInToday($0.date) } : sleepHistory
+        let filteredActivities = range == .day ? activities.filter { calendar.isDateInToday($0.startDate) } : activities
+        let filteredSessions = range == .day ? strengthSessions.filter { calendar.isDateInToday($0.date) } : strengthSessions
+
+        var result: [Row] = []
+        for metrics in filteredSleep {
+            if let wakeTime = metrics.wakeTime {
+                result.append(Row(id: "sleep-\(metrics.date)", time: wakeTime, kind: .sleep(metrics)))
+            }
         }
+        result.append(contentsOf: matchedRows(activities: filteredActivities, sessions: filteredSessions))
         return result.sorted { $0.time > $1.time }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Tagesübersicht")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.bottom, 18)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Tagesübersicht")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                HStack(spacing: 4) {
+                    ForEach(OverviewRange.allCases) { r in
+                        Button {
+                            range = r
+                        } label: {
+                            Text(r.label)
+                                .font(.system(size: 11.5, weight: .medium))
+                                .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(3)
+                .background(AppPalette.surfaceAlt, in: Capsule())
+            }
+            .padding(.bottom, 18)
 
             if rows.isEmpty {
-                Text("Noch keine Einträge für heute.")
+                Text(range == .day ? "Noch keine Einträge für heute." : "Noch keine Einträge für diese Woche.")
                     .font(.system(size: 13))
                     .foregroundStyle(AppPalette.textMuted)
             } else {
@@ -58,6 +123,7 @@ struct DailyOverviewCard: View {
                     ForEach(rows) { row in
                         DailyOverviewRowView(
                             row: row,
+                            showDate: range == .week,
                             heartRateSamples: heartRateSamples,
                             maxHeartRate: maxHeartRate,
                             store: store,
@@ -93,6 +159,7 @@ struct DailyOverviewCard: View {
 
 private struct DailyOverviewRowView: View {
     let row: DailyOverviewCard.Row
+    let showDate: Bool
     let heartRateSamples: [HeartRateSample]
     let maxHeartRate: Double
     let store: TrainingAvatarStore
@@ -106,10 +173,29 @@ private struct DailyOverviewRowView: View {
         return formatter
     }()
 
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EE, d.M."
+        return formatter
+    }()
+
+    private var datePrefix: String {
+        showDate ? Self.dayFormatter.string(from: row.time) + " · " : ""
+    }
+
     private var isExpandable: Bool {
         switch row.kind {
         case .sleep: return false
-        case .activity, .strength: return true
+        case .activity, .strength, .combined: return true
+        }
+    }
+
+    private var deletableSession: WorkoutSessionEntry? {
+        switch row.kind {
+        case .strength(let session): return session
+        case .combined(let session, _): return session
+        case .sleep, .activity: return nil
         }
     }
 
@@ -154,7 +240,7 @@ private struct DailyOverviewRowView: View {
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     .animation(.easeOut(duration: 0.25), value: isExpanded)
             }
-            if case .strength(let session) = row.kind {
+            if let session = deletableSession {
                 Button {
                     onRequestDelete(session)
                 } label: {
@@ -182,6 +268,7 @@ private struct DailyOverviewRowView: View {
             case .sleep: return ("moon.fill", AppPalette.blue)
             case .activity: return ("flame.fill", AppPalette.accentCoral)
             case .strength(let session): return (session.category.systemImage, AppPalette.fillSuccess)
+            case .combined(let session, _): return (session.category.systemImage, AppPalette.fillSuccess)
             }
         }()
         return ZStack {
@@ -195,18 +282,21 @@ private struct DailyOverviewRowView: View {
         case .sleep: return "Schlaf"
         case .activity(let activity): return activity.activityName
         case .strength(let session): return session.category.label
+        case .combined(let session, _): return session.category.label
         }
     }
 
     private var subtitle: String {
         switch row.kind {
         case .sleep(let metrics):
-            guard let bedTime = metrics.bedTime, let wakeTime = metrics.wakeTime else { return "–" }
-            return "\(Self.timeFormatter.string(from: bedTime)) – \(Self.timeFormatter.string(from: wakeTime))"
+            guard let bedTime = metrics.bedTime, let wakeTime = metrics.wakeTime else { return datePrefix + "–" }
+            return datePrefix + "\(Self.timeFormatter.string(from: bedTime)) – \(Self.timeFormatter.string(from: wakeTime))"
         case .activity(let activity):
-            return Self.timeFormatter.string(from: activity.startDate)
+            return datePrefix + Self.timeFormatter.string(from: activity.startDate)
         case .strength(let session):
-            return "Gespeichert um \(Self.timeFormatter.string(from: session.date))"
+            return datePrefix + "Gespeichert um \(Self.timeFormatter.string(from: session.date))"
+        case .combined(_, let activity):
+            return datePrefix + Self.timeFormatter.string(from: activity.startDate) + " · mit Apple Health verknüpft"
         }
     }
 
@@ -219,6 +309,8 @@ private struct DailyOverviewRowView: View {
             return "\(Int(activity.endDate.timeIntervalSince(activity.startDate) / 60)) min"
         case .strength:
             return nil
+        case .combined(_, let activity):
+            return "\(Int(activity.endDate.timeIntervalSince(activity.startDate) / 60)) min"
         }
     }
 
@@ -233,6 +325,12 @@ private struct DailyOverviewRowView: View {
             cardioDetail(activity)
         case .strength(let session):
             strengthDetail(session)
+        case .combined(let session, let activity):
+            VStack(alignment: .leading, spacing: 16) {
+                cardioDetail(activity)
+                Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                strengthDetail(session)
+            }
         }
     }
 
@@ -391,7 +489,7 @@ private struct DailyOverviewRowView: View {
 
 #Preview {
     DailyOverviewCard(
-        sleepMetrics: nil,
+        sleepHistory: [],
         activities: [],
         heartRateSamples: [],
         strengthSessions: [],

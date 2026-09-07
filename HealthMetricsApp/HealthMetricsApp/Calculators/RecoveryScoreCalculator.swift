@@ -1,39 +1,18 @@
 import Foundation
 
-struct RecoveryScoreWeights {
-    var hrv: Double = 0.65
-    var rhr: Double = 0.35
-
-    static let `default` = RecoveryScoreWeights()
-}
-
-/// WHOOP-ähnliche Recovery-Berechnung: HRV & RHR gegen die persönliche 30-Tage-Baseline (z-Score → Sigmoid),
+/// WHOOP-ähnliche Recovery-Berechnung: Ruheherzfrequenz gegen die persönliche 30-Tage-Baseline (z-Score → Sigmoid),
 /// anschließend Modifikation durch Schlafqualität sowie Abzüge bei auffälliger Atemfrequenz, Hauttemperatur oder SpO2.
 enum RecoveryScoreCalculator {
 
-    /// HRV (Hauptfaktor) und RHR werden über einen z-Score gegen die persönliche Baseline auf 0-100 gemappt.
-    /// Ein Sigmoid statt linearer Skalierung verhindert, dass einzelne Ausreißer den Score überproportional verzerren.
+    /// RHR wird über einen z-Score gegen die persönliche Baseline auf 0-100 gemappt. Ein Sigmoid statt
+    /// linearer Skalierung verhindert, dass einzelne Ausreißer den Score überproportional verzerren.
     static func baseScore(
-        hrv: Double?, hrvBaselineMean: Double?, hrvBaselineStdDev: Double?,
-        rhr: Double?, rhrBaselineMean: Double?, rhrBaselineStdDev: Double?,
-        weights: RecoveryScoreWeights = .default
+        rhr: Double?, rhrBaselineMean: Double?, rhrBaselineStdDev: Double?
     ) -> Double {
-        var components: [(score: Double, weight: Double)] = []
-
-        if let hrv, let hrvBaselineMean, let hrvBaselineStdDev {
-            let z = Statistics.zScore(value: hrv, mean: hrvBaselineMean, standardDeviation: hrvBaselineStdDev)
-            components.append((Statistics.sigmoid(z, slope: 1.1) * 100, weights.hrv))
-        }
-        if let rhr, let rhrBaselineMean, let rhrBaselineStdDev {
-            // Niedrigere RHR als Baseline ist positiv → Vorzeichen im z-Score umgedreht.
-            let z = Statistics.zScore(value: rhrBaselineMean, mean: rhr, standardDeviation: rhrBaselineStdDev)
-            components.append((Statistics.sigmoid(z, slope: 1.1) * 100, weights.rhr))
-        }
-
-        guard !components.isEmpty else { return 50 }
-        let totalWeight = components.reduce(0) { $0 + $1.weight }
-        guard totalWeight > 0 else { return 50 }
-        return components.reduce(0) { $0 + $1.score * $1.weight } / totalWeight
+        guard let rhr, let rhrBaselineMean, let rhrBaselineStdDev else { return 50 }
+        // Niedrigere RHR als Baseline ist positiv → Vorzeichen im z-Score umgedreht.
+        let z = Statistics.zScore(value: rhrBaselineMean, mean: rhr, standardDeviation: rhrBaselineStdDev)
+        return Statistics.sigmoid(z, slope: 1.1) * 100
     }
 
     /// Schlecht ausgeschlafen (Sleep-Performance < 70%) senkt die Erholung um bis zu 15%.
@@ -62,17 +41,13 @@ enum RecoveryScoreCalculator {
     }
 
     static func recoveryScore(
-        hrv: Double?, hrvBaselineMean: Double?, hrvBaselineStdDev: Double?,
         rhr: Double?, rhrBaselineMean: Double?, rhrBaselineStdDev: Double?,
         sleepPerformanceScore: Double?,
         respiratoryRate: Double?, respiratoryRateBaseline: Double?,
         skinTemperature: Double?, skinTemperatureBaseline: Double?,
         spo2: Double?
     ) -> Double {
-        let base = baseScore(
-            hrv: hrv, hrvBaselineMean: hrvBaselineMean, hrvBaselineStdDev: hrvBaselineStdDev,
-            rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev
-        )
+        let base = baseScore(rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev)
         let afterSleep = base * sleepModifier(sleepPerformanceScore: sleepPerformanceScore)
         let penalties = respiratoryPenalty(current: respiratoryRate, baseline: respiratoryRateBaseline)
             + skinTemperaturePenalty(current: skinTemperature, baseline: skinTemperatureBaseline)

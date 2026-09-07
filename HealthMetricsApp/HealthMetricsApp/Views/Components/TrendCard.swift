@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Trend-Kachel für HRV, Ruheherzfrequenz und Körpergewicht über die letzten 7 Tage oder 4 Wochen
+/// Trend-Kachel für Ruheherzfrequenz und Körpergewicht über die letzten 7 Tage oder 4 Wochen
 /// (4-Wochen-Ansicht mittelt je 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage
 /// `RecoveryMetrics`-Historie – "6 Monate" wurde bewusst weggelassen, siehe Erklärung im Gespräch.
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
 
     @State private var range: TrendRange = .week
-    @State private var metricKey: TrendMetricKey = .hrv
+    @State private var metricKey: TrendMetricKey = .rhr
 
     enum TrendRange: String, CaseIterable, Identifiable {
         case week, month
@@ -17,34 +17,30 @@ struct TrendCard: View {
     }
 
     enum TrendMetricKey: String, CaseIterable, Identifiable {
-        case hrv, rhr, weight
+        case rhr, weight
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .hrv: return "HRV"
             case .rhr: return "Ruhepuls"
             case .weight: return "Gewicht"
             }
         }
         var unit: String {
             switch self {
-            case .hrv: return "MS"
             case .rhr: return "BPM"
             case .weight: return "KG"
             }
         }
         var color: Color {
             switch self {
-            case .hrv: return AppPalette.purple
             case .rhr: return AppPalette.accentBlue
             case .weight: return AppPalette.fillSuccess
             }
         }
         var decimals: Int { self == .weight ? 1 : 0 }
-        /// Für die Delta-Einfärbung: bei HRV ist "höher" besser, bei Ruhepuls "niedriger".
+        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser.
         var higherIsBetter: Bool? {
             switch self {
-            case .hrv: return true
             case .rhr: return false
             case .weight: return nil // Gewichtsveränderung ist nicht per se "gut" oder "schlecht".
             }
@@ -52,7 +48,6 @@ struct TrendCard: View {
 
         func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
             switch self {
-            case .hrv: return \.hrv
             case .rhr: return \.restingHeartRate
             case .weight: return \.bodyWeightKg
             }
@@ -118,12 +113,8 @@ struct TrendCard: View {
     }
 
     private func note(for key: TrendMetricKey, delta: Double) -> String {
-        let threshold = key == .weight ? 0.3 : (key == .hrv ? 2.0 : 1.0)
+        let threshold = key == .weight ? 0.3 : 1.0
         switch key {
-        case .hrv:
-            if delta > threshold { return "Deine HRV steigt in diesem Zeitraum – das spricht für eine gute Anpassung an die aktuelle Belastung." }
-            if delta < -threshold { return "Deine HRV sinkt in diesem Zeitraum. Behalte deine Erholung im Blick." }
-            return "Deine HRV bleibt in diesem Zeitraum weitgehend stabil."
         case .rhr:
             if delta < -threshold { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
             if delta > threshold { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }

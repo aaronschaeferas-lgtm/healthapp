@@ -21,11 +21,11 @@ enum DateHelpers {
         return DateInterval(start: start, end: end)
     }
 
-    /// Fenster für Erholungs-Biomarker (HRV, RHR, Atemfrequenz, Hauttemperatur, SpO2): 18:00 Vortag bis
-    /// 24:00 aktueller Tag. Bewusst breiter als `sleepWindow` (endet dort schon um 12:00) – HRV wird bei
-    /// vielen Nutzern nicht nur automatisch nachts erfasst, sondern auch tagsüber (z.B. Achtsamkeits-/
-    /// Atmen-Sitzungen). Ein zu enges Fenster lässt solche Werte fälschlich als "keine Daten" erscheinen,
-    /// obwohl sie in Apple Health vorhanden sind.
+    /// Fenster für Erholungs-Biomarker (RHR, Atemfrequenz, Hauttemperatur, SpO2): 18:00 Vortag bis
+    /// 24:00 aktueller Tag. Bewusst breiter als `sleepWindow` (endet dort schon um 12:00) – diese Werte
+    /// werden bei vielen Nutzern nicht nur automatisch nachts erfasst, sondern auch tagsüber. Ein zu
+    /// enges Fenster lässt solche Werte fälschlich als "keine Daten" erscheinen, obwohl sie in Apple
+    /// Health vorhanden sind.
     static func recoveryWindow(for date: Date, calendar: Calendar = .current) -> DateInterval {
         DateInterval(start: sleepWindow(for: date, calendar: calendar).start, end: dayInterval(for: date, calendar: calendar).end)
     }

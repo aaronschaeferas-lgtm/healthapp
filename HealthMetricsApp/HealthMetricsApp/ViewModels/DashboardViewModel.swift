@@ -10,7 +10,7 @@ final class DashboardViewModel: ObservableObject {
 
     let dataStore: HealthKitDataStore
     private let healthKitManager: HealthKitManager
-    /// Anzahl Tage, die für Baselines (HRV/RHR 30 Tage) und Konsistenz-Score rückwirkend geladen werden.
+    /// Anzahl Tage, die für Baselines (RHR 30 Tage) und Konsistenz-Score rückwirkend geladen werden.
     private let historyDays: Int
 
     // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
@@ -191,31 +191,26 @@ final class DashboardViewModel: ObservableObject {
 
     private func loadRecoveryMetrics(for day: Date, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
         // Breiteres Fenster (18:00 Vortag – 24:00 heute) statt reinem Kalendertag oder nur der Nacht:
-        // HRV/RHR/Atemfrequenz/Hauttemperatur werden vom Watch teils nachts, teils aber auch tagsüber
-        // erfasst (z.B. HRV aus Achtsamkeits-/Atmen-Sitzungen) – ein zu enges Fenster verpasst sonst Samples.
+        // RHR/Atemfrequenz/Hauttemperatur werden vom Watch teils nachts, teils aber auch tagsüber erfasst –
+        // ein zu enges Fenster verpasst sonst Samples.
         let interval = DateHelpers.recoveryWindow(for: day)
 
-        let hrv = try await healthKitManager.fetchAverageHRV(from: interval.start, to: interval.end)
         let rhr = try await healthKitManager.fetchRestingHeartRate(from: interval.start, to: interval.end)
         let respiratoryRate = try await healthKitManager.fetchRespiratoryRate(from: interval.start, to: interval.end)
         let skinTemp = try await healthKitManager.fetchWristTemperature(from: interval.start, to: interval.end)
         let spo2 = try await healthKitManager.fetchOxygenSaturation(from: interval.start, to: interval.end)
         let bodyWeight = try await healthKitManager.fetchBodyWeight(from: interval.start, to: interval.end)
 
-        let hrvValues = recoveryHistorySoFar.suffix(30).compactMap(\.hrv)
         let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
         let respValues = recoveryHistorySoFar.suffix(30).compactMap(\.respiratoryRate)
         let tempValues = recoveryHistorySoFar.suffix(30).compactMap(\.skinTemperature)
 
-        let hrvBaselineMean = hrvValues.count >= 5 ? Statistics.mean(hrvValues) : nil
-        let hrvBaselineStdDev = hrvValues.count >= 5 ? Statistics.standardDeviation(hrvValues) : nil
         let rhrBaselineMean = rhrValues.count >= 5 ? Statistics.mean(rhrValues) : nil
         let rhrBaselineStdDev = rhrValues.count >= 5 ? Statistics.standardDeviation(rhrValues) : nil
         let respBaseline = respValues.count >= 5 ? Statistics.mean(respValues) : nil
         let tempBaseline = tempValues.count >= 5 ? Statistics.mean(tempValues) : nil
 
         let score = RecoveryScoreCalculator.recoveryScore(
-            hrv: hrv, hrvBaselineMean: hrvBaselineMean, hrvBaselineStdDev: hrvBaselineStdDev,
             rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev,
             sleepPerformanceScore: sleepPerformanceScore,
             respiratoryRate: respiratoryRate, respiratoryRateBaseline: respBaseline,
@@ -225,9 +220,6 @@ final class DashboardViewModel: ObservableObject {
 
         return RecoveryMetrics(
             date: day,
-            hrv: hrv,
-            hrvBaselineMean: hrvBaselineMean,
-            hrvBaselineStdDev: hrvBaselineStdDev,
             restingHeartRate: rhr,
             rhrBaselineMean: rhrBaselineMean,
             rhrBaselineStdDev: rhrBaselineStdDev,

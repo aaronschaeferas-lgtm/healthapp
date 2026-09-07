@@ -6,11 +6,19 @@ struct DashboardView: View {
     // dieselbe Historie sehen (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
     @StateObject private var trainingStore = TrainingAvatarStore()
     @StateObject private var todoStore = TodoStore()
+    @State private var isRefreshing = false
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
     init(viewModel: DashboardViewModel? = nil) {
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel())
+    }
+
+    /// Untere Grenze für die "Woche"-Ansicht der Tagesübersicht: heute plus die vorangegangenen 6 Tage.
+    private var weekAgo: Date {
+        let calendar = Calendar.current
+        let startOfToday = calendar.startOfDay(for: Date())
+        return calendar.date(byAdding: .day, value: -6, to: startOfToday)!
     }
 
     private var dateText: String {
@@ -53,15 +61,33 @@ struct DashboardView: View {
                         Spacer()
 
                         Button {
-                            Task { await viewModel.refresh() }
+                            guard !isRefreshing else { return }
+                            // Rotation läuft imperativ über withAnimation (repeatForever), damit sie sich
+                            // nicht mit der deklarativen Spring-Animation für den Tap-Skalierungseffekt
+                            // unten überschneidet (zwei .animation()-Modifier auf demselben State-Wert
+                            // würden sich sonst gegenseitig überschreiben).
+                            withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
+                                isRefreshing = true
+                            }
+                            Task {
+                                await viewModel.refresh()
+                                withAnimation(.default) {
+                                    isRefreshing = false
+                                }
+                            }
                         } label: {
                             Image(systemName: "arrow.clockwise")
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(AppPalette.textMuted)
                                 .padding(10)
                                 .background(AppPalette.surface, in: Circle())
+                                .rotationEffect(.degrees(isRefreshing ? 360 : 0))
                         }
                         .buttonStyle(.plain)
+                        // .plain unterdrückt die System-Highlight-Optik komplett – ohne eigenes
+                        // Press-Feedback (Skalierung) wirkt ein Tap sonst wie "nichts passiert".
+                        .scaleEffect(isRefreshing ? 0.9 : 1.0)
+                        .animation(.spring(response: 0.3, dampingFraction: 0.5), value: isRefreshing)
                     }
                     .padding(.top, 8)
 
@@ -80,10 +106,10 @@ struct DashboardView: View {
                     TodoCard(store: todoStore)
 
                     DailyOverviewCard(
-                        sleepMetrics: viewModel.dataStore.today,
-                        activities: viewModel.dataStore.todayStrain?.workouts ?? [],
-                        heartRateSamples: viewModel.dataStore.todayStrain?.heartRateSamples ?? [],
-                        strengthSessions: trainingStore.history.filter { Calendar.current.isDateInToday($0.date) },
+                        sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
+                        activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
+                        heartRateSamples: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.heartRateSamples },
+                        strengthSessions: trainingStore.history.filter { $0.date >= weekAgo },
                         store: trainingStore,
                         maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
                         onDeleteSession: { session in

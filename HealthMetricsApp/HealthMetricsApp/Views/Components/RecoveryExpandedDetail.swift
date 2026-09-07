@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Aufgeklappter Detailbereich der Erholungs-Zeile: HRV, Ruheherzfrequenz, Atemfrequenz und
+/// Aufgeklappter Detailbereich der Erholungs-Zeile: Ruheherzfrequenz, Atemfrequenz und
 /// Schlafleistung, jeweils mit Trend-Pfeil gegen die persönliche Baseline (aus `RecoveryMetrics`).
 struct RecoveryExpandedDetail: View {
     let metrics: RecoveryMetrics?
@@ -10,13 +10,6 @@ struct RecoveryExpandedDetail: View {
     var body: some View {
         if let metrics {
             VStack(spacing: 0) {
-                trendRow(
-                    icon: "waveform.path.ecg",
-                    label: "HERZFREQUENZVARIABILITÄT",
-                    value: metrics.hrv.map { "\(Int($0.rounded()))" } ?? "–",
-                    trend: trend(current: metrics.hrv, baseline: metrics.hrvBaselineMean, higherIsBetter: true),
-                    showDivider: true
-                )
                 trendRow(
                     icon: "heart.fill",
                     label: "RUHEHERZFREQUENZ",

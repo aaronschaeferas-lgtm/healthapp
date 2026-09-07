@@ -8,10 +8,6 @@ struct RecoveryMetrics: Codable, Equatable {
 
     var date: Date
 
-    var hrv: Double?                 // HRV SDNN in ms
-    var hrvBaselineMean: Double?     // gleitender 30-Tage-Mittelwert
-    var hrvBaselineStdDev: Double?
-
     var restingHeartRate: Double?
     var rhrBaselineMean: Double?
     var rhrBaselineStdDev: Double?
@@ -25,7 +21,7 @@ struct RecoveryMetrics: Codable, Equatable {
     var bloodOxygen: Double?         // SpO2 in %
 
     /// Körpergewicht in kg – fließt nicht in den Recovery-Score ein, wird nur für die "Verlauf"-Trendkarte
-    /// mitgeführt (gemeinsam mit HRV/RHR abgefragt, da im selben Tagesfenster erfasst).
+    /// mitgeführt (im selben Tagesfenster wie RHR abgefragt).
     var bodyWeightKg: Double?
 
     /// Sleep-Performance-Score der vorangegangenen Nacht – fließt als Modifikator in den Recovery-Score ein.

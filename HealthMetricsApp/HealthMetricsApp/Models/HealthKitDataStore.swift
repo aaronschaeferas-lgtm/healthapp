@@ -21,12 +21,6 @@ final class HealthKitDataStore: ObservableObject {
     var todayRecovery: RecoveryMetrics? { recoveryHistory.last }
     var todayStrain: StrainMetrics? { strainHistory.last }
 
-    func hrvBaseline(days: Int = 30) -> (mean: Double, stdDev: Double)? {
-        let values = recoveryHistory.suffix(days).compactMap { $0.hrv }
-        guard values.count >= 5 else { return nil }
-        return (Statistics.mean(values), Statistics.standardDeviation(values))
-    }
-
     func rhrBaseline(days: Int = 30) -> (mean: Double, stdDev: Double)? {
         let values = recoveryHistory.suffix(days).compactMap { $0.restingHeartRate }
         guard values.count >= 5 else { return nil }

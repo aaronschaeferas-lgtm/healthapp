@@ -32,7 +32,6 @@ final class HealthKitManager {
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
             HKObjectType.quantityType(forIdentifier: .heartRate)!,
             HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
-            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
             HKObjectType.quantityType(forIdentifier: .respiratoryRate)!,
             HKObjectType.quantityType(forIdentifier: .oxygenSaturation)!,
             HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
@@ -88,7 +87,7 @@ final class HealthKitManager {
         try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: options) { _, statistics, error in
                 // HKStatisticsQuery liefert bei komplett fehlenden Werten (z.B. neues Gerät, noch keine
-                // einzige HRV-Messung) `HKError.noData` statt einfach `nil` statistics zurück – das ist
+                // einzige Messung) `HKError.noData` statt einfach `nil` statistics zurück – das ist
                 // kein echter Fehler, sondern gleichbedeutend mit "kein Wert vorhanden".
                 if let error = error as NSError?, error.domain == HKErrorDomain, error.code == HKError.Code.errorNoData.rawValue {
                     continuation.resume(returning: nil)
@@ -153,15 +152,6 @@ final class HealthKitManager {
         let unit = HKUnit.count().unitDivided(by: .minute())
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: [.discreteAverage, .discreteMax])
         return (stats?.averageQuantity()?.doubleValue(for: unit), stats?.maximumQuantity()?.doubleValue(for: unit))
-    }
-
-    // MARK: - HRV
-
-    func fetchAverageHRV(from start: Date, to end: Date) async throws -> Double? {
-        let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!
-        let unit = HKUnit.secondUnit(with: .milli)
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
-        return stats?.averageQuantity()?.doubleValue(for: unit)
     }
 
     // MARK: - Atemfrequenz

@@ -36,7 +36,7 @@
 
     <!-- HealthKit-Berechtigungstexte -->
     <key>NSHealthShareUsageDescription</key>
-    <string>Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, HRV, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, Workouts) aus Apple Health, um deine Schlaf-, Erholungs- und Belastungswerte sowie Trends zu berechnen.</string>
+    <string>Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, Workouts) aus Apple Health, um deine Schlaf-, Erholungs- und Belastungswerte sowie Trends zu berechnen.</string>
     <key>NSHealthUpdateUsageDescription</key>
     <string>Diese App schreibt aktuell keine Daten nach Apple Health zurück.</string>
     <key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
