@@ -44,9 +44,12 @@ HealthMetricsApp/HealthMetricsApp/
 │   ├── DateHelpers.swift                 # Tages-/Schlaffenster, zirkuläre Uhrzeit-Referenz
 │   └── HKWorkoutActivityType+DisplayName.swift
 └── Resources/
-    ├── Info.plist                        # NSHealthShareUsageDescription etc.
     └── HealthMetricsApp.entitlements     # HealthKit-Capability
 ```
+
+Die Info.plist wird von Xcode automatisch generiert (`GENERATE_INFOPLIST_FILE: YES` in `project.yml`);
+die HealthKit-Beschreibungstexte (`NSHealthShareUsageDescription` etc.) stehen dort als
+`INFOPLIST_KEY_*`-Build-Settings statt in einer eigenen Datei.
 
 **Datenfluss:** `DashboardView` → `DashboardViewModel` (fordert HealthKit-Autorisierung an, lädt
 Rohdaten über `HealthKitManager`, berechnet Scores über die `Calculators`) → schreibt Ergebnisse in
@@ -107,9 +110,8 @@ Danach in Xcode nur noch:
    ziehen ("Copy items if needed", Zielgruppe = App-Target auswählen).
 4. **Signing & Capabilities** → **+ Capability** → *HealthKit* hinzufügen (übernimmt/ersetzt die
    mitgelieferte `.entitlements`-Datei automatisch; alternativ die mitgelieferte Datei referenzieren).
-5. Die Keys aus `Resources/Info.plist` (`NSHealthShareUsageDescription` etc.) in die
-   Target-Info-Einstellungen übernehmen (bei „Generate Info.plist File“ über *Custom iOS Target
-   Properties*, sonst direkt die mitgelieferte Datei als Info.plist des Targets nutzen).
+5. Die HealthKit-Beschreibungstexte (`NSHealthShareUsageDescription` etc., siehe `project.yml` für den
+   genauen Wortlaut) unter *Custom iOS Target Properties* in den Target-Info-Einstellungen ergänzen.
 6. Bundle Identifier + Team setzen.
 
 Bei beiden Optionen gilt: Auf einem **echten iPhone** ausführen. HealthKit-Sensordaten wie
