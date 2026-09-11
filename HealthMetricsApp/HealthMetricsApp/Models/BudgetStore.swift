@@ -1,33 +1,32 @@
 import Foundation
 
-/// Hält Wochenbudget, erfasste Ausgaben, Einkaufslisten und Kühlschrank-Inventar für die
-/// "Budget & Einkauf"-Ansicht dauerhaft in UserDefaults (JSON) – wochenunabhängig, im Gegensatz zu
-/// `TodoStore` (Tages-Key) oder `TrainingAvatarStore.completed` (Wochen-Key).
+/// Hält Monatsbudget, erfasste Ausgaben, Einkaufslisten und Kühlschrank-Inventar für die
+/// "Budget & Einkauf"-Ansicht dauerhaft in UserDefaults (JSON) – Budget/Listen/Kühlschrank
+/// wochenunabhängig gespeichert, im Gegensatz zu `TodoStore` (Tages-Key) oder
+/// `TrainingAvatarStore.completed` (Wochen-Key); nur die Ausgaben-Summe (`spent`) wird auf die
+/// laufende Kalenderwoche gefiltert, siehe dort.
 @MainActor
 final class BudgetStore: ObservableObject {
-    @Published private(set) var weeklyBudget: Double
+    /// Eintrags-Quelle der Wahrheit: monatlich, weil so eingegeben (siehe `BudgetGaugeCard`) – die
+    /// Gauge zeigt trotzdem den Wochenanteil (`weeklyBudget`).
+    @Published private(set) var monthlyBudget: Double
     @Published private(set) var purchases: [PurchaseItem]
     @Published private(set) var lists: [ShoppingList]
     @Published private(set) var fridge: [FridgeItem]
 
     private let defaults: UserDefaults
-    private static let budgetKey = "budget.weekly"
+    private static let budgetKey = "budget.monthly"
     private static let purchasesKey = "budget.purchases"
     private static let listsKey = "budget.lists"
     private static let fridgeKey = "budget.fridge"
 
-    /// Beispielartikel für den simulierten Kassenzettel-Scan (siehe `simulatedScan`) – es gibt keine
-    /// echte Texterkennung, ein Foto dient nur als Auslöser, analog zum Mockup.
-    private static let receiptPool: [(name: String, price: Double)] = [
-        ("Vollmilch 1L", 1.19), ("Hafermilch 1L", 1.79), ("Bananen 1kg", 1.99), ("Hühnerbrust 500g", 4.49),
-        ("Reis 1kg", 2.29), ("Eier 10er", 2.99), ("Joghurt 500g", 1.49), ("Brokkoli", 1.79),
-        ("Lachsfilet 400g", 7.99), ("Vollkornbrot", 2.49), ("Paprika 3er", 2.19), ("Tomaten 500g", 1.89),
-        ("Käse Gouda 200g", 2.79), ("Butter 250g", 2.19), ("Nudeln 500g", 1.29), ("Äpfel 1kg", 2.49),
-    ]
+    /// Durchschnittliche Wochen pro Monat (365,25 Tage ÷ 12 Monate ÷ 7 Tage) für die Umrechnung
+    /// Monats- → Wochenbudget.
+    private static let weeksPerMonth = 365.25 / 12 / 7
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        self.weeklyBudget = (defaults.object(forKey: Self.budgetKey) as? Double) ?? 150
+        self.monthlyBudget = (defaults.object(forKey: Self.budgetKey) as? Double) ?? 650
 
         if let data = defaults.data(forKey: Self.purchasesKey),
            let decoded = try? JSONDecoder().decode([PurchaseItem].self, from: data) {
@@ -49,25 +48,26 @@ final class BudgetStore: ObservableObject {
         }
     }
 
-    var spent: Double { purchases.reduce(0) { $0 + $1.price * Double($1.qty) } }
+    var weeklyBudget: Double { monthlyBudget / Self.weeksPerMonth }
+
+    /// Nur Ausgaben aus der laufenden Kalenderwoche zählen zum Wochenbudget-Verbrauch – sonst würde
+    /// die Gauge nie zurückgesetzt und immer weiter Richtung/über 100 % wandern.
+    var spent: Double {
+        let calendar = Calendar.current
+        return purchases
+            .filter {
+                calendar.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear)
+                    && calendar.isDate($0.date, equalTo: Date(), toGranularity: .yearForWeekOfYear)
+            }
+            .reduce(0) { $0 + $1.price * Double($1.qty) }
+    }
     var remaining: Double { weeklyBudget - spent }
     /// Bewusst ungeklammert (kann > 1 sein), damit "über Budget" von den übrigen Zonen unterschieden werden kann.
     var spentFraction: Double { weeklyBudget > 0 ? spent / weeklyBudget : 0 }
 
-    func setWeeklyBudget(_ value: Double) {
-        weeklyBudget = max(0, value)
-        defaults.set(weeklyBudget, forKey: Self.budgetKey)
-    }
-
-    // MARK: - Simulierter Kassenzettel-Scan
-
-    /// Liefert eine zufällige Auswahl "erkannter" Artikel aus dem Beispielpool, wie es ein OCR-Scan
-    /// liefern würde. Es gibt keine echte Texterkennung – das ausgewählte Foto selbst löst nur die
-    /// Erfassung aus, sein Inhalt wird nicht ausgewertet.
-    func simulatedScan() -> [PurchaseItem] {
-        Self.receiptPool.shuffled().prefix(Int.random(in: 4...6)).map {
-            PurchaseItem(name: $0.name, price: $0.price, qty: Int.random(in: 1...2))
-        }
+    func setMonthlyBudget(_ value: Double) {
+        monthlyBudget = max(0, value)
+        defaults.set(monthlyBudget, forKey: Self.budgetKey)
     }
 
     /// Übernimmt geprüfte Kassenzettel-Positionen: als Ausgaben fürs Budget UND als Bestand im Kühlschrank.

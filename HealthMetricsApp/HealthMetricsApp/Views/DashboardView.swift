@@ -7,6 +7,7 @@ struct DashboardView: View {
     @StateObject private var trainingStore = TrainingAvatarStore()
     @StateObject private var todoStore = TodoStore()
     @StateObject private var budgetStore = BudgetStore()
+    @StateObject private var apiKeySettings = APIKeySettingsStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
 
@@ -147,7 +148,7 @@ struct DashboardView: View {
                         )
                     } else {
                         BudgetGaugeCard(store: budgetStore)
-                        ReceiptScanCard(store: budgetStore)
+                        ReceiptScanCard(store: budgetStore, apiKeySettings: apiKeySettings)
                         ShoppingListsCard(store: budgetStore)
                         FridgeCard(store: budgetStore)
                     }

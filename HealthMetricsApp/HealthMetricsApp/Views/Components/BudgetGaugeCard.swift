@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// "Einkaufsbudget"-Karte: `BudgetGaugeView` (Verbrauchsanzeige) plus editierbares Wochenbudget sowie
-/// ausgegebener/verbleibender Betrag.
+/// "Einkaufsbudget"-Karte: `BudgetGaugeView` (Verbrauchsanzeige für die laufende Woche) plus editierbares
+/// Monatsbudget – wird für die Anzeige/Gauge über `BudgetStore.weeklyBudget` auf die Woche umgerechnet,
+/// da monatliche Eingabe für den Nutzer natürlicher ist, die Ausgabenübersicht aber wöchentlich bleiben soll.
 struct BudgetGaugeCard: View {
     @ObservedObject var store: BudgetStore
     @State private var budgetText: String = ""
@@ -55,7 +56,7 @@ struct BudgetGaugeCard: View {
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(remainingColor)
                     HStack(spacing: 6) {
-                        Text("Budget/Woche")
+                        Text("Budget/Monat")
                             .font(.system(size: 11))
                             .foregroundStyle(AppPalette.textMuted)
                         TextField("", text: $budgetText)
@@ -65,9 +66,17 @@ struct BudgetGaugeCard: View {
                             .font(.system(size: 12.5))
                             .foregroundStyle(AppPalette.textPrimary)
                             .padding(.vertical, 5)
-                            .frame(width: 60)
+                            .frame(width: 70)
                             .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.borderAccent, lineWidth: 1))
+                            // .decimalPad hat keine Zeilenschalt-/Fertig-Taste – ohne diese Toolbar
+                            // lässt sich das Tastaturfeld nicht verlassen und die Eingabe nie bestätigen.
+                            .toolbar {
+                                ToolbarItemGroup(placement: .keyboard) {
+                                    Spacer()
+                                    Button("Fertig") { budgetFieldFocused = false }
+                                }
+                            }
                     }
                 }
             }
@@ -75,7 +84,7 @@ struct BudgetGaugeCard: View {
         }
         .padding(24)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .onAppear { budgetText = plain(store.weeklyBudget) }
+        .onAppear { budgetText = plain(store.monthlyBudget) }
         .onChange(of: budgetFieldFocused) { _, isFocused in
             if !isFocused { commitBudget() }
         }
@@ -84,9 +93,9 @@ struct BudgetGaugeCard: View {
     private func commitBudget() {
         let normalized = budgetText.replacingOccurrences(of: ",", with: ".")
         if let value = Double(normalized) {
-            store.setWeeklyBudget(value)
+            store.setMonthlyBudget(value)
         }
-        budgetText = plain(store.weeklyBudget)
+        budgetText = plain(store.monthlyBudget)
     }
 
     private func plain(_ value: Double) -> String {

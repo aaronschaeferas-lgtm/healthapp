@@ -1,16 +1,19 @@
 import SwiftUI
 import PhotosUI
+import UIKit
 
-/// "Kassenzettel"-Karte: Ein ausgewähltes Foto löst eine SIMULIERTE Erkennung aus (`BudgetStore.simulatedScan`)
-/// – es gibt keine echte Texterkennung, das Foto selbst dient nur als Auslöser, analog zum Mockup. Die
-/// "erkannten" Positionen lassen sich vor der Freigabe noch prüfen/bearbeiten/entfernen. `PhotosPicker`
-/// statt `UIImagePickerController`/Kamera, da dafür (anders als bei der Kamera) keine zusätzliche
-/// Info.plist-Berechtigung nötig ist.
+/// "Kassenzettel"-Karte: Ein ausgewähltes Foto wird per Claude Vision (`ReceiptScanService`, Anthropic
+/// Messages API) ausgelesen. Die erkannten Positionen lassen sich vor der Freigabe noch
+/// prüfen/bearbeiten/entfernen. `PhotosPicker` statt `UIImagePickerController`/Kamera, da dafür
+/// (anders als bei der Kamera) keine zusätzliche Info.plist-Berechtigung nötig ist.
 struct ReceiptScanCard: View {
     @ObservedObject var store: BudgetStore
+    @ObservedObject var apiKeySettings: APIKeySettingsStore
     @State private var photoItem: PhotosPickerItem?
     @State private var isScanning = false
     @State private var pendingReceipt: [PurchaseItem] = []
+    @State private var scanErrorMessage: String?
+    @State private var showingSettings = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -19,6 +22,13 @@ struct ReceiptScanCard: View {
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
+                Button { showingSettings = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 15))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .padding(6)
+                }
+                .buttonStyle(.plain)
                 PhotosPicker(selection: $photoItem, matching: .images) {
                     Text("📷 Hinzufügen")
                         .font(.system(size: 12.5, weight: .semibold))
@@ -105,28 +115,48 @@ struct ReceiptScanCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
             }
+
+            if let scanErrorMessage {
+                Text(scanErrorMessage)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Color(hex: "#B33F3F"))
+            }
         }
         .padding(24)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .sheet(isPresented: $showingSettings) {
+            APIKeySettingsSheet(settings: apiKeySettings)
+        }
         .onChange(of: photoItem) { _, newValue in
-            guard newValue != nil else { return }
-            startScan()
+            guard let newValue else { return }
+            startScan(from: newValue)
         }
     }
 
-    private func startScan() {
+    private func startScan(from item: PhotosPickerItem) {
         isScanning = true
+        scanErrorMessage = nil
         Task {
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
-            pendingReceipt = store.simulatedScan()
-            isScanning = false
-            photoItem = nil
+            defer { photoItem = nil }
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self),
+                      let uiImage = UIImage(data: data),
+                      let jpegData = uiImage.jpegData(compressionQuality: 0.85) else {
+                    throw ReceiptScanError.invalidImage
+                }
+                let items = try await ReceiptScanService.scanReceipt(imageData: jpegData, apiKey: apiKeySettings.apiKey)
+                pendingReceipt = items
+                isScanning = false
+            } catch {
+                isScanning = false
+                scanErrorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
         }
     }
 }
 
 #Preview {
-    ReceiptScanCard(store: BudgetStore())
+    ReceiptScanCard(store: BudgetStore(), apiKeySettings: APIKeySettingsStore())
         .padding()
         .background(AppPalette.bgApp)
 }
