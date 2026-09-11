@@ -7,6 +7,7 @@ struct BudgetGaugeCard: View {
     @ObservedObject var store: BudgetStore
     @State private var budgetText: String = ""
     @FocusState private var budgetFieldFocused: Bool
+    @State private var showingResetConfirmation = false
 
     private static let currencyFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
@@ -27,12 +28,26 @@ struct BudgetGaugeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Diese Woche")
-                .font(.system(size: 13))
-                .foregroundStyle(AppPalette.textMuted)
-            Text("Einkaufsbudget")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Diese Woche")
+                        .font(.system(size: 13))
+                        .foregroundStyle(AppPalette.textMuted)
+                    Text("Einkaufsbudget")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                }
+                Spacer()
+                Button {
+                    showingResetConfirmation = true
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .padding(6)
+                }
+                .buttonStyle(.plain)
+            }
 
             BudgetGaugeView(fraction: store.spentFraction)
                 .frame(height: 130)
@@ -87,6 +102,18 @@ struct BudgetGaugeCard: View {
         .onAppear { budgetText = plain(store.monthlyBudget) }
         .onChange(of: budgetFieldFocused) { _, isFocused in
             if !isFocused { commitBudget() }
+        }
+        .confirmationDialog(
+            "Ausgaben zurücksetzen?",
+            isPresented: $showingResetConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Zurücksetzen", role: .destructive) {
+                store.resetSpending()
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Alle bisher erfassten Ausgaben dieser Woche werden gelöscht. Das Monatsbudget bleibt unverändert.")
         }
     }
 

@@ -23,6 +23,11 @@ struct FridgeCard: View {
                 }
             }
         }
+        // Ohne dieses .frame zieht sich die Karte im Leerzustand auf die Breite des Hinweistextes
+        // zusammen (die Titel-Zeile allein erzwingt keine volle Breite, anders als z.B. bei
+        // ShoppingListsCard, deren Header-HStack per Spacer immer auf volle Breite kommt) und wirkt
+        // dadurch schmaler als die übrigen Karten.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }

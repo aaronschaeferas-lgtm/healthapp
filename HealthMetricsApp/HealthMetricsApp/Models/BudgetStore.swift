@@ -70,6 +70,17 @@ final class BudgetStore: ObservableObject {
         defaults.set(monthlyBudget, forKey: Self.budgetKey)
     }
 
+    /// Löscht die Ausgaben der laufenden Kalenderwoche (Gauge/"Ausgegeben" springt zurück auf 0 €) –
+    /// das Monatsbudget selbst bleibt unverändert, nur der Wochenverbrauch wird zurückgesetzt.
+    func resetSpending() {
+        let calendar = Calendar.current
+        purchases.removeAll {
+            calendar.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear)
+                && calendar.isDate($0.date, equalTo: Date(), toGranularity: .yearForWeekOfYear)
+        }
+        persistPurchases()
+    }
+
     /// Übernimmt geprüfte Kassenzettel-Positionen: als Ausgaben fürs Budget UND als Bestand im Kühlschrank.
     func confirmReceipt(_ items: [PurchaseItem]) {
         guard !items.isEmpty else { return }
