@@ -155,6 +155,8 @@ struct DashboardView: View {
                 }
                 .padding()
             }
+            // Rein optisch: der Scroll-Indikator am rechten Rand wurde als störend empfunden.
+            .scrollIndicators(.hidden)
 
             if viewModel.isLoading && viewModel.dataStore.today == nil {
                 ProgressView("Lade Health-Daten…")
