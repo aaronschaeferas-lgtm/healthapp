@@ -10,8 +10,8 @@ import Foundation
 /// das Projekt, die eigentliche Absicherung passiert über die Firestore-Sicherheitsregeln (siehe
 /// Setup-Anleitung). Deshalb steht er hier als einfache Konstante statt im Schlüsselbund.
 enum FirebaseConfig {
-    static let projectID = "DEINE-PROJEKT-ID"
-    static let webAPIKey = "DEIN-WEB-API-KEY"
+    static let projectID = "healthapp-haushalt"
+    static let webAPIKey = "AIzaSyAR6dEJ6PwIBgXP7JR8aJAjG2sV9ES9vvo"
 
     static var isConfigured: Bool {
         !projectID.isEmpty && !webAPIKey.isEmpty
