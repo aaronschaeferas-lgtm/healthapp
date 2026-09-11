@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// "Einkaufsbudget"-Karte: `BudgetGaugeView` (Verbrauchsanzeige) plus editierbares Wochenbudget sowie
+/// ausgegebener/verbleibender Betrag.
+struct BudgetGaugeCard: View {
+    @ObservedObject var store: BudgetStore
+    @State private var budgetText: String = ""
+    @FocusState private var budgetFieldFocused: Bool
+
+    private static let currencyFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        return formatter
+    }()
+
+    private func eur(_ value: Double) -> String {
+        (Self.currencyFormatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)) + " €"
+    }
+
+    private var remainingColor: Color {
+        store.remaining >= 0 ? AppPalette.fillSuccess : Color(hex: "#B33F3F")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Diese Woche")
+                .font(.system(size: 13))
+                .foregroundStyle(AppPalette.textMuted)
+            Text("Einkaufsbudget")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+
+            BudgetGaugeView(fraction: store.spentFraction)
+                .frame(height: 130)
+                .frame(maxWidth: 260)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+
+            HStack(alignment: .lastTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(eur(store.spent))
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("AUSGEGEBEN")
+                        .font(.system(size: 11))
+                        .tracking(0.3)
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(store.remaining >= 0 ? "\(eur(store.remaining)) übrig" : "\(eur(-store.remaining)) über Budget")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(remainingColor)
+                    HStack(spacing: 6) {
+                        Text("Budget/Woche")
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppPalette.textMuted)
+                        TextField("", text: $budgetText)
+                            .keyboardType(.decimalPad)
+                            .focused($budgetFieldFocused)
+                            .multilineTextAlignment(.center)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .padding(.vertical, 5)
+                            .frame(width: 60)
+                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.borderAccent, lineWidth: 1))
+                    }
+                }
+            }
+            .padding(.top, 4)
+        }
+        .padding(24)
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .onAppear { budgetText = plain(store.weeklyBudget) }
+        .onChange(of: budgetFieldFocused) { _, isFocused in
+            if !isFocused { commitBudget() }
+        }
+    }
+
+    private func commitBudget() {
+        let normalized = budgetText.replacingOccurrences(of: ",", with: ".")
+        if let value = Double(normalized) {
+            store.setWeeklyBudget(value)
+        }
+        budgetText = plain(store.weeklyBudget)
+    }
+
+    private func plain(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.2f", value)
+    }
+}
+
+#Preview {
+    BudgetGaugeCard(store: BudgetStore())
+        .padding()
+        .background(AppPalette.bgApp)
+}

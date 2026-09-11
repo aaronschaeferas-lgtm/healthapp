@@ -6,7 +6,15 @@ struct DashboardView: View {
     // dieselbe Historie sehen (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
     @StateObject private var trainingStore = TrainingAvatarStore()
     @StateObject private var todoStore = TodoStore()
+    @StateObject private var budgetStore = BudgetStore()
     @State private var isRefreshing = false
+    @State private var tab: DashboardTab = .fitness
+
+    enum DashboardTab: String, CaseIterable, Identifiable {
+        case fitness, budget
+        var id: String { rawValue }
+        var label: String { self == .fitness ? "Fitness" : "Budget & Einkauf" }
+    }
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
@@ -91,33 +99,58 @@ struct DashboardView: View {
                     }
                     .padding(.top, 8)
 
-                    MetricSummaryCard(
-                        sleepMetrics: viewModel.dataStore.today,
-                        recoveryMetrics: viewModel.dataStore.todayRecovery,
-                        strainMetrics: viewModel.dataStore.todayStrain
-                    )
-
-                    TrainingAvatarCard(store: trainingStore)
-
-                    TrendCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
-
-                    TrainingProgressCard(store: trainingStore)
-
-                    TodoCard(store: todoStore)
-
-                    DailyOverviewCard(
-                        sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
-                        activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
-                        heartRateSamples: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.heartRateSamples },
-                        strengthSessions: trainingStore.history.filter { $0.date >= weekAgo },
-                        store: trainingStore,
-                        maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
-                        onDeleteSession: { session in
-                            withAnimation(.easeOut(duration: 0.25)) {
-                                trainingStore.deleteSession(session)
+                    HStack(spacing: 4) {
+                        ForEach(DashboardTab.allCases) { t in
+                            Button {
+                                tab = t
+                            } label: {
+                                Text(t.label)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(t == tab ? AppPalette.textPrimary : AppPalette.textMuted)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(t == tab ? AppPalette.fillControl : .clear, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                             }
+                            .buttonStyle(.plain)
                         }
-                    )
+                    }
+                    .padding(4)
+                    .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                    if tab == .fitness {
+                        MetricSummaryCard(
+                            sleepMetrics: viewModel.dataStore.today,
+                            recoveryMetrics: viewModel.dataStore.todayRecovery,
+                            strainMetrics: viewModel.dataStore.todayStrain
+                        )
+
+                        TrainingAvatarCard(store: trainingStore)
+
+                        TrendCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
+
+                        TrainingProgressCard(store: trainingStore)
+
+                        TodoCard(store: todoStore)
+
+                        DailyOverviewCard(
+                            sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
+                            activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
+                            heartRateSamples: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.heartRateSamples },
+                            strengthSessions: trainingStore.history.filter { $0.date >= weekAgo },
+                            store: trainingStore,
+                            maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
+                            onDeleteSession: { session in
+                                withAnimation(.easeOut(duration: 0.25)) {
+                                    trainingStore.deleteSession(session)
+                                }
+                            }
+                        )
+                    } else {
+                        BudgetGaugeCard(store: budgetStore)
+                        ReceiptScanCard(store: budgetStore)
+                        ShoppingListsCard(store: budgetStore)
+                        FridgeCard(store: budgetStore)
+                    }
                 }
                 .padding()
             }
