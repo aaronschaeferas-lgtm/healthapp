@@ -21,6 +21,13 @@ targets:
           - "Resources/HealthMetricsApp.entitlements"
     entitlements:
       path: HealthMetricsApp/Resources/HealthMetricsApp.entitlements
+    # Die Entitlements-Datei allein reicht Xcode nicht, um "iCloud" in Signing & Capabilities als
+    # aktivierte Capability anzuzeigen (das steuert dieses Attribut, nicht der Entitlements-Inhalt) –
+    # ohne das hier bleibt die Karte in Xcode unsichtbar, obwohl die Rechte technisch gesetzt sind.
+    attributes:
+      SystemCapabilities:
+        com.apple.iCloud:
+          enabled: 1
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp
