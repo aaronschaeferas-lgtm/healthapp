@@ -164,6 +164,23 @@ final class BudgetStore: ObservableObject {
         persistFridge()
     }
 
+    // MARK: - Sync (siehe CloudSyncService)
+
+    /// Ersetzt den lokalen Stand einer Sammlung durch das Ergebnis eines 3-Wege-Merges mit dem
+    /// Haushalts-Sync. Nutzt dieselbe Persistierung wie die übrigen Mutationsmethoden.
+    func applyMergedPurchases(_ merged: [PurchaseItem]) {
+        purchases = merged
+        persistPurchases()
+    }
+    func applyMergedLists(_ merged: [ShoppingList]) {
+        lists = merged
+        persistLists()
+    }
+    func applyMergedFridge(_ merged: [FridgeItem]) {
+        fridge = merged
+        persistFridge()
+    }
+
     private func mergeIntoFridge(name: String, qty: Int, status: FridgeStatus) {
         if let index = fridge.firstIndex(where: { $0.name == name }) {
             fridge[index].qty += qty

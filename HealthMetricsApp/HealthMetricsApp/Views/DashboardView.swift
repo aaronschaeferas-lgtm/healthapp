@@ -8,6 +8,7 @@ struct DashboardView: View {
     @StateObject private var todoStore = TodoStore()
     @StateObject private var budgetStore = BudgetStore()
     @StateObject private var apiKeySettings = APIKeySettingsStore()
+    @StateObject private var householdSyncStore = HouseholdSyncStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
 
@@ -79,7 +80,11 @@ struct DashboardView: View {
                                 isRefreshing = true
                             }
                             Task {
-                                await viewModel.refresh()
+                                // Unabhängige Vorgänge (HealthKit-Reload, Haushalts-Sync) parallel statt
+                                // nacheinander, damit der Button nicht unnötig lange dreht.
+                                async let healthRefresh: Void = viewModel.refresh()
+                                async let householdSync: Void = householdSyncStore.sync(with: budgetStore)
+                                _ = await (healthRefresh, householdSync)
                                 withAnimation(.default) {
                                     isRefreshing = false
                                 }
@@ -147,7 +152,7 @@ struct DashboardView: View {
                             }
                         )
                     } else {
-                        BudgetGaugeCard(store: budgetStore)
+                        BudgetGaugeCard(store: budgetStore, syncStore: householdSyncStore)
                         ReceiptScanCard(store: budgetStore, apiKeySettings: apiKeySettings)
                         ShoppingListsCard(store: budgetStore)
                         FridgeCard(store: budgetStore)

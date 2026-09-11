@@ -6,5 +6,18 @@
     <true/>
     <key>com.apple.developer.healthkit.access</key>
     <array/>
+
+    <!-- Für den Haushalts-Sync von Budget & Einkauf (CloudSyncService) über die öffentliche
+         CloudKit-Datenbank. Der Container-Bezeichner wird aus der Bundle-ID abgeleitet – muss also
+         in Xcode unter "Signing & Capabilities" (Team auswählen, ggf. Capability "iCloud" neu
+         hinzufügen) mit dem eigenen Account bestätigt werden, sonst schlägt das Signing fehl. -->
+    <key>com.apple.developer.icloud-container-identifiers</key>
+    <array>
+        <string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    </array>
+    <key>com.apple.developer.icloud-services</key>
+    <array>
+        <string>CloudKit</string>
+    </array>
 </dict>
 </plist>

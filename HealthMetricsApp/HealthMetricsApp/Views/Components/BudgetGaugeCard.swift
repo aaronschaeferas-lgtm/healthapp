@@ -5,9 +5,11 @@ import SwiftUI
 /// da monatliche Eingabe für den Nutzer natürlicher ist, die Ausgabenübersicht aber wöchentlich bleiben soll.
 struct BudgetGaugeCard: View {
     @ObservedObject var store: BudgetStore
+    @ObservedObject var syncStore: HouseholdSyncStore
     @State private var budgetText: String = ""
     @FocusState private var budgetFieldFocused: Bool
     @State private var showingResetConfirmation = false
+    @State private var showingHouseholdSync = false
 
     private static let currencyFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
@@ -39,6 +41,15 @@ struct BudgetGaugeCard: View {
                 }
                 Spacer()
                 Button {
+                    showingHouseholdSync = true
+                } label: {
+                    Image(systemName: syncStore.isEnabled ? "person.2.fill" : "person.2")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .padding(6)
+                }
+                .buttonStyle(.plain)
+                Button {
                     showingResetConfirmation = true
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
@@ -47,6 +58,12 @@ struct BudgetGaugeCard: View {
                         .padding(6)
                 }
                 .buttonStyle(.plain)
+            }
+
+            if syncStore.isEnabled {
+                syncStatusText
+                    .font(.system(size: 11))
+                    .padding(.top, 2)
             }
 
             BudgetGaugeView(fraction: store.spentFraction)
@@ -115,6 +132,33 @@ struct BudgetGaugeCard: View {
         } message: {
             Text("Alle bisher erfassten Ausgaben dieser Woche werden gelöscht. Das Monatsbudget bleibt unverändert.")
         }
+        .sheet(isPresented: $showingHouseholdSync) {
+            HouseholdSyncSheet(syncStore: syncStore, budgetStore: store)
+        }
+    }
+
+    private static let syncDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEE, HH:mm"
+        return formatter
+    }()
+
+    @ViewBuilder
+    private var syncStatusText: some View {
+        if syncStore.isSyncing {
+            Text("Synchronisiert…")
+                .foregroundStyle(AppPalette.textMuted)
+        } else if let error = syncStore.lastSyncError {
+            Text("Sync fehlgeschlagen: \(error)")
+                .foregroundStyle(Color(hex: "#B33F3F"))
+        } else if let date = syncStore.lastSyncDate {
+            Text("Haushalt · zuletzt synchronisiert \(Self.syncDateFormatter.string(from: date))")
+                .foregroundStyle(AppPalette.textMuted)
+        } else {
+            Text("Haushalt · noch nicht synchronisiert")
+                .foregroundStyle(AppPalette.textMuted)
+        }
     }
 
     private func commitBudget() {
@@ -131,7 +175,7 @@ struct BudgetGaugeCard: View {
 }
 
 #Preview {
-    BudgetGaugeCard(store: BudgetStore())
+    BudgetGaugeCard(store: BudgetStore(), syncStore: HouseholdSyncStore())
         .padding()
         .background(AppPalette.bgApp)
 }

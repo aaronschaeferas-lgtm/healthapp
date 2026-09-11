@@ -43,7 +43,7 @@ struct ShoppingList: Identifiable, Codable, Equatable {
     var items: [ShoppingListItem]
 }
 
-enum FridgeStatus: String, Codable {
+enum FridgeStatus: String, Codable, Equatable, Hashable {
     case voll, wenig, leer
 }
 
