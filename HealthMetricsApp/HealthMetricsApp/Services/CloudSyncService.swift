@@ -38,6 +38,12 @@ enum CloudSyncError: LocalizedError {
 /// Dokument), d.h. bearbeiten beide Personen zeitgleich unterschiedliche Positionen DERSELBEN Liste,
 /// gewinnt bei diesem einen Dokument die lokale Version. Bei Ausgaben/Kühlschrank (je ein Dokument
 /// pro Artikel) kann das nicht passieren.
+///
+/// `@MainActor`, weil `BudgetStore` (dessen `purchases`/`lists`/`fridge`/`monthlyBudget` hier gelesen
+/// und über `applyMerged*`/`setMonthlyBudget` geschrieben werden) selbst `@MainActor`-isoliert ist –
+/// ohne diese Annotation lehnt der Swift-6-Compiler den Zugriff von hier aus ab. Der einzige Aufrufer
+/// (`HouseholdSyncStore.sync`) ist ohnehin schon `@MainActor`, kostet also nichts zusätzlich.
+@MainActor
 enum CloudSyncService {
     private static let ancestorPurchasesKey = "sync.ancestor.purchases"
     private static let ancestorListsKey = "sync.ancestor.lists"
