@@ -1,9 +1,9 @@
 import Foundation
 
 /// Hält den gemeinsamen "Haushalts-Code" für den Budget-&-Einkauf-Sync (siehe `CloudSyncService`)
-/// sowie den Sync-Status. Der Code selbst ist kein Geheimnis (dient nur der Trennung zwischen
-/// Haushalten in der öffentlichen CloudKit-Datenbank) – daher UserDefaults statt Keychain, anders als
-/// der Anthropic-API-Schlüssel in `APIKeySettingsStore`.
+/// sowie den Sync-Status. Der Code selbst ist kein Geheimnis (bestimmt nur den Firestore-Pfad
+/// `households/{code}/…`, unter dem die Daten des Haushalts liegen) – daher UserDefaults statt
+/// Keychain, anders als der Anthropic-API-Schlüssel in `APIKeySettingsStore`.
 @MainActor
 final class HouseholdSyncStore: ObservableObject {
     @Published var householdCode: String {

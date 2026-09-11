@@ -1,101 +1,107 @@
-import CloudKit
 import Foundation
 
 enum CloudSyncError: LocalizedError {
-    case notSignedIn
-    case cloudKit(Error)
+    case notConfigured
+    case network(Error)
+    case server(Int, String)
+    case invalidResponse
 
     var errorDescription: String? {
         switch self {
-        case .notSignedIn:
-            return "Kein iCloud-Account auf diesem Gerät angemeldet (Einstellungen → [Name] → iCloud)."
-        case .cloudKit(let error):
-            return "iCloud-Sync fehlgeschlagen: \(error.localizedDescription)"
+        case .notConfigured:
+            return "Firebase ist noch nicht eingerichtet (FirebaseConfig.swift: Projekt-ID/Web-API-Key eintragen)."
+        case .network(let error):
+            return "Netzwerkfehler: \(error.localizedDescription)"
+        case .server(let code, let message):
+            return "Firestore-Fehler (\(code)): \(message)"
+        case .invalidResponse:
+            return "Unerwartete Antwort von Firestore."
         }
     }
 }
 
 /// Synchronisiert Budget & Einkauf (Ausgaben, Einkaufslisten, Kühlschrank, Monatsbudget) zwischen allen
 /// Geräten, die denselben Haushalts-Code eingetragen haben (`HouseholdSyncStore`) – über die
-/// ÖFFENTLICHE CloudKit-Datenbank. Bewusst kein `CKShare`/Einladungs-Workflow: für zwei bekannte
-/// Personen reicht ein gemeinsamer Code als Trennung zwischen Haushalten, ohne die Komplexität einer
-/// echten Freigabe-UI. Wird ausschließlich manuell ausgelöst (Aktualisieren-Button im Dashboard),
-/// kein Hintergrund-/Push-Sync.
+/// Firestore-REST-API eines kostenlosen Firebase-Projekts (`FirebaseConfig`), erreichbar per normalem
+/// HTTPS-Aufruf ohne jede Apple-Capability (Apples "Personal Team"/kostenlose Entwickler-Accounts
+/// unterstützen keine iCloud-Capabilities – das war der Grund für den Wechsel von CloudKit hierher).
+///
+/// Jeder Haushalt bekommt eine eigene Firestore-Sammlung unter `households/{code}/…` – die Trennung
+/// zwischen Haushalten passiert also schon über den Dokumentpfad, nicht erst client-seitig. Es gibt
+/// bewusst keine echte Zugriffskontrolle (Firestore-Regeln müssen offen sein, siehe Setup-Anleitung) –
+/// der Code ist eine weiche Trennung, kein Passwort.
 ///
 /// Merge-Strategie: klassischer 3-Wege-Merge pro Eintrag (lokaler Stand / Server-Stand / letzter
 /// gemeinsamer Stand beim vorigen erfolgreichen Sync als "Ancestor"), nicht "wer zuletzt synct,
 /// gewinnt komplett" – dadurch überschreiben unabhängige Änderungen beider Personen einander nicht.
 /// Einzige bekannte Lücke: Einkaufslisten werden als Ganzes verglichen (Positionen als JSON im selben
-/// Datensatz), d.h. bearbeiten beide Personen zeitgleich unterschiedliche Positionen DERSELBEN Liste,
-/// gewinnt bei diesem einen Datensatz die lokale Version. Bei Ausgaben/Kühlschrank (je ein Datensatz
+/// Dokument), d.h. bearbeiten beide Personen zeitgleich unterschiedliche Positionen DERSELBEN Liste,
+/// gewinnt bei diesem einen Dokument die lokale Version. Bei Ausgaben/Kühlschrank (je ein Dokument
 /// pro Artikel) kann das nicht passieren.
 enum CloudSyncService {
-    private static let purchaseType = "Purchase"
-    private static let listType = "ShoppingList"
-    private static let fridgeType = "FridgeItem"
-    private static let settingsType = "BudgetSettings"
-
     private static let ancestorPurchasesKey = "sync.ancestor.purchases"
     private static let ancestorListsKey = "sync.ancestor.lists"
     private static let ancestorFridgeKey = "sync.ancestor.fridge"
     private static let ancestorBudgetKey = "sync.ancestor.budget"
 
-    private static var database: CKDatabase { CKContainer.default().publicCloudDatabase }
+    private static var baseURL: String {
+        "https://firestore.googleapis.com/v1/projects/\(FirebaseConfig.projectID)/databases/(default)/documents"
+    }
+
+    private static func householdPath(_ code: String) -> String {
+        let encoded = code.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? code
+        return "households/\(encoded)"
+    }
 
     static func sync(code: String, budgetStore: BudgetStore) async throws {
-        let status = try await CKContainer.default().accountStatus()
-        guard status == .available else { throw CloudSyncError.notSignedIn }
-
-        do {
-            try await syncPurchases(code: code, budgetStore: budgetStore)
-            try await syncFridge(code: code, budgetStore: budgetStore)
-            try await syncLists(code: code, budgetStore: budgetStore)
-            try await syncBudget(code: code, budgetStore: budgetStore)
-        } catch let error as CKError {
-            throw CloudSyncError.cloudKit(error)
-        }
+        guard FirebaseConfig.isConfigured else { throw CloudSyncError.notConfigured }
+        try await syncPurchases(code: code, budgetStore: budgetStore)
+        try await syncFridge(code: code, budgetStore: budgetStore)
+        try await syncLists(code: code, budgetStore: budgetStore)
+        try await syncBudget(code: code, budgetStore: budgetStore)
     }
 
     // MARK: - Ausgaben
 
     private static func syncPurchases(code: String, budgetStore: BudgetStore) async throws {
-        let remoteRecords = (try? await fetchAll(recordType: purchaseType)) ?? []
-        let remote = Dictionary(uniqueKeysWithValues: remoteRecords
-            .filter { ($0["householdCode"] as? String) == code }
-            .compactMap { record -> (UUID, PurchaseItem)? in
-                guard let item = purchaseItem(from: record) else { return nil }
-                return (item.id, item)
-            })
+        let collectionPath = "\(householdPath(code))/purchases"
+        let remoteDocs = (try? await fetchAll(collectionPath: collectionPath)) ?? []
+        let remote = Dictionary(uniqueKeysWithValues: remoteDocs.compactMap { doc -> (UUID, PurchaseItem)? in
+            guard let item = purchaseItem(from: doc) else { return nil }
+            return (item.id, item)
+        })
         let local = Dictionary(uniqueKeysWithValues: budgetStore.purchases.map { ($0.id, $0) })
         let ancestor = loadAncestor([PurchaseItem].self, key: ancestorPurchasesKey)
 
         let result = threeWayMerge(ancestor: ancestor, local: local, remote: remote, isEqual: ==)
         budgetStore.applyMergedPurchases(result.merged)
 
-        try await push(
-            saving: result.toUpsertRemote.map { record(for: $0, code: code) },
-            deletingIDs: result.idsToDeleteRemote.map { CKRecord.ID(recordName: $0.uuidString) }
-        )
+        for item in result.toUpsertRemote {
+            try await setDocument(path: "\(collectionPath)/\(item.id.uuidString)", fields: fields(for: item))
+        }
+        for id in result.idsToDeleteRemote {
+            try await deleteDocument(path: "\(collectionPath)/\(id.uuidString)")
+        }
         saveAncestor(result.merged, key: ancestorPurchasesKey)
     }
 
-    private static func record(for item: PurchaseItem, code: String) -> CKRecord {
-        let record = CKRecord(recordType: purchaseType, recordID: CKRecord.ID(recordName: item.id.uuidString))
-        record["householdCode"] = code
-        record["name"] = item.name
-        record["price"] = item.price
-        record["qty"] = item.qty
-        record["date"] = item.date
-        return record
+    private static func fields(for item: PurchaseItem) -> [String: Any] {
+        [
+            "name": ["stringValue": item.name],
+            "price": ["doubleValue": item.price],
+            "qty": ["integerValue": String(item.qty)],
+            "date": ["timestampValue": iso8601.string(from: item.date)],
+        ]
     }
 
-    private static func purchaseItem(from record: CKRecord) -> PurchaseItem? {
+    private static func purchaseItem(from doc: [String: Any]) -> PurchaseItem? {
+        guard let id = documentID(from: doc) else { return nil }
+        let fields = fieldsDict(from: doc)
         guard
-            let name = record["name"] as? String,
-            let price = record["price"] as? Double,
-            let qty = record["qty"] as? Int,
-            let date = record["date"] as? Date,
-            let id = UUID(uuidString: record.recordID.recordName)
+            let name = stringField(fields, "name"),
+            let price = doubleField(fields, "price"),
+            let qty = intField(fields, "qty"),
+            let date = dateField(fields, "date")
         else { return nil }
         return PurchaseItem(id: id, name: name, price: price, qty: qty, date: date)
     }
@@ -103,43 +109,45 @@ enum CloudSyncService {
     // MARK: - Einkaufslisten
 
     private static func syncLists(code: String, budgetStore: BudgetStore) async throws {
-        let remoteRecords = (try? await fetchAll(recordType: listType)) ?? []
-        let remote = Dictionary(uniqueKeysWithValues: remoteRecords
-            .filter { ($0["householdCode"] as? String) == code }
-            .compactMap { record -> (UUID, ShoppingList)? in
-                guard let list = shoppingList(from: record) else { return nil }
-                return (list.id, list)
-            })
+        let collectionPath = "\(householdPath(code))/lists"
+        let remoteDocs = (try? await fetchAll(collectionPath: collectionPath)) ?? []
+        let remote = Dictionary(uniqueKeysWithValues: remoteDocs.compactMap { doc -> (UUID, ShoppingList)? in
+            guard let list = shoppingList(from: doc) else { return nil }
+            return (list.id, list)
+        })
         let local = Dictionary(uniqueKeysWithValues: budgetStore.lists.map { ($0.id, $0) })
         let ancestor = loadAncestor([ShoppingList].self, key: ancestorListsKey)
 
         let result = threeWayMerge(ancestor: ancestor, local: local, remote: remote, isEqual: ==)
         budgetStore.applyMergedLists(result.merged)
 
-        try await push(
-            saving: result.toUpsertRemote.compactMap { record(for: $0, code: code) },
-            deletingIDs: result.idsToDeleteRemote.map { CKRecord.ID(recordName: $0.uuidString) }
-        )
+        for list in result.toUpsertRemote {
+            guard let fields = fields(for: list) else { continue }
+            try await setDocument(path: "\(collectionPath)/\(list.id.uuidString)", fields: fields)
+        }
+        for id in result.idsToDeleteRemote {
+            try await deleteDocument(path: "\(collectionPath)/\(id.uuidString)")
+        }
         saveAncestor(result.merged, key: ancestorListsKey)
     }
 
-    private static func record(for list: ShoppingList, code: String) -> CKRecord? {
+    private static func fields(for list: ShoppingList) -> [String: Any]? {
         guard let itemsData = try? JSONEncoder().encode(list.items),
               let itemsJSON = String(data: itemsData, encoding: .utf8) else { return nil }
-        let record = CKRecord(recordType: listType, recordID: CKRecord.ID(recordName: list.id.uuidString))
-        record["householdCode"] = code
-        record["name"] = list.name
-        record["itemsJSON"] = itemsJSON
-        return record
+        return [
+            "name": ["stringValue": list.name],
+            "itemsJSON": ["stringValue": itemsJSON],
+        ]
     }
 
-    private static func shoppingList(from record: CKRecord) -> ShoppingList? {
+    private static func shoppingList(from doc: [String: Any]) -> ShoppingList? {
+        guard let id = documentID(from: doc) else { return nil }
+        let fields = fieldsDict(from: doc)
         guard
-            let name = record["name"] as? String,
-            let itemsJSON = record["itemsJSON"] as? String,
+            let name = stringField(fields, "name"),
+            let itemsJSON = stringField(fields, "itemsJSON"),
             let itemsData = itemsJSON.data(using: .utf8),
-            let items = try? JSONDecoder().decode([ShoppingListItem].self, from: itemsData),
-            let id = UUID(uuidString: record.recordID.recordName)
+            let items = try? JSONDecoder().decode([ShoppingListItem].self, from: itemsData)
         else { return nil }
         return ShoppingList(id: id, name: name, items: items)
     }
@@ -147,52 +155,53 @@ enum CloudSyncService {
     // MARK: - Kühlschrank
 
     private static func syncFridge(code: String, budgetStore: BudgetStore) async throws {
-        let remoteRecords = (try? await fetchAll(recordType: fridgeType)) ?? []
-        let remote = Dictionary(uniqueKeysWithValues: remoteRecords
-            .filter { ($0["householdCode"] as? String) == code }
-            .compactMap { record -> (UUID, FridgeItem)? in
-                guard let item = fridgeItem(from: record) else { return nil }
-                return (item.id, item)
-            })
+        let collectionPath = "\(householdPath(code))/fridge"
+        let remoteDocs = (try? await fetchAll(collectionPath: collectionPath)) ?? []
+        let remote = Dictionary(uniqueKeysWithValues: remoteDocs.compactMap { doc -> (UUID, FridgeItem)? in
+            guard let item = fridgeItem(from: doc) else { return nil }
+            return (item.id, item)
+        })
         let local = Dictionary(uniqueKeysWithValues: budgetStore.fridge.map { ($0.id, $0) })
         let ancestor = loadAncestor([FridgeItem].self, key: ancestorFridgeKey)
 
         let result = threeWayMerge(ancestor: ancestor, local: local, remote: remote, isEqual: ==)
         budgetStore.applyMergedFridge(result.merged)
 
-        try await push(
-            saving: result.toUpsertRemote.map { record(for: $0, code: code) },
-            deletingIDs: result.idsToDeleteRemote.map { CKRecord.ID(recordName: $0.uuidString) }
-        )
+        for item in result.toUpsertRemote {
+            try await setDocument(path: "\(collectionPath)/\(item.id.uuidString)", fields: fields(for: item))
+        }
+        for id in result.idsToDeleteRemote {
+            try await deleteDocument(path: "\(collectionPath)/\(id.uuidString)")
+        }
         saveAncestor(result.merged, key: ancestorFridgeKey)
     }
 
-    private static func record(for item: FridgeItem, code: String) -> CKRecord {
-        let record = CKRecord(recordType: fridgeType, recordID: CKRecord.ID(recordName: item.id.uuidString))
-        record["householdCode"] = code
-        record["name"] = item.name
-        record["qty"] = item.qty
-        record["status"] = item.status.rawValue
-        return record
+    private static func fields(for item: FridgeItem) -> [String: Any] {
+        [
+            "name": ["stringValue": item.name],
+            "qty": ["integerValue": String(item.qty)],
+            "status": ["stringValue": item.status.rawValue],
+        ]
     }
 
-    private static func fridgeItem(from record: CKRecord) -> FridgeItem? {
+    private static func fridgeItem(from doc: [String: Any]) -> FridgeItem? {
+        guard let id = documentID(from: doc) else { return nil }
+        let fields = fieldsDict(from: doc)
         guard
-            let name = record["name"] as? String,
-            let qty = record["qty"] as? Int,
-            let statusRaw = record["status"] as? String,
-            let status = FridgeStatus(rawValue: statusRaw),
-            let id = UUID(uuidString: record.recordID.recordName)
+            let name = stringField(fields, "name"),
+            let qty = intField(fields, "qty"),
+            let statusRaw = stringField(fields, "status"),
+            let status = FridgeStatus(rawValue: statusRaw)
         else { return nil }
         return FridgeItem(id: id, name: name, qty: qty, status: status)
     }
 
-    // MARK: - Monatsbudget (ein Datensatz pro Haushalt statt pro Artikel)
+    // MARK: - Monatsbudget (ein Dokument pro Haushalt statt pro Artikel)
 
     private static func syncBudget(code: String, budgetStore: BudgetStore) async throws {
-        let recordID = CKRecord.ID(recordName: "budget-\(code)")
-        let remoteRecord = try? await database.record(for: recordID)
-        let remoteValue = remoteRecord?["monthlyBudget"] as? Double
+        let path = "\(householdPath(code))/settings/budget"
+        let remoteDoc = try? await getDocument(path: path)
+        let remoteValue = remoteDoc.flatMap { doubleField(fieldsDict(from: $0), "monthlyBudget") }
 
         let ancestorValue = UserDefaults.standard.object(forKey: ancestorBudgetKey) as? Double
         let localValue = budgetStore.monthlyBudget
@@ -208,16 +217,13 @@ enum CloudSyncService {
             budgetStore.setMonthlyBudget(merged)
         }
         if merged != remoteValue {
-            let record = remoteRecord ?? CKRecord(recordType: settingsType, recordID: recordID)
-            record["householdCode"] = code
-            record["monthlyBudget"] = merged
-            _ = try await database.save(record)
+            try await setDocument(path: path, fields: ["monthlyBudget": ["doubleValue": merged]])
         }
 
         UserDefaults.standard.set(merged, forKey: ancestorBudgetKey)
     }
 
-    // MARK: - Generischer 3-Wege-Merge
+    // MARK: - Generischer 3-Wege-Merge (unverändert gegenüber der CloudKit-Variante)
 
     private struct MergeResult<T> {
         var merged: [T]
@@ -285,35 +291,115 @@ enum CloudSyncService {
         return MergeResult(merged: allIDs.compactMap { merged[$0] }, toUpsertRemote: toUpsertRemote, idsToDeleteRemote: idsToDeleteRemote)
     }
 
-    // MARK: - CloudKit-Hilfsfunktionen
+    // MARK: - Firestore-REST-Hilfsfunktionen
 
-    /// Holt ALLE Datensätze eines Typs (kein Filter-Prädikat auf einem eigenen Feld, das erst als
-    /// "queryable" markiert werden müsste) – die Trennung nach Haushalt passiert client-seitig über
-    /// `householdCode`. Unproblematisch bei der erwarteten Datenmenge (privater Haushalt, keine
-    /// Veröffentlichung im App Store).
-    private static func fetchAll(recordType: String) async throws -> [CKRecord] {
-        let query = CKQuery(recordType: recordType, predicate: NSPredicate(value: true))
-        var records: [CKRecord] = []
+    private static let iso8601 = ISO8601DateFormatter()
+    private static let iso8601Fractional: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
 
-        var matchResults: [(CKRecord.ID, Result<CKRecord, Error>)]
-        var cursor: CKQueryOperation.Cursor?
-        (matchResults, cursor) = try await database.records(matching: query)
-        for (_, result) in matchResults {
-            if case .success(let record) = result { records.append(record) }
-        }
-
-        while let currentCursor = cursor {
-            (matchResults, cursor) = try await database.records(continuingMatchFrom: currentCursor)
-            for (_, result) in matchResults {
-                if case .success(let record) = result { records.append(record) }
-            }
-        }
-        return records
+    /// Firestore-Zeitstempel kommen mit Sekundenbruchteilen zurück ("…T12:00:00.123456Z"), gehen beim
+    /// Schreiben aber auch ohne – daher zwei Formatter mit Fallback beim Lesen.
+    private static func dateField(_ fields: [String: Any], _ key: String) -> Date? {
+        guard let value = (fields[key] as? [String: Any])?["timestampValue"] as? String else { return nil }
+        return iso8601Fractional.date(from: value) ?? iso8601.date(from: value)
+    }
+    private static func stringField(_ fields: [String: Any], _ key: String) -> String? {
+        (fields[key] as? [String: Any])?["stringValue"] as? String
+    }
+    private static func doubleField(_ fields: [String: Any], _ key: String) -> Double? {
+        if let value = (fields[key] as? [String: Any])?["doubleValue"] as? Double { return value }
+        if let value = (fields[key] as? [String: Any])?["integerValue"] as? String { return Double(value) }
+        return nil
+    }
+    private static func intField(_ fields: [String: Any], _ key: String) -> Int? {
+        guard let value = (fields[key] as? [String: Any])?["integerValue"] as? String else { return nil }
+        return Int(value)
     }
 
-    private static func push(saving: [CKRecord], deletingIDs: [CKRecord.ID]) async throws {
-        guard !saving.isEmpty || !deletingIDs.isEmpty else { return }
-        _ = try await database.modifyRecords(saving: saving, deleting: deletingIDs, savePolicy: .allKeys, atomically: true)
+    /// Firestore liefert pro Dokument u.a. `"name"`: den vollen Ressourcenpfad
+    /// (".../documents/households/CODE/purchases/<UUID>") – der letzte Pfadabschnitt ist unsere ID.
+    private static func documentID(from doc: [String: Any]) -> UUID? {
+        guard let resourceName = doc["name"] as? String,
+              let lastComponent = resourceName.split(separator: "/").last else { return nil }
+        return UUID(uuidString: String(lastComponent))
+    }
+
+    private static func fieldsDict(from doc: [String: Any]) -> [String: Any] {
+        doc["fields"] as? [String: Any] ?? [:]
+    }
+
+    /// Holt alle Dokumente einer (Unter-)Sammlung, seitenweise. Eine noch nicht existierende Sammlung
+    /// ist in Firestore kein Fehler, sondern liefert einfach eine leere Liste.
+    private static func fetchAll(collectionPath: String) async throws -> [[String: Any]] {
+        var documents: [[String: Any]] = []
+        var pageToken: String?
+        repeat {
+            var components = URLComponents(string: "\(baseURL)/\(collectionPath)")!
+            var query = [URLQueryItem(name: "key", value: FirebaseConfig.webAPIKey), URLQueryItem(name: "pageSize", value: "300")]
+            if let pageToken { query.append(URLQueryItem(name: "pageToken", value: pageToken)) }
+            components.queryItems = query
+
+            let (data, _) = try await request(url: components.url!, method: "GET")
+            guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw CloudSyncError.invalidResponse
+            }
+            if let docs = json["documents"] as? [[String: Any]] { documents.append(contentsOf: docs) }
+            pageToken = json["nextPageToken"] as? String
+        } while pageToken != nil
+        return documents
+    }
+
+    private static func getDocument(path: String) async throws -> [String: Any]? {
+        let url = URL(string: "\(baseURL)/\(path)?key=\(FirebaseConfig.webAPIKey)")!
+        do {
+            let (data, _) = try await request(url: url, method: "GET")
+            return try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        } catch CloudSyncError.server(404, _) {
+            return nil
+        }
+    }
+
+    /// PATCH ohne `updateMask` ersetzt in Firestore das komplette Dokument (Upsert) statt nur
+    /// einzelne Felder zusammenzuführen – genau das wollen wir, da wir bereits selbst gemergt haben.
+    private static func setDocument(path: String, fields: [String: Any]) async throws {
+        let url = URL(string: "\(baseURL)/\(path)?key=\(FirebaseConfig.webAPIKey)")!
+        let body = try JSONSerialization.data(withJSONObject: ["fields": fields])
+        _ = try await request(url: url, method: "PATCH", body: body)
+    }
+
+    private static func deleteDocument(path: String) async throws {
+        let url = URL(string: "\(baseURL)/\(path)?key=\(FirebaseConfig.webAPIKey)")!
+        _ = try await request(url: url, method: "DELETE")
+    }
+
+    private static func request(url: URL, method: String, body: Data? = nil) async throws -> (Data, HTTPURLResponse) {
+        var urlRequest = URLRequest(url: url)
+        urlRequest.httpMethod = method
+        if let body {
+            urlRequest.httpBody = body
+            urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: urlRequest)
+        } catch {
+            throw CloudSyncError.network(error)
+        }
+
+        guard let httpResponse = response as? HTTPURLResponse else { throw CloudSyncError.invalidResponse }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            let message = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
+                .flatMap { $0["error"] as? [String: Any] }
+                .flatMap { $0["message"] as? String }
+                ?? "HTTP \(httpResponse.statusCode)"
+            throw CloudSyncError.server(httpResponse.statusCode, message)
+        }
+        return (data, httpResponse)
     }
 
     private static func loadAncestor<T: Codable & Identifiable>(_ type: [T].Type, key: String) -> [UUID: T] where T.ID == UUID {
