@@ -55,18 +55,29 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      # Info.plist und Entitlements ausschließen wie beim Haupt-Target – sonst werden sie zusätzlich
-      # als normale Bundle-Ressource eingebunden, was mit ihrer eigentlichen Rolle (INFOPLIST_FILE /
-      # CODE_SIGN_ENTITLEMENTS, siehe unten) kollidiert und dazu führte, dass die im Widget-Bundle
-      # ankommende Info.plist am Ende keinen NSExtension-Schlüssel mehr enthielt.
+      # Entitlements ausschließen wie beim Haupt-Target – sonst wird sie zusätzlich als normale
+      # Bundle-Ressource eingebunden, was mit ihrer eigentlichen Rolle (CODE_SIGN_ENTITLEMENTS,
+      # siehe unten) kollidiert. Die Info.plist wird nicht mehr manuell im Ordner gepflegt (siehe
+      # "info:" unten) und taucht daher gar nicht mehr im Quellordner auf.
       - path: HealthWidgets
         excludes:
-          - "Info.plist"
           - "HealthWidgets.entitlements"
       - path: Shared
       - path: HealthMetricsApp/Utilities/AppPalette.swift
     entitlements:
       path: HealthWidgets/HealthWidgets.entitlements
+    # Zwei manuelle Ansätze (info.path auf eine handgeschriebene Datei, und eine direkt gesetzte
+    # INFOPLIST_FILE-Build-Setting) führten beide dazu, dass im fertig gebauten .appex-Bundle der
+    # NSExtension-Schlüssel fehlte – die Datei kam auf dem Gerät offenbar nie so an, wie sie auf der
+    # Festplatte lag. Deshalb hier: XcodeGen schreibt die Info.plist bei jedem "xcodegen generate"
+    # selbst komplett neu aus dieser YAML-Angabe – keine separat gepflegte Datei mehr, die veraltet
+    # oder anders behandelt werden könnte.
+    info:
+      path: HealthWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: HealthWidgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets
@@ -74,7 +85,3 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
-        # Direkt die Build-Setting setzen statt über XcodeGens "info:"-Kurzschreibweise – die kann die
-        # Datei je nach Version selbst (neu) generieren/mergen und dabei den NSExtension-Schlüssel
-        # verlieren. INFOPLIST_FILE zeigt eindeutig und ohne Umweg auf die von uns geschriebene Datei.
-        INFOPLIST_FILE: HealthWidgets/Info.plist
