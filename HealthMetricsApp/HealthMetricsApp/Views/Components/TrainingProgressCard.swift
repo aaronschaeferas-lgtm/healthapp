@@ -135,6 +135,7 @@ struct TrainingProgressCard: View {
                 Text("Noch keine Trainingsdaten für diesen Zeitraum.")
                     .font(.system(size: 13))
                     .foregroundStyle(AppPalette.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack {
                     statTile(value: String(sessionsLast4Weeks), label: "EINHEITEN")

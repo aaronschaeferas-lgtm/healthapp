@@ -9,13 +9,20 @@ struct DashboardView: View {
     @StateObject private var budgetStore = BudgetStore()
     @StateObject private var apiKeySettings = APIKeySettingsStore()
     @StateObject private var householdSyncStore = HouseholdSyncStore()
+    @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
 
     enum DashboardTab: String, CaseIterable, Identifiable {
-        case fitness, budget
+        case fitness, budget, personal
         var id: String { rawValue }
-        var label: String { self == .fitness ? "Fitness" : "Budget & Einkauf" }
+        var label: String {
+            switch self {
+            case .fitness: return "Fitness"
+            case .budget: return "Budget & Einkauf"
+            case .personal: return "Persönlicher Bereich"
+            }
+        }
     }
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
@@ -113,6 +120,8 @@ struct DashboardView: View {
                                 Text(t.label)
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(t == tab ? AppPalette.textPrimary : AppPalette.textMuted)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
                                     .background(t == tab ? AppPalette.fillControl : .clear, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -130,13 +139,21 @@ struct DashboardView: View {
                             strainMetrics: viewModel.dataStore.todayStrain
                         )
 
+                        FitnessBriefingCard(
+                            sleep: viewModel.dataStore.today,
+                            recovery: viewModel.dataStore.todayRecovery,
+                            strain: viewModel.dataStore.todayStrain,
+                            recentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
+                            recentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
+                            store: fitnessBriefingStore,
+                            apiKeySettings: apiKeySettings
+                        )
+
                         TrainingAvatarCard(store: trainingStore)
 
                         TrendCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
 
                         TrainingProgressCard(store: trainingStore)
-
-                        TodoCard(store: todoStore)
 
                         DailyOverviewCard(
                             sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
@@ -151,11 +168,13 @@ struct DashboardView: View {
                                 }
                             }
                         )
-                    } else {
+                    } else if tab == .budget {
                         BudgetGaugeCard(store: budgetStore, syncStore: householdSyncStore)
                         ReceiptScanCard(store: budgetStore, apiKeySettings: apiKeySettings)
                         ShoppingListsCard(store: budgetStore)
                         FridgeCard(store: budgetStore)
+                    } else {
+                        TodoCard(store: todoStore)
                     }
                 }
                 .padding()
