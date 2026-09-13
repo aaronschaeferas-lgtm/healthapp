@@ -77,9 +77,10 @@ private struct LockScreenRestTimerView: View {
                     ProgressView(timerInterval: Date()...state.endDate, countsDown: true)
                         .progressViewStyle(.circular)
                         .tint(AppPalette.fillSuccess)
+                        .font(.system(size: 9, weight: .semibold))
                 } else {
                     Text("0:00")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(AppPalette.fillSuccess)
                         .minimumScaleFactor(0.7)

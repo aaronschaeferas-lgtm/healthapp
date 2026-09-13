@@ -44,48 +44,37 @@ struct DailyRingsWidgetView: View {
     }
 
     var body: some View {
-        HStack(spacing: 18) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Heute")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(AppPalette.textMuted)
-                Text(snapshot?.statusText ?? "Noch keine Daten")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                if let snapshot {
-                    Text("Erholung \(snapshot.recoveryScore) % · \(snapshot.recoveryZoneLabel)")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(AppPalette.fillSuccess)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: 6)
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Heute")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(AppPalette.textMuted)
+
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
                 ForEach(Array(rings.enumerated()), id: \.offset) { _, ring in
-                    VStack(spacing: 3) {
+                    VStack(spacing: 4) {
                         ZStack {
-                            Circle().stroke(Color.white.opacity(0.08), lineWidth: 4.5)
+                            Circle().stroke(Color.white.opacity(0.08), lineWidth: 5)
                             Circle()
                                 .trim(from: 0, to: max(0, min(1, ring.progress)))
-                                .stroke(ring.color, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                                .stroke(ring.color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                             Text(ring.value)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .minimumScaleFactor(0.7)
                         }
-                        .frame(width: 44, height: 44)
+                        .frame(width: 56, height: 56)
                         Text(ring.label)
-                            .font(.system(size: 7.5))
+                            .font(.system(size: 8.5))
                             .foregroundStyle(AppPalette.textMuted)
                     }
+                    Spacer(minLength: 0)
                 }
             }
         }
         .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .containerBackground(AppPalette.surface, for: .widget)
     }
 }
