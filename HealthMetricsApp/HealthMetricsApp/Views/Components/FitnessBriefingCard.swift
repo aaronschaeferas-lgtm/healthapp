@@ -19,6 +19,9 @@ struct FitnessBriefingCard: View {
     @State private var isGenerating = false
     @State private var errorMessage: String?
     @State private var showingSettings = false
+    // Startet aufgeklappt, wenn schon ein Briefing vorliegt (man will es ja gleich lesen) – danach frei
+    // ein-/ausklappbar, da der fertige Text recht viel Platz einnimmt.
+    @State private var isExpanded = true
 
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -64,6 +67,21 @@ struct FitnessBriefingCard: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isGenerating)
+
+                if store.text != nil && !isGenerating {
+                    Button {
+                        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                            isExpanded.toggle()
+                        }
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                            .padding(6)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             if isGenerating {
@@ -77,7 +95,7 @@ struct FitnessBriefingCard: View {
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-            } else if let text = store.text {
+            } else if let text = store.text, isExpanded {
                 Text(text)
                     .font(.system(size: 14))
                     .foregroundStyle(AppPalette.textPrimary)
@@ -88,7 +106,7 @@ struct FitnessBriefingCard: View {
                         .font(.system(size: 11))
                         .foregroundStyle(AppPalette.textMuted)
                 }
-            } else {
+            } else if store.text == nil {
                 Text("Lass dir von deinem KI-Coach ein kurzes Briefing zu Schlaf, Erholung und Belastung erstellen – mit Empfehlung für heute.")
                     .font(.system(size: 13))
                     .foregroundStyle(AppPalette.textMuted)
@@ -124,6 +142,7 @@ struct FitnessBriefingCard: View {
                     apiKey: apiKeySettings.apiKey
                 )
                 store.save(text)
+                isExpanded = true
                 isGenerating = false
             } catch {
                 isGenerating = false
