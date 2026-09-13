@@ -67,8 +67,6 @@ targets:
       - path: HealthMetricsApp/Utilities/AppPalette.swift
     entitlements:
       path: HealthWidgets/HealthWidgets.entitlements
-    info:
-      path: HealthWidgets/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets
@@ -76,3 +74,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+        # Direkt die Build-Setting setzen statt über XcodeGens "info:"-Kurzschreibweise – die kann die
+        # Datei je nach Version selbst (neu) generieren/mergen und dabei den NSExtension-Schlüssel
+        # verlieren. INFOPLIST_FILE zeigt eindeutig und ohne Umweg auf die von uns geschriebene Datei.
+        INFOPLIST_FILE: HealthWidgets/Info.plist
