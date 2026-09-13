@@ -13,11 +13,23 @@ struct WorkoutSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var exercises: [ExerciseInput]
     @State private var isReviewing = false
-    @State private var restRemaining = 0
+    // Endzeitpunkt statt Sekunden-Countdown: so lässt sich derselbe Zustand 1:1 an die Live-Aktivität
+    // (RestTimerActivityController) weitergeben, deren Countdown-Anzeige systemseitig aus einem
+    // Datumsintervall gespeist wird, nicht aus einem App-seitig herunterzählenden Wert.
+    @State private var restEndDate: Date?
+    @State private var restExerciseName = ""
     @State private var restTotal = 0
+    @State private var tickTrigger = 0
 
     private static let restSeconds = 90
     private let restTicker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    /// Sekunden bis `restEndDate`, neu berechnet bei jedem `tickTrigger`-Wechsel (siehe `.onReceive`
+    /// unten) statt selbst herunterzuzählen – Quelle der Wahrheit bleibt immer `restEndDate`.
+    private var restRemaining: Int {
+        guard let restEndDate else { return 0 }
+        return max(0, Int(restEndDate.timeIntervalSinceNow.rounded()))
+    }
 
     init(category: WorkoutCategory, store: TrainingAvatarStore, onComplete: @escaping ([ExerciseEntry]) -> Void) {
         self.category = category
@@ -97,7 +109,8 @@ struct WorkoutSheetView: View {
                 } else {
                     Button {
                         isReviewing = true
-                        restRemaining = 0
+                        restEndDate = nil
+                        RestTimerActivityController.shared.end()
                     } label: {
                         Text("Einheit einreichen")
                             .font(.system(size: 15, weight: .semibold))
@@ -116,7 +129,16 @@ struct WorkoutSheetView: View {
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)
         .onReceive(restTicker) { _ in
-            if restRemaining > 0 { restRemaining -= 1 }
+            guard let restEndDate else { return }
+            if restEndDate.timeIntervalSinceNow <= 0 {
+                self.restEndDate = nil
+                RestTimerActivityController.shared.end()
+            } else {
+                tickTrigger += 1
+            }
+        }
+        .onDisappear {
+            RestTimerActivityController.shared.end()
         }
     }
 
@@ -256,19 +278,21 @@ struct WorkoutSheetView: View {
         set.wrappedValue.isDone = willDo
         guard willDo else { return }
 
-        if set.wrappedValue.kgText.isEmpty,
-           let exerciseName = exercises.first(where: { $0.sets.contains(where: { $0.id == set.wrappedValue.id }) })?.name,
-           let lastSnapshot = store.lastSnapshot(forExercise: exerciseName, category: category),
-           lastSnapshot.kg > 0 {
+        guard let exerciseName = exercises.first(where: { $0.sets.contains(where: { $0.id == set.wrappedValue.id }) })?.name else { return }
+        let lastSnapshot = store.lastSnapshot(forExercise: exerciseName, category: category)
+
+        if set.wrappedValue.kgText.isEmpty, let lastSnapshot, lastSnapshot.kg > 0 {
             set.wrappedValue.kgText = weightLabel(lastSnapshot.kg, includeUnit: false)
         }
-        if set.wrappedValue.repsText.isEmpty,
-           let exerciseName = exercises.first(where: { $0.sets.contains(where: { $0.id == set.wrappedValue.id }) })?.name,
-           let lastSnapshot = store.lastSnapshot(forExercise: exerciseName, category: category) {
+        if set.wrappedValue.repsText.isEmpty, let lastSnapshot {
             set.wrappedValue.repsText = String(lastSnapshot.reps)
         }
+
         restTotal = Self.restSeconds
-        restRemaining = Self.restSeconds
+        restExerciseName = exerciseName
+        let endDate = Date().addingTimeInterval(TimeInterval(Self.restSeconds))
+        restEndDate = endDate
+        RestTimerActivityController.shared.start(categoryLabel: category.label, exerciseName: exerciseName, endDate: endDate)
     }
 
     private func setHint(_ set: SetInput, lastSnapshot: ExerciseSnapshot?) -> (text: String, color: Color) {
@@ -305,12 +329,21 @@ struct WorkoutSheetView: View {
                 .frame(height: 4)
             }
 
-            Button("+30 s") { restRemaining += 30; restTotal += 30 }
-                .font(.system(size: 11.5))
-                .foregroundStyle(AppPalette.accentBlue)
-            Button("Skip") { restRemaining = 0 }
-                .font(.system(size: 11.5))
-                .foregroundStyle(AppPalette.textMuted)
+            Button("+30 s") {
+                let newEndDate = (restEndDate ?? Date()).addingTimeInterval(30)
+                restEndDate = newEndDate
+                restTotal += 30
+                RestTimerActivityController.shared.update(exerciseName: restExerciseName, endDate: newEndDate)
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(AppPalette.accentBlue)
+
+            Button("Skip") {
+                restEndDate = nil
+                RestTimerActivityController.shared.end()
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(AppPalette.textMuted)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

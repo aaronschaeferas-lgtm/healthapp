@@ -19,6 +19,10 @@ targets:
       - path: HealthMetricsApp
         excludes:
           - "Resources/HealthMetricsApp.entitlements"
+      - path: Shared
+    dependencies:
+      - target: HealthWidgets
+        embed: true
     entitlements:
       path: HealthMetricsApp/Resources/HealthMetricsApp.entitlements
     settings:
@@ -43,3 +47,25 @@ targets:
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, Workouts) aus Apple Health, um deine Schlaf-, Erholungs- und Belastungswerte sowie Trends zu berechnen."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Diese App schreibt aktuell keine Daten nach Apple Health zurück."
         INFOPLIST_KEY_NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
+        # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+
+  HealthWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: HealthWidgets
+      - path: Shared
+      - path: HealthMetricsApp/Utilities/AppPalette.swift
+    entitlements:
+      path: HealthWidgets/HealthWidgets.entitlements
+    info:
+      path: HealthWidgets/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO

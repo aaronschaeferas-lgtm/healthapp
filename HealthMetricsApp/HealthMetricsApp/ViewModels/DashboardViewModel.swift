@@ -78,6 +78,8 @@ final class DashboardViewModel: ObservableObject {
             dataStore.sleepHistory = sleepResults
             dataStore.strainHistory = strainResults
             dataStore.recoveryHistory = recoveryResults
+
+            WidgetSyncService.sync(dataStore: dataStore)
         } catch {
             errorMessage = error.localizedDescription
         }

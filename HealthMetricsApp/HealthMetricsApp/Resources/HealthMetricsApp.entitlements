@@ -6,5 +6,14 @@
     <true/>
     <key>com.apple.developer.healthkit.access</key>
     <array/>
+
+    <!-- Für den Datenaustausch mit der Widget-Extension (HealthWidgets): Tagesringe-/Schlaf-Widget
+         lesen den letzten Stand, den die App hier hineinschreibt (siehe WidgetSyncService), da eine
+         Extension nicht direkt auf den HealthKit-Datenbestand der App zugreifen kann. App Groups
+         funktionieren – anders als iCloud – auch mit einem kostenlosen "Personal Team". -->
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.example.HealthMetricsApp.shared</string>
+    </array>
 </dict>
 </plist>
