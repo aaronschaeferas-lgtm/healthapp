@@ -55,7 +55,14 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
+      # Info.plist und Entitlements ausschließen wie beim Haupt-Target – sonst werden sie zusätzlich
+      # als normale Bundle-Ressource eingebunden, was mit ihrer eigentlichen Rolle (INFOPLIST_FILE /
+      # CODE_SIGN_ENTITLEMENTS, siehe unten) kollidiert und dazu führte, dass die im Widget-Bundle
+      # ankommende Info.plist am Ende keinen NSExtension-Schlüssel mehr enthielt.
       - path: HealthWidgets
+        excludes:
+          - "Info.plist"
+          - "HealthWidgets.entitlements"
       - path: Shared
       - path: HealthMetricsApp/Utilities/AppPalette.swift
     entitlements:
