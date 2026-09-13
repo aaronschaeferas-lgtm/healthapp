@@ -133,20 +133,21 @@ struct DashboardView: View {
                     .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                     if tab == .fitness {
-                        MetricSummaryCard(
-                            sleepMetrics: viewModel.dataStore.today,
-                            recoveryMetrics: viewModel.dataStore.todayRecovery,
-                            strainMetrics: viewModel.dataStore.todayStrain
-                        )
-
                         FitnessBriefingCard(
                             sleep: viewModel.dataStore.today,
                             recovery: viewModel.dataStore.todayRecovery,
-                            strain: viewModel.dataStore.todayStrain,
+                            todayStrain: viewModel.dataStore.todayStrain,
+                            yesterdayStrain: viewModel.dataStore.strainHistory.dropLast().last,
                             recentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
                             recentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
                             store: fitnessBriefingStore,
                             apiKeySettings: apiKeySettings
+                        )
+
+                        MetricSummaryCard(
+                            sleepMetrics: viewModel.dataStore.today,
+                            recoveryMetrics: viewModel.dataStore.todayRecovery,
+                            strainMetrics: viewModel.dataStore.todayStrain
                         )
 
                         TrainingAvatarCard(store: trainingStore)

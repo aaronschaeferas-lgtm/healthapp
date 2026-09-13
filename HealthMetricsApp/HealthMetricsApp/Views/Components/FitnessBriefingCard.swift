@@ -7,7 +7,10 @@ import SwiftUI
 struct FitnessBriefingCard: View {
     let sleep: SleepMetrics?
     let recovery: RecoveryMetrics?
-    let strain: StrainMetrics?
+    /// Belastung des heutigen (laufenden) Kalendertags.
+    let todayStrain: StrainMetrics?
+    /// Belastung des letzten VOLLSTÄNDIGEN Tages (gestern).
+    let yesterdayStrain: StrainMetrics?
     let recentRecovery: [RecoveryMetrics]
     let recentStrain: [StrainMetrics]
     @ObservedObject var store: FitnessBriefingStore
@@ -23,6 +26,17 @@ struct FitnessBriefingCard: View {
         formatter.dateFormat = "EEEE, HH:mm 'Uhr'"
         return formatter
     }()
+
+    /// Ab 17 Uhr gilt ein Abruf als "abends" – dann interessiert eher der bisherige heutige Tag als
+    /// Basis (samt Empfehlung für den Feierabend), davor der gestrige, vollständig abgeschlossene Tag
+    /// (samt Empfehlung für heute). Gleiche Schwelle wie die "Guten Abend"-Begrüßung im Dashboard.
+    private var isEvening: Bool {
+        Calendar.current.component(.hour, from: Date()) >= 17
+    }
+
+    private var reviewStrain: StrainMetrics? {
+        isEvening ? todayStrain : (yesterdayStrain ?? todayStrain)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -103,7 +117,8 @@ struct FitnessBriefingCard: View {
                 let text = try await FitnessBriefingService.generateBriefing(
                     sleep: sleep,
                     recovery: recovery,
-                    strain: strain,
+                    reviewStrain: reviewStrain,
+                    isEvening: isEvening,
                     recentRecovery: recentRecovery,
                     recentStrain: recentStrain,
                     apiKey: apiKeySettings.apiKey
@@ -122,7 +137,8 @@ struct FitnessBriefingCard: View {
     FitnessBriefingCard(
         sleep: nil,
         recovery: nil,
-        strain: nil,
+        todayStrain: nil,
+        yesterdayStrain: nil,
         recentRecovery: [],
         recentStrain: [],
         store: FitnessBriefingStore(),

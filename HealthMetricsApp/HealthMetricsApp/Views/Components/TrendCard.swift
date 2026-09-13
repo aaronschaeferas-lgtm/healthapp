@@ -8,6 +8,7 @@ struct TrendCard: View {
 
     @State private var range: TrendRange = .week
     @State private var metricKey: TrendMetricKey = .rhr
+    @State private var isExpanded = false
 
     enum TrendRange: String, CaseIterable, Identifiable {
         case week, month
@@ -152,26 +153,41 @@ struct TrendCard: View {
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 Spacer()
-                HStack(spacing: 4) {
-                    ForEach(TrendRange.allCases) { r in
-                        Button {
-                            range = r
-                        } label: {
-                            Text(r.label)
-                                .font(.system(size: 11.5, weight: .medium))
-                                .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
+                if isExpanded {
+                    HStack(spacing: 4) {
+                        ForEach(TrendRange.allCases) { r in
+                            Button {
+                                range = r
+                            } label: {
+                                Text(r.label)
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(3)
+                    .background(AppPalette.surfaceAlt, in: Capsule())
                 }
-                .padding(3)
-                .background(AppPalette.surfaceAlt, in: Capsule())
+                Button {
+                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                        isExpanded.toggle()
+                    }
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                        .padding(6)
+                }
+                .buttonStyle(.plain)
             }
-            .padding(.bottom, 14)
+            .padding(.bottom, isExpanded ? 14 : 0)
 
+            if isExpanded {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(TrendMetricKey.allCases) { key in
@@ -251,6 +267,7 @@ struct TrendCard: View {
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.vertical, 24)
                     .frame(maxWidth: .infinity)
+            }
             }
         }
         .padding(24)

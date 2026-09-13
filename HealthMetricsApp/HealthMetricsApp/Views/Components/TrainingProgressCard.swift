@@ -5,6 +5,7 @@ import SwiftUI
 /// sehen entsprechend zunächst leere/"noch nicht genug Daten"-Zustände, die sich mit der Zeit füllen.
 struct TrainingProgressCard: View {
     let store: TrainingAvatarStore
+    @State private var isExpanded = false
 
     private static let strengthCategories: [WorkoutCategory] = [.push, .pull, .legsAbs]
 
@@ -120,23 +121,47 @@ struct TrainingProgressCard: View {
         return text
     }
 
+    private var hasData: Bool {
+        !(sessionsLast4Weeks == 0 && trackedExercises.isEmpty)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Letzte 4 Wochen")
-                .font(.system(size: 13))
-                .foregroundStyle(AppPalette.textMuted)
-                .padding(.bottom, 2)
-            Text("Trainingsentwicklung")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.bottom, 18)
+            Button {
+                guard hasData else { return }
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Letzte 4 Wochen")
+                            .font(.system(size: 13))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .padding(.bottom, 2)
+                        Text("Trainingsentwicklung")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                    }
+                    Spacer()
+                    if hasData {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, !hasData || isExpanded ? 18 : 0)
 
-            if sessionsLast4Weeks == 0 && trackedExercises.isEmpty {
+            if !hasData {
                 Text("Noch keine Trainingsdaten für diesen Zeitraum.")
                     .font(.system(size: 13))
                     .foregroundStyle(AppPalette.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
+            } else if isExpanded {
                 HStack {
                     statTile(value: String(sessionsLast4Weeks), label: "EINHEITEN")
                     statTile(

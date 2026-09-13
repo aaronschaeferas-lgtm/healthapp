@@ -27,6 +27,11 @@ enum FitnessBriefingError: LocalizedError {
 /// ohne Bild) aus den zuletzt berechneten Schlaf-/Erholungs-/Belastungswerten – dieselbe API wie beim
 /// Kassenzettel-Scan (`ReceiptScanService`), nur ohne Bild-Content-Block. Kein offizielles
 /// Anthropic-Swift-SDK vorhanden, daher ein direkter HTTP-Aufruf.
+///
+/// Passt sich der Tageszeit an: Abends interessiert eher der bisherige HEUTIGE Tag (Empfehlung für den
+/// Feierabend/die kommende Nacht), morgens/tagsüber eher der letzte VOLLSTÄNDIGE Tag von gestern
+/// (Empfehlung für den heutigen Tag) – siehe `reviewStrain`/`isEvening`, die der Aufrufer anhand der
+/// Uhrzeit befüllt (`FitnessBriefingCard`).
 enum FitnessBriefingService {
     private static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
     private static let model = "claude-opus-5"
@@ -35,33 +40,52 @@ enum FitnessBriefingService {
     static func generateBriefing(
         sleep: SleepMetrics?,
         recovery: RecoveryMetrics?,
-        strain: StrainMetrics?,
+        reviewStrain: StrainMetrics?,
+        isEvening: Bool,
         recentRecovery: [RecoveryMetrics],
         recentStrain: [StrainMetrics],
         apiKey: String
     ) async throws -> String {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
-        guard sleep != nil || recovery != nil || strain != nil else { throw FitnessBriefingError.noData }
+        guard sleep != nil || recovery != nil || reviewStrain != nil else { throw FitnessBriefingError.noData }
 
         let summary = dataSummary(
-            sleep: sleep, recovery: recovery, strain: strain,
+            sleep: sleep, recovery: recovery, reviewStrain: reviewStrain, isEvening: isEvening,
             recentRecovery: recentRecovery, recentStrain: recentStrain
         )
 
-        let prompt = """
-        Du bist ein persönlicher Fitness- und Erholungs-Coach. Hier sind die aktuellen Gesundheitsdaten \
-        des Nutzers (aus Apple Health berechnet, WHOOP-ähnliches Modell):
+        let prompt: String
+        if isEvening {
+            prompt = """
+            Du bist ein persönlicher Fitness- und Erholungs-Coach. Es ist Abend. Hier sind die aktuellen \
+            Gesundheitsdaten des Nutzers (aus Apple Health berechnet, WHOOP-ähnliches Modell):
 
-        \(summary)
+            \(summary)
 
-        Schreibe ein kurzes, persönliches Morgen-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
-        Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
-        1. Ein knapper Rückblick auf den letzten Tag und die letzte Nacht (Schlaf, Erholung, Belastung).
-        2. Eine konkrete, umsetzbare Empfehlung für heute (z.B. Trainingsintensität, Regeneration, Schlaf).
-        Sprich den Nutzer direkt an ("Du"), freundlich und motivierend, aber ehrlich – falls die Werte \
-        schlecht sind, sag das auch klar.
-        """
+            Schreibe ein kurzes, persönliches Abend-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
+            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
+            1. Ein knapper Rückblick auf den HEUTIGEN Tag bisher (Belastung/Aktivität) und die letzte Nacht.
+            2. Eine konkrete Empfehlung für den restlichen Abend und die kommende Nacht (z.B. noch \
+            Sport, Regeneration, Schlafenszeit), damit die Erholung für morgen passt.
+            Sprich den Nutzer direkt an ("Du"), freundlich und motivierend, aber ehrlich – falls die Werte \
+            schlecht sind, sag das auch klar.
+            """
+        } else {
+            prompt = """
+            Du bist ein persönlicher Fitness- und Erholungs-Coach. Es ist Morgen/Tagsüber. Hier sind die \
+            aktuellen Gesundheitsdaten des Nutzers (aus Apple Health berechnet, WHOOP-ähnliches Modell):
+
+            \(summary)
+
+            Schreibe ein kurzes, persönliches Morgen-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
+            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
+            1. Ein knapper Rückblick auf den GESTRIGEN Tag (Belastung/Aktivität) und die letzte Nacht (Schlaf, Erholung).
+            2. Eine konkrete, umsetzbare Empfehlung für HEUTE (z.B. Trainingsintensität, Regeneration, Schlaf).
+            Sprich den Nutzer direkt an ("Du"), freundlich und motivierend, aber ehrlich – falls die Werte \
+            schlecht sind, sag das auch klar.
+            """
+        }
 
         let requestBody: [String: Any] = [
             "model": model,
@@ -117,7 +141,8 @@ enum FitnessBriefingService {
     private static func dataSummary(
         sleep: SleepMetrics?,
         recovery: RecoveryMetrics?,
-        strain: StrainMetrics?,
+        reviewStrain: StrainMetrics?,
+        isEvening: Bool,
         recentRecovery: [RecoveryMetrics],
         recentStrain: [StrainMetrics]
     ) -> String {
@@ -133,10 +158,11 @@ enum FitnessBriefingService {
                 lines.append("Ruheherzfrequenz: \(Int(rhr.rounded())) bpm.")
             }
         }
-        if let strain {
-            lines.append("Belastung des letzten vollständigen Tages: \(String(format: "%.1f", strain.strainScore))/21.")
-            if !strain.workouts.isEmpty {
-                lines.append("Workouts: \(strain.workouts.map(\.activityName).joined(separator: ", ")).")
+        if let reviewStrain {
+            let label = isEvening ? "Bisherige Belastung heute" : "Belastung des letzten vollständigen Tages (gestern)"
+            lines.append("\(label): \(String(format: "%.1f", reviewStrain.strainScore))/21.")
+            if !reviewStrain.workouts.isEmpty {
+                lines.append("Workouts: \(reviewStrain.workouts.map(\.activityName).joined(separator: ", ")).")
             }
         }
         if !recentRecovery.isEmpty {
