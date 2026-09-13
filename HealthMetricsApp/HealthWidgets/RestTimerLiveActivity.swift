@@ -71,21 +71,19 @@ private struct LockScreenRestTimerView: View {
             ZStack {
                 Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
                 if state.endDate > Date() {
+                    // ProgressView(timerInterval:) zeichnet die Restzeit bereits selbst als Text in die
+                    // Ringmitte – ein zusätzlich darübergelegter eigener Text führte zu den überlagerten,
+                    // ineinander verschwommenen Ziffern im Sperrbildschirm.
                     ProgressView(timerInterval: Date()...state.endDate, countsDown: true)
                         .progressViewStyle(.circular)
                         .tint(AppPalette.fillSuccess)
+                } else {
+                    Text("0:00")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(AppPalette.fillSuccess)
+                        .minimumScaleFactor(0.7)
                 }
-                Group {
-                    if state.endDate > Date() {
-                        Text(timerInterval: Date()...state.endDate, countsDown: true)
-                    } else {
-                        Text("0:00")
-                    }
-                }
-                .font(.system(size: 10.5, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(AppPalette.fillSuccess)
-                .minimumScaleFactor(0.7)
             }
             .frame(width: 44, height: 44)
 
