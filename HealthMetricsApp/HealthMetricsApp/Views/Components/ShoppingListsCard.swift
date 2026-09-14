@@ -9,12 +9,12 @@ struct ShoppingListsCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Einkaufslisten")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(AppPalette.display(20, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button { store.addList() } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(AppPalette.body(17, weight: .medium))
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
@@ -23,7 +23,7 @@ struct ShoppingListsCard: View {
 
             if store.lists.isEmpty {
                 Text("Noch keine Einkaufsliste angelegt.")
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textMuted)
             } else {
                 VStack(spacing: 16) {
@@ -33,8 +33,7 @@ struct ShoppingListsCard: View {
                 }
             }
         }
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
     }
 }
 
@@ -49,12 +48,12 @@ private struct ShoppingListRow: View {
                     get: { list.name },
                     set: { store.renameList(list, to: $0) }
                 ))
-                .font(.system(size: 14, weight: .semibold))
+                .font(AppPalette.body(14, weight: .semibold))
                 .foregroundStyle(AppPalette.textPrimary)
 
                 Button { store.deleteList(list) } label: {
                     Image(systemName: "trash")
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 .buttonStyle(.plain)
@@ -67,11 +66,12 @@ private struct ShoppingListRow: View {
                             get: { item.name },
                             set: { store.updateItem(item, in: list, name: $0) }
                         ))
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textPrimary)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 7)
                         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
 
                         TextField("", value: Binding(
                             get: { item.qty },
@@ -79,15 +79,16 @@ private struct ShoppingListRow: View {
                         ), format: .number)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.center)
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textPrimary)
                         .frame(width: 38)
                         .padding(.vertical, 7)
                         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
 
                         Button { store.markPurchased(item, in: list) } label: {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(AppPalette.display(11, weight: .bold))
                                 .foregroundStyle(AppPalette.fillSuccess)
                                 .frame(width: 26, height: 26)
                                 .overlay(Circle().stroke(AppPalette.fillSuccess, lineWidth: 1.5))
@@ -96,7 +97,7 @@ private struct ShoppingListRow: View {
 
                         Button { store.removeItem(item, from: list) } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(AppPalette.body(11, weight: .semibold))
                                 .foregroundStyle(AppPalette.textMuted)
                                 .frame(width: 22, height: 22)
                         }
@@ -107,13 +108,14 @@ private struct ShoppingListRow: View {
 
             Button { store.addItem(to: list) } label: {
                 Text("+ Artikel")
-                    .font(.system(size: 11.5))
+                    .font(AppPalette.body(11.5))
                     .foregroundStyle(AppPalette.accentBlue)
             }
             .buttonStyle(.plain)
         }
         .padding(14)
         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
     }
 }
 

@@ -16,29 +16,30 @@ struct WorkoutItemRow: View {
                         .fill(isDone ? AppPalette.fillSuccess : AppPalette.fillControl)
                         .frame(width: 30, height: 30)
                     Image(systemName: isDone ? "checkmark" : category.systemImage)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(AppPalette.body(13, weight: .semibold))
                         .foregroundStyle(isDone ? AppPalette.surface : AppPalette.textSecondary)
                 }
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(category.label)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(AppPalette.body(14, weight: .medium))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                     Text(isDone ? "Erledigt" : "Noch offen")
-                        .font(.system(size: 12))
+                        .font(AppPalette.body(12))
                         .foregroundStyle(isDone ? AppPalette.fillSuccess : AppPalette.textMuted)
                 }
 
                 Spacer(minLength: 4)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(AppPalette.body(12, weight: .semibold))
                     .foregroundStyle(AppPalette.textMuted)
             }
             .padding(.vertical, 9)
             .padding(.horizontal, 10)
             .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
             .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusItem))
         }
         .buttonStyle(WorkoutItemButtonStyle())

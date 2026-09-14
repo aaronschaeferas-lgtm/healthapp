@@ -44,7 +44,7 @@ struct StrainExpandedDetail: View {
             let zone = Zone.current(for: metrics.strainScore)
             VStack(alignment: .leading, spacing: 0) {
                 Text("BELASTUNGS-SCORE, SKALA 0–21")
-                    .font(.system(size: 12))
+                    .font(AppPalette.body(12))
                     .tracking(0.3)
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.bottom, 12)
@@ -57,12 +57,12 @@ struct StrainExpandedDetail: View {
                         ForEach(Array(Zone.allCases.reversed()), id: \.self) { z in
                             HStack {
                                 Text(z.title)
-                                    .font(.system(size: 12, weight: .medium))
+                                    .font(AppPalette.body(12, weight: .medium))
                                     .tracking(0.4)
                                     .foregroundStyle(z.color)
                                 Spacer()
                                 Text(z.range)
-                                    .font(.system(size: 11))
+                                    .font(AppPalette.body(11))
                                     .foregroundStyle(AppPalette.textMuted)
                             }
                             .padding(.horizontal, 10)
@@ -78,13 +78,13 @@ struct StrainExpandedDetail: View {
                 .padding(.bottom, 16)
 
                 Text(message(for: zone))
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineSpacing(3)
             }
         } else {
             Text("Noch keine Belastungsdaten für heute.")
-                .font(.system(size: 13))
+                .font(AppPalette.body(13))
                 .foregroundStyle(AppPalette.textMuted)
         }
     }

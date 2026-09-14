@@ -12,24 +12,26 @@ struct TrainingAvatarCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Diese Woche")
-                .font(.system(size: 13))
-                .foregroundStyle(AppPalette.textMuted)
-                .padding(.bottom, 2)
+            HStack(spacing: 14) {
+                let badge = RankBadgeView(doneCount: store.completed.count)
+                badge
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Dein Rang · diese Woche")
+                        .font(AppPalette.body(10.5, weight: .semibold))
+                        .tracking(0.4)
+                        .textCase(.uppercase)
+                        .foregroundStyle(AppPalette.textMuted)
+                    Text(badge.rankName)
+                        .font(AppPalette.display(19, weight: .heavy))
+                        .foregroundStyle(AppPalette.textPrimary)
+                }
+            }
+            .padding(.bottom, 16)
 
-            Text("Dein Rang")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.bottom, 18)
-
-            VStack(spacing: 18) {
-                RankBadgeView(doneCount: store.completed.count)
-
-                VStack(spacing: 8) {
-                    ForEach(WorkoutCategory.allCases) { category in
-                        WorkoutItemRow(category: category, isDone: store.isDone(category)) {
-                            handleTap(category)
-                        }
+            VStack(spacing: 9) {
+                ForEach(WorkoutCategory.allCases) { category in
+                    WorkoutItemRow(category: category, isDone: store.isDone(category)) {
+                        handleTap(category)
                     }
                 }
             }
@@ -37,9 +39,9 @@ struct TrainingAvatarCard: View {
 
             if store.allDone {
                 VStack(spacing: 14) {
-                    Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                    DashedDivider()
                     Text("Starke Woche! Alle Einheiten abgeschlossen – gönn dir die Erholung.")
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.fillSuccess)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
@@ -49,8 +51,7 @@ struct TrainingAvatarCard: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
         .sheet(item: $sheetCategory) { category in
             WorkoutSheetView(category: category, store: store) { exercises in
                 withAnimation(.easeOut(duration: 0.25)) {

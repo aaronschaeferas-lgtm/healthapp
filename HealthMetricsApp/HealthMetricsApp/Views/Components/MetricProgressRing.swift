@@ -22,7 +22,7 @@ struct MetricProgressRing: View {
                 .stroke(color, style: StrokeStyle(lineWidth: rimWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(displayValue)
-                .font(.system(size: 13, weight: .medium))
+                .font(AppPalette.body(13, weight: .medium))
                 .foregroundStyle(AppPalette.textPrimary)
                 .minimumScaleFactor(0.6)
         }

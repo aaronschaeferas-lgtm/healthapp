@@ -8,12 +8,12 @@ struct FridgeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Kühlschrank")
-                .font(.system(size: 20, weight: .bold))
+                .font(AppPalette.display(20, weight: .bold))
                 .foregroundStyle(AppPalette.textPrimary)
 
             if store.fridge.isEmpty {
                 Text("Noch keine Artikel im Kühlschrank erfasst.")
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textMuted)
             } else {
                 VStack(spacing: 8) {
@@ -28,8 +28,7 @@ struct FridgeCard: View {
         // ShoppingListsCard, deren Header-HStack per Spacer immer auf volle Breite kommt) und wirkt
         // dadurch schmaler als die übrigen Karten.
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
     }
 }
 
@@ -62,7 +61,7 @@ private struct FridgeRow: View {
                     .fill(color(for: item.status))
                     .frame(width: 8, height: 8)
                 Text(item.name)
-                    .font(.system(size: 14))
+                    .font(AppPalette.body(14))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 3) {
@@ -71,7 +70,7 @@ private struct FridgeRow: View {
                             store.setFridgeStatus(item, to: status)
                         } label: {
                             Text(label(for: status))
-                                .font(.system(size: 10.5, weight: .semibold))
+                                .font(AppPalette.body(10.5, weight: .semibold))
                                 .foregroundStyle(item.status == status ? AppPalette.bgApp : AppPalette.textMuted)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
@@ -90,7 +89,7 @@ private struct FridgeRow: View {
                         store.requeueFridgeItem(item)
                     } label: {
                         Text("Auf Liste setzen")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(AppPalette.body(12, weight: .semibold))
                             .foregroundStyle(AppPalette.fillSuccess)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -102,7 +101,7 @@ private struct FridgeRow: View {
                         store.deleteFridgeItem(item)
                     } label: {
                         Text("Löschen")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(AppPalette.body(12, weight: .semibold))
                             .foregroundStyle(AppPalette.textMuted)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -112,12 +111,13 @@ private struct FridgeRow: View {
                 }
                 .padding(.top, 10)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                    DashedDivider()
                 }
             }
         }
         .padding(12)
         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
     }
 }
 

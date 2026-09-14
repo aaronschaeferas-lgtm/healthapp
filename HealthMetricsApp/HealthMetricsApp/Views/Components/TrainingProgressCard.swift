@@ -136,17 +136,17 @@ struct TrainingProgressCard: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Letzte 4 Wochen")
-                            .font(.system(size: 13))
+                            .font(AppPalette.body(13))
                             .foregroundStyle(AppPalette.textMuted)
                             .padding(.bottom, 2)
                         Text("Trainingsentwicklung")
-                            .font(.system(size: 20, weight: .bold))
+                            .font(AppPalette.display(20, weight: .bold))
                             .foregroundStyle(AppPalette.textPrimary)
                     }
                     Spacer()
                     if hasData {
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(AppPalette.display(15, weight: .semibold))
                             .foregroundStyle(AppPalette.textMuted)
                             .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     }
@@ -158,7 +158,7 @@ struct TrainingProgressCard: View {
 
             if !hasData {
                 Text("Noch keine Trainingsdaten für diesen Zeitraum.")
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if isExpanded {
@@ -176,11 +176,11 @@ struct TrainingProgressCard: View {
                 }
                 .padding(.bottom, 18)
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                    DashedDivider()
                 }
 
                 Text("EINHEITEN JE WOCHE")
-                    .font(.system(size: 11))
+                    .font(AppPalette.body(11))
                     .tracking(0.3)
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.top, 18)
@@ -192,13 +192,13 @@ struct TrainingProgressCard: View {
                         let bucket = weeklyCounts[index]
                         VStack(spacing: 6) {
                             Text("\(bucket.count)")
-                                .font(.system(size: 11))
+                                .font(AppPalette.body(11))
                                 .foregroundStyle(AppPalette.textSecondary)
                             RoundedRectangle(cornerRadius: 4, style: .continuous)
                                 .fill(AppPalette.fillControl)
                                 .frame(height: max(2, CGFloat(bucket.count) / CGFloat(maxCount) * 48))
                             Text(bucket.label)
-                                .font(.system(size: 10))
+                                .font(AppPalette.body(10))
                                 .foregroundStyle(AppPalette.textMuted)
                         }
                         .frame(maxWidth: .infinity)
@@ -211,18 +211,18 @@ struct TrainingProgressCard: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(group.category.label.uppercased())
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(AppPalette.body(12, weight: .semibold))
                                     .tracking(0.4)
                                     .foregroundStyle(categoryColor(group.category))
                                 Spacer()
                                 Text("\(group.sessionCount) Einheiten")
-                                    .font(.system(size: 11))
+                                    .font(AppPalette.body(11))
                                     .foregroundStyle(AppPalette.textMuted)
                             }
 
                             if group.rows.isEmpty {
                                 Text("Noch nicht genug Daten je Übung.")
-                                    .font(.system(size: 12))
+                                    .font(AppPalette.body(12))
                                     .foregroundStyle(AppPalette.textMuted)
                             } else {
                                 VStack(spacing: 11) {
@@ -230,15 +230,15 @@ struct TrainingProgressCard: View {
                                         VStack(spacing: 5) {
                                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                                 Text(row.name)
-                                                    .font(.system(size: 12.5))
+                                                    .font(AppPalette.body(12.5))
                                                     .foregroundStyle(AppPalette.textPrimary)
                                                     .lineLimit(1)
                                                     .frame(maxWidth: .infinity, alignment: .leading)
                                                 Text(row.rangeText)
-                                                    .font(.system(size: 11.5))
+                                                    .font(AppPalette.body(11.5))
                                                     .foregroundStyle(AppPalette.textMuted)
                                                 Text(row.delta)
-                                                    .font(.system(size: 12, weight: .medium))
+                                                    .font(AppPalette.body(12, weight: .medium))
                                                     .foregroundStyle(row.deltaColor)
                                                     .frame(width: 56, alignment: .trailing)
                                             }
@@ -254,29 +254,28 @@ struct TrainingProgressCard: View {
 
                 if let summaryNote {
                     Text(summaryNote)
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textSecondary)
                         .lineSpacing(3)
                         .padding(.top, 22)
                         .padding(.top, 16)
                         .overlay(alignment: .top) {
-                            Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                            DashedDivider()
                         }
                 }
             }
         }
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
     }
 
     @ViewBuilder
     private func statTile(value: String, label: String, valueColor: Color = AppPalette.textPrimary) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.system(size: 20, weight: .semibold))
+                .font(AppPalette.display(20, weight: .semibold))
                 .foregroundStyle(valueColor)
             Text(label)
-                .font(.system(size: 10.5))
+                .font(AppPalette.body(10.5))
                 .tracking(0.3)
                 .foregroundStyle(AppPalette.textMuted)
         }

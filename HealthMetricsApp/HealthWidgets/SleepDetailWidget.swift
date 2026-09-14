@@ -35,18 +35,18 @@ struct SleepDetailWidgetView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Schlaf")
-                    .font(.system(size: 11))
+                    .font(AppPalette.body(11))
                     .foregroundStyle(AppPalette.textMuted)
                 Spacer()
-                Text("🌙").font(.system(size: 14))
+                Text("🌙").font(AppPalette.body(14))
             }
 
             if let snapshot {
                 Text("\(snapshot.sleepHours):\(String(format: "%02d", snapshot.sleepMinutes))")
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(AppPalette.display(26, weight: .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Text(timeRangeText(snapshot))
-                    .font(.system(size: 10.5))
+                    .font(AppPalette.body(10.5))
                     .foregroundStyle(AppPalette.textMuted)
 
                 stageBar(snapshot)
@@ -58,7 +58,7 @@ struct SleepDetailWidgetView: View {
             } else {
                 Spacer(minLength: 0)
                 Text("Noch keine Schlafdaten")
-                    .font(.system(size: 12))
+                    .font(AppPalette.body(12))
                     .foregroundStyle(AppPalette.textMuted)
                 Spacer(minLength: 0)
             }
@@ -92,8 +92,8 @@ struct SleepDetailWidgetView: View {
 
     private func statLine(value: Int, label: String, color: Color) -> some View {
         (
-            Text("\(value)% ").font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
-            + Text(label).font(.system(size: 8)).foregroundStyle(AppPalette.textMuted)
+            Text("\(value)% ").font(AppPalette.body(12, weight: .semibold)).foregroundStyle(color)
+            + Text(label).font(AppPalette.body(8)).foregroundStyle(AppPalette.textMuted)
         )
     }
 }

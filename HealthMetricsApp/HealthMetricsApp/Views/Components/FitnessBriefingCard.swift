@@ -45,12 +45,12 @@ struct FitnessBriefingCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Fitness-Briefing")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(AppPalette.display(20, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button { showingSettings = true } label: {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 15))
+                        .font(AppPalette.body(15))
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
@@ -59,7 +59,7 @@ struct FitnessBriefingCard: View {
                     generate()
                 } label: {
                     Text(isGenerating ? "Wird erstellt…" : (store.text == nil ? "✨ Erstellen" : "🔄 Aktualisieren"))
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(AppPalette.body(12.5, weight: .semibold))
                         .foregroundStyle(AppPalette.accentBlue)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
@@ -75,7 +75,7 @@ struct FitnessBriefingCard: View {
                         }
                     } label: {
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(AppPalette.display(15, weight: .semibold))
                             .foregroundStyle(AppPalette.textMuted)
                             .rotationEffect(.degrees(isExpanded ? 180 : 0))
                             .padding(6)
@@ -89,39 +89,39 @@ struct FitnessBriefingCard: View {
                     ProgressView()
                         .tint(AppPalette.accentBlue)
                     Text("Dein Coach schaut sich deine Werte an…")
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textSecondary)
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
             } else if let text = store.text, isExpanded {
                 Text(text)
-                    .font(.system(size: 14))
+                    .font(AppPalette.body(14))
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let generatedAt = store.generatedAt {
                     Text("Erstellt am \(Self.timeFormatter.string(from: generatedAt))")
-                        .font(.system(size: 11))
+                        .font(AppPalette.body(11))
                         .foregroundStyle(AppPalette.textMuted)
                 }
             } else if store.text == nil {
                 Text("Lass dir von deinem KI-Coach ein kurzes Briefing zu Schlaf, Erholung und Belastung erstellen – mit Empfehlung für heute.")
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Color(hex: "#B33F3F"))
+                    .font(AppPalette.body(12.5))
+                    .foregroundStyle(AppPalette.danger)
             }
         }
-        .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
         .sheet(isPresented: $showingSettings) {
             APIKeySettingsSheet(settings: apiKeySettings)
         }

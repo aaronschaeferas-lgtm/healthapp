@@ -14,42 +14,146 @@ extension Color {
     }
 }
 
-/// Feste, dunkle Farbpalette – bewusst nicht Light/Dark-adaptiv. Werte sind 1:1 aus den
-/// CSS-Design-Tokens des "Trainingsavatar"-Mockups (`training_avatar_section.html`) übernommen,
-/// das damit als autoritative Quelle für das gesamte App-Design gilt (nicht nur die neue Karte).
+/// "Verspielt"-Designsprache – 1:1 aus dem Design-Mockup (`App-Verspielt.html`) übernommen: warmes
+/// Creme-Papier, dicke Tinten-Umrandungen, harte Versatz-Schatten (kein Blur), Bricolage Grotesque für
+/// Überschriften + Inter für Fließtext. Bewusst weiterhin nicht Light/Dark-adaptiv (wie zuvor) – das
+/// Mockup definiert nur ein einziges, warmes Erscheinungsbild.
 enum AppPalette {
-    static let bgApp = Color(hex: "#0B0C0E")
-    static let surface = Color(hex: "#16181C")           // --surface-card
-    static let surfaceAlt = Color(hex: "#1D2024")         // --surface-card-alt
-    static let surfaceAltHover = Color(hex: "#24272C")    // --surface-card-alt-hover
+    // MARK: - Flächen
 
-    static let border = Color.white.opacity(0.08)         // --border
-    static let borderAccent = Color.white.opacity(0.14)   // --border-strong
+    static let bgApp = Color(hex: "#FFF6EC")              // Bildschirmhintergrund, warmes Creme
+    static let surface = Color(hex: "#FFFFFF")             // Kartenfläche
+    static let surfaceAlt = Color(hex: "#F5F0E8")          // Verschachtelte Fläche (z.B. Zeilen, Pending-Listen)
+    static let surfaceAltHover = Color(hex: "#F0E6D8")     // Etwas dunklere verschachtelte Fläche
+    static let tabTrackBg = Color(hex: "#FFEBD6")          // Hintergrund des Tab-/Segment-Switchers
 
-    static let textPrimary = Color(hex: "#F5F5F3")
-    static let textSecondary = Color(hex: "#A8A8A2")
-    static let textMuted = Color(hex: "#6E6E68")
+    // MARK: - Tinte & Text
 
-    static let fillControl = Color(hex: "#3A3C40")         // --fill-control: untrainierte Muskelgruppe
-    static let fillSuccess = Color(hex: "#4E9E82")         // --fill-success: trainiert / erledigt
+    /// Die durchgehende "Tinten"-Farbe für Text UND Umrandungen – das zentrale Signaturelement dieses
+    /// Designs (dicke, dunkle Outlines statt Schatten/Trennlinien wie zuvor).
+    static let ink = Color(hex: "#241E1A")
+    static let textPrimary = ink
+    static let textSecondary = Color(hex: "#5A5048")
+    static let textMuted = Color(hex: "#9C9186")
 
-    static let accentBlue = Color(hex: "#5B8FCC")
-    static let accentCoral = Color(hex: "#C06B45")
-    /// Höchste Rang-Stufe im Trainingsavatar-Abzeichen ("TRUE ALPHA SIGMA") – kein eigenes
-    /// :root-Token im Mockup, dort direkt als Hex im JS-Stage-Array verwendet.
-    static let gold = Color(hex: "#D9A441")
+    /// Weiche Beige-Umrandung für sekundäre/inaktive Elemente (Inputs, inaktive Chips).
+    static let border = Color(hex: "#DCD3C4")
+    static let borderAccent = border
+    /// Farbe für gestrichelte Trennlinien innerhalb von Listen (ersetzt die frühere durchgezogene Linie).
+    static let dashedDivider = Color(hex: "#EFE6D8")
 
-    // Für die Health-Dashboard-Karte (Ringe/Scores) beibehalten, jetzt auf die neuen,
-    // autoritativen Tokens gemappt. purple/warning sind eigene Ergänzungen (REM-Schlafphase bzw.
-    // "Wert verschlechtert"-Trend), da das Mockup dafür keine eigenen Tokens definiert.
+    // MARK: - Funktional & Akzent
+
+    static let fillControl = Color(hex: "#F0E6D8")         // Ring-/Balken-Hintergrund (unbefüllt)
+    static let fillSuccess = Color(hex: "#17874B")         // Erledigt/trainiert/positiv – kräftiges Grün
+
+    static let accentBlue = Color(hex: "#2F5FD1")
+    static let accentCoral = Color(hex: "#D9531F")
+    static let gold = Color(hex: "#A66C00")                // "Achtung"/verschlechtert, "Wenig"-Status
+    static let yellow = Color(hex: "#FFD84D")               // Verspielter Akzent: "+"-Buttons, Balkendiagramme
+    static let purple = Color(hex: "#7C5CBF")
+    static let danger = accentCoral
+
     static let blue = accentBlue
     static let teal = fillSuccess
     static let coral = accentCoral
-    static let purple = Color(red: 0.66, green: 0.56, blue: 0.98)
     static let success = fillSuccess
-    static let warning = Color(red: 1.00, green: 0.65, blue: 0.20)
+    static let warning = gold
 
-    static let radiusCard: CGFloat = 20
-    static let radiusItem: CGFloat = 14
+    // MARK: - Pastell-Tints (Badges, Blobs, Gruppen-Hintergründe)
+
+    static let tintBlue = Color(hex: "#DCEFFF")
+    static let tintGreen = Color(hex: "#D9F5E4")
+    static let tintCoral = Color(hex: "#FFE3D3")
+    static let tintPeach = Color(hex: "#FFEBD6")
+    static let tintPurple = Color(hex: "#EDE4FA")
+    static let tintCream = Color(hex: "#FFF9F0")
+
+    // MARK: - Form
+
+    static let radiusCard: CGFloat = 26
+    /// Verschachtelte "Detail aufgeklappt"-Panels (Schlaf/Erholung/Belastung, Monatsgruppen).
+    static let radiusInner: CGFloat = 18
+    static let radiusItem: CGFloat = 16
     static let radiusPill: CGFloat = 999
+
+    static let borderWidthCard: CGFloat = 2.5
+    static let borderWidthItem: CGFloat = 2
+    static let borderWidthThin: CGFloat = 1.5
+
+    // MARK: - Typografie
+
+    /// Bricolage Grotesque für Überschriften/Kennzahlen – rundet auf die nächstliegende gebündelte
+    /// Schriftstärke (Medium/SemiBold/Bold/ExtraBold), da nicht jede Zwischenstärke eingebettet ist.
+    static func display(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
+        let name: String
+        switch weight {
+        case .black, .heavy: name = "BricolageGrotesque-ExtraBold"
+        case .bold: name = "BricolageGrotesque-Bold"
+        case .semibold: name = "BricolageGrotesque-SemiBold"
+        default: name = "BricolageGrotesque-Medium"
+        }
+        return .custom(name, size: size)
+    }
+
+    /// Inter für Fließtext/UI-Beschriftungen.
+    static func body(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        let name: String
+        switch weight {
+        case .bold, .heavy, .black: name = "Inter-Bold"
+        case .semibold: name = "Inter-SemiBold"
+        case .medium: name = "Inter-Medium"
+        default: name = "Inter-Regular"
+        }
+        return .custom(name, size: size)
+    }
+}
+
+/// Der zentrale Karten-Baustein des Designs: weiße Fläche, dicke Tinten-Umrandung, harter
+/// Versatz-Schatten ohne Weichzeichnung (SwiftUI zeichnet bei `radius: 0` einen scharfkantigen
+/// Silhouetten-Versatz statt eines weichen Schattens – genau der "Sticker"-Effekt aus dem Mockup).
+struct PlayfulCardStyle: ViewModifier {
+    var padding: CGFloat = 22
+    var cornerRadius: CGFloat = AppPalette.radiusCard
+    var shadowOffset: CGFloat = 6
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard)
+            )
+            .shadow(color: AppPalette.ink, radius: 0, x: shadowOffset, y: shadowOffset)
+    }
+}
+
+extension View {
+    func playfulCard(padding: CGFloat = 22, cornerRadius: CGFloat = AppPalette.radiusCard, shadowOffset: CGFloat = 6) -> some View {
+        modifier(PlayfulCardStyle(padding: padding, cornerRadius: cornerRadius, shadowOffset: shadowOffset))
+    }
+
+    /// Kleiner, scharfkantiger Versatz-Schatten für Buttons/Chips außerhalb von `playfulCard` (z.B. die
+    /// drei Metrik-Ringe), standardmäßig im 3pt-Versatz des Mockups statt der 6pt für große Karten.
+    func playfulShadow(offset: CGFloat = 3) -> some View {
+        shadow(color: AppPalette.ink, radius: 0, x: offset, y: offset)
+    }
+}
+
+/// Gestrichelte Trennlinie zwischen Listenzeilen (ersetzt `Rectangle().fill(AppPalette.border)`).
+struct DashedDivider: View {
+    var color: Color = AppPalette.dashedDivider
+    var lineWidth: CGFloat = 2
+
+    var body: some View {
+        Rectangle()
+            .fill(.clear)
+            .frame(height: lineWidth)
+            .overlay(
+                Rectangle()
+                    .stroke(style: StrokeStyle(lineWidth: lineWidth, dash: [5, 4]))
+                    .foregroundStyle(color)
+            )
+    }
 }

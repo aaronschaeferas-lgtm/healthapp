@@ -34,7 +34,7 @@ struct RecoveryExpandedDetail: View {
             }
         } else {
             Text("Noch keine Erholungsdaten für heute.")
-                .font(.system(size: 13))
+                .font(AppPalette.body(13))
                 .foregroundStyle(AppPalette.textMuted)
         }
     }
@@ -57,27 +57,27 @@ struct RecoveryExpandedDetail: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
+                    .font(AppPalette.body(15))
                     .foregroundStyle(AppPalette.textMuted)
                     .frame(width: 18)
                 Text(label)
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .tracking(0.3)
                     .foregroundStyle(AppPalette.textSecondary)
                 Spacer()
                 Text(value)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(AppPalette.body(16, weight: .medium))
                     .foregroundStyle(AppPalette.textPrimary)
                 if let trend {
                     Image(systemName: trend == .good ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
-                        .font(.system(size: 11))
+                        .font(AppPalette.body(11))
                         .foregroundStyle(trend == .good ? AppPalette.success : AppPalette.warning)
                 }
             }
             .padding(.vertical, 10)
 
             if showDivider {
-                Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                DashedDivider()
             }
         }
     }

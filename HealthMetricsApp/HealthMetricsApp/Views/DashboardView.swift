@@ -68,11 +68,12 @@ struct DashboardView: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(dateText)
-                                .font(.system(size: 13))
+                                .font(AppPalette.body(13))
                                 .foregroundStyle(AppPalette.textMuted)
                             Text(greeting)
-                                .font(.system(size: 28, weight: .bold))
+                                .font(AppPalette.display(28, weight: .bold))
                                 .foregroundStyle(AppPalette.textPrimary)
+                                .rotationEffect(.degrees(-1))
                         }
 
                         Spacer()
@@ -98,10 +99,12 @@ struct DashboardView: View {
                             }
                         } label: {
                             Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(AppPalette.textMuted)
+                                .font(AppPalette.display(15, weight: .semibold))
+                                .foregroundStyle(AppPalette.ink)
                                 .padding(10)
                                 .background(AppPalette.surface, in: Circle())
+                                .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+                                .playfulShadow()
                                 .rotationEffect(.degrees(isRefreshing ? 360 : 0))
                         }
                         .buttonStyle(.plain)
@@ -112,25 +115,27 @@ struct DashboardView: View {
                     }
                     .padding(.top, 8)
 
-                    HStack(spacing: 4) {
+                    HStack(spacing: 8) {
                         ForEach(DashboardTab.allCases) { t in
                             Button {
                                 tab = t
                             } label: {
                                 Text(t.label)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(t == tab ? AppPalette.textPrimary : AppPalette.textMuted)
+                                    .font(AppPalette.display(13, weight: .bold))
+                                    .foregroundStyle(t == tab ? Color.white : AppPalette.textSecondary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(t == tab ? AppPalette.fillControl : .clear, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                    .background(t == tab ? AppPalette.ink : .clear, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                    .shadow(color: t == tab ? .black.opacity(0.15) : .clear, radius: 0, x: 0, y: 2)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(4)
-                    .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(6)
+                    .background(AppPalette.tabTrackBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard))
 
                     if tab == .fitness {
                         FitnessBriefingCard(

@@ -21,25 +21,25 @@ struct HouseholdSyncSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Haushalt teilen")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(AppPalette.display(18, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(AppPalette.display(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 .buttonStyle(.plain)
             }
 
             Text("Wer denselben Code einträgt, sieht dieselben Einkaufslisten, den Kühlschrank und das Budget. Der Code ist kein Passwort – frei wählbar, aber am besten nicht erratbar (z.B. \"Schaefer-Muenchen-42\").")
-                .font(.system(size: 12.5))
+                .font(AppPalette.body(12.5))
                 .foregroundStyle(AppPalette.textSecondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             TextField("Haushalts-Code", text: $draft)
-                .font(.system(size: 14))
+                .font(AppPalette.body(14))
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
@@ -58,7 +58,7 @@ struct HouseholdSyncSheet: View {
                         ProgressView().tint(AppPalette.bgApp)
                     }
                     Text(syncStore.isSyncing ? "Synchronisiert…" : "Speichern & jetzt synchronisieren")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(AppPalette.body(14, weight: .semibold))
                 }
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
@@ -82,15 +82,15 @@ struct HouseholdSyncSheet: View {
     private var statusRow: some View {
         if let lastSyncError = syncStore.lastSyncError {
             Text(lastSyncError)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color(hex: "#B33F3F"))
+                .font(AppPalette.body(12.5))
+                .foregroundStyle(AppPalette.danger)
         } else if let lastSyncDate = syncStore.lastSyncDate {
             Text("Zuletzt synchronisiert: \(Self.dateFormatter.string(from: lastSyncDate))")
-                .font(.system(size: 12.5))
+                .font(AppPalette.body(12.5))
                 .foregroundStyle(AppPalette.textMuted)
         } else if syncStore.isEnabled {
             Text("Noch nicht synchronisiert.")
-                .font(.system(size: 12.5))
+                .font(AppPalette.body(12.5))
                 .foregroundStyle(AppPalette.textMuted)
         }
     }

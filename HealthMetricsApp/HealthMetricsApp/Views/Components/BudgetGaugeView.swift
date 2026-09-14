@@ -15,7 +15,7 @@ struct BudgetGaugeView: View {
         case ..<0.6: return AppPalette.fillSuccess
         case 0.6..<0.85: return AppPalette.gold
         case 0.85...1: return AppPalette.accentCoral
-        default: return Color(hex: "#B33F3F")
+        default: return AppPalette.danger
         }
     }
 
@@ -63,7 +63,7 @@ struct BudgetGaugeView: View {
             }
 
             Text("\(Int((fraction * 100).rounded())) % ausgegeben")
-                .font(.system(size: 11))
+                .font(AppPalette.body(11))
                 .foregroundStyle(AppPalette.textMuted)
         }
     }

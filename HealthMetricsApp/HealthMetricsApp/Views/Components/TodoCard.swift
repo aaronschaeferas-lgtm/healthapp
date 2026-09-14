@@ -12,7 +12,7 @@ struct TodoCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Top 3 heute")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(AppPalette.display(20, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button {
@@ -20,7 +20,7 @@ struct TodoCard: View {
                     fieldFocused = true
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(AppPalette.body(17, weight: .medium))
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
@@ -42,7 +42,7 @@ struct TodoCard: View {
                                 .frame(width: 20, height: 20)
                             if item.isDone {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .font(AppPalette.display(10, weight: .bold))
                                     .foregroundStyle(AppPalette.surface)
                             }
                         }
@@ -50,7 +50,7 @@ struct TodoCard: View {
                     .buttonStyle(.plain)
 
                     Text(item.text)
-                        .font(.system(size: 15))
+                        .font(AppPalette.body(15))
                         .foregroundStyle(item.isDone ? AppPalette.textMuted : AppPalette.textPrimary)
                         .strikethrough(item.isDone)
 
@@ -60,7 +60,7 @@ struct TodoCard: View {
                         store.delete(item)
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(AppPalette.display(10, weight: .bold))
                             .foregroundStyle(AppPalette.textMuted)
                             .frame(width: 22, height: 22)
                             .background(AppPalette.fillControl, in: Circle())
@@ -69,7 +69,7 @@ struct TodoCard: View {
                 }
                 .padding(.vertical, 11)
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                    DashedDivider()
                 }
             }
 
@@ -80,7 +80,7 @@ struct TodoCard: View {
                         .frame(width: 20, height: 20)
 
                     TextField("Neues To-Do", text: $newText)
-                        .font(.system(size: 15))
+                        .font(AppPalette.body(15))
                         .foregroundStyle(AppPalette.textPrimary)
                         .focused($fieldFocused)
                         .submitLabel(.done)
@@ -89,8 +89,7 @@ struct TodoCard: View {
                 .padding(.vertical, 11)
             }
         }
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
         .onChange(of: fieldFocused) { _, isFocused in
             if !isFocused && isAdding { commitNewItem() }
         }

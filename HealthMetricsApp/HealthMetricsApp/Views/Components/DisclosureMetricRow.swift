@@ -42,17 +42,17 @@ struct DisclosureMetricRow<Detail: View>: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
-                            .font(.system(size: 14))
+                            .font(AppPalette.body(14))
                             .foregroundStyle(AppPalette.textSecondary)
                         Text(valueText)
-                            .font(.system(size: 18, weight: .medium))
+                            .font(AppPalette.body(18, weight: .medium))
                             .foregroundStyle(AppPalette.textPrimary)
                     }
 
                     Spacer()
 
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(AppPalette.display(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
@@ -62,7 +62,7 @@ struct DisclosureMetricRow<Detail: View>: View {
             .buttonStyle(.plain)
 
             if showDivider {
-                Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                DashedDivider()
             }
 
             if isExpanded {

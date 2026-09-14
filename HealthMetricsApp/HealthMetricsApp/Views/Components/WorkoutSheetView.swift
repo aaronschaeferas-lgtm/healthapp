@@ -50,12 +50,12 @@ struct WorkoutSheetView: View {
         VStack(spacing: 0) {
             HStack {
                 Text(category.label)
-                    .font(.system(size: 18, weight: .bold))
+                    .font(AppPalette.display(18, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(AppPalette.display(16, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                 }
             }
@@ -64,7 +64,7 @@ struct WorkoutSheetView: View {
             .padding(.bottom, 4)
 
             Text(isReviewing ? "Vergleich mit deiner letzten vergleichbaren Einheit" : "\(setsDone) von \(setsTotal) Sätzen erledigt")
-                .font(.system(size: 12))
+                .font(AppPalette.body(12))
                 .foregroundStyle(AppPalette.textMuted)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 14)
@@ -85,7 +85,7 @@ struct WorkoutSheetView: View {
                             isReviewing = false
                         } label: {
                             Text("Zurück")
-                                .font(.system(size: 14))
+                                .font(AppPalette.body(14))
                                 .foregroundStyle(AppPalette.textSecondary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
@@ -98,7 +98,7 @@ struct WorkoutSheetView: View {
                             dismiss()
                         } label: {
                             Text("Einheit abschließen")
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(AppPalette.display(15, weight: .semibold))
                                 .foregroundStyle(AppPalette.surface)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
@@ -113,7 +113,7 @@ struct WorkoutSheetView: View {
                         RestTimerActivityController.shared.end()
                     } label: {
                         Text("Einheit einreichen")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(AppPalette.display(15, weight: .semibold))
                             .foregroundStyle(AppPalette.surface)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -164,10 +164,10 @@ struct WorkoutSheetView: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(exercise.wrappedValue.name)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(AppPalette.display(13.5, weight: .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                     Text(lastSnapshot.map { "Letzte Einheit: \($0.sets) × \($0.reps) · \(weightLabel($0.kg))" } ?? "Noch keine Referenz")
-                        .font(.system(size: 11.5))
+                        .font(AppPalette.body(11.5))
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 Spacer()
@@ -175,7 +175,7 @@ struct WorkoutSheetView: View {
                     exercise.wrappedValue.isHistoryExpanded.toggle()
                 } label: {
                     Text(exercise.wrappedValue.isHistoryExpanded ? "Verlauf ausblenden" : "Verlauf")
-                        .font(.system(size: 11))
+                        .font(AppPalette.body(11))
                         .foregroundStyle(AppPalette.accentBlue)
                 }
                 .buttonStyle(.plain)
@@ -193,7 +193,7 @@ struct WorkoutSheetView: View {
                 Text("WDH.").frame(width: 56, alignment: .center)
                 Text("SATZ OK").frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.system(size: 9.5))
+            .font(AppPalette.body(9.5))
             .tracking(0.4)
             .foregroundStyle(AppPalette.textMuted)
             .padding(.bottom, 6)
@@ -208,7 +208,7 @@ struct WorkoutSheetView: View {
                 exercise.wrappedValue.sets.append(SetInput())
             } label: {
                 Text("+ Satz")
-                    .font(.system(size: 11.5))
+                    .font(AppPalette.body(11.5))
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.top, 9)
             }
@@ -224,14 +224,14 @@ struct WorkoutSheetView: View {
 
         HStack(spacing: 8) {
             Text("\(index)")
-                .font(.system(size: 12))
+                .font(AppPalette.body(12))
                 .foregroundStyle(AppPalette.textMuted)
                 .frame(width: 18, alignment: .leading)
 
             TextField(lastSnapshot.map { weightPlaceholder($0.kg) } ?? "KG", text: set.kgText)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 14))
+                .font(AppPalette.body(14))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 56)
                 .padding(.vertical, 7)
@@ -241,7 +241,7 @@ struct WorkoutSheetView: View {
             TextField(lastSnapshot.map { "\($0.reps)" } ?? "Wdh.", text: set.repsText)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 14))
+                .font(AppPalette.body(14))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 56)
                 .padding(.vertical, 7)
@@ -249,7 +249,7 @@ struct WorkoutSheetView: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(AppPalette.borderAccent, lineWidth: 1))
 
             Text(hint.text)
-                .font(.system(size: 11))
+                .font(AppPalette.body(11))
                 .foregroundStyle(hint.color)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 2)
@@ -264,7 +264,7 @@ struct WorkoutSheetView: View {
                         .frame(width: 30, height: 30)
                     if set.wrappedValue.isDone {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(AppPalette.display(12, weight: .bold))
                             .foregroundStyle(AppPalette.surface)
                     }
                 }
@@ -312,14 +312,14 @@ struct WorkoutSheetView: View {
     private var restTimerBar: some View {
         HStack(spacing: 12) {
             Text(String(format: "%d:%02d", restRemaining / 60, restRemaining % 60))
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(AppPalette.body(12.5, weight: .semibold))
                 .foregroundStyle(AppPalette.fillSuccess)
                 .frame(width: 38, height: 38)
                 .overlay(Circle().stroke(AppPalette.fillSuccess, lineWidth: 2))
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Pause bis zum nächsten Satz")
-                    .font(.system(size: 12))
+                    .font(AppPalette.body(12))
                     .foregroundStyle(AppPalette.textSecondary)
                 ZStack(alignment: .leading) {
                     Capsule().fill(AppPalette.fillControl)
@@ -335,14 +335,14 @@ struct WorkoutSheetView: View {
                 restTotal += 30
                 RestTimerActivityController.shared.update(exerciseName: restExerciseName, endDate: newEndDate)
             }
-            .font(.system(size: 11.5))
+            .font(AppPalette.body(11.5))
             .foregroundStyle(AppPalette.accentBlue)
 
             Button("Skip") {
                 restEndDate = nil
                 RestTimerActivityController.shared.end()
             }
-            .font(.system(size: 11.5))
+            .font(AppPalette.body(11.5))
             .foregroundStyle(AppPalette.textMuted)
         }
         .padding(.horizontal, 12)
@@ -366,10 +366,10 @@ struct WorkoutSheetView: View {
             VStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(result.summary)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(AppPalette.display(20, weight: .semibold))
                         .foregroundStyle(result.color)
                     Text(result.detail)
-                        .font(.system(size: 12))
+                        .font(AppPalette.body(12))
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -380,21 +380,21 @@ struct WorkoutSheetView: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(row.name)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(AppPalette.body(13, weight: .medium))
                                 .foregroundStyle(AppPalette.textPrimary)
                             Text(row.today)
-                                .font(.system(size: 11.5))
+                                .font(AppPalette.body(11.5))
                                 .foregroundStyle(AppPalette.textPrimary)
                             if !row.previous.isEmpty {
                                 Text(row.previous)
-                                    .font(.system(size: 11))
+                                    .font(AppPalette.body(11))
                                     .foregroundStyle(AppPalette.textMuted)
                             }
                         }
                         Spacer()
                         if !row.delta.isEmpty {
                             Text(row.delta)
-                                .font(.system(size: 12.5, weight: .medium))
+                                .font(AppPalette.body(12.5, weight: .medium))
                                 .foregroundStyle(row.deltaColor)
                         }
                     }
@@ -465,12 +465,12 @@ private struct ExerciseHistoryView: View {
         VStack(alignment: .leading, spacing: 8) {
             if items.isEmpty {
                 Text("Noch keine vergangenen Einheiten für diese Übung.")
-                    .font(.system(size: 11))
+                    .font(AppPalette.body(11))
                     .foregroundStyle(AppPalette.textMuted)
             } else {
                 let byKg = (items.first?.snapshot.kg ?? 0) > 0
                 Text(byKg ? "GEWICHT JE EINHEIT" : "WIEDERHOLUNGEN JE EINHEIT")
-                    .font(.system(size: 10.5))
+                    .font(AppPalette.body(10.5))
                     .tracking(0.3)
                     .foregroundStyle(AppPalette.textMuted)
 
@@ -496,23 +496,23 @@ private struct ExerciseHistoryView: View {
                         let diff = previous.map { byKgRow ? item.snapshot.kg - $0.snapshot.kg : Double(item.snapshot.reps - $0.snapshot.reps) }
                         HStack(spacing: 10) {
                             Text(Self.dateFormatter.string(from: item.date))
-                                .font(.system(size: 11.5))
+                                .font(AppPalette.body(11.5))
                                 .foregroundStyle(AppPalette.textMuted)
                                 .frame(width: 52, alignment: .leading)
                             Text("\(item.snapshot.sets) × \(item.snapshot.reps) · \(item.snapshot.kg > 0 ? String(format: "%.0f kg", item.snapshot.kg) : "Körpergewicht")")
-                                .font(.system(size: 12))
+                                .font(AppPalette.body(12))
                                 .foregroundStyle(AppPalette.textSecondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if let diff {
                                 Text(diff > 0 ? "+\(Int(diff))" : diff < 0 ? "−\(Int(-diff))" : "±0")
-                                    .font(.system(size: 12, weight: .medium))
+                                    .font(AppPalette.body(12, weight: .medium))
                                     .foregroundStyle(diff > 0 ? AppPalette.fillSuccess : diff < 0 ? AppPalette.gold : AppPalette.textMuted)
                             }
                         }
                         .padding(.vertical, 6)
                         .overlay(alignment: .bottom) {
                             if index < items.count - 1 {
-                                Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                                DashedDivider()
                             }
                         }
                     }

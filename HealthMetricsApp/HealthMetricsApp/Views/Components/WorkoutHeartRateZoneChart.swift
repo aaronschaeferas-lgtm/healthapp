@@ -13,7 +13,7 @@ struct WorkoutHeartRateZoneChart: View {
         case .zone2: return AppPalette.fillSuccess
         case .zone3: return AppPalette.gold
         case .zone4: return AppPalette.accentCoral
-        case .zone5: return Color(hex: "#B33F3F")
+        case .zone5: return AppPalette.danger
         case nil: return AppPalette.textMuted
         }
     }

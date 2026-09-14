@@ -25,6 +25,27 @@ targets:
         embed: true
     entitlements:
       path: HealthMetricsApp/Resources/HealthMetricsApp.entitlements
+    info:
+      path: HealthMetricsApp/Info.plist
+      properties:
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, Workouts) aus Apple Health, um deine Schlaf-, Erholungs- und Belastungswerte sowie Trends zu berechnen."
+        NSHealthUpdateUsageDescription: "Diese App schreibt aktuell keine Daten nach Apple Health zurück."
+        NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
+        # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
+        NSSupportsLiveActivities: true
+        # Playful Redesign: Bricolage Grotesque (Überschriften) + Inter (Fließtext/UI), siehe AppPalette.swift.
+        UIAppFonts:
+          - BricolageGrotesque-Medium.ttf
+          - BricolageGrotesque-SemiBold.ttf
+          - BricolageGrotesque-Bold.ttf
+          - BricolageGrotesque-ExtraBold.ttf
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+          - Inter-SemiBold.ttf
+          - Inter-Bold.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp
@@ -35,20 +56,13 @@ targets:
         # einem iPhone im "iPad-Kompatibilitätsmodus" läuft – verkleinert und mit schwarzen Rändern oben/unten.
         # "1" = iPhone, da die App ausschließlich für iPhone designed ist (kein iPad-Layout vorhanden).
         TARGETED_DEVICE_FAMILY: "1"
-        # Xcode generiert die Info.plist jetzt komplett selbst (statt einer eigenen Resources/Info.plist),
-        # inklusive aller Standard-Bundle-Keys und – entscheidend – einer garantiert korrekt erkannten
-        # Launch-Screen-Konfiguration (INFOPLIST_KEY_UILaunchScreen_Generation). Eine von Hand geschriebene
-        # Info.plist hatte schon einmal fehlende CFBundle*-Keys zur Folge ("ungültiges Bundle"); ein manuell
-        # gesetzter leerer UILaunchScreen-Key könnte zudem der Grund für die anhaltenden schwarzen Balken
-        # oben/unten sein (falsch initialisierte Fenstergröße durch eine ungültige Launch-Screen-Konfiguration).
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, Workouts) aus Apple Health, um deine Schlaf-, Erholungs- und Belastungswerte sowie Trends zu berechnen."
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Diese App schreibt aktuell keine Daten nach Apple Health zurück."
-        INFOPLIST_KEY_NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
-        # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
-        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        # Umgestellt von GENERATE_INFOPLIST_FILE/INFOPLIST_KEY_* auf eine von XcodeGen aus "info.properties"
+        # generierte physische Info.plist (siehe HealthWidgets weiter unten für denselben, bereits bewährten
+        # Mechanismus) – der Grund ist UIAppFonts: das ist ein Array und lässt sich über die flachen
+        # INFOPLIST_KEY_*-Einstellungen nicht abbilden (genau das Problem, das schon beim Widget-
+        # NSExtension-Schlüssel auftrat). "UILaunchScreen: {}" entspricht dem bisherigen
+        # INFOPLIST_KEY_UILaunchScreen_Generation: YES (von Xcode automatisch generierter, leerer Launch Screen).
+        GENERATE_INFOPLIST_FILE: NO
 
   HealthWidgets:
     type: app-extension
@@ -64,6 +78,9 @@ targets:
           - "HealthWidgets.entitlements"
       - path: Shared
       - path: HealthMetricsApp/Utilities/AppPalette.swift
+      # Die Extension läuft als eigener Prozess mit eigenem Bundle – Schriften der Haupt-App sind ihr
+      # nicht automatisch zugänglich, deshalb dieselben Font-Dateien + UIAppFonts hier nochmal.
+      - path: HealthMetricsApp/Resources/Fonts
     entitlements:
       path: HealthWidgets/HealthWidgets.entitlements
     # Zwei manuelle Ansätze (info.path auf eine handgeschriebene Datei, und eine direkt gesetzte
@@ -78,6 +95,15 @@ targets:
         CFBundleDisplayName: HealthWidgets
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        UIAppFonts:
+          - BricolageGrotesque-Medium.ttf
+          - BricolageGrotesque-SemiBold.ttf
+          - BricolageGrotesque-Bold.ttf
+          - BricolageGrotesque-ExtraBold.ttf
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+          - Inter-SemiBold.ttf
+          - Inter-Bold.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets

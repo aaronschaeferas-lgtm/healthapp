@@ -46,7 +46,7 @@ struct DailyRingsWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Heute")
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(AppPalette.body(12.5, weight: .semibold))
                 .foregroundStyle(AppPalette.textMuted)
 
             HStack(spacing: 0) {
@@ -60,13 +60,13 @@ struct DailyRingsWidgetView: View {
                                 .stroke(ring.color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                             Text(ring.value)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(AppPalette.body(14, weight: .semibold))
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .minimumScaleFactor(0.7)
                         }
                         .frame(width: 56, height: 56)
                         Text(ring.label)
-                            .font(.system(size: 8.5))
+                            .font(AppPalette.body(8.5))
                             .foregroundStyle(AppPalette.textMuted)
                     }
                     Spacer(minLength: 0)

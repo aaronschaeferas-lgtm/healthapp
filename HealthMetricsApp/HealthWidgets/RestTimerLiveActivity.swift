@@ -22,7 +22,7 @@ struct RestTimerLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Image(systemName: "timer")
-                        .font(.system(size: 18))
+                        .font(AppPalette.body(18))
                         .foregroundStyle(AppPalette.fillSuccess)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -31,7 +31,7 @@ struct RestTimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Text("Pause · \(context.state.exerciseName)")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(AppPalette.body(12, weight: .medium))
                         .foregroundStyle(.white)
                 }
             } compactLeading: {
@@ -51,12 +51,12 @@ struct RestTimerLiveActivity: Widget {
     private func countdownText(state: RestTimerAttributes.ContentState, size: CGFloat) -> some View {
         if state.endDate > Date() {
             Text(timerInterval: Date()...state.endDate, countsDown: true)
-                .font(.system(size: size, weight: .semibold))
+                .font(AppPalette.body(size, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(AppPalette.fillSuccess)
         } else {
             Text("0:00")
-                .font(.system(size: size, weight: .semibold))
+                .font(AppPalette.body(size, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(AppPalette.fillSuccess)
         }
@@ -77,10 +77,10 @@ private struct LockScreenRestTimerView: View {
                     ProgressView(timerInterval: Date()...state.endDate, countsDown: true)
                         .progressViewStyle(.circular)
                         .tint(AppPalette.fillSuccess)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(AppPalette.display(9, weight: .semibold))
                 } else {
                     Text("0:00")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(AppPalette.display(9, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(AppPalette.fillSuccess)
                         .minimumScaleFactor(0.7)
@@ -91,10 +91,10 @@ private struct LockScreenRestTimerView: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Pause · \(state.exerciseName)")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(AppPalette.body(13, weight: .semibold))
                         .foregroundStyle(.white)
                     Text("Läuft weiter, auch im Hintergrund")
-                        .font(.system(size: 11))
+                        .font(AppPalette.body(11))
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 if state.endDate > Date() {

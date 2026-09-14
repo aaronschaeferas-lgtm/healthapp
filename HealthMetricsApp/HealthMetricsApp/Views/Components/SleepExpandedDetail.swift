@@ -15,18 +15,18 @@ struct SleepExpandedDetail: View {
         if let metrics {
             VStack(alignment: .leading, spacing: 0) {
                 Text(formattedDuration(metrics.timeAsleep))
-                    .font(.system(size: 28, weight: .medium))
+                    .font(AppPalette.display(28, weight: .medium))
                     .foregroundStyle(AppPalette.blue)
 
                 Text("STUNDEN SCHLAF")
-                    .font(.system(size: 11))
+                    .font(AppPalette.body(11))
                     .tracking(0.4)
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.top, 2)
                     .padding(.bottom, 12)
 
                 Text(qualityMessage(metrics))
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineSpacing(3)
                     .padding(.bottom, 16)
@@ -40,7 +40,7 @@ struct SleepExpandedDetail: View {
                     Spacer()
                     Text(metrics.wakeTime.map { Self.timeFormatter.string(from: $0) } ?? "–")
                 }
-                .font(.system(size: 11))
+                .font(AppPalette.body(11))
                 .foregroundStyle(AppPalette.textMuted)
                 .padding(.bottom, 18)
 
@@ -53,7 +53,7 @@ struct SleepExpandedDetail: View {
             }
         } else {
             Text("Noch keine Schlafdaten für heute.")
-                .font(.system(size: 13))
+                .font(AppPalette.body(13))
                 .foregroundStyle(AppPalette.textMuted)
         }
     }
@@ -84,10 +84,10 @@ struct SleepExpandedDetail: View {
                     Text("\(Int((stageFraction * 100).rounded())) %")
                         .foregroundStyle(color)
                 }
-                .font(.system(size: 13))
+                .font(AppPalette.body(13))
                 Spacer()
                 Text(formattedDuration(duration))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(AppPalette.body(13, weight: .medium))
                     .foregroundStyle(AppPalette.textPrimary)
             }
             // Kein GeometryReader: eine volle Capsule wird per scaleEffect von links gestaucht statt die

@@ -11,25 +11,25 @@ struct APIKeySettingsSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Kassenzettel-KI")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(AppPalette.display(18, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(AppPalette.display(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 .buttonStyle(.plain)
             }
 
             Text("Zum automatischen Auslesen von Kassenzetteln wird ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
-                .font(.system(size: 12.5))
+                .font(AppPalette.body(12.5))
                 .foregroundStyle(AppPalette.textSecondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             SecureField("sk-ant-…", text: $draft)
-                .font(.system(size: 14))
+                .font(AppPalette.body(14))
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
@@ -42,7 +42,7 @@ struct APIKeySettingsSheet: View {
                 dismiss()
             } label: {
                 Text("Speichern")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(AppPalette.body(14, weight: .semibold))
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)

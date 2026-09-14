@@ -146,10 +146,10 @@ struct TrendCard: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(range.longLabel)
-                        .font(.system(size: 13))
+                        .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textMuted)
                     Text("Verlauf")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(AppPalette.display(20, weight: .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 Spacer()
@@ -160,7 +160,7 @@ struct TrendCard: View {
                                 range = r
                             } label: {
                                 Text(r.label)
-                                    .font(.system(size: 11.5, weight: .medium))
+                                    .font(AppPalette.body(11.5, weight: .medium))
                                     .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
@@ -178,7 +178,7 @@ struct TrendCard: View {
                     }
                 } label: {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(AppPalette.display(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                         .padding(6)
@@ -195,7 +195,7 @@ struct TrendCard: View {
                             metricKey = key
                         } label: {
                             Text(key.label)
-                                .font(.system(size: 12))
+                                .font(AppPalette.body(12))
                                 .foregroundStyle(key == metricKey ? AppPalette.textPrimary : AppPalette.textSecondary)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 6)
@@ -212,20 +212,20 @@ struct TrendCard: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(format(data.current, decimals: metricKey.decimals))
-                            .font(.system(size: 32, weight: .medium))
+                            .font(AppPalette.display(32, weight: .medium))
                             .foregroundStyle(metricKey.color)
                         Text(metricKey.unit)
-                            .font(.system(size: 10.5))
+                            .font(AppPalette.body(10.5))
                             .tracking(0.3)
                             .foregroundStyle(AppPalette.textMuted)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
                         Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + format(abs(data.delta), decimals: metricKey.decimals) + " " + metricKey.unit.lowercased())
-                            .font(.system(size: 14, weight: .medium))
+                            .font(AppPalette.body(14, weight: .medium))
                             .foregroundStyle(deltaColor(data.delta, higherIsBetter: metricKey.higherIsBetter))
                         Text("GEGENÜBER START")
-                            .font(.system(size: 10.5))
+                            .font(AppPalette.body(10.5))
                             .tracking(0.3)
                             .foregroundStyle(AppPalette.textMuted)
                     }
@@ -238,7 +238,7 @@ struct TrendCard: View {
                 HStack {
                     ForEach(Array(data.points.enumerated()), id: \.offset) { _, point in
                         Text(axisLabel(for: point.date, range: range))
-                            .font(.system(size: 10.5))
+                            .font(AppPalette.body(10.5))
                             .foregroundStyle(AppPalette.textMuted)
                             .frame(maxWidth: .infinity)
                     }
@@ -253,35 +253,34 @@ struct TrendCard: View {
                 .padding(.top, 18)
                 .padding(.top, 16)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                    DashedDivider()
                 }
 
                 Text(note(for: metricKey, delta: data.delta))
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineSpacing(3)
                     .padding(.top, 16)
             } else {
                 Text("Noch nicht genug Daten für diesen Zeitraum.")
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.vertical, 24)
                     .frame(maxWidth: .infinity)
             }
             }
         }
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
     }
 
     @ViewBuilder
     private func statTile(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.system(size: 16, weight: .medium))
+                .font(AppPalette.body(16, weight: .medium))
                 .foregroundStyle(AppPalette.textPrimary)
             Text(label)
-                .font(.system(size: 10.5))
+                .font(AppPalette.body(10.5))
                 .tracking(0.3)
                 .foregroundStyle(AppPalette.textMuted)
         }

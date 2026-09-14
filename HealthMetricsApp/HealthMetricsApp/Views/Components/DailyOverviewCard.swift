@@ -91,7 +91,7 @@ struct DailyOverviewCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Tagesübersicht")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(AppPalette.display(20, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 4) {
@@ -100,7 +100,7 @@ struct DailyOverviewCard: View {
                             range = r
                         } label: {
                             Text(r.label)
-                                .font(.system(size: 11.5, weight: .medium))
+                                .font(AppPalette.body(11.5, weight: .medium))
                                 .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
@@ -116,7 +116,7 @@ struct DailyOverviewCard: View {
 
             if rows.isEmpty {
                 Text(range == .day ? "Noch keine Einträge für heute." : "Noch keine Einträge für diese Woche.")
-                    .font(.system(size: 13))
+                    .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textMuted)
             } else {
                 VStack(spacing: 8) {
@@ -133,8 +133,7 @@ struct DailyOverviewCard: View {
                 }
             }
         }
-        .padding(24)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .playfulCard()
         .confirmationDialog(
             "Eintrag löschen?",
             isPresented: Binding(get: { sessionPendingDelete != nil }, set: { if !$0 { sessionPendingDelete = nil } }),
@@ -203,7 +202,7 @@ private struct DailyOverviewRowView: View {
         VStack(spacing: 0) {
             header
             if isExpanded {
-                Rectangle().fill(AppPalette.border).frame(height: 0.5).padding(.vertical, 10)
+                DashedDivider().padding(.vertical, 10)
                 detail
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -211,6 +210,7 @@ private struct DailyOverviewRowView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
     }
 
     // MARK: - Kopfzeile
@@ -220,22 +220,22 @@ private struct DailyOverviewRowView: View {
             iconCircle
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(AppPalette.body(14, weight: .medium))
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(1)
                 Text(subtitle)
-                    .font(.system(size: 12))
+                    .font(AppPalette.body(12))
                     .foregroundStyle(AppPalette.textMuted)
             }
             Spacer(minLength: 4)
             if let trailingText {
                 Text(trailingText)
-                    .font(.system(size: 12))
+                    .font(AppPalette.body(12))
                     .foregroundStyle(AppPalette.textSecondary)
             }
             if isExpandable {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(AppPalette.body(12, weight: .semibold))
                     .foregroundStyle(AppPalette.textMuted)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     .animation(.easeOut(duration: 0.25), value: isExpanded)
@@ -245,7 +245,7 @@ private struct DailyOverviewRowView: View {
                     onRequestDelete(session)
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(AppPalette.display(10, weight: .bold))
                         .foregroundStyle(AppPalette.textMuted)
                         .frame(width: 22, height: 22)
                         .background(AppPalette.fillControl, in: Circle())
@@ -273,7 +273,7 @@ private struct DailyOverviewRowView: View {
         }()
         return ZStack {
             Circle().fill(tint.opacity(0.18)).frame(width: 34, height: 34)
-            Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(tint)
+            Image(systemName: icon).font(AppPalette.body(14, weight: .semibold)).foregroundStyle(tint)
         }
     }
 
@@ -328,7 +328,7 @@ private struct DailyOverviewRowView: View {
         case .combined(let session, let activity):
             VStack(alignment: .leading, spacing: 16) {
                 cardioDetail(activity)
-                Rectangle().fill(AppPalette.border).frame(height: 0.5)
+                DashedDivider()
                 strengthDetail(session)
             }
         }
@@ -353,7 +353,7 @@ private struct DailyOverviewRowView: View {
 
             if samples.count >= 2 {
                 Text("HERZFREQUENZ NACH ZONE")
-                    .font(.system(size: 11))
+                    .font(AppPalette.body(11))
                     .tracking(0.3)
                     .foregroundStyle(AppPalette.textMuted)
                 WorkoutHeartRateZoneChart(samples: samples, maxHeartRate: maxHeartRate)
@@ -363,7 +363,7 @@ private struct DailyOverviewRowView: View {
                     Spacer()
                     Text(Self.timeFormatter.string(from: workout.endDate))
                 }
-                .font(.system(size: 11))
+                .font(AppPalette.body(11))
                 .foregroundStyle(AppPalette.textMuted)
             }
 
@@ -389,10 +389,10 @@ private struct DailyOverviewRowView: View {
     private func statBlock(value: String, label: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 18, weight: .semibold))
+                .font(AppPalette.display(18, weight: .semibold))
                 .foregroundStyle(color)
             Text(label)
-                .font(.system(size: 10.5))
+                .font(AppPalette.body(10.5))
                 .tracking(0.3)
                 .foregroundStyle(AppPalette.textMuted)
         }
@@ -415,7 +415,7 @@ private struct DailyOverviewRowView: View {
         case .zone2: return AppPalette.fillSuccess
         case .zone3: return AppPalette.gold
         case .zone4: return AppPalette.accentCoral
-        case .zone5: return Color(hex: "#B33F3F")
+        case .zone5: return AppPalette.danger
         }
     }
 
@@ -431,10 +431,10 @@ private struct DailyOverviewRowView: View {
                     Text("\(Int((fraction * 100).rounded())) %")
                         .foregroundStyle(AppPalette.textMuted)
                 }
-                .font(.system(size: 12.5))
+                .font(AppPalette.body(12.5))
                 Spacer()
                 Text("\(minutes) min")
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(AppPalette.body(12.5, weight: .medium))
                     .foregroundStyle(AppPalette.textPrimary)
             }
             ZStack(alignment: .leading) {
@@ -456,10 +456,10 @@ private struct DailyOverviewRowView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(result.summary)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(AppPalette.display(16, weight: .semibold))
                     .foregroundStyle(result.color)
                 Text(result.detail)
-                    .font(.system(size: 12))
+                    .font(AppPalette.body(12))
                     .foregroundStyle(AppPalette.textMuted)
             }
 
@@ -468,16 +468,16 @@ private struct DailyOverviewRowView: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.name)
-                                .font(.system(size: 12.5, weight: .medium))
+                                .font(AppPalette.body(12.5, weight: .medium))
                                 .foregroundStyle(AppPalette.textPrimary)
                             Text(row.today)
-                                .font(.system(size: 11))
+                                .font(AppPalette.body(11))
                                 .foregroundStyle(AppPalette.textSecondary)
                         }
                         Spacer()
                         if !row.delta.isEmpty {
                             Text(row.delta)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(AppPalette.body(12, weight: .medium))
                                 .foregroundStyle(row.deltaColor)
                         }
                     }
