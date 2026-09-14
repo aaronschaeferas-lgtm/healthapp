@@ -128,6 +128,7 @@ struct DashboardView: View {
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
                                     .background(t == tab ? AppPalette.ink : .clear, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                    .compositingGroup()
                                     .shadow(color: t == tab ? .black.opacity(0.15) : .clear, radius: 0, x: 0, y: 2)
                             }
                             .buttonStyle(.plain)

@@ -130,6 +130,12 @@ struct PlayfulCardStyle: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard)
             )
+            // Ohne compositingGroup() rendert SwiftUI den Schatten nicht für die fertig zusammengesetzte
+            // Karte als eine Fläche, sondern für JEDES Kind-Element einzeln (Text, Ring, Hintergrund
+            // getrennt) – dadurch bekam z.B. jeder Buchstabe seinen eigenen kleinen Schatten-Klon, was
+            // wie doppelte/verwaschene Schrift aussah. compositingGroup() zwingt SwiftUI, erst alles zu
+            // einer Ebene zusammenzufassen, bevor der Schatten berechnet wird.
+            .compositingGroup()
             .shadow(color: AppPalette.ink, radius: 0, x: shadowOffset, y: shadowOffset)
     }
 }
@@ -141,8 +147,9 @@ extension View {
 
     /// Kleiner, scharfkantiger Versatz-Schatten für Buttons/Chips außerhalb von `playfulCard` (z.B. die
     /// drei Metrik-Ringe), standardmäßig im 3pt-Versatz des Mockups statt der 6pt für große Karten.
+    /// `compositingGroup()` aus demselben Grund wie in `PlayfulCardStyle` (siehe dort).
     func playfulShadow(offset: CGFloat = 3) -> some View {
-        shadow(color: AppPalette.ink, radius: 0, x: offset, y: offset)
+        compositingGroup().shadow(color: AppPalette.ink, radius: 0, x: offset, y: offset)
     }
 }
 
