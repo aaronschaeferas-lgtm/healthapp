@@ -69,6 +69,11 @@ enum AppPalette {
     static let tintPurple = Color(hex: "#EDE4FA")
     static let tintCream = Color(hex: "#FFF9F0")
 
+    // Sehr helle Panel-Hintergründe für die aufgeklappten Schlaf-/Erholungs-/Belastungs-Details.
+    static let detailSleepBg = Color(hex: "#F5FAFF")
+    static let detailRecoveryBg = Color(hex: "#F2FBF6")
+    static let detailStrainBg = Color(hex: "#FFF3EC")
+
     // MARK: - Form
 
     static let radiusCard: CGFloat = 26

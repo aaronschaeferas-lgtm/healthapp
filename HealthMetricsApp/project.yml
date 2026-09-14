@@ -78,6 +78,7 @@ targets:
           - "HealthWidgets.entitlements"
       - path: Shared
       - path: HealthMetricsApp/Utilities/AppPalette.swift
+      - path: HealthMetricsApp/Utilities/FontRegistrar.swift
       # Die Extension läuft als eigener Prozess mit eigenem Bundle – Schriften der Haupt-App sind ihr
       # nicht automatisch zugänglich, deshalb dieselben Font-Dateien + UIAppFonts hier nochmal.
       - path: HealthMetricsApp/Resources/Fonts

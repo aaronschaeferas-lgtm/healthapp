@@ -138,21 +138,16 @@ struct DashboardView: View {
                     .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard))
 
                     if tab == .fitness {
-                        FitnessBriefingCard(
-                            sleep: viewModel.dataStore.today,
-                            recovery: viewModel.dataStore.todayRecovery,
-                            todayStrain: viewModel.dataStore.todayStrain,
-                            yesterdayStrain: viewModel.dataStore.strainHistory.dropLast().last,
-                            recentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
-                            recentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
-                            store: fitnessBriefingStore,
-                            apiKeySettings: apiKeySettings
-                        )
-
                         MetricSummaryCard(
                             sleepMetrics: viewModel.dataStore.today,
                             recoveryMetrics: viewModel.dataStore.todayRecovery,
-                            strainMetrics: viewModel.dataStore.todayStrain
+                            strainMetrics: viewModel.dataStore.todayStrain,
+                            briefingTodayStrain: viewModel.dataStore.todayStrain,
+                            briefingYesterdayStrain: viewModel.dataStore.strainHistory.dropLast().last,
+                            briefingRecentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
+                            briefingRecentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
+                            briefingStore: fitnessBriefingStore,
+                            apiKeySettings: apiKeySettings
                         )
 
                         TrainingAvatarCard(store: trainingStore)

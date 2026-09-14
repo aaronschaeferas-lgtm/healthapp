@@ -121,7 +121,6 @@ struct FitnessBriefingCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .playfulCard()
         .sheet(isPresented: $showingSettings) {
             APIKeySettingsSheet(settings: apiKeySettings)
         }
