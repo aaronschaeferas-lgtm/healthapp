@@ -45,13 +45,13 @@ final class TrainingAvatarStore: ObservableObject {
         persistCompleted()
     }
 
-    /// Für Push/Pull/Beine+Bauch: markiert die Kategorie als erledigt und speichert die im Sheet
-    /// eingetragenen Übungswerte dauerhaft als neuen Historien-Eintrag.
-    func logSession(category: WorkoutCategory, exercises: [ExerciseEntry]) {
+    /// Für Push/Pull/Beine+Bauch: markiert den Slot als erledigt und speichert die im Sheet
+    /// eingetragenen Übungswerte dauerhaft als neuen Historien-Eintrag, inkl. frei vergebenem Namen.
+    func logSession(category: WorkoutCategory, customTitle: String?, exercises: [ExerciseEntry]) {
         completed.insert(category)
         persistCompleted()
 
-        history.insert(WorkoutSessionEntry(category: category, date: Date(), exercises: exercises), at: 0)
+        history.insert(WorkoutSessionEntry(category: category, date: Date(), exercises: exercises, customTitle: customTitle), at: 0)
         persistHistory()
     }
 

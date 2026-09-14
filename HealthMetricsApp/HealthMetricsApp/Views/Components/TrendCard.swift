@@ -148,7 +148,7 @@ struct TrendCard: View {
                     Text(range.longLabel)
                         .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textMuted)
-                    Text("Verlauf")
+                    Text("Fitnessentwicklung")
                         .font(AppPalette.display(20, weight: .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                 }

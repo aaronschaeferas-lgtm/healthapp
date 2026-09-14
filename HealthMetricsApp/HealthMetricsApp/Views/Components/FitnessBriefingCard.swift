@@ -2,8 +2,8 @@ import SwiftUI
 
 /// "Fitness-Briefing": lässt per Claude (`FitnessBriefingService`) einen kurzen, persönlichen Rückblick
 /// + Empfehlung aus den aktuellen Schlaf-/Erholungs-/Belastungswerten erstellen – vom Prinzip her wie
-/// der Kassenzettel-Scan im Budget-Bereich, nur textbasiert statt mit Foto. Nutzt denselben
-/// Anthropic-API-Schlüssel (`APIKeySettingsStore`), daher dasselbe Zahnrad-Symbol.
+/// der Kassenzettel-Scan im Budget-Bereich, nur textbasiert statt mit Foto. Der Anthropic-API-Schlüssel
+/// wird jetzt zentral über das Zahnrad oben im Dashboard-Header verwaltet (siehe `DashboardView`).
 struct FitnessBriefingCard: View {
     let sleep: SleepMetrics?
     let recovery: RecoveryMetrics?
@@ -18,7 +18,6 @@ struct FitnessBriefingCard: View {
 
     @State private var isGenerating = false
     @State private var errorMessage: String?
-    @State private var showingSettings = false
     // Startet aufgeklappt, wenn schon ein Briefing vorliegt (man will es ja gleich lesen) – danach frei
     // ein-/ausklappbar, da der fertige Text recht viel Platz einnimmt.
     @State private var isExpanded = true
@@ -48,13 +47,6 @@ struct FitnessBriefingCard: View {
                     .font(AppPalette.display(20, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
-                Button { showingSettings = true } label: {
-                    Image(systemName: "gearshape")
-                        .font(AppPalette.body(15))
-                        .foregroundStyle(AppPalette.textMuted)
-                        .padding(6)
-                }
-                .buttonStyle(.plain)
                 Button {
                     generate()
                 } label: {
@@ -121,9 +113,6 @@ struct FitnessBriefingCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sheet(isPresented: $showingSettings) {
-            APIKeySettingsSheet(settings: apiKeySettings)
-        }
     }
 
     private func generate() {

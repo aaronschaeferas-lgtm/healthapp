@@ -150,7 +150,7 @@ struct DailyOverviewCard: View {
             }
         } message: {
             if let session = sessionPendingDelete {
-                Text("\(session.category.label) wird unwiderruflich gelöscht.")
+                Text("\(session.displayTitle) wird unwiderruflich gelöscht.")
             }
         }
     }
@@ -281,8 +281,8 @@ private struct DailyOverviewRowView: View {
         switch row.kind {
         case .sleep: return "Schlaf"
         case .activity(let activity): return activity.activityName
-        case .strength(let session): return session.category.label
-        case .combined(let session, _): return session.category.label
+        case .strength(let session): return session.displayTitle
+        case .combined(let session, _): return session.displayTitle
         }
     }
 

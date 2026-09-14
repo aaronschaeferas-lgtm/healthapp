@@ -265,7 +265,6 @@ struct TrainingProgressCard: View {
                 }
             }
         }
-        .playfulCard()
     }
 
     @ViewBuilder

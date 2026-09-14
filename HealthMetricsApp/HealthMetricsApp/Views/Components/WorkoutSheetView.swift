@@ -8,11 +8,13 @@ import SwiftUI
 struct WorkoutSheetView: View {
     let category: WorkoutCategory
     let store: TrainingAvatarStore
-    let onComplete: ([ExerciseEntry]) -> Void
+    let onComplete: (String, [ExerciseEntry]) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var workoutTitle: String
     @State private var exercises: [ExerciseInput]
     @State private var isReviewing = false
+    @State private var showingExercisePicker = false
     // Endzeitpunkt statt Sekunden-Countdown: so lässt sich derselbe Zustand 1:1 an die Live-Aktivität
     // (RestTimerActivityController) weitergeben, deren Countdown-Anzeige systemseitig aus einem
     // Datumsintervall gespeist wird, nicht aus einem App-seitig herunterzählenden Wert.
@@ -31,16 +33,28 @@ struct WorkoutSheetView: View {
         return max(0, Int(restEndDate.timeIntervalSinceNow.rounded()))
     }
 
-    init(category: WorkoutCategory, store: TrainingAvatarStore, onComplete: @escaping ([ExerciseEntry]) -> Void) {
+    init(category: WorkoutCategory, store: TrainingAvatarStore, onComplete: @escaping (String, [ExerciseEntry]) -> Void) {
         self.category = category
         self.store = store
         self.onComplete = onComplete
-        let names = category.exercises ?? []
+
+        let lastSession = store.pastSessions(for: category, limit: 1).first
+        _workoutTitle = State(initialValue: lastSession?.customTitle ?? "")
+        // Startet mit den Übungen der letzten Einheit dieses Slots (praktisch, damit man nicht jede
+        // Woche alles neu zusammenstellen muss), lässt sich aber frei per "+ Übung hinzufügen"
+        // erweitern oder per Entfernen-Button verkleinern – nicht mehr an eine feste Kategorie-Liste
+        // gebunden wie zuvor.
+        let names = lastSession?.exercises.map(\.name) ?? []
         _exercises = State(initialValue: names.map { name in
             let lastSnapshot = store.lastSnapshot(forExercise: name, category: category)
             let setCount = lastSnapshot?.sets ?? 3
             return ExerciseInput(name: name, sets: (0..<setCount).map { _ in SetInput() })
         })
+    }
+
+    private var trimmedTitle: String {
+        let trimmed = workoutTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? category.label : trimmed
     }
 
     private var setsDone: Int { exercises.flatMap(\.sets).filter(\.isDone).count }
@@ -49,9 +63,15 @@ struct WorkoutSheetView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(category.label)
-                    .font(AppPalette.display(18, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                if isReviewing {
+                    Text(trimmedTitle)
+                        .font(AppPalette.display(18, weight: .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                } else {
+                    TextField(category.label, text: $workoutTitle)
+                        .font(AppPalette.display(18, weight: .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                }
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
@@ -63,7 +83,7 @@ struct WorkoutSheetView: View {
             .padding(.top, 20)
             .padding(.bottom, 4)
 
-            Text(isReviewing ? "Vergleich mit deiner letzten vergleichbaren Einheit" : "\(setsDone) von \(setsTotal) Sätzen erledigt")
+            Text(isReviewing ? "Vergleich mit deiner letzten vergleichbaren Einheit" : "\(setsDone) von \(setsTotal) Sätzen erledigt · \(category.label)")
                 .font(AppPalette.body(12))
                 .foregroundStyle(AppPalette.textMuted)
                 .padding(.horizontal, 20)
@@ -94,7 +114,7 @@ struct WorkoutSheetView: View {
                         .buttonStyle(.plain)
 
                         Button {
-                            onComplete(buildExerciseEntries())
+                            onComplete(trimmedTitle, buildExerciseEntries())
                             dismiss()
                         } label: {
                             Text("Einheit abschließen")
@@ -150,10 +170,34 @@ struct WorkoutSheetView: View {
                 ForEach($exercises) { $exercise in
                     exerciseCard($exercise)
                 }
+
+                Button {
+                    showingExercisePicker = true
+                } label: {
+                    Text("+ Übung hinzufügen")
+                        .font(AppPalette.display(13.5, weight: .semibold))
+                        .foregroundStyle(AppPalette.accentBlue)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppPalette.ink, style: StrokeStyle(lineWidth: AppPalette.borderWidthItem, dash: [6, 5])))
+                }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 4)
         }
+        .sheet(isPresented: $showingExercisePicker) {
+            ExercisePickerSheet(alreadyAdded: Set(exercises.map(\.name))) { name in
+                addExercise(name)
+            }
+        }
+    }
+
+    private func addExercise(_ name: String) {
+        let lastSnapshot = store.lastSnapshot(forExercise: name, category: category)
+        let setCount = lastSnapshot?.sets ?? 3
+        exercises.append(ExerciseInput(name: name, sets: (0..<setCount).map { _ in SetInput() }))
     }
 
     @ViewBuilder
@@ -177,6 +221,17 @@ struct WorkoutSheetView: View {
                     Text(exercise.wrappedValue.isHistoryExpanded ? "Verlauf ausblenden" : "Verlauf")
                         .font(AppPalette.body(11))
                         .foregroundStyle(AppPalette.accentBlue)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    exercises.removeAll { $0.id == exercise.wrappedValue.id }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(AppPalette.body(10, weight: .bold))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .frame(width: 22, height: 22)
+                        .background(AppPalette.fillControl, in: Circle())
                 }
                 .buttonStyle(.plain)
             }
@@ -292,7 +347,7 @@ struct WorkoutSheetView: View {
         restExerciseName = exerciseName
         let endDate = Date().addingTimeInterval(TimeInterval(Self.restSeconds))
         restEndDate = endDate
-        RestTimerActivityController.shared.start(categoryLabel: category.label, exerciseName: exerciseName, endDate: endDate)
+        RestTimerActivityController.shared.start(categoryLabel: trimmedTitle, exerciseName: exerciseName, endDate: endDate)
     }
 
     private func setHint(_ set: SetInput, lastSnapshot: ExerciseSnapshot?) -> (text: String, color: Color) {
@@ -522,5 +577,105 @@ private struct ExerciseHistoryView: View {
         }
         .padding(10)
         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// "+ Übung hinzufügen"-Auswahl: alle bekannten Übungen aus `WorkoutCategory.exercisePool`, gruppiert
+/// nach ursprünglicher Muskelgruppe, plus die Möglichkeit eine eigene Übung frei einzutippen. Bereits
+/// in der aktuellen Einheit vorhandene Übungen werden ausgeblendet.
+private struct ExercisePickerSheet: View {
+    let alreadyAdded: Set<String>
+    let onPick: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var customName = ""
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Übung hinzufügen")
+                    .font(AppPalette.display(18, weight: .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(AppPalette.display(16, weight: .semibold))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+            }
+            .padding(20)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(spacing: 8) {
+                        TextField("Eigene Übung eintragen", text: $customName)
+                            .font(AppPalette.body(14))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+
+                        Button {
+                            let trimmed = customName.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !trimmed.isEmpty else { return }
+                            onPick(trimmed)
+                            dismiss()
+                        } label: {
+                            Text("Hinzufügen")
+                                .font(AppPalette.body(13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+
+                    ForEach(WorkoutCategory.exercisePool) { group in
+                        let available = group.exercises.filter { !alreadyAdded.contains($0) }
+                        if !available.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(group.title.uppercased())
+                                    .font(AppPalette.body(11, weight: .semibold))
+                                    .tracking(0.3)
+                                    .foregroundStyle(AppPalette.textMuted)
+
+                                VStack(spacing: 6) {
+                                    ForEach(available, id: \.self) { name in
+                                        Button {
+                                            onPick(name)
+                                            dismiss()
+                                        } label: {
+                                            HStack {
+                                                Text(name)
+                                                    .font(AppPalette.body(14))
+                                                    .foregroundStyle(AppPalette.textPrimary)
+                                                Spacer()
+                                                Image(systemName: "plus")
+                                                    .font(AppPalette.body(12, weight: .semibold))
+                                                    .foregroundStyle(AppPalette.accentBlue)
+                                            }
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 12)
+                                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+            }
+        }
+        .background(AppPalette.bgApp)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(24)
     }
 }

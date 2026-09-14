@@ -50,12 +50,18 @@ struct TrainingAvatarCard: View {
                 .padding(.top, 18)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
+
+            DashedDivider()
+                .padding(.top, 18)
+                .padding(.bottom, 18)
+
+            TrainingProgressCard(store: store)
         }
         .playfulCard()
         .sheet(item: $sheetCategory) { category in
-            WorkoutSheetView(category: category, store: store) { exercises in
+            WorkoutSheetView(category: category, store: store) { title, exercises in
                 withAnimation(.easeOut(duration: 0.25)) {
-                    store.logSession(category: category, exercises: exercises)
+                    store.logSession(category: category, customTitle: title, exercises: exercises)
                 }
             }
         }

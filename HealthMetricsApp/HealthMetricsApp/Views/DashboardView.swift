@@ -12,6 +12,7 @@ struct DashboardView: View {
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
+    @State private var showingAPIKeySettings = false
 
     enum DashboardTab: String, CaseIterable, Identifiable {
         case fitness, budget, personal
@@ -77,6 +78,20 @@ struct DashboardView: View {
                         }
 
                         Spacer()
+
+                        Button {
+                            showingAPIKeySettings = true
+                        } label: {
+                            Image(systemName: "gearshape")
+                                .font(AppPalette.display(15, weight: .semibold))
+                                .foregroundStyle(AppPalette.ink)
+                                .padding(10)
+                                .background(AppPalette.surface, in: Circle())
+                                .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+                                .playfulShadow()
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 8)
 
                         Button {
                             guard !isRefreshing else { return }
@@ -155,8 +170,6 @@ struct DashboardView: View {
 
                         TrendCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
 
-                        TrainingProgressCard(store: trainingStore)
-
                         DailyOverviewCard(
                             sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
                             activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
@@ -172,9 +185,8 @@ struct DashboardView: View {
                         )
                     } else if tab == .budget {
                         BudgetGaugeCard(store: budgetStore, syncStore: householdSyncStore)
-                        ReceiptScanCard(store: budgetStore, apiKeySettings: apiKeySettings)
                         ShoppingListsCard(store: budgetStore)
-                        FridgeCard(store: budgetStore)
+                        FridgeCard(store: budgetStore, apiKeySettings: apiKeySettings)
                     } else {
                         TodoCard(store: todoStore)
                     }
@@ -195,6 +207,9 @@ struct DashboardView: View {
         }, message: {
             Text(viewModel.errorMessage ?? "")
         })
+        .sheet(isPresented: $showingAPIKeySettings) {
+            APIKeySettingsSheet(settings: apiKeySettings)
+        }
         .task {
             await viewModel.requestAuthorizationAndLoad()
         }

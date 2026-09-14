@@ -25,6 +25,15 @@ struct WorkoutSessionEntry: Identifiable, Codable {
     let category: WorkoutCategory
     let date: Date
     var exercises: [ExerciseEntry]
+    /// Frei vom Nutzer vergebener Name dieser Einheit (z.B. "Brust & Trizeps") statt des neutralen
+    /// Slot-Namens ("Workout 1"). `nil` bei älteren, vor dieser Funktion gespeicherten Einträgen –
+    /// Aufrufer fallen dann auf `category.label` zurück (siehe `displayTitle`).
+    var customTitle: String? = nil
+
+    var displayTitle: String {
+        let trimmed = customTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? category.label : trimmed
+    }
 }
 
 /// Verdichtete Kennzahl einer Übung innerhalb einer Sitzung, für Vergleiche zwischen Sitzungen:

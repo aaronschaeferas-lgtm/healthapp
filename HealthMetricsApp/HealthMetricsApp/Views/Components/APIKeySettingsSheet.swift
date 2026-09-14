@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// Einstellungs-Sheet für den Anthropic-API-Schlüssel, der für den Kassenzettel-Scan (Claude Vision,
-/// siehe `ReceiptScanService`) gebraucht wird. Persistiert im Schlüsselbund über `APIKeySettingsStore`.
+/// Zentrales Einstellungs-Sheet für den Anthropic-API-Schlüssel – wird sowohl vom Kassenzettel-Scan
+/// (Claude Vision, `ReceiptScanService`) als auch vom Fitness-Briefing (`FitnessBriefingService`)
+/// genutzt, daher hier oben im Dashboard-Header statt je Karte. Persistiert im Schlüsselbund über
+/// `APIKeySettingsStore`.
 struct APIKeySettingsSheet: View {
     @ObservedObject var settings: APIKeySettingsStore
     @Environment(\.dismiss) private var dismiss
@@ -10,7 +12,7 @@ struct APIKeySettingsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Kassenzettel-KI")
+                Text("KI-Einstellungen")
                     .font(AppPalette.display(18, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
@@ -22,7 +24,7 @@ struct APIKeySettingsSheet: View {
                 .buttonStyle(.plain)
             }
 
-            Text("Zum automatischen Auslesen von Kassenzetteln wird ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
+            Text("Für den Kassenzettel-Scan im Kühlschrank und das Fitness-Briefing wird ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
                 .font(AppPalette.body(12.5))
                 .foregroundStyle(AppPalette.textSecondary)
                 .lineSpacing(2)

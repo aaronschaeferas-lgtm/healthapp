@@ -1,8 +1,12 @@
 import Foundation
 
-/// Die vier fest definierten Trainingskategorien des Trainingsavatars. Push/Pull/Beine+Bauch haben
-/// eine feste Übungsliste zum Eintragen von Gewicht/Wiederholungen (siehe `exercises`); Cardio hat
-/// (noch) keine eigene Liste und wird direkt per Antippen als erledigt/offen umgeschaltet.
+/// Die vier festen wöchentlichen Trainings-"Slots" des Trainingsavatars (für Rang-Fortschritt/Badge).
+/// Bewusst neutral als "Workout 1..4" statt Muskelgruppen-Namen beschriftet – was in einem Slot
+/// trainiert wird, bestimmt der Nutzer jetzt frei im Eintragungs-Sheet (Workout-Art-Feld + freie
+/// Übungsauswahl aus `exercisePool`, siehe `WorkoutSheetView`), statt an eine feste Kategorie gebunden
+/// zu sein. Push/Pull/Beine+Bauch dienen intern weiterhin als Fallback-Übungsliste (Slot 1-3 starten
+/// mit einer sinnvollen Vorauswahl, falls noch keine eigene Historie existiert); Cardio hat (noch)
+/// keine eigene Liste und wird direkt per Antippen als erledigt/offen umgeschaltet.
 enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
     case push, pull, legsAbs, cardio
 
@@ -10,10 +14,10 @@ enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
 
     var label: String {
         switch self {
-        case .push: return "Push Einheit"
-        case .pull: return "Pull Einheit"
-        case .legsAbs: return "Beine + Bauch"
-        case .cardio: return "Cardio Einheit"
+        case .push: return "Workout 1"
+        case .pull: return "Workout 2"
+        case .legsAbs: return "Workout 3"
+        case .cardio: return "Workout 4"
         }
     }
 
@@ -38,5 +42,21 @@ enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
         case .cardio:
             return nil
         }
+    }
+
+    struct ExercisePoolGroup: Identifiable {
+        let title: String
+        let exercises: [String]
+        var id: String { title }
+    }
+
+    /// Alle bekannten Übungen, gruppiert nach ursprünglicher Muskelgruppe – Grundlage für die freie
+    /// Übungsauswahl im Eintragungs-Sheet ("+ Übung hinzufügen"), unabhängig vom gewählten Workout-Slot.
+    static var exercisePool: [ExercisePoolGroup] {
+        [
+            ExercisePoolGroup(title: "Push", exercises: WorkoutCategory.push.exercises ?? []),
+            ExercisePoolGroup(title: "Pull", exercises: WorkoutCategory.pull.exercises ?? []),
+            ExercisePoolGroup(title: "Beine + Bauch", exercises: WorkoutCategory.legsAbs.exercises ?? []),
+        ]
     }
 }
