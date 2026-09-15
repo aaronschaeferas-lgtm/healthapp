@@ -144,15 +144,31 @@ struct TrendCard: View {
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(range.longLabel)
-                        .font(AppPalette.body(13))
-                        .foregroundStyle(AppPalette.textMuted)
-                    Text("Fitnessentwicklung")
-                        .font(AppPalette.display(20, weight: .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                Button {
+                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                        isExpanded.toggle()
+                    }
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(range.longLabel)
+                                .font(AppPalette.body(13))
+                                .foregroundStyle(AppPalette.textMuted)
+                            Text("Fitnessentwicklung")
+                                .font(AppPalette.display(20, weight: .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                        }
+                        Image(systemName: "chevron.down")
+                            .font(AppPalette.display(15, weight: .semibold))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+
                 Spacer()
+
                 if isExpanded {
                     HStack(spacing: 4) {
                         ForEach(TrendRange.allCases) { r in
@@ -172,18 +188,6 @@ struct TrendCard: View {
                     .padding(3)
                     .background(AppPalette.surfaceAlt, in: Capsule())
                 }
-                Button {
-                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
-                        isExpanded.toggle()
-                    }
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(AppPalette.display(15, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                        .padding(6)
-                }
-                .buttonStyle(.plain)
             }
             .padding(.bottom, isExpanded ? 14 : 0)
 

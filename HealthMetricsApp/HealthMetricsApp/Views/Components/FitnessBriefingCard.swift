@@ -18,9 +18,9 @@ struct FitnessBriefingCard: View {
 
     @State private var isGenerating = false
     @State private var errorMessage: String?
-    // Startet aufgeklappt, wenn schon ein Briefing vorliegt (man will es ja gleich lesen) – danach frei
-    // ein-/ausklappbar, da der fertige Text recht viel Platz einnimmt.
-    @State private var isExpanded = true
+    // Startet eingeklappt bei jedem App-Start (auch wenn schon ein Briefing vorliegt) – danach frei
+    // ein-/ausklappbar. Nach dem (Neu-)Erstellen klappt es sich automatisch auf, siehe generate().
+    @State private var isExpanded = false
 
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -43,10 +43,29 @@ struct FitnessBriefingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Fitness-Briefing")
-                    .font(AppPalette.display(20, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                Button {
+                    guard store.text != nil && !isGenerating else { return }
+                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                        isExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text("Fitness-Briefing")
+                            .font(AppPalette.display(20, weight: .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        if store.text != nil && !isGenerating {
+                            Image(systemName: "chevron.down")
+                                .font(AppPalette.display(15, weight: .semibold))
+                                .foregroundStyle(AppPalette.textMuted)
+                                .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
                 Spacer()
+
                 Button {
                     generate()
                 } label: {
@@ -59,21 +78,6 @@ struct FitnessBriefingCard: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isGenerating)
-
-                if store.text != nil && !isGenerating {
-                    Button {
-                        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
-                            isExpanded.toggle()
-                        }
-                    } label: {
-                        Image(systemName: "chevron.down")
-                            .font(AppPalette.display(15, weight: .semibold))
-                            .foregroundStyle(AppPalette.textMuted)
-                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                            .padding(6)
-                    }
-                    .buttonStyle(.plain)
-                }
             }
 
             if isGenerating {

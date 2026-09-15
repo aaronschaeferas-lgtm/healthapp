@@ -21,7 +21,7 @@ struct DashboardView: View {
             switch self {
             case .fitness: return "Fitness"
             case .budget: return "Budget & Einkauf"
-            case .personal: return "Persönlicher Bereich"
+            case .personal: return "Journal"
             }
         }
     }
@@ -117,7 +117,7 @@ struct DashboardView: View {
                                 .font(AppPalette.display(15, weight: .semibold))
                                 .foregroundStyle(AppPalette.ink)
                                 .padding(10)
-                                .background(AppPalette.surface, in: Circle())
+                                .background(AppPalette.yellow, in: Circle())
                                 .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                                 .playfulShadow()
                                 .rotationEffect(.degrees(isRefreshing ? 360 : 0))
