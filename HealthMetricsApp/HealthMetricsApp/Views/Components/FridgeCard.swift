@@ -84,20 +84,25 @@ struct FridgeCard: View {
                                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
 
                             Button {
-                                pendingReceipt.removeAll { $0.id == item.id }
+                                withAnimation(.playful) {
+                                    pendingReceipt.removeAll { $0.id == item.id }
+                                }
                             } label: {
                                 Image(systemName: "xmark")
                                     .font(AppPalette.body(11, weight: .semibold))
                                     .foregroundStyle(AppPalette.textMuted)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PlayfulPressStyle())
                         }
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
                     }
                 }
 
                 Button {
-                    store.confirmReceipt(pendingReceipt)
-                    pendingReceipt = []
+                    withAnimation(.playful) {
+                        store.confirmReceipt(pendingReceipt)
+                        pendingReceipt = []
+                    }
                 } label: {
                     Text("Freigeben · in den Kühlschrank")
                         .font(AppPalette.body(14, weight: .semibold))
@@ -106,7 +111,7 @@ struct FridgeCard: View {
                         .padding(.vertical, 12)
                         .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
 
                 DashedDivider()
                     .padding(.vertical, 2)
@@ -126,6 +131,7 @@ struct FridgeCard: View {
                 VStack(spacing: 8) {
                     ForEach(store.fridge) { item in
                         FridgeRow(store: store, item: item)
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
                 }
             }
@@ -199,7 +205,9 @@ private struct FridgeRow: View {
                 HStack(spacing: 3) {
                     ForEach(Self.statuses, id: \.self) { status in
                         Button {
-                            store.setFridgeStatus(item, to: status)
+                            withAnimation(.playful) {
+                                store.setFridgeStatus(item, to: status)
+                            }
                         } label: {
                             Text(label(for: status))
                                 .font(AppPalette.body(10.5, weight: .semibold))
@@ -208,7 +216,7 @@ private struct FridgeRow: View {
                                 .padding(.vertical, 5)
                                 .background(item.status == status ? color(for: status) : .clear, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                     }
                 }
                 .padding(2)
@@ -218,7 +226,7 @@ private struct FridgeRow: View {
             if item.status == .leer {
                 HStack(spacing: 8) {
                     Button {
-                        store.requeueFridgeItem(item)
+                        withAnimation(.playful) { store.requeueFridgeItem(item) }
                     } label: {
                         Text("Auf Liste setzen")
                             .font(AppPalette.body(12, weight: .semibold))
@@ -227,10 +235,10 @@ private struct FridgeRow: View {
                             .padding(.vertical, 8)
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AppPalette.fillSuccess, lineWidth: 1))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlayfulPressStyle())
 
                     Button {
-                        store.deleteFridgeItem(item)
+                        withAnimation(.playful) { store.deleteFridgeItem(item) }
                     } label: {
                         Text("Löschen")
                             .font(AppPalette.body(12, weight: .semibold))
@@ -239,12 +247,13 @@ private struct FridgeRow: View {
                             .padding(.vertical, 8)
                             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AppPalette.borderAccent, lineWidth: 1))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlayfulPressStyle())
                 }
                 .padding(.top, 10)
                 .overlay(alignment: .top) {
                     DashedDivider()
                 }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(12)

@@ -48,7 +48,7 @@ struct BudgetGaugeCard: View {
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
                 Button {
                     showingResetConfirmation = true
                 } label: {
@@ -57,7 +57,7 @@ struct BudgetGaugeCard: View {
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
 
             if syncStore.isEnabled {

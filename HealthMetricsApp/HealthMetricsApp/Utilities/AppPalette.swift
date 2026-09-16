@@ -153,6 +153,44 @@ extension View {
     }
 }
 
+// MARK: - Animationen
+
+extension Animation {
+    /// Der durchgängige "verspielte" Federn-Übergang für Auf-/Zuklappen, Statuswechsel, Banner etc. –
+    /// spürbares, kurzes Überschwingen statt einer linearen Systemanimation, passend zum handgemachten
+    /// Look (dicke Outlines, Sticker-Schatten, leicht schiefe Rotationen).
+    static var playful: Animation { .spring(response: 0.45, dampingFraction: 0.72) }
+    /// Für kleinere, schnellere Wechsel (Checkmarks, Chips, Ring-Fortschritt).
+    static var playfulQuick: Animation { .spring(response: 0.32, dampingFraction: 0.62) }
+}
+
+/// Button-Stil mit spürbarem "Sticker"-Druckgefühl: beim Antippen minimal schrumpfen, dann federnd
+/// zurück – ersetzt `.buttonStyle(.plain)` (das keinerlei Press-Feedback gibt) praktisch überall in
+/// der App, damit jede Aktion sich "greifbar" statt statisch anfühlt.
+struct PlayfulPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.94
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.55), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    func playfulPress(scale: CGFloat = 0.94) -> some View {
+        buttonStyle(PlayfulPressStyle(scale: scale))
+    }
+}
+
+/// "Pop"-Transition fürs Erscheinen von Häkchen/Icons bei Statuswechsel (Todo/Einkauf/Satz abgehakt) –
+/// startet klein+durchsichtig und federt auf volle Größe, statt einfach da zu sein.
+extension AnyTransition {
+    static var playfulPop: AnyTransition {
+        .scale(scale: 0.4).combined(with: .opacity)
+    }
+}
+
 /// Gestrichelte Trennlinie zwischen Listenzeilen (ersetzt `Rectangle().fill(AppPalette.border)`).
 struct DashedDivider: View {
     var color: Color = AppPalette.dashedDivider

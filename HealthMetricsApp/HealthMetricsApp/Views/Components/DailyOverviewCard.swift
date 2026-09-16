@@ -106,7 +106,7 @@ struct DailyOverviewCard: View {
                                 .padding(.vertical, 5)
                                 .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                     }
                 }
                 .padding(3)
@@ -129,6 +129,7 @@ struct DailyOverviewCard: View {
                             store: store,
                             onRequestDelete: { session in sessionPendingDelete = session }
                         )
+                        .transition(.scale(scale: 0.92).combined(with: .opacity))
                     }
                 }
             }
@@ -238,7 +239,7 @@ private struct DailyOverviewRowView: View {
                     .font(AppPalette.body(12, weight: .semibold))
                     .foregroundStyle(AppPalette.textMuted)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    .animation(.easeOut(duration: 0.25), value: isExpanded)
+                    .animation(.playful, value: isExpanded)
             }
             if let session = deletableSession {
                 Button {
@@ -250,13 +251,13 @@ private struct DailyOverviewRowView: View {
                         .frame(width: 22, height: 22)
                         .background(AppPalette.fillControl, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
         }
         .contentShape(Rectangle())
         .onTapGesture {
             guard isExpandable else { return }
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.35)) {
+            withAnimation(.playful) {
                 isExpanded.toggle()
             }
         }

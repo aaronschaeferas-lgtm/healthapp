@@ -91,8 +91,16 @@ struct WorkoutSheetView: View {
 
             if isReviewing {
                 reviewContent
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
             } else {
                 logContent
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .leading).combined(with: .opacity),
+                        removal: .move(edge: .trailing).combined(with: .opacity)
+                    ))
             }
 
             VStack(spacing: 10) {
@@ -102,7 +110,7 @@ struct WorkoutSheetView: View {
                 if isReviewing {
                     HStack(spacing: 8) {
                         Button {
-                            isReviewing = false
+                            withAnimation(.playful) { isReviewing = false }
                         } label: {
                             Text("Zurück")
                                 .font(AppPalette.body(14))
@@ -111,7 +119,7 @@ struct WorkoutSheetView: View {
                                 .padding(.vertical, 14)
                                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(AppPalette.borderAccent, lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
 
                         Button {
                             onComplete(trimmedTitle, buildExerciseEntries())
@@ -124,11 +132,11 @@ struct WorkoutSheetView: View {
                                 .padding(.vertical, 14)
                                 .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 14))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                     }
                 } else {
                     Button {
-                        isReviewing = true
+                        withAnimation(.playful) { isReviewing = true }
                         restEndDate = nil
                         RestTimerActivityController.shared.end()
                     } label: {
@@ -139,7 +147,7 @@ struct WorkoutSheetView: View {
                             .padding(.vertical, 14)
                             .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlayfulPressStyle())
                 }
             }
             .padding(20)
@@ -182,7 +190,7 @@ struct WorkoutSheetView: View {
                         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(AppPalette.ink, style: StrokeStyle(lineWidth: AppPalette.borderWidthItem, dash: [6, 5])))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 4)
@@ -222,7 +230,7 @@ struct WorkoutSheetView: View {
                         .font(AppPalette.body(11))
                         .foregroundStyle(AppPalette.accentBlue)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
 
                 Button {
                     exercises.removeAll { $0.id == exercise.wrappedValue.id }
@@ -233,7 +241,7 @@ struct WorkoutSheetView: View {
                         .frame(width: 22, height: 22)
                         .background(AppPalette.fillControl, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
             .padding(.bottom, 10)
 
@@ -267,7 +275,7 @@ struct WorkoutSheetView: View {
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.top, 9)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlayfulPressStyle())
         }
         .padding(12)
         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -310,7 +318,9 @@ struct WorkoutSheetView: View {
                 .padding(.leading, 2)
 
             Button {
-                toggleSetDone(set)
+                withAnimation(.playfulQuick) {
+                    toggleSetDone(set)
+                }
             } label: {
                 ZStack {
                     Circle()
@@ -321,10 +331,11 @@ struct WorkoutSheetView: View {
                         Image(systemName: "checkmark")
                             .font(AppPalette.display(12, weight: .bold))
                             .foregroundStyle(AppPalette.surface)
+                            .transition(.playfulPop)
                     }
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlayfulPressStyle())
         }
     }
 
@@ -629,7 +640,7 @@ private struct ExercisePickerSheet: View {
                                 .padding(.vertical, 10)
                                 .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                         .disabled(customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
 
@@ -662,7 +673,7 @@ private struct ExercisePickerSheet: View {
                                             .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                                             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(PlayfulPressStyle())
                                     }
                                 }
                             }

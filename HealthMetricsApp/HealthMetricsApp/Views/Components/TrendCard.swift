@@ -145,7 +145,7 @@ struct TrendCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Button {
-                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                    withAnimation(.playful) {
                         isExpanded.toggle()
                     }
                 } label: {
@@ -165,7 +165,7 @@ struct TrendCard: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
 
                 Spacer()
 
@@ -182,7 +182,7 @@ struct TrendCard: View {
                                     .padding(.vertical, 5)
                                     .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PlayfulPressStyle())
                         }
                     }
                     .padding(3)
@@ -206,7 +206,7 @@ struct TrendCard: View {
                                 .background(key == metricKey ? key.color.opacity(0.16) : .clear, in: Capsule())
                                 .overlay(Capsule().stroke(key == metricKey ? key.color : AppPalette.borderAccent, lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                     }
                 }
             }

@@ -90,7 +90,7 @@ struct DashboardView: View {
                                 .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                                 .playfulShadow()
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                         .padding(.trailing, 8)
 
                         Button {
@@ -122,7 +122,7 @@ struct DashboardView: View {
                                 .playfulShadow()
                                 .rotationEffect(.degrees(isRefreshing ? 360 : 0))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                         // .plain unterdrückt die System-Highlight-Optik komplett – ohne eigenes
                         // Press-Feedback (Skalierung) wirkt ein Tap sonst wie "nichts passiert".
                         .scaleEffect(isRefreshing ? 0.9 : 1.0)
@@ -146,7 +146,7 @@ struct DashboardView: View {
                                     .compositingGroup()
                                     .shadow(color: t == tab ? .black.opacity(0.15) : .clear, radius: 0, x: 0, y: 2)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PlayfulPressStyle())
                         }
                     }
                     .padding(6)
@@ -178,7 +178,7 @@ struct DashboardView: View {
                             store: trainingStore,
                             maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
                             onDeleteSession: { session in
-                                withAnimation(.easeOut(duration: 0.25)) {
+                                withAnimation(.playful) {
                                     trainingStore.deleteSession(session)
                                 }
                             }

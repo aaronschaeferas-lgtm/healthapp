@@ -21,7 +21,7 @@ struct APIKeySettingsSheet: View {
                         .font(AppPalette.display(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
 
             Text("Für den Kassenzettel-Scan im Kühlschrank und das Fitness-Briefing wird ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
@@ -50,7 +50,7 @@ struct APIKeySettingsSheet: View {
                     .padding(.vertical, 12)
                     .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlayfulPressStyle())
 
             Spacer(minLength: 0)
         }

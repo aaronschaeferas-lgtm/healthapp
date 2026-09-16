@@ -129,7 +129,7 @@ struct TrainingProgressCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 guard hasData else { return }
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                withAnimation(.playful) {
                     isExpanded.toggle()
                 }
             } label: {
@@ -153,7 +153,7 @@ struct TrainingProgressCard: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlayfulPressStyle())
             .padding(.bottom, !hasData || isExpanded ? 18 : 0)
 
             if !hasData {

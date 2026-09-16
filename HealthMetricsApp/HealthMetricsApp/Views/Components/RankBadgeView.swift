@@ -6,6 +6,10 @@ struct RankBadgeView: View {
     let doneCount: Int  // 0...4
     var size: CGFloat = 52
 
+    /// Kurzer "Level-up"-Hüpfer bei Rangwechsel – eigener State statt direkt an `doneCount` gehängt,
+    /// damit die Feder spürbar überschwingt statt nur einmal sanft auf die neue Größe zu gleiten.
+    @State private var bounce = false
+
     private struct Stage {
         let color: Color
         let emoji: String
@@ -40,7 +44,13 @@ struct RankBadgeView: View {
                 Text(stage.emoji)
                     .font(.system(size: size * 0.42))
             )
-            .animation(.easeInOut(duration: 0.4), value: doneCount)
+            .scaleEffect(bounce ? 1.18 : 1.0)
+            .animation(.spring(response: 0.32, dampingFraction: 0.38), value: bounce)
+            .animation(.playful, value: doneCount)
+            .onChange(of: doneCount) { _, _ in
+                bounce = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { bounce = false }
+            }
     }
 }
 

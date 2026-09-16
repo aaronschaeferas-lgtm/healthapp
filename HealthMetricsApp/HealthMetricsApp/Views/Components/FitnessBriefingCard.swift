@@ -45,7 +45,7 @@ struct FitnessBriefingCard: View {
             HStack {
                 Button {
                     guard store.text != nil && !isGenerating else { return }
-                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                    withAnimation(.playful) {
                         isExpanded.toggle()
                     }
                 } label: {
@@ -62,7 +62,7 @@ struct FitnessBriefingCard: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
 
                 Spacer()
 
@@ -76,7 +76,7 @@ struct FitnessBriefingCard: View {
                         .padding(.vertical, 9)
                         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
                 .disabled(isGenerating)
             }
 

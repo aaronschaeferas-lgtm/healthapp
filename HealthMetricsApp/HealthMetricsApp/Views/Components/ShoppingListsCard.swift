@@ -18,7 +18,7 @@ struct ShoppingListsCard: View {
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
 
             if store.lists.isEmpty {
@@ -56,7 +56,7 @@ private struct ShoppingListRow: View {
                         .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textMuted)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
 
             VStack(spacing: 6) {
@@ -86,23 +86,28 @@ private struct ShoppingListRow: View {
                         .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
 
-                        Button { store.markPurchased(item, in: list) } label: {
+                        Button {
+                            withAnimation(.playful) { store.markPurchased(item, in: list) }
+                        } label: {
                             Image(systemName: "checkmark")
                                 .font(AppPalette.display(11, weight: .bold))
                                 .foregroundStyle(AppPalette.fillSuccess)
                                 .frame(width: 26, height: 26)
                                 .overlay(Circle().stroke(AppPalette.fillSuccess, lineWidth: 1.5))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
 
-                        Button { store.removeItem(item, from: list) } label: {
+                        Button {
+                            withAnimation(.playful) { store.removeItem(item, from: list) }
+                        } label: {
                             Image(systemName: "xmark")
                                 .font(AppPalette.body(11, weight: .semibold))
                                 .foregroundStyle(AppPalette.textMuted)
                                 .frame(width: 22, height: 22)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PlayfulPressStyle())
                     }
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
 
@@ -111,7 +116,7 @@ private struct ShoppingListRow: View {
                     .font(AppPalette.body(11.5))
                     .foregroundStyle(AppPalette.accentBlue)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlayfulPressStyle())
         }
         .padding(14)
         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))

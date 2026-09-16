@@ -48,7 +48,7 @@ struct TrainingAvatarCard: View {
                         .frame(maxWidth: .infinity)
                 }
                 .padding(.top, 18)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.opacity.combined(with: .move(edge: .top)).combined(with: .scale(scale: 0.92)))
             }
 
             DashedDivider()
@@ -60,7 +60,7 @@ struct TrainingAvatarCard: View {
         .playfulCard()
         .sheet(item: $sheetCategory) { category in
             WorkoutSheetView(category: category, store: store) { title, exercises in
-                withAnimation(.easeOut(duration: 0.25)) {
+                withAnimation(.playful) {
                     store.logSession(category: category, customTitle: title, exercises: exercises)
                 }
             }
@@ -70,7 +70,7 @@ struct TrainingAvatarCard: View {
     private func handleTap(_ category: WorkoutCategory) {
         guard category.exercises != nil else {
             // Cardio: keine Übungsliste, direkter Toggle wie zuvor.
-            withAnimation(.easeOut(duration: 0.25)) {
+            withAnimation(.playful) {
                 store.toggle(category)
             }
             return

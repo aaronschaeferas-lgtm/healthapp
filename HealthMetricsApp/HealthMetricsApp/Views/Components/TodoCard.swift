@@ -24,14 +24,14 @@ struct TodoCard: View {
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
             .padding(.bottom, 4)
 
             ForEach(store.items) { item in
                 HStack(spacing: 12) {
                     Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
+                        withAnimation(.playfulQuick) {
                             store.toggle(item)
                         }
                     } label: {
@@ -44,10 +44,11 @@ struct TodoCard: View {
                                 Image(systemName: "checkmark")
                                     .font(AppPalette.display(10, weight: .bold))
                                     .foregroundStyle(AppPalette.surface)
+                                    .transition(.playfulPop)
                             }
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlayfulPressStyle())
 
                     Text(item.text)
                         .font(AppPalette.body(15))
@@ -65,7 +66,7 @@ struct TodoCard: View {
                             .frame(width: 22, height: 22)
                             .background(AppPalette.fillControl, in: Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PlayfulPressStyle())
                 }
                 .padding(.vertical, 11)
                 .overlay(alignment: .bottom) {

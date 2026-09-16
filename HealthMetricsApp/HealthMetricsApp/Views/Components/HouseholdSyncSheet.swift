@@ -29,7 +29,7 @@ struct HouseholdSyncSheet: View {
                         .font(AppPalette.display(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlayfulPressStyle())
             }
 
             Text("Wer denselben Code einträgt, sieht dieselben Einkaufslisten, den Kühlschrank und das Budget. Der Code ist kein Passwort – frei wählbar, aber am besten nicht erratbar (z.B. \"Schaefer-Muenchen-42\").")
@@ -65,7 +65,7 @@ struct HouseholdSyncSheet: View {
                 .padding(.vertical, 12)
                 .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PlayfulPressStyle())
             .disabled(syncStore.isSyncing || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
             Spacer(minLength: 0)

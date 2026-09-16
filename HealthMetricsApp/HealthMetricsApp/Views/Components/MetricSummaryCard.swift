@@ -74,7 +74,7 @@ struct MetricSummaryCard: View {
         progress: Double, valueText: String, isExpanded: Binding<Bool>
     ) -> some View {
         Button {
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+            withAnimation(.playful) {
                 isExpanded.wrappedValue.toggle()
             }
         } label: {
@@ -98,7 +98,7 @@ struct MetricSummaryCard: View {
             .playfulShadow()
             .rotationEffect(.degrees(rotation))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlayfulPressStyle())
     }
 
     @ViewBuilder

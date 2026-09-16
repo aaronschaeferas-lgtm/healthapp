@@ -18,7 +18,10 @@ struct WorkoutItemRow: View {
                     Image(systemName: isDone ? "checkmark" : category.systemImage)
                         .font(AppPalette.body(13, weight: .semibold))
                         .foregroundStyle(isDone ? AppPalette.surface : AppPalette.textSecondary)
+                        .id(isDone)
+                        .transition(.playfulPop)
                 }
+                .animation(.playfulQuick, value: isDone)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(category.label)
@@ -42,15 +45,6 @@ struct WorkoutItemRow: View {
             .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
             .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusItem))
         }
-        .buttonStyle(WorkoutItemButtonStyle())
-    }
-}
-
-/// Leichte Press-Skalierung analog zu `:active { transform: scale(0.97) }` im Mockup.
-private struct WorkoutItemButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+        .buttonStyle(PlayfulPressStyle(scale: 0.97))
     }
 }
