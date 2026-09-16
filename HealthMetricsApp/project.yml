@@ -36,6 +36,11 @@ targets:
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
+        # Nötig, damit HKHealthStore.enableBackgroundDelivery (siehe HealthKitManager.observeNewSleepData)
+        # die App auch im Hintergrund/suspendiert weckt, sobald neue Schlafdaten aus Health einsynchronisiert
+        # wurden – ohne diesen Background-Mode bleibt enableBackgroundDelivery wirkungslos.
+        UIBackgroundModes:
+          - healthkit
         # Playful Redesign: Bricolage Grotesque (Überschriften) + Inter (Fließtext/UI), siehe AppPalette.swift.
         UIAppFonts:
           - BricolageGrotesque-Medium.ttf

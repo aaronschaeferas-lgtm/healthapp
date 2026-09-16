@@ -38,6 +38,7 @@ final class HealthKitManager {
             HKObjectType.quantityType(forIdentifier: .bodyMass)!,
             HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
             HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!,
+            HKObjectType.quantityType(forIdentifier: .vo2Max)!,
             HKObjectType.workoutType(),
             HKObjectType.characteristicType(forIdentifier: .dateOfBirth)!,
             HKObjectType.characteristicType(forIdentifier: .biologicalSex)!,
@@ -208,5 +209,31 @@ final class HealthKitManager {
         let type = HKObjectType.workoutType()
         let samples = try await runSampleQuery(type: type, predicate: predicate(from: start, to: end))
         return samples.compactMap { $0 as? HKWorkout }
+    }
+
+    // MARK: - VO2max
+
+    func fetchVO2Max(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .vo2Max)!
+        let unit = HKUnit(from: "mL/(kg*min)")
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: unit)
+    }
+
+    // MARK: - Hintergrund-Updates
+
+    /// Registriert einen `HKObserverQuery` für Schlafdaten inkl. Background Delivery, sodass der
+    /// Aufrufer (siehe `AppDelegate`) benachrichtigt wird, sobald neue Schlaf-Samples von der Watch/dem
+    /// iPhone einsynchronisiert wurden – unabhängig davon, ob die App gerade im Vordergrund ist.
+    /// `onNewData` läuft dabei potenziell im Hintergrund und muss selbst für Thread-Sicherheit sorgen.
+    func observeNewSleepData(onNewData: @escaping () -> Void) {
+        let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!
+        let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completionHandler, error in
+            defer { completionHandler() }
+            guard error == nil else { return }
+            onNewData()
+        }
+        healthStore.execute(query)
+        healthStore.enableBackgroundDelivery(for: type, frequency: .immediate) { _, _ in }
     }
 }

@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct HealthMetricsAppApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     init() {
         FontRegistrar.registerBundledFonts()
     }

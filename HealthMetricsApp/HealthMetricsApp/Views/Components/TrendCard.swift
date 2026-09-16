@@ -1,14 +1,28 @@
 import SwiftUI
 
-/// Trend-Kachel für Ruheherzfrequenz und Körpergewicht über die letzten 7 Tage oder 4 Wochen
-/// (4-Wochen-Ansicht mittelt je 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage
-/// `RecoveryMetrics`-Historie – "6 Monate" wurde bewusst weggelassen, siehe Erklärung im Gespräch.
+/// "Ziele"-Kachel: oben editierbare Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe
+/// `FitnessGoalsStore`) mit Fortschrittsanzeige, darunter aufklappbar der Trend für Ruheherzfrequenz,
+/// Körpergewicht oder VO2max über die letzten 7 Tage oder 4 Wochen (4-Wochen-Ansicht mittelt je
+/// 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage `RecoveryMetrics`-Historie – "6 Monate"
+/// wurde bewusst weggelassen, siehe Erklärung im Gespräch.
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
+    let sleepHistory: [SleepMetrics]
+    let weeklyWorkoutsDone: Int
+    @ObservedObject var goalsStore: FitnessGoalsStore
 
     @State private var range: TrendRange = .week
     @State private var metricKey: TrendMetricKey = .rhr
     @State private var isExpanded = false
+
+    private var currentWeightKg: Double? {
+        recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
+    }
+
+    private var currentSleepHours: Double? {
+        guard let last = sleepHistory.last, last.timeAsleep > 0 else { return nil }
+        return last.timeAsleep / 3600
+    }
 
     enum TrendRange: String, CaseIterable, Identifiable {
         case week, month
@@ -18,32 +32,36 @@ struct TrendCard: View {
     }
 
     enum TrendMetricKey: String, CaseIterable, Identifiable {
-        case rhr, weight
+        case rhr, weight, vo2max
         var id: String { rawValue }
         var label: String {
             switch self {
             case .rhr: return "Ruhepuls"
             case .weight: return "Gewicht"
+            case .vo2max: return "VO2max"
             }
         }
         var unit: String {
             switch self {
             case .rhr: return "BPM"
             case .weight: return "KG"
+            case .vo2max: return "ML/KG/MIN"
             }
         }
         var color: Color {
             switch self {
             case .rhr: return AppPalette.accentBlue
             case .weight: return AppPalette.fillSuccess
+            case .vo2max: return AppPalette.purple
             }
         }
-        var decimals: Int { self == .weight ? 1 : 0 }
-        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser.
+        var decimals: Int { self == .rhr ? 0 : 1 }
+        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser, bei VO2max "höher".
         var higherIsBetter: Bool? {
             switch self {
             case .rhr: return false
             case .weight: return nil // Gewichtsveränderung ist nicht per se "gut" oder "schlecht".
+            case .vo2max: return true
             }
         }
 
@@ -51,6 +69,7 @@ struct TrendCard: View {
             switch self {
             case .rhr: return \.restingHeartRate
             case .weight: return \.bodyWeightKg
+            case .vo2max: return \.vo2Max
             }
         }
     }
@@ -114,7 +133,7 @@ struct TrendCard: View {
     }
 
     private func note(for key: TrendMetricKey, delta: Double) -> String {
-        let threshold = key == .weight ? 0.3 : 1.0
+        let threshold = key == .rhr ? 1.0 : key == .vo2max ? 0.5 : 0.3
         switch key {
         case .rhr:
             if delta < -threshold { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
@@ -123,6 +142,10 @@ struct TrendCard: View {
         case .weight:
             if abs(delta) < threshold { return "Dein Gewicht ist in diesem Zeitraum stabil geblieben." }
             return "Dein Gewicht hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) kg verändert."
+        case .vo2max:
+            if delta > threshold { return "Deine VO2max steigt in diesem Zeitraum – deine Ausdauer verbessert sich." }
+            if delta < -threshold { return "Deine VO2max sinkt in diesem Zeitraum." }
+            return "Deine VO2max bleibt in diesem Zeitraum weitgehend stabil."
         }
     }
 
@@ -139,10 +162,72 @@ struct TrendCard: View {
         }
     }
 
+    private func weightProgress(current: Double?) -> Double {
+        guard let current, goalsStore.targetWeightKg > 0 else { return 0 }
+        return Statistics.clamp(1 - abs(current - goalsStore.targetWeightKg) / max(goalsStore.targetWeightKg, 1), 0, 1)
+    }
+
+    private func sleepProgress(current: Double?) -> Double {
+        guard let current, goalsStore.targetSleepHours > 0 else { return 0 }
+        return Statistics.clamp(current / goalsStore.targetSleepHours, 0, 1)
+    }
+
+    private var workoutsProgress: Double {
+        guard goalsStore.targetWeeklyWorkouts > 0 else { return 0 }
+        return Statistics.clamp(Double(weeklyWorkoutsDone) / Double(goalsStore.targetWeeklyWorkouts), 0, 1)
+    }
+
     var body: some View {
         let data = computed(for: metricKey, range: range)
+        let currentWeight = currentWeightKg
+        let currentSleep = currentSleepHours
 
         VStack(alignment: .leading, spacing: 0) {
+            Text("Ziele")
+                .font(AppPalette.display(20, weight: .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .padding(.bottom, 16)
+
+            VStack(spacing: 16) {
+                GoalRow(
+                    icon: "scalemass",
+                    label: "Gewicht",
+                    currentText: currentWeight.map { format($0, decimals: 1) } ?? "–",
+                    targetValueText: format(goalsStore.targetWeightKg, decimals: 1),
+                    unit: "kg",
+                    progress: weightProgress(current: currentWeight),
+                    color: AppPalette.fillSuccess,
+                    onDecrement: { goalsStore.adjustTargetWeight(by: -0.5) },
+                    onIncrement: { goalsStore.adjustTargetWeight(by: 0.5) }
+                )
+                GoalRow(
+                    icon: "moon.zzz",
+                    label: "Schlaf",
+                    currentText: currentSleep.map { format($0, decimals: 1) } ?? "–",
+                    targetValueText: format(goalsStore.targetSleepHours, decimals: 1),
+                    unit: "h",
+                    progress: sleepProgress(current: currentSleep),
+                    color: AppPalette.accentBlue,
+                    onDecrement: { goalsStore.adjustTargetSleep(by: -0.5) },
+                    onIncrement: { goalsStore.adjustTargetSleep(by: 0.5) }
+                )
+                GoalRow(
+                    icon: "figure.strengthtraining.traditional",
+                    label: "Workouts / Woche",
+                    currentText: "\(weeklyWorkoutsDone)",
+                    targetValueText: "\(goalsStore.targetWeeklyWorkouts)",
+                    unit: "",
+                    progress: workoutsProgress,
+                    color: AppPalette.purple,
+                    onDecrement: { goalsStore.adjustTargetWeeklyWorkouts(by: -1) },
+                    onIncrement: { goalsStore.adjustTargetWeeklyWorkouts(by: 1) }
+                )
+            }
+            .padding(.bottom, 18)
+
+            DashedDivider()
+                .padding(.bottom, 18)
+
             HStack(alignment: .firstTextBaseline) {
                 Button {
                     withAnimation(.playful) {
@@ -154,8 +239,8 @@ struct TrendCard: View {
                             Text(range.longLabel)
                                 .font(AppPalette.body(13))
                                 .foregroundStyle(AppPalette.textMuted)
-                            Text("Fitnessentwicklung")
-                                .font(AppPalette.display(20, weight: .bold))
+                            Text("Verlauf")
+                                .font(AppPalette.display(17, weight: .bold))
                                 .foregroundStyle(AppPalette.textPrimary)
                         }
                         Image(systemName: "chevron.down")
@@ -344,8 +429,77 @@ private struct TrendChartView: View {
     }
 }
 
+/// Eine editierbare Ziel-Zeile: Icon/Label, aktueller Wert vs. Ziel, Fortschrittsbalken sowie
+/// +/- Stepper zum Anpassen des Ziels (persistiert über `FitnessGoalsStore`).
+private struct GoalRow: View {
+    let icon: String
+    let label: String
+    let currentText: String
+    let targetValueText: String
+    let unit: String
+    let progress: Double
+    let color: Color
+    let onDecrement: () -> Void
+    let onIncrement: () -> Void
+
+    private var targetText: String {
+        unit.isEmpty ? "/ \(targetValueText)" : "/ \(targetValueText) \(unit)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(AppPalette.body(13, weight: .semibold))
+                    .foregroundStyle(color)
+                Text(label)
+                    .font(AppPalette.body(13, weight: .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Text(currentText)
+                    .font(AppPalette.body(14, weight: .semibold))
+                    .foregroundStyle(color)
+                Text(targetText)
+                    .font(AppPalette.body(12.5))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+
+            HStack(spacing: 8) {
+                GoalProgressBar(fraction: progress, color: color)
+                Button(action: onDecrement) { stepIcon("minus") }
+                    .buttonStyle(PlayfulPressStyle())
+                Button(action: onIncrement) { stepIcon("plus") }
+                    .buttonStyle(PlayfulPressStyle())
+            }
+        }
+    }
+
+    private func stepIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(AppPalette.body(10, weight: .bold))
+            .foregroundStyle(AppPalette.textMuted)
+            .frame(width: 22, height: 22)
+            .background(AppPalette.surfaceAlt, in: Circle())
+            .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthThin))
+    }
+}
+
+private struct GoalProgressBar: View {
+    let fraction: Double
+    let color: Color
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(AppPalette.fillControl)
+            Capsule().fill(color)
+                .scaleEffect(x: Statistics.clamp(fraction, 0, 1), y: 1, anchor: .leading)
+        }
+        .frame(height: 6)
+    }
+}
+
 #Preview {
-    TrendCard(recoveryHistory: [])
+    TrendCard(recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore())
         .padding()
         .background(AppPalette.bgApp)
 }

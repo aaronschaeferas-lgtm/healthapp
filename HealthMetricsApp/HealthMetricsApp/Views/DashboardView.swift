@@ -10,6 +10,7 @@ struct DashboardView: View {
     @StateObject private var apiKeySettings = APIKeySettingsStore()
     @StateObject private var householdSyncStore = HouseholdSyncStore()
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
+    @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
     @State private var showingAPIKeySettings = false
@@ -168,7 +169,12 @@ struct DashboardView: View {
 
                         TrainingAvatarCard(store: trainingStore)
 
-                        TrendCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
+                        TrendCard(
+                            recoveryHistory: viewModel.dataStore.recoveryHistory,
+                            sleepHistory: viewModel.dataStore.sleepHistory,
+                            weeklyWorkoutsDone: trainingStore.completed.count,
+                            goalsStore: fitnessGoalsStore
+                        )
 
                         DailyOverviewCard(
                             sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
