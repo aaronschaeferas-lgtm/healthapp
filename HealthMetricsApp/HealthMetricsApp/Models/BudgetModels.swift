@@ -53,3 +53,11 @@ struct FridgeItem: Identifiable, Codable, Equatable {
     var qty: Int
     var status: FridgeStatus
 }
+
+/// Eine frei angelegte Budget-Kategorie fürs "Monatsbudget" (z.B. "Lebensmittel", "Freizeit") mit dem
+/// dafür geplanten Betrag – reine Planungsgröße, unabhängig von den tatsächlich erfassten `PurchaseItem`s.
+struct BudgetCategory: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var name: String
+    var amount: Double
+}

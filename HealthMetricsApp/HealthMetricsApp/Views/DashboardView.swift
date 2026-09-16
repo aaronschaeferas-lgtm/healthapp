@@ -190,6 +190,7 @@ struct DashboardView: View {
                             }
                         )
                     } else if tab == .budget {
+                        MonthlyBudgetCard(store: budgetStore)
                         BudgetGaugeCard(store: budgetStore, syncStore: householdSyncStore)
                         ShoppingListsCard(store: budgetStore)
                         FridgeCard(store: budgetStore, apiKeySettings: apiKeySettings)

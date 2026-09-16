@@ -20,7 +20,8 @@ enum CloudSyncError: LocalizedError {
     }
 }
 
-/// Synchronisiert Budget & Einkauf (Ausgaben, Einkaufslisten, Kühlschrank, Monatsbudget) zwischen allen
+/// Synchronisiert Budget & Einkauf (Ausgaben, Einkaufslisten, Kühlschrank, Monatsbudget,
+/// Monatsbudget-Kategorien) zwischen allen
 /// Geräten, die denselben Haushalts-Code eingetragen haben (`HouseholdSyncStore`) – über die
 /// Firestore-REST-API eines kostenlosen Firebase-Projekts (`FirebaseConfig`), erreichbar per normalem
 /// HTTPS-Aufruf ohne jede Apple-Capability (Apples "Personal Team"/kostenlose Entwickler-Accounts
@@ -49,6 +50,7 @@ enum CloudSyncService {
     private static let ancestorListsKey = "sync.ancestor.lists"
     private static let ancestorFridgeKey = "sync.ancestor.fridge"
     private static let ancestorBudgetKey = "sync.ancestor.budget"
+    private static let ancestorCategoriesKey = "sync.ancestor.categories"
 
     private static var baseURL: String {
         "https://firestore.googleapis.com/v1/projects/\(FirebaseConfig.projectID)/databases/(default)/documents"
@@ -65,6 +67,7 @@ enum CloudSyncService {
         try await syncFridge(code: code, budgetStore: budgetStore)
         try await syncLists(code: code, budgetStore: budgetStore)
         try await syncBudget(code: code, budgetStore: budgetStore)
+        try await syncCategories(code: code, budgetStore: budgetStore)
     }
 
     // MARK: - Ausgaben
@@ -200,6 +203,47 @@ enum CloudSyncService {
             let status = FridgeStatus(rawValue: statusRaw)
         else { return nil }
         return FridgeItem(id: id, name: name, qty: qty, status: status)
+    }
+
+    // MARK: - Monatsbudget-Kategorien
+
+    private static func syncCategories(code: String, budgetStore: BudgetStore) async throws {
+        let collectionPath = "\(householdPath(code))/budgetCategories"
+        let remoteDocs = (try? await fetchAll(collectionPath: collectionPath)) ?? []
+        let remote = Dictionary(uniqueKeysWithValues: remoteDocs.compactMap { doc -> (UUID, BudgetCategory)? in
+            guard let category = budgetCategory(from: doc) else { return nil }
+            return (category.id, category)
+        })
+        let local = Dictionary(uniqueKeysWithValues: budgetStore.budgetCategories.map { ($0.id, $0) })
+        let ancestor = loadAncestor([BudgetCategory].self, key: ancestorCategoriesKey)
+
+        let result = threeWayMerge(ancestor: ancestor, local: local, remote: remote, isEqual: ==)
+        budgetStore.applyMergedCategories(result.merged)
+
+        for category in result.toUpsertRemote {
+            try await setDocument(path: "\(collectionPath)/\(category.id.uuidString)", fields: fields(for: category))
+        }
+        for id in result.idsToDeleteRemote {
+            try await deleteDocument(path: "\(collectionPath)/\(id.uuidString)")
+        }
+        saveAncestor(result.merged, key: ancestorCategoriesKey)
+    }
+
+    private static func fields(for category: BudgetCategory) -> [String: Any] {
+        [
+            "name": ["stringValue": category.name],
+            "amount": ["doubleValue": category.amount],
+        ]
+    }
+
+    private static func budgetCategory(from doc: [String: Any]) -> BudgetCategory? {
+        guard let id = documentID(from: doc) else { return nil }
+        let fields = fieldsDict(from: doc)
+        guard
+            let name = stringField(fields, "name"),
+            let amount = doubleField(fields, "amount")
+        else { return nil }
+        return BudgetCategory(id: id, name: name, amount: amount)
     }
 
     // MARK: - Monatsbudget (ein Dokument pro Haushalt statt pro Artikel)

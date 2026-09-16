@@ -13,12 +13,16 @@ final class BudgetStore: ObservableObject {
     @Published private(set) var purchases: [PurchaseItem]
     @Published private(set) var lists: [ShoppingList]
     @Published private(set) var fridge: [FridgeItem]
+    /// Frei angelegte Kategorien fürs "Monatsbudget" (siehe `MonthlyBudgetCard`) – reine Planungsgrößen,
+    /// unabhängig von `purchases`.
+    @Published private(set) var budgetCategories: [BudgetCategory]
 
     private let defaults: UserDefaults
     private static let budgetKey = "budget.monthly"
     private static let purchasesKey = "budget.purchases"
     private static let listsKey = "budget.lists"
     private static let fridgeKey = "budget.fridge"
+    private static let categoriesKey = "budget.categories"
 
     /// Durchschnittliche Wochen pro Monat (365,25 Tage ÷ 12 Monate ÷ 7 Tage) für die Umrechnung
     /// Monats- → Wochenbudget.
@@ -46,9 +50,18 @@ final class BudgetStore: ObservableObject {
         } else {
             self.fridge = []
         }
+        if let data = defaults.data(forKey: Self.categoriesKey),
+           let decoded = try? JSONDecoder().decode([BudgetCategory].self, from: data) {
+            self.budgetCategories = decoded
+        } else {
+            self.budgetCategories = []
+        }
     }
 
     var weeklyBudget: Double { monthlyBudget / Self.weeksPerMonth }
+    /// Rechnet einen Monatsbetrag aufs Wochenäquivalent um – gleiche Umrechnung wie `weeklyBudget`,
+    /// hier für beliebige Beträge (z.B. eine einzelne Kategorie) nutzbar.
+    func weeklyEquivalent(_ monthlyAmount: Double) -> Double { monthlyAmount / Self.weeksPerMonth }
 
     /// Nur Ausgaben aus der laufenden Kalenderwoche zählen zum Wochenbudget-Verbrauch – sonst würde
     /// die Gauge nie zurückgesetzt und immer weiter Richtung/über 100 % wandern.
@@ -139,6 +152,27 @@ final class BudgetStore: ObservableObject {
         persistFridge()
     }
 
+    // MARK: - Monatsbudget-Kategorien
+
+    var totalAllocated: Double { budgetCategories.reduce(0) { $0 + $1.amount } }
+
+    func addCategory(name: String = "Neue Kategorie", amount: Double = 0) {
+        budgetCategories.append(BudgetCategory(name: name, amount: amount))
+        persistCategories()
+    }
+
+    func updateCategory(_ category: BudgetCategory, name: String? = nil, amount: Double? = nil) {
+        guard let index = budgetCategories.firstIndex(where: { $0.id == category.id }) else { return }
+        if let name { budgetCategories[index].name = name }
+        if let amount { budgetCategories[index].amount = amount }
+        persistCategories()
+    }
+
+    func deleteCategory(_ category: BudgetCategory) {
+        budgetCategories.removeAll { $0.id == category.id }
+        persistCategories()
+    }
+
     // MARK: - Kühlschrank
 
     func setFridgeStatus(_ item: FridgeItem, to status: FridgeStatus) {
@@ -180,6 +214,10 @@ final class BudgetStore: ObservableObject {
         fridge = merged
         persistFridge()
     }
+    func applyMergedCategories(_ merged: [BudgetCategory]) {
+        budgetCategories = merged
+        persistCategories()
+    }
 
     private func mergeIntoFridge(name: String, qty: Int, status: FridgeStatus) {
         if let index = fridge.firstIndex(where: { $0.name == name }) {
@@ -198,5 +236,8 @@ final class BudgetStore: ObservableObject {
     }
     private func persistFridge() {
         if let encoded = try? JSONEncoder().encode(fridge) { defaults.set(encoded, forKey: Self.fridgeKey) }
+    }
+    private func persistCategories() {
+        if let encoded = try? JSONEncoder().encode(budgetCategories) { defaults.set(encoded, forKey: Self.categoriesKey) }
     }
 }
