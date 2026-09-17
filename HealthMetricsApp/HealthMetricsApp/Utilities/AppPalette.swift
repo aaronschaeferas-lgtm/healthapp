@@ -488,6 +488,36 @@ extension AnyTransition {
     static var playfulPop: AnyTransition {
         .scale(scale: 0.4).combined(with: .opacity)
     }
+
+    /// Für aufklappbare Inhalte (Detail-Panels, Kategorie-/Rezept-Zeilen, …). "Verspielt": von oben
+    /// hereinrutschen + einblenden. "Liquid Glass": aus dem Unscharfen "materialisieren" (Weichzeichner
+    /// + leichtes Herauswachsen statt Verschieben) – wirkt eher wie Licht, das durch Glas scharf wird,
+    /// als wie ein physisches Reinschieben, passend zum ruhigeren Glas-Vibe.
+    static var playfulExpand: AnyTransition {
+        switch AppPalette.theme {
+        case .verspielt:
+            return .opacity.combined(with: .move(edge: .top))
+        case .liquidGlass:
+            return .modifier(
+                active: LiquidRevealModifier(blur: 14, opacity: 0, scale: 0.94),
+                identity: LiquidRevealModifier(blur: 0, opacity: 1, scale: 1)
+            )
+        }
+    }
+}
+
+/// Träger-Modifier für `AnyTransition.playfulExpand` im Liquid-Glass-Fall.
+private struct LiquidRevealModifier: ViewModifier {
+    let blur: CGFloat
+    let opacity: Double
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .blur(radius: blur)
+            .opacity(opacity)
+            .scaleEffect(scale)
+    }
 }
 
 /// Gestrichelte Trennlinie zwischen Listenzeilen (ersetzt `Rectangle().fill(AppPalette.border)`).

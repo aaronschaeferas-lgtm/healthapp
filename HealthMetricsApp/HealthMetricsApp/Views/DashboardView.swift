@@ -64,8 +64,20 @@ struct DashboardView: View {
         // Bewusst kein NavigationStack: die App braucht keine Navigations-Push/Pop-Funktionalität
         // (Detailansichten laufen über .sheet()), und NavigationStack + versteckter Toolbar reservierte
         // trotzdem sichtbar Platz oben, wie im Screenshot zu sehen ("Inhalt startet in der Bildschirmmitte").
+        // Radius für den Tab-Switcher: bei "Liquid Glass" eine volle Pille wie `.lg-pill` in der
+        // Vorlage, bei "Verspielt" der bisherige, nur leicht gerundete Rechteck-Look.
+        let tabTrackRadius: CGFloat = AppPalette.theme == .liquidGlass ? AppPalette.radiusPill : 20
+        let tabRadius: CGFloat = AppPalette.theme == .liquidGlass ? AppPalette.radiusPill : 15
+
         ZStack {
             AppPalette.bgApp.ignoresSafeArea()
+
+            // Nur im Liquid-Glass-Theme: vier verschwommene Farbflächen in den Ecken, die den
+            // `.ultraThinMaterial`-Karten (siehe PlayfulCardStyle) ihren typischen, leicht farbig
+            // getönten Blur-Schimmer geben – ohne sie wäre der Blur nur ein flaches Grau.
+            if AppPalette.theme == .liquidGlass {
+                LiquidGlassBackdrop().ignoresSafeArea()
+            }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -145,7 +157,7 @@ struct DashboardView: View {
                                     .minimumScaleFactor(0.7)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .background(t == tab ? AppPalette.ink : .clear, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                    .background(t == tab ? AppPalette.ink : .clear, in: RoundedRectangle(cornerRadius: tabRadius, style: .continuous))
                                     .compositingGroup()
                                     .shadow(color: t == tab ? .black.opacity(0.15) : .clear, radius: 0, x: 0, y: 2)
                             }
@@ -153,8 +165,17 @@ struct DashboardView: View {
                         }
                     }
                     .padding(6)
-                    .background(AppPalette.tabTrackBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard))
+                    .background {
+                        if AppPalette.theme == .liquidGlass {
+                            RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous)
+                                .fill(.ultraThinMaterial)
+                                .environment(\.colorScheme, .dark)
+                                .overlay(RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous).fill(AppPalette.tabTrackBg.opacity(0.4)))
+                        } else {
+                            RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous).fill(AppPalette.tabTrackBg)
+                        }
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard))
 
                     if tab == .fitness {
                         MetricSummaryCard(

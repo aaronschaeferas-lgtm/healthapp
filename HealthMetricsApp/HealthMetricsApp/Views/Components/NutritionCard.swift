@@ -74,7 +74,7 @@ struct NutritionCard: View {
                     recipesSection
                 }
                 .padding(.top, 18)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.playfulExpand)
             }
         }
         .playfulCard()

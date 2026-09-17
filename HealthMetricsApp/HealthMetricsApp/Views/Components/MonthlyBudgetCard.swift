@@ -105,7 +105,7 @@ struct MonthlyBudgetCard: View {
                     .buttonStyle(PlayfulPressStyle())
                 }
                 .padding(.top, 18)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.playfulExpand)
             }
         }
         .playfulCard()

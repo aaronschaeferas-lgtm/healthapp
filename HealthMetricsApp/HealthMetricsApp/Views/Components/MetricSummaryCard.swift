@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// Erste Karte im Fitness-Tab: 1:1 aus dem Mockup übernommen – oben das Fitness-Briefing (auf Wunsch in
-/// DERSELBEN Karte statt einer eigenen), darunter die drei Ring-Buttons (Schlaf/Erholung/Belastung,
-/// jeweils leicht rotiert), darunter die einzeln auf-/zuklappbaren Detail-Panels in Metrik-Farbe.
+/// Erste Karte im Fitness-Tab: oben das Fitness-Briefing (auf Wunsch in DERSELBEN Karte statt einer
+/// eigenen), darunter die Ring-Übersicht – "Verspielt": drei einzelne Ring-Buttons (Schlaf/Erholung/
+/// Belastung, jeweils leicht rotiert), "Liquid Glass": ein konzentrischer Dreifach-Ring nach der
+/// hochgeladenen Vorlage (App-Liquid-Glass-Design.png) mit großer Erholungs-Kennzahl in der Mitte und
+/// drei antippbaren Kacheln darunter. Beide Varianten steuern dieselben drei Detail-Panels darunter.
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
     let recoveryMetrics: RecoveryMetrics?
@@ -34,25 +36,36 @@ struct MetricSummaryCard: View {
             )
             .padding(.bottom, 18)
 
-            HStack(spacing: 10) {
-                ringButton(
-                    title: "Schlaf", color: AppPalette.blue, rotation: -2,
-                    progress: (sleepMetrics?.sleepPerformanceScore ?? 0) / 100,
-                    valueText: "\(Int((sleepMetrics?.sleepPerformanceScore ?? 0).rounded())) %",
-                    isExpanded: $sleepExpanded
+            if AppPalette.theme == .liquidGlass {
+                LiquidGlassHeroRings(
+                    sleepScore: sleepMetrics?.sleepPerformanceScore,
+                    recoveryScore: recoveryMetrics?.recoveryScore,
+                    strainScore: strainMetrics?.strainScore,
+                    sleepExpanded: $sleepExpanded,
+                    recoveryExpanded: $recoveryExpanded,
+                    strainExpanded: $strainExpanded
                 )
-                ringButton(
-                    title: "Erholung", color: AppPalette.teal, rotation: 1.5,
-                    progress: (recoveryMetrics?.recoveryScore ?? 0) / 100,
-                    valueText: "\(Int((recoveryMetrics?.recoveryScore ?? 0).rounded())) %",
-                    isExpanded: $recoveryExpanded
-                )
-                ringButton(
-                    title: "Belastung", color: AppPalette.coral, rotation: -1,
-                    progress: (strainMetrics?.strainScore ?? 0) / 21,
-                    valueText: String(format: "%.0f", strainMetrics?.strainScore ?? 0),
-                    isExpanded: $strainExpanded
-                )
+            } else {
+                HStack(spacing: 10) {
+                    ringButton(
+                        title: "Schlaf", color: AppPalette.blue, rotation: -2,
+                        progress: (sleepMetrics?.sleepPerformanceScore ?? 0) / 100,
+                        valueText: "\(Int((sleepMetrics?.sleepPerformanceScore ?? 0).rounded())) %",
+                        isExpanded: $sleepExpanded
+                    )
+                    ringButton(
+                        title: "Erholung", color: AppPalette.teal, rotation: 1.5,
+                        progress: (recoveryMetrics?.recoveryScore ?? 0) / 100,
+                        valueText: "\(Int((recoveryMetrics?.recoveryScore ?? 0).rounded())) %",
+                        isExpanded: $recoveryExpanded
+                    )
+                    ringButton(
+                        title: "Belastung", color: AppPalette.coral, rotation: -1,
+                        progress: (strainMetrics?.strainScore ?? 0) / 21,
+                        valueText: String(format: "%.0f", strainMetrics?.strainScore ?? 0),
+                        isExpanded: $strainExpanded
+                    )
+                }
             }
 
             detailPanel(isExpanded: sleepExpanded, background: AppPalette.detailSleepBg) {
@@ -109,7 +122,117 @@ struct MetricSummaryCard: View {
                 .background(background, in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                 .padding(.top, 14)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.playfulExpand)
+        }
+    }
+}
+
+/// Liquid-Glass-Ersatz für die drei einzelnen Ring-Buttons: ein konzentrischer Dreifach-Ring
+/// (Erholung außen/Schlaf mitte/Belastung innen – exakt die Reihenfolge & Radienverhältnisse aus den
+/// SVG-Kreisen der Vorlage, r=88/70/52) mit der Erholungs-Kennzahl groß in der Mitte, darunter drei
+/// Kacheln, die weiterhin dieselben Detail-Panels wie die Verspielt-Variante auf-/zuklappen.
+private struct LiquidGlassHeroRings: View {
+    let sleepScore: Double?
+    let recoveryScore: Double?
+    let strainScore: Double?
+    @Binding var sleepExpanded: Bool
+    @Binding var recoveryExpanded: Bool
+    @Binding var strainExpanded: Bool
+
+    var body: some View {
+        VStack(spacing: 18) {
+            ZStack {
+                ConcentricRing(progress: (recoveryScore ?? 0) / 100, color: AppPalette.fillSuccess, diameter: 200, lineWidth: 13)
+                ConcentricRing(progress: (sleepScore ?? 0) / 100, color: AppPalette.accentBlue, diameter: 160, lineWidth: 11)
+                ConcentricRing(progress: (strainScore ?? 0) / 21, color: AppPalette.accentCoral, diameter: 120, lineWidth: 9)
+
+                VStack(spacing: 3) {
+                    Text("HEUTE")
+                        .font(AppPalette.body(11, weight: .bold))
+                        .tracking(1.6)
+                        .foregroundStyle(AppPalette.textMuted)
+                    HStack(alignment: .top, spacing: 2) {
+                        Text("\(Int((recoveryScore ?? 0).rounded()))")
+                            .font(AppPalette.display(46, weight: .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text("%")
+                            .font(AppPalette.display(18, weight: .semibold))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .padding(.top, 9)
+                    }
+                }
+            }
+            .frame(width: 200, height: 200)
+            .padding(.vertical, 6)
+
+            HStack(spacing: 10) {
+                heroTile(label: "SCHLAF", value: sleepScore.map { "\(Int($0.rounded())) %" } ?? "–", color: AppPalette.accentBlue, isExpanded: $sleepExpanded)
+                heroTile(label: "BELASTUNG", value: strainScore.map { String(format: "%.1f", $0) } ?? "–", color: AppPalette.accentCoral, isExpanded: $strainExpanded)
+                heroTile(label: "ERHOLUNG", value: recoveryScore.map { "\(Int($0.rounded())) %" } ?? "–", color: AppPalette.fillSuccess, isExpanded: $recoveryExpanded)
+            }
+        }
+    }
+
+    private func heroTile(label: String, value: String, color: Color, isExpanded: Binding<Bool>) -> some View {
+        Button {
+            withAnimation(.playful) {
+                isExpanded.wrappedValue.toggle()
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(label)
+                    .font(AppPalette.body(9.5, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(color)
+                Text(value)
+                    .font(AppPalette.display(17, weight: .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .environment(\.colorScheme, .dark)
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.05)))
+            }
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
+    }
+}
+
+/// Ein einzelner Ring des konzentrischen Dreifach-Rings: heller Track + animierter Fortschrittsbogen,
+/// dieselbe `.trim()`-Technik wie `MetricProgressRing`, nur ohne zentrierten Text (der sitzt einmal
+/// gemeinsam in der Mitte aller drei Ringe, siehe `LiquidGlassHeroRings`).
+private struct ConcentricRing: View {
+    let progress: Double
+    let color: Color
+    let diameter: CGFloat
+    let lineWidth: CGFloat
+
+    @State private var animatedProgress: Double = 0
+
+    private var clampedProgress: Double { Statistics.clamp(progress, 0, 1) }
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.white.opacity(0.08), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: animatedProgress)
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: diameter, height: diameter)
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0)) {
+                animatedProgress = clampedProgress
+            }
+        }
+        .onChange(of: progress) { _, newValue in
+            withAnimation(.easeOut(duration: 0.8)) {
+                animatedProgress = Statistics.clamp(newValue, 0, 1)
+            }
         }
     }
 }

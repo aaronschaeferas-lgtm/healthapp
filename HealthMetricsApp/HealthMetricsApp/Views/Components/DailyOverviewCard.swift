@@ -205,7 +205,7 @@ private struct DailyOverviewRowView: View {
             if isExpanded {
                 DashedDivider().padding(.vertical, 10)
                 detail
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.playfulExpand)
             }
         }
         .padding(.horizontal, 10)

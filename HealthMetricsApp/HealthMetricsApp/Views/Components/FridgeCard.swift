@@ -253,7 +253,7 @@ private struct FridgeRow: View {
                 .overlay(alignment: .top) {
                     DashedDivider()
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.playfulExpand)
             }
         }
         .padding(12)
