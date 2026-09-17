@@ -33,6 +33,10 @@ struct RecipeSheetView: View {
                 // sichtbar sein, ohne erst runterscrollen zu müssen.
                 VStack(spacing: 10) {
                     Button {
+                        // Ein Sheet, das mit noch fokussiertem Textfeld geschlossen wird, lässt die
+                        // Tastatur sonst hängen (iOS resignt den First Responder nicht automatisch vor
+                        // der Dismiss-Animation) – deshalb hier explizit zuerst schließen.
+                        KeyboardDismiss.now()
                         dismiss()
                     } label: {
                         Text("Rezept bestätigen")
@@ -45,6 +49,7 @@ struct RecipeSheetView: View {
                     .buttonStyle(PlayfulPressStyle())
 
                     Button {
+                        KeyboardDismiss.now()
                         store.addRecipeIngredientsToShoppingList(recipe)
                     } label: {
                         Text("🛒 Zutaten auf Einkaufsliste setzen")
@@ -61,6 +66,15 @@ struct RecipeSheetView: View {
             }
         }
         .background(AppPalette.bgApp)
+        // Eigene, einmalige Toolbar für dieses Sheet (Sheets laufen in SwiftUI als eigener
+        // Präsentationskontext, die zentrale Toolbar aus DashboardView reicht hier nicht hinein) –
+        // v.a. für die mehrzeilige Anleitung, aus der sich die Tastatur sonst gar nicht schließen lässt.
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Fertig") { KeyboardDismiss.now() }
+            }
+        }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)

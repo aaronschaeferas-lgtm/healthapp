@@ -101,14 +101,11 @@ struct BudgetGaugeCard: View {
                             .frame(width: 70)
                             .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.borderAccent, lineWidth: 1))
-                            // .decimalPad hat keine Zeilenschalt-/Fertig-Taste – ohne diese Toolbar
-                            // lässt sich das Tastaturfeld nicht verlassen und die Eingabe nie bestätigen.
-                            .toolbar {
-                                ToolbarItemGroup(placement: .keyboard) {
-                                    Spacer()
-                                    Button("Fertig") { budgetFieldFocused = false }
-                                }
-                            }
+                        // .decimalPad hat keine Zeilenschalt-/Fertig-Taste – die "Fertig"-Taste dafür sitzt
+                        // zentral EINMAL in DashboardView (siehe dort): mehrere eigene `.toolbar(.keyboard)`
+                        // auf verschiedenen Karten verschmelzen in SwiftUI zu mehrfach angezeigten, dabei
+                        // nicht mehr zuverlässig funktionierenden Buttons, sobald mehr als eine Karte
+                        // gleichzeitig im Bildschirm eingehängt ist.
                     }
                 }
             }

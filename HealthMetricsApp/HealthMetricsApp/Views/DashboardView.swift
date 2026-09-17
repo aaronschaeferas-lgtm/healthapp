@@ -216,6 +216,20 @@ struct DashboardView: View {
         }, message: {
             Text(viewModel.errorMessage ?? "")
         })
+        // EINE einzige zentrale "Fertig"-Taste über der Tastatur für die ganze App (z.B. für die
+        // .decimalPad-Zahlenfelder in BudgetGaugeCard/MonthlyBudgetCard). Mehrere Karten, die jede für
+        // sich eine eigene `.toolbar(placement: .keyboard)` registrieren, lässt SwiftUI zu einer
+        // mehrfach angezeigten, dabei nicht mehr zuverlässig funktionierenden Tastenreihe verschmelzen,
+        // sobald mehr als eine dieser Karten gleichzeitig eingehängt ist (hier: der ganze Budget-Tab).
+        // Mit genau einer Registrierung hier und `KeyboardDismiss.now()` (löst den First Responder,
+        // unabhängig von dessen konkretem FocusState) als Aktion gibt es nur noch diesen einen Button,
+        // der zuverlässig das jeweils aktive Feld schließt.
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Fertig") { KeyboardDismiss.now() }
+            }
+        }
         .sheet(isPresented: $showingAPIKeySettings) {
             APIKeySettingsSheet(settings: apiKeySettings)
         }

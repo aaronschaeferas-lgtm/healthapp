@@ -153,12 +153,6 @@ private struct CategoryRow: View {
                         .font(AppPalette.body(13.5, weight: .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .frame(width: 54)
-                        .toolbar {
-                            ToolbarItemGroup(placement: .keyboard) {
-                                Spacer()
-                                Button("Fertig") { amountFieldFocused = false }
-                            }
-                        }
                     Text("€")
                         .font(AppPalette.body(12.5))
                         .foregroundStyle(AppPalette.textMuted)
