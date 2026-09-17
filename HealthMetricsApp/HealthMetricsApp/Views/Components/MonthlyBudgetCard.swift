@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// "Monatsbudget"-Karte: frei angelegte Kategorien (siehe `BudgetCategory`/`BudgetStore.budgetCategories`)
-/// mit geplantem Betrag, visualisiert als Donut-Chart. Reine Planungsgröße ("wieviel Geld soll wohin"),
-/// unabhängig von den tatsächlich erfassten Ausgaben (`BudgetGaugeCard`/`PurchaseItem`). Im
-/// Grundzustand eingeklappt, ganz oben im Budget-&-Einkauf-Tab.
+/// mit geplantem Betrag, visualisiert als Donut-Chart. Bewusst komplett unabhängig vom
+/// "Einkaufsbudget" (`BudgetGaugeCard.store.monthlyBudget`/tatsächlich erfasste `PurchaseItem`s) – reine
+/// Planungsgröße ohne jede gegenseitige Beeinflussung. Im Grundzustand eingeklappt, ganz oben im
+/// Budget-&-Einkauf-Tab.
 struct MonthlyBudgetCard: View {
     @ObservedObject var store: BudgetStore
     @State private var isExpanded = false
@@ -35,28 +36,6 @@ struct MonthlyBudgetCard: View {
         return store.budgetCategories.enumerated().map { index, category in
             (color(for: index), category.amount / store.totalAllocated)
         }
-    }
-
-    /// Verbleibender Betrag zwischen dem Gesamt-Monatsbudget (siehe `BudgetGaugeCard`) und der Summe
-    /// aller Kategorien – positiv: noch nicht verplant, negativ: über dem Gesamtbudget verplant.
-    private var allocationDelta: Double { store.monthlyBudget - store.totalAllocated }
-
-    private var allocationStatusText: String {
-        guard store.monthlyBudget > 0 else {
-            return "Noch kein Gesamtbudget hinterlegt – siehe Einkaufsbudget weiter unten."
-        }
-        if allocationDelta > 0.5 {
-            return "\(eur(allocationDelta)) von \(eur(store.monthlyBudget)) noch nicht verplant."
-        } else if allocationDelta < -0.5 {
-            return "\(eur(-allocationDelta)) über dem Gesamtbudget verplant."
-        } else {
-            return "Gesamtbudget vollständig verplant."
-        }
-    }
-
-    private var allocationStatusColor: Color {
-        guard store.monthlyBudget > 0 else { return AppPalette.textMuted }
-        return allocationDelta < -0.5 ? AppPalette.danger : AppPalette.fillSuccess
     }
 
     var body: some View {
@@ -94,12 +73,6 @@ struct MonthlyBudgetCard: View {
                     )
                     .frame(height: 170)
                     .frame(maxWidth: .infinity)
-
-                    Text(allocationStatusText)
-                        .font(AppPalette.body(12.5, weight: .medium))
-                        .foregroundStyle(allocationStatusColor)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, alignment: .center)
 
                     if store.budgetCategories.isEmpty {
                         Text("Noch keine Kategorien angelegt. Leg fest, wieviel Geld monatlich wohin fließen soll.")
@@ -148,6 +121,9 @@ private struct CategoryRow: View {
     let share: Double
     let weeklyText: String
 
+    @State private var amountText: String = ""
+    @FocusState private var amountFieldFocused: Bool
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
@@ -165,15 +141,24 @@ private struct CategoryRow: View {
                 Spacer()
 
                 HStack(spacing: 3) {
-                    TextField("", value: Binding(
-                        get: { category.amount },
-                        set: { store.updateCategory(category, amount: max(0, $0)) }
-                    ), format: .number.precision(.fractionLength(0...2)))
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .font(AppPalette.body(13.5, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .frame(width: 54)
+                    // Bewusst ein reines Text-Feld statt `TextField(value:format:)`: Letzteres blendet auf
+                    // decimalPad automatisch einen Haken zum Bestätigen des Formats ein, der zwar den Wert
+                    // übernimmt, die Tastatur aber nicht schließt (SwiftUI-Eigenheit). Mit eigenem
+                    // String-State + manuellem Parsing (wie in BudgetGaugeCard) übernimmt stattdessen
+                    // unsere eigene "Fertig"-Taste zuverlässig beides: Wert committen UND Tastatur schließen.
+                    TextField("", text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .focused($amountFieldFocused)
+                        .multilineTextAlignment(.trailing)
+                        .font(AppPalette.body(13.5, weight: .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .frame(width: 54)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("Fertig") { amountFieldFocused = false }
+                            }
+                        }
                     Text("€")
                         .font(AppPalette.body(12.5))
                         .foregroundStyle(AppPalette.textMuted)
@@ -208,6 +193,25 @@ private struct CategoryRow: View {
         .padding(12)
         .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+        .onAppear { amountText = plain(category.amount) }
+        .onChange(of: amountFieldFocused) { _, isFocused in
+            if !isFocused { commitAmount() }
+        }
+    }
+
+    private func commitAmount() {
+        let normalized = amountText.replacingOccurrences(of: ",", with: ".")
+        if let value = Double(normalized) {
+            store.updateCategory(category, amount: max(0, value))
+        }
+        // `category` ist ein Snapshot vom letzten Render – nach dem Commit steht der aktuelle Wert nur
+        // noch live im Store, daher hier explizit zurücklesen statt `category.amount` erneut zu nutzen.
+        let latest = store.budgetCategories.first(where: { $0.id == category.id })?.amount ?? category.amount
+        amountText = plain(latest)
+    }
+
+    private func plain(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.2f", value)
     }
 }
 

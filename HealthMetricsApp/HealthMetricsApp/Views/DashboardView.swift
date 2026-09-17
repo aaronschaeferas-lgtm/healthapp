@@ -222,6 +222,14 @@ struct DashboardView: View {
         .task {
             await viewModel.requestAuthorizationAndLoad()
         }
+        // Lädt sofort neu, sobald HealthKit im Hintergrund (siehe AppDelegate) neue Daten gemeldet hat –
+        // funktioniert nur, während der App-Prozess läuft (aktiv oder im Hintergrund), nicht nach einem
+        // vollständigen Neustart; dafür lädt requestAuthorizationAndLoad oben ohnehin beim Start neu.
+        .onReceive(NotificationCenter.default.publisher(for: .healthDataDidUpdateInBackground)) { _ in
+            Task {
+                await viewModel.refresh()
+            }
+        }
     }
 }
 

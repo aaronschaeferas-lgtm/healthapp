@@ -92,8 +92,34 @@ struct NutritionCard: View {
                 .tracking(0.3)
                 .foregroundStyle(AppPalette.textMuted)
 
+            // Großer Blickfang für den heutigen Wert – das war der eigentliche Kern der Anfrage
+            // ("höhere Präsenz"), das Tagesziel tritt bewusst optisch dahinter zurück.
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(todayCalories.map(fmt) ?? "–")
+                        .font(AppPalette.display(40, weight: .bold))
+                        .foregroundStyle(calorieColor)
+                    Text("KCAL HEUTE")
+                        .font(AppPalette.body(11))
+                        .tracking(0.4)
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                Spacer()
+                if let todayCalories {
+                    let delta = todayCalories - goalStore.calorieGoal
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(delta > 0 ? "+\(fmt(delta)) kcal" : "\(fmt(-delta)) kcal")
+                            .font(AppPalette.body(15, weight: .semibold))
+                            .foregroundStyle(delta > 0 ? AppPalette.gold : AppPalette.fillSuccess)
+                        Text(delta > 0 ? "ÜBER ZIEL" : "UNTER ZIEL")
+                            .font(AppPalette.body(10.5))
+                            .tracking(0.3)
+                            .foregroundStyle(AppPalette.textMuted)
+                    }
+                }
+            }
+
             CalorieGoalRow(
-                currentText: todayCalories.map(fmt) ?? "–",
                 targetText: fmt(goalStore.calorieGoal),
                 progress: calorieProgress,
                 color: calorieColor,
@@ -152,10 +178,9 @@ struct NutritionCard: View {
     }
 }
 
-/// Editierbare Zielzeile fürs Kalorienziel – strukturell dieselbe Machart wie `TrendCard`s
-/// (privates) `GoalRow`, hier eigenständig, da beide Typen datei-privat sind.
+/// Editierbare Zielzeile fürs Kalorienziel – der heutige Wert wird separat als großer Blickfang
+/// darüber angezeigt (siehe `calorieSection`), hier nur noch Ziel + Fortschrittsbalken + Stepper.
 private struct CalorieGoalRow: View {
-    let currentText: String
     let targetText: String
     let progress: Double
     let color: Color
@@ -172,11 +197,8 @@ private struct CalorieGoalRow: View {
                     .font(AppPalette.body(13, weight: .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
-                Text(currentText)
-                    .font(AppPalette.body(14, weight: .semibold))
-                    .foregroundStyle(color)
-                Text("/ \(targetText) kcal")
-                    .font(AppPalette.body(12.5))
+                Text("\(targetText) kcal")
+                    .font(AppPalette.body(12.5, weight: .medium))
                     .foregroundStyle(AppPalette.textMuted)
             }
 

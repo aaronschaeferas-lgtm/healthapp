@@ -1,6 +1,12 @@
 import Foundation
 import HealthKit
 
+extension Notification.Name {
+    /// Gepostet, sobald `HealthKitManager.observeNewSleepData` im Hintergrund neue Schlafdaten gemeldet
+    /// hat – `DashboardView` lädt daraufhin sofort neu, statt auf ein manuelles Pull-to-Refresh zu warten.
+    static let healthDataDidUpdateInBackground = Notification.Name("healthDataDidUpdateInBackground")
+}
+
 enum HealthKitError: LocalizedError {
     case notAvailable
     case authorizationFailed(Error)

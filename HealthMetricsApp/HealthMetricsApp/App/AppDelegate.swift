@@ -12,7 +12,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
         guard HealthKitManager.shared.isHealthDataAvailable else { return true }
         HealthKitManager.shared.observeNewSleepData {
-            SleepDataNotificationService.notifyNewSleepData()
+            // Der Observer-Callback läuft nicht garantiert auf dem Main Thread (UI-Benachrichtigung/
+            // NotificationCenter-Post sollen das aber sein).
+            DispatchQueue.main.async {
+                SleepDataNotificationService.notifyNewSleepDataIfNeededToday()
+                // Lädt die Health-Daten sofort neu, sobald HealthKit neue Werte meldet, statt auf ein
+                // manuelles Pull-to-Refresh zu warten – das eigentliche Watch→iPhone-Sync-Tempo liegt
+                // aber außerhalb der Kontrolle dieser App.
+                NotificationCenter.default.post(name: .healthDataDidUpdateInBackground, object: nil)
+            }
         }
         return true
     }

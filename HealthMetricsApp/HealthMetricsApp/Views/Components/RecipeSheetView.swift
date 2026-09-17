@@ -23,22 +23,41 @@ struct RecipeSheetView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         ingredientsSection(for: recipe)
                         instructionsSection(for: recipe)
-
-                        Button {
-                            store.addRecipeIngredientsToShoppingList(recipe)
-                        } label: {
-                            Text("🛒 Zutaten auf Einkaufsliste setzen")
-                                .font(AppPalette.display(15, weight: .semibold))
-                                .foregroundStyle(AppPalette.surface)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 14))
-                        }
-                        .buttonStyle(PlayfulPressStyle())
-                        .disabled(recipe.ingredients.isEmpty)
                     }
                     .padding(20)
                 }
+
+                // Feste Aktionsleiste statt im Scroll-Inhalt: "Rezept bestätigen" ist die einfache
+                // Bestätigung/schließen (die Änderungen selbst sind längst gespeichert), "Zutaten auf
+                // Einkaufsliste setzen" bleibt eine eigene, unabhängige Aktion – beide sollen immer
+                // sichtbar sein, ohne erst runterscrollen zu müssen.
+                VStack(spacing: 10) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Rezept bestätigen")
+                            .font(AppPalette.display(15, weight: .semibold))
+                            .foregroundStyle(AppPalette.surface)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(PlayfulPressStyle())
+
+                    Button {
+                        store.addRecipeIngredientsToShoppingList(recipe)
+                    } label: {
+                        Text("🛒 Zutaten auf Einkaufsliste setzen")
+                            .font(AppPalette.display(15, weight: .semibold))
+                            .foregroundStyle(AppPalette.surface)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(PlayfulPressStyle())
+                    .disabled(recipe.ingredients.isEmpty)
+                }
+                .padding(20)
             }
         }
         .background(AppPalette.bgApp)
