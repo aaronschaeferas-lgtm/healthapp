@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// "Ziele"-Kachel: oben editierbare Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe
-/// `FitnessGoalsStore`) mit Fortschrittsanzeige, darunter aufklappbar der Trend für Ruheherzfrequenz,
-/// Körpergewicht oder VO2max über die letzten 7 Tage oder 4 Wochen (4-Wochen-Ansicht mittelt je
-/// 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage `RecoveryMetrics`-Historie – "6 Monate"
-/// wurde bewusst weggelassen, siehe Erklärung im Gespräch.
+/// "Ziele"-Kachel: oben die drei Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe
+/// `FitnessGoalsStore`) rein lesend mit Fortschrittsanzeige – bearbeitet werden sie in den
+/// Einstellungen (`APIKeySettingsSheet`), nicht mehr hier. Tippen auf die Gewicht-Zeile klappt einen
+/// Gewichtsverlauf direkt darunter auf. Darunter aufklappbar "Vitalzeichen": der Trend für Ruheherz-
+/// frequenz, VO2max, Atemfrequenz, Sauerstoffsättigung oder Hauttemperatur über die letzten 7 Tage
+/// oder 4 Wochen (4-Wochen-Ansicht mittelt je 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage
+/// `RecoveryMetrics`-Historie – "6 Monate" wurde bewusst weggelassen, siehe Erklärung im Gespräch.
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let sleepHistory: [SleepMetrics]
@@ -14,6 +16,7 @@ struct TrendCard: View {
     @State private var range: TrendRange = .week
     @State private var metricKey: TrendMetricKey = .rhr
     @State private var isExpanded = false
+    @State private var isWeightExpanded = false
 
     private var currentWeightKg: Double? {
         recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
@@ -31,45 +34,62 @@ struct TrendCard: View {
         var longLabel: String { self == .week ? "Letzte 7 Tage" : "Letzte 4 Wochen" }
     }
 
+    /// Die Vitalzeichen-Metriken im Trend-Picker. Gewicht ist bewusst NICHT Teil davon – das hat seinen
+    /// eigenen aufklappbaren Verlauf direkt unter der Gewichts-Zielzeile (siehe `weightDetail`).
     enum TrendMetricKey: String, CaseIterable, Identifiable {
-        case rhr, weight, vo2max
+        case rhr, vo2max, respiratoryRate, bloodOxygen, skinTemperature
         var id: String { rawValue }
         var label: String {
             switch self {
             case .rhr: return "Ruhepuls"
-            case .weight: return "Gewicht"
             case .vo2max: return "VO2max"
+            case .respiratoryRate: return "Atemfrequenz"
+            case .bloodOxygen: return "Sauerstoff"
+            case .skinTemperature: return "Hauttemperatur"
             }
         }
         var unit: String {
             switch self {
             case .rhr: return "BPM"
-            case .weight: return "KG"
             case .vo2max: return "ML/KG/MIN"
+            case .respiratoryRate: return "ATEMZÜGE/MIN"
+            case .bloodOxygen: return "% SPO2"
+            case .skinTemperature: return "°C"
             }
         }
         var color: Color {
             switch self {
             case .rhr: return AppPalette.accentBlue
-            case .weight: return AppPalette.fillSuccess
             case .vo2max: return AppPalette.purple
+            case .respiratoryRate: return AppPalette.gold
+            case .bloodOxygen: return AppPalette.fillSuccess
+            case .skinTemperature: return AppPalette.accentCoral
             }
         }
-        var decimals: Int { self == .rhr ? 0 : 1 }
-        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser, bei VO2max "höher".
+        var decimals: Int {
+            switch self {
+            case .rhr, .bloodOxygen: return 0
+            case .vo2max, .respiratoryRate, .skinTemperature: return 1
+            }
+        }
+        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser, bei VO2max/Sauerstoff
+        /// "höher"; Atemfrequenz und Hauttemperatur sind nicht per se "gut" oder "schlecht" – hier
+        /// zählt eher die Abweichung von der eigenen Baseline als die Richtung.
         var higherIsBetter: Bool? {
             switch self {
             case .rhr: return false
-            case .weight: return nil // Gewichtsveränderung ist nicht per se "gut" oder "schlecht".
-            case .vo2max: return true
+            case .vo2max, .bloodOxygen: return true
+            case .respiratoryRate, .skinTemperature: return nil
             }
         }
 
         func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
             switch self {
             case .rhr: return \.restingHeartRate
-            case .weight: return \.bodyWeightKg
             case .vo2max: return \.vo2Max
+            case .respiratoryRate: return \.respiratoryRate
+            case .bloodOxygen: return \.bloodOxygen
+            case .skinTemperature: return \.skinTemperature
             }
         }
     }
@@ -83,8 +103,7 @@ struct TrendCard: View {
         let max: Double
     }
 
-    private func series(for key: TrendMetricKey, range: TrendRange) -> [(date: Date, value: Double)] {
-        let keyPath = key.keyPath()
+    private func series(for keyPath: KeyPath<RecoveryMetrics, Double?>, range: TrendRange) -> [(date: Date, value: Double)] {
         switch range {
         case .week:
             return recoveryHistory.suffix(7).compactMap { entry in
@@ -108,8 +127,8 @@ struct TrendCard: View {
         }
     }
 
-    private func computed(for key: TrendMetricKey, range: TrendRange) -> Computed? {
-        let points = series(for: key, range: range)
+    private func computed(for keyPath: KeyPath<RecoveryMetrics, Double?>, range: TrendRange) -> Computed? {
+        let points = series(for: keyPath, range: range)
         guard points.count >= 2 else { return nil }
         let values = points.map(\.value)
         return Computed(
@@ -133,20 +152,31 @@ struct TrendCard: View {
     }
 
     private func note(for key: TrendMetricKey, delta: Double) -> String {
-        let threshold = key == .rhr ? 1.0 : key == .vo2max ? 0.5 : 0.3
         switch key {
         case .rhr:
-            if delta < -threshold { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
-            if delta > threshold { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }
+            if delta < -1.0 { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
+            if delta > 1.0 { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }
             return "Dein Ruhepuls bleibt in diesem Zeitraum weitgehend stabil."
-        case .weight:
-            if abs(delta) < threshold { return "Dein Gewicht ist in diesem Zeitraum stabil geblieben." }
-            return "Dein Gewicht hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) kg verändert."
         case .vo2max:
-            if delta > threshold { return "Deine VO2max steigt in diesem Zeitraum – deine Ausdauer verbessert sich." }
-            if delta < -threshold { return "Deine VO2max sinkt in diesem Zeitraum." }
+            if delta > 0.5 { return "Deine VO2max steigt in diesem Zeitraum – deine Ausdauer verbessert sich." }
+            if delta < -0.5 { return "Deine VO2max sinkt in diesem Zeitraum." }
             return "Deine VO2max bleibt in diesem Zeitraum weitgehend stabil."
+        case .respiratoryRate:
+            if abs(delta) < 1.0 { return "Deine Atemfrequenz im Schlaf bleibt in diesem Zeitraum weitgehend stabil." }
+            return "Deine Atemfrequenz im Schlaf hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) Atemzüge/Min verändert."
+        case .bloodOxygen:
+            if delta < -1.0 { return "Deine Sauerstoffsättigung sinkt in diesem Zeitraum leicht." }
+            if delta > 1.0 { return "Deine Sauerstoffsättigung steigt in diesem Zeitraum leicht." }
+            return "Deine Sauerstoffsättigung bleibt in diesem Zeitraum weitgehend stabil."
+        case .skinTemperature:
+            if abs(delta) < 0.2 { return "Deine Hauttemperatur im Schlaf bleibt in diesem Zeitraum weitgehend stabil." }
+            return "Deine Hauttemperatur im Schlaf hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) °C verändert – z.B. ein früher Hinweis auf beginnende Erkältung oder Zykluseffekte."
         }
+    }
+
+    private func weightNote(delta: Double) -> String {
+        if abs(delta) < 0.3 { return "Dein Gewicht ist in diesem Zeitraum stabil geblieben." }
+        return "Dein Gewicht hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) kg verändert."
     }
 
     private func axisLabel(for date: Date, range: TrendRange) -> String {
@@ -178,7 +208,6 @@ struct TrendCard: View {
     }
 
     var body: some View {
-        let data = computed(for: metricKey, range: range)
         let currentWeight = currentWeightKg
         let currentSleep = currentSleepHours
 
@@ -189,17 +218,31 @@ struct TrendCard: View {
                 .padding(.bottom, 16)
 
             VStack(spacing: 16) {
-                GoalRow(
-                    icon: "scalemass",
-                    label: "Gewicht",
-                    currentText: currentWeight.map { format($0, decimals: 1) } ?? "–",
-                    targetValueText: format(goalsStore.targetWeightKg, decimals: 1),
-                    unit: "kg",
-                    progress: weightProgress(current: currentWeight),
-                    color: AppPalette.fillSuccess,
-                    onDecrement: { goalsStore.adjustTargetWeight(by: -0.5) },
-                    onIncrement: { goalsStore.adjustTargetWeight(by: 0.5) }
-                )
+                Button {
+                    withAnimation(.playful) {
+                        isWeightExpanded.toggle()
+                    }
+                } label: {
+                    GoalRow(
+                        icon: "scalemass",
+                        label: "Gewicht",
+                        currentText: currentWeight.map { format($0, decimals: 1) } ?? "–",
+                        targetValueText: format(goalsStore.targetWeightKg, decimals: 1),
+                        unit: "kg",
+                        progress: weightProgress(current: currentWeight),
+                        color: AppPalette.fillSuccess,
+                        showsChevron: true,
+                        isExpanded: isWeightExpanded
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlayfulPressStyle())
+
+                if isWeightExpanded {
+                    weightDetail
+                        .transition(.playfulExpand)
+                }
+
                 GoalRow(
                     icon: "moon.zzz",
                     label: "Schlaf",
@@ -207,9 +250,7 @@ struct TrendCard: View {
                     targetValueText: format(goalsStore.targetSleepHours, decimals: 1),
                     unit: "h",
                     progress: sleepProgress(current: currentSleep),
-                    color: AppPalette.accentBlue,
-                    onDecrement: { goalsStore.adjustTargetSleep(by: -0.5) },
-                    onIncrement: { goalsStore.adjustTargetSleep(by: 0.5) }
+                    color: AppPalette.accentBlue
                 )
                 GoalRow(
                     icon: "figure.strengthtraining.traditional",
@@ -218,9 +259,7 @@ struct TrendCard: View {
                     targetValueText: "\(goalsStore.targetWeeklyWorkouts)",
                     unit: "",
                     progress: workoutsProgress,
-                    color: AppPalette.purple,
-                    onDecrement: { goalsStore.adjustTargetWeeklyWorkouts(by: -1) },
-                    onIncrement: { goalsStore.adjustTargetWeeklyWorkouts(by: 1) }
+                    color: AppPalette.purple
                 )
             }
             .padding(.bottom, 18)
@@ -239,7 +278,7 @@ struct TrendCard: View {
                             Text(range.longLabel)
                                 .font(AppPalette.body(13))
                                 .foregroundStyle(AppPalette.textMuted)
-                            Text("Verlauf")
+                            Text("Vitalzeichen")
                                 .font(AppPalette.display(17, weight: .bold))
                                 .foregroundStyle(AppPalette.textPrimary)
                         }
@@ -297,22 +336,57 @@ struct TrendCard: View {
             }
             .padding(.bottom, 16)
 
-            if let data {
+            trendDetailBody(
+                data: computed(for: metricKey.keyPath(), range: range),
+                color: metricKey.color,
+                decimals: metricKey.decimals,
+                unit: metricKey.unit,
+                higherIsBetter: metricKey.higherIsBetter,
+                range: range,
+                note: { delta in note(for: metricKey, delta: delta) }
+            )
+            }
+        }
+        .playfulCard()
+    }
+
+    /// Gewichtsverlauf unter der Gewicht-Zielzeile – nutzt dieselbe `trendDetailBody`-Darstellung wie
+    /// die Vitalzeichen-Metriken, nur fest auf `bodyWeightKg` statt eine wählbare Metrik.
+    private var weightDetail: some View {
+        trendDetailBody(
+            data: computed(for: \.bodyWeightKg, range: range),
+            color: AppPalette.fillSuccess,
+            decimals: 1,
+            unit: "KG",
+            higherIsBetter: nil,
+            range: range,
+            note: weightNote(delta:)
+        )
+        .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func trendDetailBody(
+        data: Computed?, color: Color, decimals: Int, unit: String, higherIsBetter: Bool?,
+        range: TrendRange, note: (Double) -> String
+    ) -> some View {
+        if let data {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(format(data.current, decimals: metricKey.decimals))
+                        Text(format(data.current, decimals: decimals))
                             .font(AppPalette.display(32, weight: .medium))
-                            .foregroundStyle(metricKey.color)
-                        Text(metricKey.unit)
+                            .foregroundStyle(color)
+                        Text(unit)
                             .font(AppPalette.body(10.5))
                             .tracking(0.3)
                             .foregroundStyle(AppPalette.textMuted)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + format(abs(data.delta), decimals: metricKey.decimals) + " " + metricKey.unit.lowercased())
+                        Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + format(abs(data.delta), decimals: decimals) + " " + unit.lowercased())
                             .font(AppPalette.body(14, weight: .medium))
-                            .foregroundStyle(deltaColor(data.delta, higherIsBetter: metricKey.higherIsBetter))
+                            .foregroundStyle(deltaColor(data.delta, higherIsBetter: higherIsBetter))
                         Text("GEGENÜBER START")
                             .font(AppPalette.body(10.5))
                             .tracking(0.3)
@@ -321,7 +395,7 @@ struct TrendCard: View {
                 }
                 .padding(.bottom, 12)
 
-                TrendChartView(points: data.points.map(\.value), color: metricKey.color)
+                TrendChartView(points: data.points.map(\.value), color: color)
                     .frame(height: 110)
 
                 HStack {
@@ -335,9 +409,9 @@ struct TrendCard: View {
                 .padding(.top, 8)
 
                 HStack {
-                    statTile(value: format(data.avg, decimals: metricKey.decimals), label: "Ø SCHNITT")
-                    statTile(value: format(data.min, decimals: metricKey.decimals), label: "MINIMUM")
-                    statTile(value: format(data.max, decimals: metricKey.decimals), label: "MAXIMUM")
+                    statTile(value: format(data.avg, decimals: decimals), label: "Ø SCHNITT")
+                    statTile(value: format(data.min, decimals: decimals), label: "MINIMUM")
+                    statTile(value: format(data.max, decimals: decimals), label: "MAXIMUM")
                 }
                 .padding(.top, 18)
                 .padding(.top, 16)
@@ -345,21 +419,19 @@ struct TrendCard: View {
                     DashedDivider()
                 }
 
-                Text(note(for: metricKey, delta: data.delta))
+                Text(note(data.delta))
                     .font(AppPalette.body(13))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineSpacing(3)
                     .padding(.top, 16)
-            } else {
-                Text("Noch nicht genug Daten für diesen Zeitraum.")
-                    .font(AppPalette.body(13))
-                    .foregroundStyle(AppPalette.textMuted)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: .infinity)
             }
-            }
+        } else {
+            Text("Noch nicht genug Daten für diesen Zeitraum.")
+                .font(AppPalette.body(13))
+                .foregroundStyle(AppPalette.textMuted)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity)
         }
-        .playfulCard()
     }
 
     @ViewBuilder
@@ -429,8 +501,9 @@ private struct TrendChartView: View {
     }
 }
 
-/// Eine editierbare Ziel-Zeile: Icon/Label, aktueller Wert vs. Ziel, Fortschrittsbalken sowie
-/// +/- Stepper zum Anpassen des Ziels (persistiert über `FitnessGoalsStore`).
+/// Eine reine Anzeige-Zeile für ein Ziel: Icon/Label, aktueller Wert vs. Ziel, Fortschrittsbalken.
+/// Bearbeitet wird das Ziel selbst in den Einstellungen (`APIKeySettingsSheet`) – hier nur Lesen, mit
+/// optionalem Chevron für die aufklappbare Gewichts-Zeile.
 private struct GoalRow: View {
     let icon: String
     let label: String
@@ -439,8 +512,8 @@ private struct GoalRow: View {
     let unit: String
     let progress: Double
     let color: Color
-    let onDecrement: () -> Void
-    let onIncrement: () -> Void
+    var showsChevron: Bool = false
+    var isExpanded: Bool = false
 
     private var targetText: String {
         unit.isEmpty ? "/ \(targetValueText)" : "/ \(targetValueText) \(unit)"
@@ -462,25 +535,16 @@ private struct GoalRow: View {
                 Text(targetText)
                     .font(AppPalette.body(12.5))
                     .foregroundStyle(AppPalette.textMuted)
+                if showsChevron {
+                    Image(systemName: "chevron.down")
+                        .font(AppPalette.body(11, weight: .semibold))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                }
             }
 
-            HStack(spacing: 8) {
-                GoalProgressBar(fraction: progress, color: color)
-                Button(action: onDecrement) { stepIcon("minus") }
-                    .buttonStyle(PlayfulPressStyle())
-                Button(action: onIncrement) { stepIcon("plus") }
-                    .buttonStyle(PlayfulPressStyle())
-            }
+            GoalProgressBar(fraction: progress, color: color)
         }
-    }
-
-    private func stepIcon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(AppPalette.body(10, weight: .bold))
-            .foregroundStyle(AppPalette.textMuted)
-            .frame(width: 22, height: 22)
-            .background(AppPalette.surfaceAlt, in: Circle())
-            .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthThin))
     }
 }
 

@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Zentrales Einstellungs-Sheet: oben das App-Design (siehe `ThemeStore`/`AppTheme`), darunter der
-/// Anthropic-API-Schlüssel für Kassenzettel-Scan (Claude Vision, `ReceiptScanService`) und
-/// Fitness-Briefing (`FitnessBriefingService`) – daher hier oben im Dashboard-Header statt je Karte.
-/// Der Schlüssel wird im Schlüsselbund gespeichert (`APIKeySettingsStore`), das Design in UserDefaults.
+/// Zentrales Einstellungs-Sheet: oben das App-Design (siehe `ThemeStore`/`AppTheme`), dann die
+/// Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten, siehe `FitnessGoalsStore` – werden hier bearbeitet,
+/// nicht mehr direkt in der "Ziele"-Karte), zuletzt der Anthropic-API-Schlüssel für Kassenzettel-Scan
+/// (Claude Vision, `ReceiptScanService`) und Fitness-Briefing (`FitnessBriefingService`). Der Schlüssel
+/// wird im Schlüsselbund gespeichert (`APIKeySettingsStore`), Design/Ziele in UserDefaults.
 struct APIKeySettingsSheet: View {
     @ObservedObject var settings: APIKeySettingsStore
     @ObservedObject var themeStore: ThemeStore
+    @ObservedObject var goalsStore: FitnessGoalsStore
     @Environment(\.dismiss) private var dismiss
     @State private var draft: String = ""
 
@@ -27,6 +29,10 @@ struct APIKeySettingsSheet: View {
                 }
 
                 designSection
+
+                DashedDivider()
+
+                goalsSection
 
                 DashedDivider()
 
@@ -93,6 +99,46 @@ struct APIKeySettingsSheet: View {
         }
     }
 
+    private var goalsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("ZIELE")
+                .font(AppPalette.body(11, weight: .semibold))
+                .tracking(0.3)
+                .foregroundStyle(AppPalette.textMuted)
+
+            VStack(spacing: 8) {
+                GoalStepperRow(
+                    icon: "scalemass",
+                    label: "Zielgewicht",
+                    valueText: "\(formatGoal(goalsStore.targetWeightKg)) kg",
+                    color: AppPalette.fillSuccess,
+                    onDecrement: { goalsStore.adjustTargetWeight(by: -0.5) },
+                    onIncrement: { goalsStore.adjustTargetWeight(by: 0.5) }
+                )
+                GoalStepperRow(
+                    icon: "moon.zzz",
+                    label: "Ziel-Schlafdauer",
+                    valueText: "\(formatGoal(goalsStore.targetSleepHours)) h",
+                    color: AppPalette.accentBlue,
+                    onDecrement: { goalsStore.adjustTargetSleep(by: -0.5) },
+                    onIncrement: { goalsStore.adjustTargetSleep(by: 0.5) }
+                )
+                GoalStepperRow(
+                    icon: "figure.strengthtraining.traditional",
+                    label: "Workouts / Woche",
+                    valueText: "\(goalsStore.targetWeeklyWorkouts)",
+                    color: AppPalette.purple,
+                    onDecrement: { goalsStore.adjustTargetWeeklyWorkouts(by: -1) },
+                    onIncrement: { goalsStore.adjustTargetWeeklyWorkouts(by: 1) }
+                )
+            }
+        }
+    }
+
+    private func formatGoal(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
     private var aiSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("KI")
@@ -131,6 +177,51 @@ struct APIKeySettingsSheet: View {
     }
 }
 
+/// Eine Zielzeile mit +/- Steppern – die einzige Stelle, an der sich Gewicht-/Schlaf-/Workout-Ziele
+/// noch bearbeiten lassen (die "Ziele"-Karte selbst zeigt sie nur noch lesend, siehe `TrendCard`).
+private struct GoalStepperRow: View {
+    let icon: String
+    let label: String
+    let valueText: String
+    let color: Color
+    let onDecrement: () -> Void
+    let onIncrement: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(AppPalette.body(14, weight: .semibold))
+                .foregroundStyle(color)
+                .frame(width: 22)
+            Text(label)
+                .font(AppPalette.body(13.5, weight: .medium))
+                .foregroundStyle(AppPalette.textPrimary)
+            Spacer()
+            Button(action: onDecrement) { stepIcon("minus") }
+                .buttonStyle(PlayfulPressStyle())
+            Text(valueText)
+                .font(AppPalette.body(13.5, weight: .semibold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .frame(minWidth: 54)
+                .multilineTextAlignment(.center)
+            Button(action: onIncrement) { stepIcon("plus") }
+                .buttonStyle(PlayfulPressStyle())
+        }
+        .padding(12)
+        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+    }
+
+    private func stepIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(AppPalette.body(10, weight: .bold))
+            .foregroundStyle(AppPalette.textMuted)
+            .frame(width: 24, height: 24)
+            .background(AppPalette.surface, in: Circle())
+            .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthThin))
+    }
+}
+
 #Preview {
-    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore())
+    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore(), goalsStore: FitnessGoalsStore())
 }

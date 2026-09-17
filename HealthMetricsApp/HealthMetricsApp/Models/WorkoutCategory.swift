@@ -44,6 +44,20 @@ enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Anzahl abgeschlossener Kategorien dieser Woche → Rangname. Geteilte Quelle der Wahrheit für
+    /// `RankBadgeView` (Kreis-Abzeichen) und die Liquid-Glass-Kopfzeile der `TrainingAvatarCard`
+    /// (kleiner Text-Tag) – beide sollen bei gleichem Fortschritt denselben Rang zeigen.
+    enum TrainingRank {
+        static func name(doneCount: Int) -> String {
+            switch doneCount {
+            case 0, 1: return "Beta"
+            case 2: return "Twink"
+            case 3: return "Sigma"
+            default: return "True Alpha Sigma"
+            }
+        }
+    }
+
     struct ExercisePoolGroup: Identifiable {
         let title: String
         let exercises: [String]

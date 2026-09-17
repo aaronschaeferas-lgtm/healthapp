@@ -99,7 +99,7 @@ struct DashboardView: View {
                         } label: {
                             Image(systemName: "gearshape")
                                 .font(AppPalette.display(15, weight: .semibold))
-                                .foregroundStyle(AppPalette.ink)
+                                .foregroundStyle(AppPalette.textPrimary)
                                 .padding(10)
                                 .background(AppPalette.surface, in: Circle())
                                 .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
@@ -128,11 +128,14 @@ struct DashboardView: View {
                                 }
                             }
                         } label: {
+                            // "Verspielt": kräftiges Gelb als Sticker-Akzent. "Liquid Glass": derselbe
+                            // neutrale Frosted-Kreis wie der Einstellungen-Button daneben – ein
+                            // farbiger Kreis passte optisch nicht zum ruhigeren Glas-Look (wirkte "orange").
                             Image(systemName: "arrow.clockwise")
                                 .font(AppPalette.display(15, weight: .semibold))
-                                .foregroundStyle(AppPalette.ink)
+                                .foregroundStyle(AppPalette.textPrimary)
                                 .padding(10)
-                                .background(AppPalette.yellow, in: Circle())
+                                .background(AppPalette.theme == .liquidGlass ? AppPalette.surface : AppPalette.yellow, in: Circle())
                                 .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                                 .playfulShadow()
                                 .rotationEffect(.degrees(isRefreshing ? 360 : 0))
@@ -190,14 +193,14 @@ struct DashboardView: View {
                             apiKeySettings: apiKeySettings
                         )
 
-                        TrainingAvatarCard(store: trainingStore)
-
                         TrendCard(
                             recoveryHistory: viewModel.dataStore.recoveryHistory,
                             sleepHistory: viewModel.dataStore.sleepHistory,
                             weeklyWorkoutsDone: trainingStore.completed.count,
                             goalsStore: fitnessGoalsStore
                         )
+
+                        TrainingAvatarCard(store: trainingStore)
 
                         DailyOverviewCard(
                             sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
@@ -261,7 +264,7 @@ struct DashboardView: View {
             }
         }
         .sheet(isPresented: $showingAPIKeySettings) {
-            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore)
+            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore)
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()

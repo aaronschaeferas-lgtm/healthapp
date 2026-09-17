@@ -13,27 +13,19 @@ struct RankBadgeView: View {
     private struct Stage {
         let color: Color
         let emoji: String
-        let line1: String
-        let line2: String
     }
 
     private var stage: Stage {
         switch doneCount {
-        case 0, 1:
-            return Stage(color: AppPalette.border, emoji: "🥚", line1: "Beta", line2: "")
-        case 2:
-            return Stage(color: AppPalette.tintBlue, emoji: "🌱", line1: "Twink", line2: "")
-        case 3:
-            return Stage(color: AppPalette.tintGreen, emoji: "⭐", line1: "Sigma", line2: "")
-        default:
-            return Stage(color: AppPalette.tintCoral, emoji: "🏆", line1: "True Alpha", line2: "Sigma")
+        case 0, 1: return Stage(color: AppPalette.border, emoji: "🥚")
+        case 2: return Stage(color: AppPalette.tintBlue, emoji: "🌱")
+        case 3: return Stage(color: AppPalette.tintGreen, emoji: "⭐")
+        default: return Stage(color: AppPalette.tintCoral, emoji: "🏆")
         }
     }
 
     /// Rangname für den Titel neben dem Abzeichen (z.B. "True Alpha Sigma").
-    var rankName: String {
-        stage.line2.isEmpty ? stage.line1 : "\(stage.line1) \(stage.line2)"
-    }
+    var rankName: String { WorkoutCategory.TrainingRank.name(doneCount: doneCount) }
 
     var body: some View {
         Circle()
