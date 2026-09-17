@@ -177,6 +177,7 @@ final class DashboardViewModel: ObservableObject {
 
         let activeEnergy = try await healthKitManager.fetchActiveEnergy(from: interval.start, to: interval.end)
         let distance = try await healthKitManager.fetchDistance(from: interval.start, to: interval.end)
+        let dietaryEnergy = try await healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
         return StrainMetrics(
             date: day,
@@ -187,6 +188,7 @@ final class DashboardViewModel: ObservableObject {
             maxHeartRate: heartRateSamples.map(\.bpm).max(),
             activeEnergyBurned: activeEnergy,
             totalDistance: distance,
+            dietaryEnergyConsumed: dietaryEnergy,
             strainScore: dayScore
         )
     }

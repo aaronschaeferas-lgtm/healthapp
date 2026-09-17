@@ -1,7 +1,7 @@
 import Foundation
 
-/// Hält Monatsbudget, erfasste Ausgaben, Einkaufslisten und Kühlschrank-Inventar für die
-/// "Budget & Einkauf"-Ansicht dauerhaft in UserDefaults (JSON) – Budget/Listen/Kühlschrank
+/// Hält Monatsbudget, erfasste Ausgaben, Einkaufslisten, Kühlschrank-Inventar, Monatsbudget-Kategorien
+/// und Rezepte für die "Budget & Einkauf"-Ansicht dauerhaft in UserDefaults (JSON) – alles
 /// wochenunabhängig gespeichert, im Gegensatz zu `TodoStore` (Tages-Key) oder
 /// `TrainingAvatarStore.completed` (Wochen-Key); nur die Ausgaben-Summe (`spent`) wird auf die
 /// laufende Kalenderwoche gefiltert, siehe dort.
@@ -16,6 +16,8 @@ final class BudgetStore: ObservableObject {
     /// Frei angelegte Kategorien fürs "Monatsbudget" (siehe `MonthlyBudgetCard`) – reine Planungsgrößen,
     /// unabhängig von `purchases`.
     @Published private(set) var budgetCategories: [BudgetCategory]
+    /// Rezepte/Mahlzeiten für die "Ernährung"-Karte (siehe `NutritionCard`).
+    @Published private(set) var recipes: [Recipe]
 
     private let defaults: UserDefaults
     private static let budgetKey = "budget.monthly"
@@ -23,6 +25,7 @@ final class BudgetStore: ObservableObject {
     private static let listsKey = "budget.lists"
     private static let fridgeKey = "budget.fridge"
     private static let categoriesKey = "budget.categories"
+    private static let recipesKey = "budget.recipes"
 
     /// Durchschnittliche Wochen pro Monat (365,25 Tage ÷ 12 Monate ÷ 7 Tage) für die Umrechnung
     /// Monats- → Wochenbudget.
@@ -55,6 +58,12 @@ final class BudgetStore: ObservableObject {
             self.budgetCategories = decoded
         } else {
             self.budgetCategories = []
+        }
+        if let data = defaults.data(forKey: Self.recipesKey),
+           let decoded = try? JSONDecoder().decode([Recipe].self, from: data) {
+            self.recipes = decoded
+        } else {
+            self.recipes = []
         }
     }
 
@@ -173,6 +182,64 @@ final class BudgetStore: ObservableObject {
         persistCategories()
     }
 
+    // MARK: - Rezepte
+
+    func addRecipe(name: String = "Neues Rezept") {
+        recipes.append(Recipe(name: name, ingredients: [], instructions: ""))
+        persistRecipes()
+    }
+
+    func updateRecipe(_ recipe: Recipe, name: String? = nil, instructions: String? = nil) {
+        guard let index = recipes.firstIndex(where: { $0.id == recipe.id }) else { return }
+        if let name { recipes[index].name = name }
+        if let instructions { recipes[index].instructions = instructions }
+        persistRecipes()
+    }
+
+    func deleteRecipe(_ recipe: Recipe) {
+        recipes.removeAll { $0.id == recipe.id }
+        persistRecipes()
+    }
+
+    func addIngredient(to recipe: Recipe) {
+        guard let index = recipes.firstIndex(where: { $0.id == recipe.id }) else { return }
+        recipes[index].ingredients.append(RecipeIngredient(name: "", amount: ""))
+        persistRecipes()
+    }
+
+    func updateIngredient(_ ingredient: RecipeIngredient, in recipe: Recipe, name: String? = nil, amount: String? = nil) {
+        guard let recipeIndex = recipes.firstIndex(where: { $0.id == recipe.id }),
+              let ingredientIndex = recipes[recipeIndex].ingredients.firstIndex(where: { $0.id == ingredient.id }) else { return }
+        if let name { recipes[recipeIndex].ingredients[ingredientIndex].name = name }
+        if let amount { recipes[recipeIndex].ingredients[ingredientIndex].amount = amount }
+        persistRecipes()
+    }
+
+    func removeIngredient(_ ingredient: RecipeIngredient, from recipe: Recipe) {
+        guard let recipeIndex = recipes.firstIndex(where: { $0.id == recipe.id }) else { return }
+        recipes[recipeIndex].ingredients.removeAll { $0.id == ingredient.id }
+        persistRecipes()
+    }
+
+    /// Setzt alle Zutaten eines Rezepts als neue Positionen auf die Einkaufsliste – auf die erste
+    /// vorhandene Liste, sonst wird (benannt nach dem Rezept) eine neue angelegt. Gleiches Verhalten
+    /// wie `requeueFridgeItem` weiter unten. Menge/Einheit landen als Freitext im Artikelnamen, da
+    /// `ShoppingListItem.qty` nur eine reine Stückzahl kennt.
+    func addRecipeIngredientsToShoppingList(_ recipe: Recipe) {
+        guard !recipe.ingredients.isEmpty else { return }
+        let newItems = recipe.ingredients.map { ingredient -> ShoppingListItem in
+            let amount = ingredient.amount.trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = amount.isEmpty ? ingredient.name : "\(ingredient.name) (\(amount))"
+            return ShoppingListItem(name: name, qty: 1)
+        }
+        if lists.isEmpty {
+            lists.append(ShoppingList(name: recipe.name, items: newItems))
+        } else {
+            lists[0].items.append(contentsOf: newItems)
+        }
+        persistLists()
+    }
+
     // MARK: - Kühlschrank
 
     func setFridgeStatus(_ item: FridgeItem, to status: FridgeStatus) {
@@ -218,6 +285,10 @@ final class BudgetStore: ObservableObject {
         budgetCategories = merged
         persistCategories()
     }
+    func applyMergedRecipes(_ merged: [Recipe]) {
+        recipes = merged
+        persistRecipes()
+    }
 
     private func mergeIntoFridge(name: String, qty: Int, status: FridgeStatus) {
         if let index = fridge.firstIndex(where: { $0.name == name }) {
@@ -239,5 +310,8 @@ final class BudgetStore: ObservableObject {
     }
     private func persistCategories() {
         if let encoded = try? JSONEncoder().encode(budgetCategories) { defaults.set(encoded, forKey: Self.categoriesKey) }
+    }
+    private func persistRecipes() {
+        if let encoded = try? JSONEncoder().encode(recipes) { defaults.set(encoded, forKey: Self.recipesKey) }
     }
 }

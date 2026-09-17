@@ -31,7 +31,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, Workouts) aus Apple Health, um deine Schlaf-, Erholungs- und Belastungswerte sowie Trends zu berechnen."
+        NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen."
         NSHealthUpdateUsageDescription: "Diese App schreibt aktuell keine Daten nach Apple Health zurück."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.

@@ -79,6 +79,9 @@ struct StrainMetrics: Codable, Equatable {
     var maxHeartRate: Double?
     var activeEnergyBurned: Double?  // kcal
     var totalDistance: Double?       // Meter
+    /// Über Health erfasste konsumierte Kalorien des Tages – fließt nicht in den Strain-Score ein,
+    /// wird nur für die "Ernährung"-Karte (`NutritionCard`) mitgeführt.
+    var dietaryEnergyConsumed: Double?  // kcal
 
     var strainScore: Double          // 0-21
 }

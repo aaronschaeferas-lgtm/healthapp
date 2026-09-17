@@ -39,6 +39,7 @@ final class HealthKitManager {
             HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
             HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!,
             HKObjectType.quantityType(forIdentifier: .vo2Max)!,
+            HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed)!,
             HKObjectType.workoutType(),
             HKObjectType.characteristicType(forIdentifier: .dateOfBirth)!,
             HKObjectType.characteristicType(forIdentifier: .biologicalSex)!,
@@ -201,6 +202,15 @@ final class HealthKitManager {
         let type = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
         return stats?.sumQuantity()?.doubleValue(for: .meter())
+    }
+
+    // MARK: - Ernährung
+
+    /// Über Health (App/Drittanbieter wie MyFitnessPal) erfasste konsumierte Kalorien eines Tages.
+    func fetchDietaryEnergy(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        return stats?.sumQuantity()?.doubleValue(for: .kilocalorie())
     }
 
     // MARK: - Workouts

@@ -21,7 +21,7 @@ enum CloudSyncError: LocalizedError {
 }
 
 /// Synchronisiert Budget & Einkauf (Ausgaben, Einkaufslisten, Kühlschrank, Monatsbudget,
-/// Monatsbudget-Kategorien) zwischen allen
+/// Monatsbudget-Kategorien, Rezepte) zwischen allen
 /// Geräten, die denselben Haushalts-Code eingetragen haben (`HouseholdSyncStore`) – über die
 /// Firestore-REST-API eines kostenlosen Firebase-Projekts (`FirebaseConfig`), erreichbar per normalem
 /// HTTPS-Aufruf ohne jede Apple-Capability (Apples "Personal Team"/kostenlose Entwickler-Accounts
@@ -51,6 +51,7 @@ enum CloudSyncService {
     private static let ancestorFridgeKey = "sync.ancestor.fridge"
     private static let ancestorBudgetKey = "sync.ancestor.budget"
     private static let ancestorCategoriesKey = "sync.ancestor.categories"
+    private static let ancestorRecipesKey = "sync.ancestor.recipes"
 
     private static var baseURL: String {
         "https://firestore.googleapis.com/v1/projects/\(FirebaseConfig.projectID)/databases/(default)/documents"
@@ -68,6 +69,7 @@ enum CloudSyncService {
         try await syncLists(code: code, budgetStore: budgetStore)
         try await syncBudget(code: code, budgetStore: budgetStore)
         try await syncCategories(code: code, budgetStore: budgetStore)
+        try await syncRecipes(code: code, budgetStore: budgetStore)
     }
 
     // MARK: - Ausgaben
@@ -244,6 +246,54 @@ enum CloudSyncService {
             let amount = doubleField(fields, "amount")
         else { return nil }
         return BudgetCategory(id: id, name: name, amount: amount)
+    }
+
+    // MARK: - Rezepte
+
+    private static func syncRecipes(code: String, budgetStore: BudgetStore) async throws {
+        let collectionPath = "\(householdPath(code))/recipes"
+        let remoteDocs = (try? await fetchAll(collectionPath: collectionPath)) ?? []
+        let remote = Dictionary(uniqueKeysWithValues: remoteDocs.compactMap { doc -> (UUID, Recipe)? in
+            guard let recipe = recipe(from: doc) else { return nil }
+            return (recipe.id, recipe)
+        })
+        let local = Dictionary(uniqueKeysWithValues: budgetStore.recipes.map { ($0.id, $0) })
+        let ancestor = loadAncestor([Recipe].self, key: ancestorRecipesKey)
+
+        let result = threeWayMerge(ancestor: ancestor, local: local, remote: remote, isEqual: ==)
+        budgetStore.applyMergedRecipes(result.merged)
+
+        for recipe in result.toUpsertRemote {
+            guard let fields = fields(for: recipe) else { continue }
+            try await setDocument(path: "\(collectionPath)/\(recipe.id.uuidString)", fields: fields)
+        }
+        for id in result.idsToDeleteRemote {
+            try await deleteDocument(path: "\(collectionPath)/\(id.uuidString)")
+        }
+        saveAncestor(result.merged, key: ancestorRecipesKey)
+    }
+
+    private static func fields(for recipe: Recipe) -> [String: Any]? {
+        guard let ingredientsData = try? JSONEncoder().encode(recipe.ingredients),
+              let ingredientsJSON = String(data: ingredientsData, encoding: .utf8) else { return nil }
+        return [
+            "name": ["stringValue": recipe.name],
+            "ingredientsJSON": ["stringValue": ingredientsJSON],
+            "instructions": ["stringValue": recipe.instructions],
+        ]
+    }
+
+    private static func recipe(from doc: [String: Any]) -> Recipe? {
+        guard let id = documentID(from: doc) else { return nil }
+        let fields = fieldsDict(from: doc)
+        guard
+            let name = stringField(fields, "name"),
+            let ingredientsJSON = stringField(fields, "ingredientsJSON"),
+            let ingredientsData = ingredientsJSON.data(using: .utf8),
+            let ingredients = try? JSONDecoder().decode([RecipeIngredient].self, from: ingredientsData)
+        else { return nil }
+        let instructions = stringField(fields, "instructions") ?? ""
+        return Recipe(id: id, name: name, ingredients: ingredients, instructions: instructions)
     }
 
     // MARK: - Monatsbudget (ein Dokument pro Haushalt statt pro Artikel)

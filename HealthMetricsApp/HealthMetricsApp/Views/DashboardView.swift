@@ -11,6 +11,7 @@ struct DashboardView: View {
     @StateObject private var householdSyncStore = HouseholdSyncStore()
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
+    @StateObject private var nutritionGoalStore = NutritionGoalStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
     @State private var showingAPIKeySettings = false
@@ -194,6 +195,7 @@ struct DashboardView: View {
                         BudgetGaugeCard(store: budgetStore, syncStore: householdSyncStore)
                         ShoppingListsCard(store: budgetStore)
                         FridgeCard(store: budgetStore, apiKeySettings: apiKeySettings)
+                        NutritionCard(store: budgetStore, goalStore: nutritionGoalStore, strainHistory: viewModel.dataStore.strainHistory)
                     } else {
                         TodoCard(store: todoStore)
                     }
