@@ -12,6 +12,7 @@ struct DashboardView: View {
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
     @StateObject private var nutritionGoalStore = NutritionGoalStore()
+    @StateObject private var themeStore = ThemeStore()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
     @State private var showingAPIKeySettings = false
@@ -211,6 +212,14 @@ struct DashboardView: View {
                     .foregroundStyle(AppPalette.textPrimary)
             }
         }
+        // `AppPalette.xxx` sind statische Werte, keine `@Published`-Bindings – eine View liest ihren
+        // aktuellen Wert nur einmal beim (Neu-)Aufbau ihres body. `.id(themeStore.current)` zwingt
+        // SwiftUI bei einem Designwechsel, den kompletten Inhalt als "neue" View zu behandeln und von
+        // Grund auf neu zu bauen, wodurch jede `AppPalette.xxx`-Abfrage den frisch gesetzten Wert
+        // sieht. `.transition` + das `withAnimation` in der Einstellungen-Karte (siehe
+        // `APIKeySettingsSheet`) sorgen für ein weiches Über-/Ausblenden statt eines harten Sprungs.
+        .id(themeStore.current)
+        .transition(.opacity)
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
             Button("OK") { viewModel.errorMessage = nil }
         }, message: {
@@ -231,7 +240,7 @@ struct DashboardView: View {
             }
         }
         .sheet(isPresented: $showingAPIKeySettings) {
-            APIKeySettingsSheet(settings: apiKeySettings)
+            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore)
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()
