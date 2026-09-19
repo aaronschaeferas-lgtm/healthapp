@@ -14,6 +14,39 @@ final class GoogleHealthService {
         self.auth = auth
     }
 
+    /// Führt eine Anfrage aus und wiederholt sie bei `503`/`429` (Googles eigene Empfehlung für diese
+    /// Statuscodes: mit exponentiellem Backoff erneut versuchen, da es sich meist um vorübergehende
+    /// Überlastung/Kontingent-Drosselung handelt, nicht um einen dauerhaften Fehler).
+    private static func performRequestWithRetry(_ request: URLRequest, label: String, maxAttempts: Int = 4) async throws -> Data {
+        var lastStatusCode = -1
+        var lastData = Data()
+        for attempt in 0 ..< maxAttempts {
+            let requestStart = Date()
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let elapsedMs = Int(Date().timeIntervalSince(requestStart) * 1000)
+            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
+            #if DEBUG
+            print("[GoogleHealth] \(label) (\(elapsedMs)ms, Versuch \(attempt + 1)/\(maxAttempts)) -> HTTP \(statusCode), \(data.count) bytes")
+            if statusCode < 200 || statusCode >= 300 || data.count < 40 {
+                print("[GoogleHealth] Body: \(String(data: data, encoding: .utf8) ?? "<nicht lesbar>")")
+            }
+            #endif
+            if statusCode >= 200 && statusCode < 300 {
+                return data
+            }
+            lastStatusCode = statusCode
+            lastData = data
+            guard statusCode == 503 || statusCode == 429 else {
+                throw GoogleHealthError.requestFailed(statusCode, extractErrorMessage(from: data))
+            }
+            if attempt < maxAttempts - 1 {
+                let delaySeconds = pow(2.0, Double(attempt))
+                try await Task.sleep(nanoseconds: UInt64(delaySeconds * 1_000_000_000))
+            }
+        }
+        throw GoogleHealthError.requestFailed(lastStatusCode, extractErrorMessage(from: lastData))
+    }
+
     // MARK: - Generischer Datenpunkt-Abruf (mit Pagination)
 
     private func fetchAllDataPoints(dataType: String, filter: String, maxPages: Int = 8) async throws -> [GoogleDataPoint] {
@@ -33,23 +66,9 @@ final class GoogleHealthService {
             var request = URLRequest(url: components.url!)
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.setValue("application/json", forHTTPHeaderField: "Accept")
-            // Harter Timeout statt des 60s-URLSession-Defaults – damit eine einzelne hängende Anfrage nicht
-            // wie ein Totalabsturz/endloses Laden wirkt, sondern zeitnah einen sichtbaren Fehler wirft.
             request.timeoutInterval = 15
 
-            let requestStart = Date()
-            let (data, response) = try await URLSession.shared.data(for: request)
-            let elapsedMs = Int(Date().timeIntervalSince(requestStart) * 1000)
-            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
-            #if DEBUG
-            print("[GoogleHealth] GET \(dataType) (\(elapsedMs)ms) filter=\"\(filter)\" -> HTTP \(statusCode), \(data.count) bytes")
-            if statusCode < 200 || statusCode >= 300 || data.count < 40 {
-                print("[GoogleHealth] Body: \(String(data: data, encoding: .utf8) ?? "<nicht lesbar>")")
-            }
-            #endif
-            guard statusCode >= 200 && statusCode < 300 else {
-                throw GoogleHealthError.requestFailed(statusCode, Self.extractErrorMessage(from: data))
-            }
+            let data = try await Self.performRequestWithRetry(request, label: "GET \(dataType)")
             let decoded = try JSONDecoder().decode(GoogleDataPointsResponse.self, from: data)
             results.append(contentsOf: decoded.dataPoints ?? [])
             pageToken = (decoded.nextPageToken?.isEmpty == false) ? decoded.nextPageToken : nil
@@ -190,14 +209,7 @@ final class GoogleHealthService {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 15
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
-        #if DEBUG
-        print("[GoogleHealth] GET profile -> HTTP \(statusCode): \(String(data: data, encoding: .utf8) ?? "<nicht lesbar>")")
-        #endif
-        guard statusCode >= 200 && statusCode < 300 else {
-            throw GoogleHealthError.requestFailed(statusCode, Self.extractErrorMessage(from: data))
-        }
+        let data = try await Self.performRequestWithRetry(request, label: "GET profile")
         return try JSONDecoder().decode(GoogleProfile.self, from: data).age
     }
 
