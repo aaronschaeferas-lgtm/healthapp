@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// "Fitness-Briefing": lässt per Claude (`FitnessBriefingService`) einen kurzen, persönlichen Rückblick
-/// + Empfehlung aus den aktuellen Schlaf-/Erholungs-/Belastungswerten erstellen – vom Prinzip her wie
-/// der Kassenzettel-Scan im Budget-Bereich, nur textbasiert statt mit Foto. Der Anthropic-API-Schlüssel
-/// wird jetzt zentral über das Zahnrad oben im Dashboard-Header verwaltet (siehe `DashboardView`).
+/// "Fitness-Briefing": lässt per Gemini (Google AI Studio, `FitnessBriefingService`) einen kurzen,
+/// persönlichen Rückblick + Empfehlung aus den aktuellen Schlaf-/Erholungs-/Belastungswerten erstellen –
+/// vom Prinzip her wie der Kassenzettel-Scan im Budget-Bereich (der weiterhin Claude nutzt), nur
+/// textbasiert statt mit Foto. Der Gemini-API-Schlüssel wird zentral über das Zahnrad oben im
+/// Dashboard-Header verwaltet (siehe `DashboardView`/`APIKeySettingsSheet`).
 struct FitnessBriefingCard: View {
     let sleep: SleepMetrics?
     let recovery: RecoveryMetrics?
@@ -131,7 +132,7 @@ struct FitnessBriefingCard: View {
                     isEvening: isEvening,
                     recentRecovery: recentRecovery,
                     recentStrain: recentStrain,
-                    apiKey: apiKeySettings.apiKey
+                    apiKey: apiKeySettings.geminiApiKey
                 )
                 store.save(text)
                 isExpanded = true

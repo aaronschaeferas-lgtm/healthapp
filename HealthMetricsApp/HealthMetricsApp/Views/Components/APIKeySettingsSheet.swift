@@ -13,6 +13,7 @@ struct APIKeySettingsSheet: View {
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
     @Environment(\.dismiss) private var dismiss
     @State private var draft: String = ""
+    @State private var geminiDraft: String = ""
 
     var body: some View {
         ScrollView {
@@ -50,7 +51,10 @@ struct APIKeySettingsSheet: View {
         .background(AppPalette.bgApp.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .onAppear { draft = settings.apiKey }
+        .onAppear {
+            draft = settings.apiKey
+            geminiDraft = settings.geminiApiKey
+        }
     }
 
     private var designSection: some View {
@@ -216,29 +220,55 @@ struct APIKeySettingsSheet: View {
     }
 
     private var aiSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 18) {
             Text("KI")
                 .font(AppPalette.body(11, weight: .semibold))
                 .tracking(0.3)
                 .foregroundStyle(AppPalette.textMuted)
 
-            Text("Für den Kassenzettel-Scan im Kühlschrank und das Fitness-Briefing wird ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
-                .font(AppPalette.body(12.5))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Fitness-Coach")
+                    .font(AppPalette.body(13.5, weight: .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text("Für das Fitness-Briefing wird ein kostenloser Google-AI-Studio-API-Schlüssel für Gemini benötigt (aistudio.google.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
+                    .font(AppPalette.body(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            SecureField("sk-ant-…", text: $draft)
-                .font(AppPalette.body(14))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 11)
-                .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                SecureField("Gemini-API-Schlüssel", text: $geminiDraft)
+                    .font(AppPalette.body(14))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Kassenzettel-Scan")
+                    .font(AppPalette.body(13.5, weight: .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text("Für den Kassenzettel-Scan im Kühlschrank wird weiterhin ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Ebenfalls nur lokal im Schlüsselbund gespeichert.")
+                    .font(AppPalette.body(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                SecureField("sk-ant-…", text: $draft)
+                    .font(AppPalette.body(14))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 11)
+                    .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
 
             Button {
                 settings.apiKey = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                settings.geminiApiKey = geminiDraft.trimmingCharacters(in: .whitespacesAndNewlines)
                 dismiss()
             } label: {
                 Text("Speichern")

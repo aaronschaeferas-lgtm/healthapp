@@ -10,7 +10,7 @@ enum FitnessBriefingError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return "Kein Anthropic-API-Schlüssel hinterlegt. Bitte über das Zahnrad-Symbol eintragen."
+            return "Kein Gemini-API-Schlüssel hinterlegt. Bitte über das Zahnrad-Symbol eintragen (kostenlos über aistudio.google.com)."
         case .noData:
             return "Noch nicht genug Gesundheitsdaten für ein Briefing."
         case .network(let error):
@@ -23,19 +23,22 @@ enum FitnessBriefingError: LocalizedError {
     }
 }
 
-/// Erstellt ein kurzes, persönliches "Fitness-Briefing" per Claude (Anthropic Messages API, reiner Text
-/// ohne Bild) aus den zuletzt berechneten Schlaf-/Erholungs-/Belastungswerten – dieselbe API wie beim
-/// Kassenzettel-Scan (`ReceiptScanService`), nur ohne Bild-Content-Block. Kein offizielles
-/// Anthropic-Swift-SDK vorhanden, daher ein direkter HTTP-Aufruf.
+/// Erstellt ein kurzes, persönliches "Fitness-Briefing" per Gemini (Google AI Studio, kostenlose
+/// Generative-Language-API, reiner Text ohne Bild) aus den zuletzt berechneten Schlaf-/Erholungs-/
+/// Belastungswerten. Bewusst getrennt vom Anthropic-Schlüssel des Kassenzettel-Scans
+/// (`ReceiptScanService`) – der bleibt bei Claude, nur der Fitness-Coach läuft jetzt über Gemini. Kein
+/// offizielles Google-Swift-SDK eingebunden, daher ein direkter HTTP-Aufruf.
 ///
 /// Passt sich der Tageszeit an: Abends interessiert eher der bisherige HEUTIGE Tag (Empfehlung für den
 /// Feierabend/die kommende Nacht), morgens/tagsüber eher der letzte VOLLSTÄNDIGE Tag von gestern
 /// (Empfehlung für den heutigen Tag) – siehe `reviewStrain`/`isEvening`, die der Aufrufer anhand der
 /// Uhrzeit befüllt (`FitnessBriefingCard`).
 enum FitnessBriefingService {
-    private static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
-    private static let model = "claude-opus-5"
-    private static let apiVersion = "2023-06-01"
+    // "gemini-flash-latest" ist ein von Google gepflegter Alias auf das jeweils aktuelle Flash-Modell –
+    // so bleibt der Coach automatisch auf dem neuesten kostenlosen Modell, ohne dass hier eine konkrete
+    // Versionsnummer veraltet.
+    private static let endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent")!
+    private static let maxAttempts = 4
 
     static func generateBriefing(
         sleep: SleepMetrics?,
@@ -88,54 +91,87 @@ enum FitnessBriefingService {
         }
 
         let requestBody: [String: Any] = [
-            "model": model,
-            "max_tokens": 600,
-            "messages": [
-                ["role": "user", "content": prompt]
+            "contents": [
+                ["parts": [["text": prompt]]]
+            ],
+            "generationConfig": [
+                "maxOutputTokens": 600,
+                // Ein kurzes Fließtext-Briefing braucht kein Reasoning – ohne diese Bremse hängt sich
+                // Gemini teils lange in unsichtbaren "Denk"-Tokens auf, was nur Latenz kostet.
+                "thinkingConfig": ["thinkingBudget": 0],
             ],
         ]
 
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
+        request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(trimmedKey, forHTTPHeaderField: "x-api-key")
-        request.setValue(apiVersion, forHTTPHeaderField: "anthropic-version")
+        // Header statt "?key=..." in der URL, damit der Schlüssel nicht in Proxy-/Server-Zugriffslogs
+        // landet, die typischerweise die Anfrage-URL, aber nicht den Body/Header mitloggen.
+        request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
 
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await URLSession.shared.data(for: request)
-        } catch {
-            throw FitnessBriefingError.network(error)
-        }
-
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw FitnessBriefingError.network(URLError(.badServerResponse))
-        }
-        guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
-                .flatMap { $0["error"] as? [String: Any] }
-                .flatMap { $0["message"] as? String }
-                ?? "HTTP \(httpResponse.statusCode)"
-            throw FitnessBriefingError.apiError(message)
-        }
+        let data = try await performRequestWithRetry(request)
 
         guard
             let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let content = json["content"] as? [[String: Any]]
+            let candidates = json["candidates"] as? [[String: Any]],
+            let firstCandidate = candidates.first,
+            let content = firstCandidate["content"] as? [String: Any],
+            let parts = content["parts"] as? [[String: Any]]
         else {
             throw FitnessBriefingError.empty
         }
 
-        let text = content
-            .filter { ($0["type"] as? String) == "text" }
+        let text = parts
             .compactMap { $0["text"] as? String }
             .joined()
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !text.isEmpty else { throw FitnessBriefingError.empty }
         return text
+    }
+
+    /// Ruft die Gemini-API auf und wiederholt bei 503 ("Model overloaded", im Test tatsächlich
+    /// aufgetreten) bzw. 429 (Rate-Limit) mit exponentiellem Backoff – gleiches Muster wie
+    /// `GoogleHealthService.performRequestWithRetry`. Alle anderen Fehler werfen sofort.
+    private static func performRequestWithRetry(_ request: URLRequest) async throws -> Data {
+        var lastError: Error = FitnessBriefingError.network(URLError(.badServerResponse))
+
+        for attempt in 1...maxAttempts {
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    throw FitnessBriefingError.network(URLError(.badServerResponse))
+                }
+                if (200..<300).contains(httpResponse.statusCode) {
+                    return data
+                }
+                let message = extractErrorMessage(from: data) ?? "HTTP \(httpResponse.statusCode)"
+                if (httpResponse.statusCode == 503 || httpResponse.statusCode == 429), attempt < maxAttempts {
+                    lastError = FitnessBriefingError.apiError(message)
+                    try await Task.sleep(nanoseconds: UInt64(pow(2.0, Double(attempt - 1))) * 1_000_000_000)
+                    continue
+                }
+                throw FitnessBriefingError.apiError(message)
+            } catch let error as FitnessBriefingError {
+                throw error
+            } catch {
+                lastError = FitnessBriefingError.network(error)
+                if attempt == maxAttempts { throw lastError }
+                try await Task.sleep(nanoseconds: UInt64(pow(2.0, Double(attempt - 1))) * 1_000_000_000)
+            }
+        }
+        throw lastError
+    }
+
+    private static func extractErrorMessage(from data: Data) -> String? {
+        guard
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let error = json?["error"] as? [String: Any],
+            let message = error["message"] as? String
+        else { return nil }
+        return message
     }
 
     private static func dataSummary(
