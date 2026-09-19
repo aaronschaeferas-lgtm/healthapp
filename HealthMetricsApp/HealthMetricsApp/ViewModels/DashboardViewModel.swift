@@ -1,12 +1,14 @@
 import Foundation
 
 /// Lädt Gesundheits-Rohdaten und berechnet Sleep/Recovery/Strain über die Calculators, schreibt das
-/// Ergebnis in den `HealthKitDataStore`. Zwei Quellen (siehe `HealthDataProvider`, `provider(for:)`):
-/// Google Health für heute/gestern (geringere Sync-Verzögerung, der eigentliche Grund für die Anbindung),
-/// Apple Health für alles Ältere – 30 Tage Historie komplett über die noch junge Google Health API
-/// abzufragen sprengte deren Standard-Kontingent (HTTP 503). Ernährung (konsumierte Kalorien) läuft
-/// davon unabhängig immer über Apple Health, da Google dafür keinen Lese-Scope hat. Die View bindet sich
-/// ausschließlich an dieses ViewModel (MVVM).
+/// Ergebnis in den `HealthKitDataStore`. Schlaf/Erholung: zwei Quellen (siehe `HealthDataProvider`,
+/// `provider(for:)`) – Google Health für heute/gestern (geringere Sync-Verzögerung, der eigentliche Grund
+/// für die Anbindung), Apple Health für alles Ältere (30 Tage Historie komplett über die noch junge
+/// Google Health API abzufragen sprengte deren Standard-Kontingent, HTTP 503). Belastung (Strain) läuft
+/// bewusst IMMER über Apple Health, unabhängig vom Tag – siehe `loadStrainMetrics` für den Hintergrund
+/// (Fitbit/Google Health misst außerhalb aktiver Trainings zu spärlich für den Zonen-Algorithmus).
+/// Ernährung (konsumierte Kalorien) läuft ebenfalls immer über Apple Health, da Google dafür keinen
+/// Lese-Scope hat. Die View bindet sich ausschließlich an dieses ViewModel (MVVM).
 @MainActor
 final class DashboardViewModel: ObservableObject {
     @Published private(set) var isLoading = false
@@ -93,7 +95,7 @@ final class DashboardViewModel: ObservableObject {
 
                 // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
                 async let sleepTask = loadSleepMetrics(for: day, provider: dayProvider, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)
-                async let strainTask = loadStrainMetrics(for: day, provider: dayProvider, maxHeartRate: maxHR)
+                async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
 
                 let sleep = try await sleepTask
                 sleepResults.append(sleep)
@@ -177,16 +179,17 @@ final class DashboardViewModel: ObservableObject {
         )
     }
 
-    private func loadStrainMetrics(for day: Date, provider: HealthDataProvider, maxHeartRate: Double) async throws -> StrainMetrics {
+    /// Belastung läuft bewusst IMMER über Apple Health, unabhängig vom Tag (anders als Schlaf/Erholung,
+    /// siehe `provider(for:)`): Der Strain-Score braucht durchgehende Herzfrequenz-Samples mit engen
+    /// Abständen (siehe `HeartRateZoneCalculator`), Fitbit/Google Health liefert die außerhalb aktiver
+    /// Trainings zu spärlich dafür – selbst mit großzügigerer Lücken-Toleranz blieb der Wert nahe 0.
+    private func loadStrainMetrics(for day: Date, maxHeartRate: Double) async throws -> StrainMetrics {
         let interval = DateHelpers.dayInterval(for: day)
-        // Unabhängige Abfragen gleichzeitig statt nacheinander starten – bei einer REST-API wie Google
-        // Health (anders als den sehr schnellen lokalen HealthKit-Abfragen) summiert sich sequenzielle
-        // Latenz sonst spürbar. Ernährung läuft unabhängig vom gewählten `provider` immer über Apple
-        // Health (kein Google-Lese-Scope dafür, siehe GoogleHealthConfig).
-        async let heartRateSamplesTask = provider.fetchHeartRateSamples(from: interval.start, to: interval.end)
-        async let workoutsRawTask = provider.fetchWorkouts(from: interval.start, to: interval.end)
-        async let activeEnergyTask = provider.fetchActiveEnergy(from: interval.start, to: interval.end)
-        async let distanceTask = provider.fetchDistance(from: interval.start, to: interval.end)
+        // Unabhängige Abfragen gleichzeitig statt nacheinander starten.
+        async let heartRateSamplesTask = healthKitManager.fetchHeartRateSamples(from: interval.start, to: interval.end)
+        async let workoutsRawTask = healthKitManager.fetchWorkouts(from: interval.start, to: interval.end)
+        async let activeEnergyTask = healthKitManager.fetchActiveEnergy(from: interval.start, to: interval.end)
+        async let distanceTask = healthKitManager.fetchDistance(from: interval.start, to: interval.end)
         async let dietaryEnergyTask = healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
         let heartRateSamples = try await heartRateSamplesTask
@@ -203,7 +206,7 @@ final class DashboardViewModel: ObservableObject {
         for workout in workoutsRaw {
             let workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
             let (workoutScore, workoutZones) = StrainScoreCalculator.score(forHeartRateSamples: workoutHR, maxHeartRate: maxHeartRate)
-            let avgMax = try await provider.heartRateStatistics(from: workout.startDate, to: workout.endDate)
+            let avgMax = try await healthKitManager.heartRateStatistics(from: workout.startDate, to: workout.endDate)
 
             workoutSummaries.append(WorkoutSummary(
                 id: UUID(),
