@@ -290,7 +290,6 @@ struct VitalzeichenCard: View {
 
     @State private var range: TrendRange = .week
     @State private var metricKey: TrendMetricKey = .rhr
-    @State private var isExpanded = false
 
     enum TrendMetricKey: String, CaseIterable, Identifiable {
         case rhr, hrv, vo2max, respiratoryRate, bloodOxygen, skinTemperature
@@ -383,55 +382,40 @@ struct VitalzeichenCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Immer ausgeklappt (kein Ein-/Ausklapp-Mechanismus mehr) – daher hier bewusst kein Button,
+            // nur noch statischer Titel.
             HStack(alignment: .firstTextBaseline) {
-                Button {
-                    withAnimation(.playful) {
-                        isExpanded.toggle()
-                    }
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(range.longLabel)
-                                .font(AppPalette.body(13))
-                                .foregroundStyle(AppPalette.textMuted)
-                            Text("Vitalzeichen")
-                                .font(AppPalette.display(20, weight: .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                        }
-                        Image(systemName: "chevron.down")
-                            .font(AppPalette.display(15, weight: .semibold))
-                            .foregroundStyle(AppPalette.textMuted)
-                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    }
-                    .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(range.longLabel)
+                        .font(AppPalette.body(13))
+                        .foregroundStyle(AppPalette.textMuted)
+                    Text("Vitalzeichen")
+                        .font(AppPalette.display(20, weight: .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
                 }
-                .buttonStyle(PlayfulPressStyle())
 
                 Spacer()
 
-                if isExpanded {
-                    HStack(spacing: 4) {
-                        ForEach(TrendRange.allCases) { r in
-                            Button {
-                                range = r
-                            } label: {
-                                Text(r.label)
-                                    .font(AppPalette.body(11.5, weight: .medium))
-                                    .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
-                            }
-                            .buttonStyle(PlayfulPressStyle())
+                HStack(spacing: 4) {
+                    ForEach(TrendRange.allCases) { r in
+                        Button {
+                            range = r
+                        } label: {
+                            Text(r.label)
+                                .font(AppPalette.body(11.5, weight: .medium))
+                                .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
                         }
+                        .buttonStyle(PlayfulPressStyle())
                     }
-                    .padding(3)
-                    .background(AppPalette.surfaceAlt, in: Capsule())
                 }
+                .padding(3)
+                .background(AppPalette.surfaceAlt, in: Capsule())
             }
-            .padding(.bottom, isExpanded ? 14 : 0)
+            .padding(.bottom, 14)
 
-            if isExpanded {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(TrendMetricKey.allCases) { key in
@@ -461,7 +445,6 @@ struct VitalzeichenCard: View {
                 range: range,
                 note: { delta in note(for: metricKey, delta: delta) }
             )
-            }
         }
         .playfulCard()
     }

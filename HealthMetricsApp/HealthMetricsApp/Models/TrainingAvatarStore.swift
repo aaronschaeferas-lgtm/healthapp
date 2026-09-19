@@ -35,14 +35,29 @@ final class TrainingAvatarStore: ObservableObject {
         completed.contains(category)
     }
 
-    /// Für Cardio: direktes Umschalten ohne Übungs-Eintragung (keine Übungsliste vorhanden).
-    func toggle(_ category: WorkoutCategory) {
-        if completed.contains(category) {
-            completed.remove(category)
-        } else {
-            completed.insert(category)
+    /// Cardio lässt sich nicht mehr manuell antippen – stattdessen wird bei jedem Laden/Aktualisieren der
+    /// Health-Daten neu ausgewertet (siehe `DashboardView`), ob diese Woche ein automatisch erkanntes
+    /// Workout vorliegt, dem keine manuell protokollierte Krafttraining-Einheit zeitlich zugeordnet werden
+    /// konnte (siehe `WorkoutMatcher`). Nur dann gilt Cardio als erledigt.
+    func syncCardioCompletion(strainHistory: [StrainMetrics]) {
+        let calendar = Calendar.current
+        let now = Date()
+        let isThisWeek: (Date) -> Bool = {
+            calendar.isDate($0, equalTo: now, toGranularity: .weekOfYear)
+                && calendar.isDate($0, equalTo: now, toGranularity: .yearForWeekOfYear)
         }
-        persistCompleted()
+
+        let thisWeekActivities = strainHistory.filter { isThisWeek($0.date) }.flatMap(\.workouts)
+        let thisWeekSessions = history.filter { isThisWeek($0.date) }
+        let hasUnmatchedActivity = !WorkoutMatcher.match(activities: thisWeekActivities, sessions: thisWeekSessions).unmatchedActivities.isEmpty
+
+        if hasUnmatchedActivity, !completed.contains(.cardio) {
+            completed.insert(.cardio)
+            persistCompleted()
+        } else if !hasUnmatchedActivity, completed.contains(.cardio) {
+            completed.remove(.cardio)
+            persistCompleted()
+        }
     }
 
     /// Für Push/Pull/Beine+Bauch: markiert den Slot als erledigt und speichert die im Sheet

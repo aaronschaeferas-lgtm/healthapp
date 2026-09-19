@@ -83,10 +83,8 @@ struct TrainingAvatarCard: View {
 
     private func handleTap(_ category: WorkoutCategory) {
         guard category.exercises != nil else {
-            // Cardio: keine Übungsliste, direkter Toggle wie zuvor.
-            withAnimation(.playful) {
-                store.toggle(category)
-            }
+            // Cardio lässt sich nicht manuell abhaken – der Erledigt-Status kommt ausschließlich
+            // automatisch aus `TrainingAvatarStore.syncCardioCompletion`, ein Tap hier tut also nichts.
             return
         }
         sheetCategory = category
@@ -192,7 +190,7 @@ private struct LiquidGlassWorkoutRow: View {
                         .font(AppPalette.body(15, weight: .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
-                    Text(isDone ? "Fertig" : "Offen")
+                    Text(isDone ? "Fertig" : (category == .cardio ? "Automatisch" : "Offen"))
                         .font(AppPalette.body(12.5, weight: .medium))
                         .foregroundStyle(isDone ? AppPalette.fillSuccess : AppPalette.textMuted)
                 }

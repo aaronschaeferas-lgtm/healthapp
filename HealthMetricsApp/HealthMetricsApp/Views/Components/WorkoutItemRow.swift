@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Eine Trainings-Zeile in der `TrainingAvatarCard`: Icon-Kreis (Kategorie-Icon, nach Erledigung
-/// ein Häkchen), Label + Status, Chevron. Tippen schaltet den Erledigt-Status um (MVP – ein
-/// künftiges Detail-Logging öffnet hier stattdessen ein eigenes Eintragungs-Fenster).
+/// ein Häkchen), Label + Status, Chevron. Tippen öffnet das Eintragungs-Sheet – außer bei Cardio, das
+/// automatisch erledigt wird (siehe `TrainingAvatarCard.handleTap`) und "Automatisch" statt "Noch offen"
+/// anzeigt, solange es noch nicht erledigt ist.
 struct WorkoutItemRow: View {
     let category: WorkoutCategory
     let isDone: Bool
@@ -28,7 +29,7 @@ struct WorkoutItemRow: View {
                         .font(AppPalette.body(14, weight: .medium))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
-                    Text(isDone ? "Erledigt" : "Noch offen")
+                    Text(isDone ? "Erledigt" : (category == .cardio ? "Automatisch" : "Noch offen"))
                         .font(AppPalette.body(12))
                         .foregroundStyle(isDone ? AppPalette.fillSuccess : AppPalette.textMuted)
                 }

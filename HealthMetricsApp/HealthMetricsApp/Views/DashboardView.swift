@@ -1,34 +1,22 @@
 import SwiftUI
 
+/// App-Fokus ist rein gesundheitsbezogen – Budget & Einkauf sowie Journal sind bewusst ausgebaut (sollen
+/// später eine eigene, separate App werden) und deshalb nicht mehr verdrahtet: nur noch der frühere
+/// "Fitness"-Tab, daher auch kein Tab-Switcher mehr. Die zugehörigen Views/Stores/Models (u.a.
+/// `BudgetStore`, `TodoStore`, `HouseholdSyncStore`, `MonthlyBudgetCard`, `NutritionCard`, `TodoCard`)
+/// bleiben unverändert im Projekt, damit sich die separate App später ohne Verlust daraus aufbauen lässt.
 struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
     // Hier statt in TrainingAvatarCard selbst gehalten, damit DailyOverviewCard/TrainingProgressCard
     // dieselbe Historie sehen (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
     @StateObject private var trainingStore = TrainingAvatarStore()
-    @StateObject private var todoStore = TodoStore()
-    @StateObject private var budgetStore = BudgetStore()
     @StateObject private var apiKeySettings = APIKeySettingsStore()
-    @StateObject private var householdSyncStore = HouseholdSyncStore()
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
-    @StateObject private var nutritionGoalStore = NutritionGoalStore()
     @StateObject private var themeStore = ThemeStore()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
-    @State private var tab: DashboardTab = .fitness
     @State private var showingAPIKeySettings = false
-
-    enum DashboardTab: String, CaseIterable, Identifiable {
-        case fitness, budget, personal
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .fitness: return "Fitness"
-            case .budget: return "Budget & Einkauf"
-            case .personal: return "Journal"
-            }
-        }
-    }
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
@@ -67,11 +55,6 @@ struct DashboardView: View {
         // Bewusst kein NavigationStack: die App braucht keine Navigations-Push/Pop-Funktionalität
         // (Detailansichten laufen über .sheet()), und NavigationStack + versteckter Toolbar reservierte
         // trotzdem sichtbar Platz oben, wie im Screenshot zu sehen ("Inhalt startet in der Bildschirmmitte").
-        // Radius für den Tab-Switcher: bei "Liquid Glass" eine volle Pille wie `.lg-pill` in der
-        // Vorlage, bei "Verspielt" der bisherige, nur leicht gerundete Rechteck-Look.
-        let tabTrackRadius: CGFloat = AppPalette.theme == .liquidGlass ? AppPalette.radiusPill : 20
-        let tabRadius: CGFloat = AppPalette.theme == .liquidGlass ? AppPalette.radiusPill : 15
-
         ZStack {
             AppPalette.bgApp.ignoresSafeArea()
 
@@ -121,11 +104,7 @@ struct DashboardView: View {
                                 isRefreshing = true
                             }
                             Task {
-                                // Unabhängige Vorgänge (HealthKit-Reload, Haushalts-Sync) parallel statt
-                                // nacheinander, damit der Button nicht unnötig lange dreht.
-                                async let healthRefresh: Void = viewModel.refresh()
-                                async let householdSync: Void = householdSyncStore.sync(with: budgetStore)
-                                _ = await (healthRefresh, householdSync)
+                                await viewModel.refresh()
                                 withAnimation(.default) {
                                     isRefreshing = false
                                 }
@@ -151,81 +130,39 @@ struct DashboardView: View {
                     }
                     .padding(.top, 8)
 
-                    HStack(spacing: 8) {
-                        ForEach(DashboardTab.allCases) { t in
-                            Button {
-                                tab = t
-                            } label: {
-                                Text(t.label)
-                                    .font(AppPalette.display(13, weight: .bold))
-                                    .foregroundStyle(t == tab ? Color.white : AppPalette.textSecondary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 10)
-                                    .background(t == tab ? AppPalette.ink : .clear, in: RoundedRectangle(cornerRadius: tabRadius, style: .continuous))
-                                    .compositingGroup()
-                                    .shadow(color: t == tab ? .black.opacity(0.15) : .clear, radius: 0, x: 0, y: 2)
+                    MetricSummaryCard(
+                        sleepMetrics: viewModel.dataStore.today,
+                        recoveryMetrics: viewModel.dataStore.todayRecovery,
+                        strainMetrics: viewModel.dataStore.todayStrain,
+                        briefingTodayStrain: viewModel.dataStore.todayStrain,
+                        briefingYesterdayStrain: viewModel.dataStore.strainHistory.dropLast().last,
+                        briefingRecentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
+                        briefingRecentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
+                        briefingStore: fitnessBriefingStore,
+                        apiKeySettings: apiKeySettings,
+                        recoveryHistory: viewModel.dataStore.recoveryHistory,
+                        sleepHistory: viewModel.dataStore.sleepHistory,
+                        weeklyWorkoutsDone: trainingStore.completed.count,
+                        goalsStore: fitnessGoalsStore
+                    )
+
+                    VitalzeichenCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
+
+                    TrainingAvatarCard(store: trainingStore)
+
+                    DailyOverviewCard(
+                        sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
+                        activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
+                        heartRateSamples: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.heartRateSamples },
+                        strengthSessions: trainingStore.history.filter { $0.date >= weekAgo },
+                        store: trainingStore,
+                        maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
+                        onDeleteSession: { session in
+                            withAnimation(.playful) {
+                                trainingStore.deleteSession(session)
                             }
-                            .buttonStyle(PlayfulPressStyle())
                         }
-                    }
-                    .padding(6)
-                    .background {
-                        if AppPalette.theme == .liquidGlass {
-                            RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous)
-                                .fill(.ultraThinMaterial)
-                                .environment(\.colorScheme, .dark)
-                                .overlay(RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous).fill(AppPalette.tabTrackBg.opacity(0.4)))
-                        } else {
-                            RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous).fill(AppPalette.tabTrackBg)
-                        }
-                    }
-                    .overlay(RoundedRectangle(cornerRadius: tabTrackRadius, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard))
-
-                    if tab == .fitness {
-                        MetricSummaryCard(
-                            sleepMetrics: viewModel.dataStore.today,
-                            recoveryMetrics: viewModel.dataStore.todayRecovery,
-                            strainMetrics: viewModel.dataStore.todayStrain,
-                            briefingTodayStrain: viewModel.dataStore.todayStrain,
-                            briefingYesterdayStrain: viewModel.dataStore.strainHistory.dropLast().last,
-                            briefingRecentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
-                            briefingRecentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
-                            briefingStore: fitnessBriefingStore,
-                            apiKeySettings: apiKeySettings,
-                            recoveryHistory: viewModel.dataStore.recoveryHistory,
-                            sleepHistory: viewModel.dataStore.sleepHistory,
-                            weeklyWorkoutsDone: trainingStore.completed.count,
-                            goalsStore: fitnessGoalsStore
-                        )
-
-                        VitalzeichenCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
-
-                        TrainingAvatarCard(store: trainingStore)
-
-                        DailyOverviewCard(
-                            sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
-                            activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
-                            heartRateSamples: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.heartRateSamples },
-                            strengthSessions: trainingStore.history.filter { $0.date >= weekAgo },
-                            store: trainingStore,
-                            maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
-                            onDeleteSession: { session in
-                                withAnimation(.playful) {
-                                    trainingStore.deleteSession(session)
-                                }
-                            }
-                        )
-                    } else if tab == .budget {
-                        MonthlyBudgetCard(store: budgetStore)
-                        BudgetGaugeCard(store: budgetStore, syncStore: householdSyncStore)
-                        ShoppingListsCard(store: budgetStore)
-                        FridgeCard(store: budgetStore, apiKeySettings: apiKeySettings)
-                        NutritionCard(store: budgetStore, goalStore: nutritionGoalStore, strainHistory: viewModel.dataStore.strainHistory)
-                    } else {
-                        TodoCard(store: todoStore)
-                    }
+                    )
                 }
                 .padding()
             }
@@ -251,14 +188,13 @@ struct DashboardView: View {
         }, message: {
             Text(viewModel.errorMessage ?? "")
         })
-        // EINE einzige zentrale "Fertig"-Taste über der Tastatur für die ganze App (z.B. für die
-        // .decimalPad-Zahlenfelder in BudgetGaugeCard/MonthlyBudgetCard). Mehrere Karten, die jede für
-        // sich eine eigene `.toolbar(placement: .keyboard)` registrieren, lässt SwiftUI zu einer
+        // EINE einzige zentrale "Fertig"-Taste über der Tastatur für die ganze App. Mehrere Karten, die
+        // jede für sich eine eigene `.toolbar(placement: .keyboard)` registrieren, lässt SwiftUI zu einer
         // mehrfach angezeigten, dabei nicht mehr zuverlässig funktionierenden Tastenreihe verschmelzen,
-        // sobald mehr als eine dieser Karten gleichzeitig eingehängt ist (hier: der ganze Budget-Tab).
-        // Mit genau einer Registrierung hier und `KeyboardDismiss.now()` (löst den First Responder,
-        // unabhängig von dessen konkretem FocusState) als Aktion gibt es nur noch diesen einen Button,
-        // der zuverlässig das jeweils aktive Feld schließt.
+        // sobald mehr als eine dieser Karten gleichzeitig eingehängt ist. Mit genau einer Registrierung
+        // hier und `KeyboardDismiss.now()` (löst den First Responder, unabhängig von dessen konkretem
+        // FocusState) als Aktion gibt es nur noch diesen einen Button, der zuverlässig das jeweils aktive
+        // Feld schließt.
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -267,6 +203,14 @@ struct DashboardView: View {
         }
         .sheet(isPresented: $showingAPIKeySettings) {
             APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore, googleHealthAuth: googleHealthAuth)
+        }
+        // Cardio lässt sich nicht mehr manuell abhaken (siehe TrainingAvatarCard.handleTap) – stattdessen
+        // bei jedem (Neu-)Laden der Health-Daten neu auswerten, ob diese Woche ein automatisch erkanntes
+        // Workout ohne zugeordnete Krafttraining-Einheit vorliegt (siehe
+        // TrainingAvatarStore.syncCardioCompletion). `initial: true` wertet auch beim ersten Erscheinen
+        // sofort aus, nicht erst nach der ersten Änderung.
+        .onChange(of: viewModel.dataStore.strainHistory, initial: true) { _, newValue in
+            trainingStore.syncCardioCompletion(strainHistory: newValue)
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()

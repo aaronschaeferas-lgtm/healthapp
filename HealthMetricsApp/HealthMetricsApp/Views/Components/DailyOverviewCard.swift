@@ -39,36 +39,22 @@ struct DailyOverviewCard: View {
         let kind: Kind
     }
 
-    /// Maximaler Abstand zwischen manuell eingetragener Einheit und automatisch erkanntem Workout,
-    /// damit beide noch als "dasselbe Training" gelten (z.B. Apple Watch erkennt den Beginn, die Sätze
-    /// werden aber erst nach dem Training in der App eingetragen).
-    private static let linkWindow: TimeInterval = 3 * 60 * 60
-
     /// Ordnet jeder Krafttraining-Einheit das zeitlich naheliegendste (noch nicht verwendete) automatisch
-    /// erkannte Workout zu, statt beide als getrennte Zeilen zu zeigen.
+    /// erkannte Workout zu, statt beide als getrennte Zeilen zu zeigen (geteilte Matching-Logik siehe
+    /// `WorkoutMatcher`, auch von `TrainingAvatarStore.syncCardioCompletion` genutzt).
     private func matchedRows(activities: [WorkoutSummary], sessions: [WorkoutSessionEntry]) -> [Row] {
-        var remainingActivities = activities
-        var result: [Row] = []
-
-        for session in sessions {
-            let candidates = remainingActivities.indices.filter {
-                abs(remainingActivities[$0].startDate.timeIntervalSince(session.date)) <= Self.linkWindow
-            }
-            if let bestIndex = candidates.min(by: {
-                abs(remainingActivities[$0].startDate.timeIntervalSince(session.date))
-                    < abs(remainingActivities[$1].startDate.timeIntervalSince(session.date))
-            }) {
-                let activity = remainingActivities.remove(at: bestIndex)
-                result.append(Row(id: "combined-\(session.id)", time: session.date, kind: .combined(session: session, activity: activity)))
-            } else {
-                result.append(Row(id: "strength-\(session.id)", time: session.date, kind: .strength(session)))
-            }
+        let result = WorkoutMatcher.match(activities: activities, sessions: sessions)
+        var rows: [Row] = []
+        for pair in result.matched {
+            rows.append(Row(id: "combined-\(pair.session.id)", time: pair.session.date, kind: .combined(session: pair.session, activity: pair.activity)))
         }
-
-        for activity in remainingActivities {
-            result.append(Row(id: "activity-\(activity.id)", time: activity.startDate, kind: .activity(activity)))
+        for session in result.unmatchedSessions {
+            rows.append(Row(id: "strength-\(session.id)", time: session.date, kind: .strength(session)))
         }
-        return result
+        for activity in result.unmatchedActivities {
+            rows.append(Row(id: "activity-\(activity.id)", time: activity.startDate, kind: .activity(activity)))
+        }
+        return rows
     }
 
     private var rows: [Row] {

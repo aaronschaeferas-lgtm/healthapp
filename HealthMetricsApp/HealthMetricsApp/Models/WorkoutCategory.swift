@@ -1,12 +1,16 @@
 import Foundation
 
 /// Die vier festen wöchentlichen Trainings-"Slots" des Trainingsavatars (für Rang-Fortschritt/Badge).
-/// Bewusst neutral als "Workout 1..4" statt Muskelgruppen-Namen beschriftet – was in einem Slot
-/// trainiert wird, bestimmt der Nutzer jetzt frei im Eintragungs-Sheet (Workout-Art-Feld + freie
-/// Übungsauswahl aus `exercisePool`, siehe `WorkoutSheetView`), statt an eine feste Kategorie gebunden
-/// zu sein. Push/Pull/Beine+Bauch dienen intern weiterhin als Fallback-Übungsliste (Slot 1-3 starten
-/// mit einer sinnvollen Vorauswahl, falls noch keine eigene Historie existiert); Cardio hat (noch)
-/// keine eigene Liste und wird direkt per Antippen als erledigt/offen umgeschaltet.
+/// Die ersten drei sind bewusst neutral als "Workout 1..3" statt Muskelgruppen-Namen beschriftet – was
+/// in einem Slot trainiert wird, bestimmt der Nutzer jetzt frei im Eintragungs-Sheet (Workout-Art-Feld +
+/// freie Übungsauswahl aus `exercisePool`, siehe `WorkoutSheetView`), statt an eine feste Kategorie
+/// gebunden zu sein. Push/Pull/Beine+Bauch dienen intern weiterhin als Fallback-Übungsliste (Slot 1-3
+/// starten mit einer sinnvollen Vorauswahl, falls noch keine eigene Historie existiert).
+/// "Cardio" ist der vierte Slot und funktioniert anders als die anderen drei: keine Übungsliste, kein
+/// manuelles Antippen zum Umschalten – er wird automatisch erledigt markiert, sobald in der laufenden
+/// Woche ein von Health automatisch erkanntes Workout vorliegt, dem keine manuell protokollierte
+/// Krafttraining-Einheit zeitlich zugeordnet werden konnte (siehe `WorkoutMatcher`,
+/// `TrainingAvatarStore.syncCardioCompletion`).
 enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
     case push, pull, legsAbs, cardio
 
@@ -17,7 +21,7 @@ enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
         case .push: return "Workout 1"
         case .pull: return "Workout 2"
         case .legsAbs: return "Workout 3"
-        case .cardio: return "Workout 4"
+        case .cardio: return "Cardio"
         }
     }
 
@@ -26,7 +30,8 @@ enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
     /// Icons je Kategorie würden also eine Festlegung suggerieren, die es gar nicht mehr gibt.
     var systemImage: String { "dumbbell.fill" }
 
-    /// Feste Übungsauswahl für das Eintragungs-Sheet. `nil` bedeutet: keine Liste, direkter Toggle (Cardio).
+    /// Feste Übungsauswahl für das Eintragungs-Sheet. `nil` bedeutet: keine Liste (nur Cardio, dort
+    /// automatisch statt über das Sheet erledigt, siehe oben).
     var exercises: [String]? {
         switch self {
         case .push:
