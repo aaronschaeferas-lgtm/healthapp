@@ -13,6 +13,7 @@ struct DashboardView: View {
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
     @StateObject private var nutritionGoalStore = NutritionGoalStore()
     @StateObject private var themeStore = ThemeStore()
+    @StateObject private var googleHealthAuth = GoogleHealthAuthManager()
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
     @State private var showingAPIKeySettings = false
@@ -263,7 +264,7 @@ struct DashboardView: View {
             }
         }
         .sheet(isPresented: $showingAPIKeySettings) {
-            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore)
+            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore, googleHealthAuth: googleHealthAuth)
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()

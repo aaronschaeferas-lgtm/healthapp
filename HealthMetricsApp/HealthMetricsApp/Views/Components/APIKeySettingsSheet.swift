@@ -9,6 +9,7 @@ struct APIKeySettingsSheet: View {
     @ObservedObject var settings: APIKeySettingsStore
     @ObservedObject var themeStore: ThemeStore
     @ObservedObject var goalsStore: FitnessGoalsStore
+    @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
     @Environment(\.dismiss) private var dismiss
     @State private var draft: String = ""
 
@@ -33,6 +34,10 @@ struct APIKeySettingsSheet: View {
                 DashedDivider()
 
                 goalsSection
+
+                DashedDivider()
+
+                dataSourceSection
 
                 DashedDivider()
 
@@ -135,6 +140,60 @@ struct APIKeySettingsSheet: View {
         }
     }
 
+    private var dataSourceSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("DATENQUELLE")
+                .font(AppPalette.body(11, weight: .semibold))
+                .tracking(0.3)
+                .foregroundStyle(AppPalette.textMuted)
+
+            Text("Optional: Verbinde Google Health (läuft über deine Fitbit-/Wear-OS-Uhr), um Trainingsdaten direkt und mit geringerer Verzögerung statt über Apple Health zu beziehen. Apple Health bleibt für alle anderen Werte weiterhin die Quelle.")
+                .font(AppPalette.body(12.5))
+                .foregroundStyle(AppPalette.textSecondary)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 12) {
+                Image(systemName: googleHealthAuth.isConnected ? "checkmark.circle.fill" : "link.circle")
+                    .font(AppPalette.body(17))
+                    .foregroundStyle(googleHealthAuth.isConnected ? AppPalette.fillSuccess : AppPalette.textMuted)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(googleHealthAuth.isConnected ? "Google Health verbunden" : "Nicht verbunden")
+                        .font(AppPalette.body(13.5, weight: .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Google-Konto mit Fitbit-Verknüpfung")
+                        .font(AppPalette.body(11.5))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                Spacer()
+                Button {
+                    if googleHealthAuth.isConnected {
+                        googleHealthAuth.disconnect()
+                    } else {
+                        googleHealthAuth.startLogin()
+                    }
+                } label: {
+                    Text(googleHealthAuth.isConnected ? "Trennen" : "Verbinden")
+                        .font(AppPalette.body(12.5, weight: .semibold))
+                        .foregroundStyle(googleHealthAuth.isConnected ? AppPalette.danger : AppPalette.accentBlue)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
+            .padding(12)
+            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+
+            if let errorMessage = googleHealthAuth.errorMessage {
+                Text(errorMessage)
+                    .font(AppPalette.body(12))
+                    .foregroundStyle(AppPalette.danger)
+            }
+        }
+    }
+
     private func formatGoal(_ value: Double) -> String {
         value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
     }
@@ -223,5 +282,5 @@ private struct GoalStepperRow: View {
 }
 
 #Preview {
-    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore(), goalsStore: FitnessGoalsStore())
+    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore(), goalsStore: FitnessGoalsStore(), googleHealthAuth: GoogleHealthAuthManager())
 }

@@ -51,6 +51,11 @@ targets:
           - Inter-Medium.ttf
           - Inter-SemiBold.ttf
           - Inter-Bold.ttf
+        # Redirect-Ziel für den Google-OAuth-Login (Google Health API), siehe GoogleHealthAuthManager.
+        # Muss exakt dem "iOS-URL-Schema" aus der Google Cloud Console entsprechen (GoogleHealthConfig.urlScheme).
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - com.googleusercontent.apps.646052528535-8k43corcaev58c2ups9bdren1rkrj1g6
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp
