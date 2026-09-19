@@ -208,13 +208,15 @@ extension GoogleHealthAuthManager: ASWebAuthenticationPresentationContextProvidi
 enum GoogleHealthError: LocalizedError {
     case notConnected
     case tokenRefreshFailed
-    case requestFailed(Int)
+    case requestFailed(Int, String?)
 
     var errorDescription: String? {
         switch self {
         case .notConnected: return "Nicht mit Google Health verbunden."
         case .tokenRefreshFailed: return "Anmeldung bei Google konnte nicht erneuert werden – bitte neu verbinden."
-        case .requestFailed(let code): return "Google-Health-Anfrage fehlgeschlagen (Status \(code))."
+        case .requestFailed(let code, let message):
+            if let message { return "Google-Health-Anfrage fehlgeschlagen (Status \(code)): \(message)" }
+            return "Google-Health-Anfrage fehlgeschlagen (Status \(code))."
         }
     }
 }

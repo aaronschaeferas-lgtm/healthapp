@@ -35,8 +35,15 @@ final class GoogleHealthService {
             request.setValue("application/json", forHTTPHeaderField: "Accept")
 
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard let httpResponse = response as? HTTPURLResponse, (200 ..< 300).contains(httpResponse.statusCode) else {
-                throw GoogleHealthError.requestFailed((response as? HTTPURLResponse)?.statusCode ?? -1)
+            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
+            #if DEBUG
+            print("[GoogleHealth] GET \(dataType) filter=\"\(filter)\" -> HTTP \(statusCode), \(data.count) bytes")
+            if statusCode < 200 || statusCode >= 300 || data.count < 40 {
+                print("[GoogleHealth] Body: \(String(data: data, encoding: .utf8) ?? "<nicht lesbar>")")
+            }
+            #endif
+            guard statusCode >= 200 && statusCode < 300 else {
+                throw GoogleHealthError.requestFailed(statusCode, Self.extractErrorMessage(from: data))
             }
             let decoded = try JSONDecoder().decode(GoogleDataPointsResponse.self, from: data)
             results.append(contentsOf: decoded.dataPoints)
@@ -178,10 +185,23 @@ final class GoogleHealthService {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200 ..< 300).contains(httpResponse.statusCode) else {
-            throw GoogleHealthError.requestFailed((response as? HTTPURLResponse)?.statusCode ?? -1)
+        let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
+        #if DEBUG
+        print("[GoogleHealth] GET profile -> HTTP \(statusCode): \(String(data: data, encoding: .utf8) ?? "<nicht lesbar>")")
+        #endif
+        guard statusCode >= 200 && statusCode < 300 else {
+            throw GoogleHealthError.requestFailed(statusCode, Self.extractErrorMessage(from: data))
         }
         return try JSONDecoder().decode(GoogleProfile.self, from: data).age
+    }
+
+    /// Google-API-Fehlerantworten haben die Form `{"error":{"code":403,"message":"...","status":"..."}}` –
+    /// dieser Klartext ist viel aussagekräftiger als ein reiner HTTP-Statuscode (z.B. "fehlender Scope"
+    /// vs. "ungültiger Filter-Ausdruck").
+    private static func extractErrorMessage(from data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = json["error"] as? [String: Any] else { return nil }
+        return error["message"] as? String
     }
 
     // MARK: - Zeit-/Datumsformatierung
