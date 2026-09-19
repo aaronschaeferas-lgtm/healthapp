@@ -144,15 +144,23 @@ final class GoogleHealthAuthManager: NSObject, ObservableObject {
         var request = URLRequest(url: URL(string: GoogleHealthConfig.tokenEndpoint)!)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
         request.httpBody = parameters
             .map { key, value in
                 "\(key)=\(value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value)"
             }
             .joined(separator: "&")
             .data(using: .utf8)
+        #if DEBUG
+        print("[GoogleHealth] POST token (\(parameters["grant_type"] ?? "?"))")
+        #endif
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse, (200 ..< 300).contains(httpResponse.statusCode) else {
+        let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
+        #if DEBUG
+        print("[GoogleHealth] POST token -> HTTP \(statusCode)\(statusCode >= 300 ? ": " + (String(data: data, encoding: .utf8) ?? "") : "")")
+        #endif
+        guard statusCode >= 200 && statusCode < 300 else {
             throw GoogleHealthError.tokenRefreshFailed
         }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {

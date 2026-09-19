@@ -68,6 +68,7 @@ final class DashboardViewModel: ObservableObject {
             return
         }
 
+        let loadStart = Date()
         do {
             let calendar = Calendar.current
             let today = calendar.startOfDay(for: Date())
@@ -80,6 +81,10 @@ final class DashboardViewModel: ObservableObject {
 
             for offset in stride(from: historyDays - 1, through: 0, by: -1) {
                 guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+                #if DEBUG
+                let dayStart = Date()
+                defer { print("[GoogleHealth] Tag \(offset) fertig nach \(Int(Date().timeIntervalSince(dayStart) * 1000))ms (gesamt seit Start: \(Int(Date().timeIntervalSince(loadStart)))s)") }
+                #endif
 
                 // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
                 async let sleepTask = loadSleepMetrics(for: day, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)

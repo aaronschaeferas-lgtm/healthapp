@@ -33,11 +33,16 @@ final class GoogleHealthService {
             var request = URLRequest(url: components.url!)
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.setValue("application/json", forHTTPHeaderField: "Accept")
+            // Harter Timeout statt des 60s-URLSession-Defaults – damit eine einzelne hängende Anfrage nicht
+            // wie ein Totalabsturz/endloses Laden wirkt, sondern zeitnah einen sichtbaren Fehler wirft.
+            request.timeoutInterval = 15
 
+            let requestStart = Date()
             let (data, response) = try await URLSession.shared.data(for: request)
+            let elapsedMs = Int(Date().timeIntervalSince(requestStart) * 1000)
             let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
             #if DEBUG
-            print("[GoogleHealth] GET \(dataType) filter=\"\(filter)\" -> HTTP \(statusCode), \(data.count) bytes")
+            print("[GoogleHealth] GET \(dataType) (\(elapsedMs)ms) filter=\"\(filter)\" -> HTTP \(statusCode), \(data.count) bytes")
             if statusCode < 200 || statusCode >= 300 || data.count < 40 {
                 print("[GoogleHealth] Body: \(String(data: data, encoding: .utf8) ?? "<nicht lesbar>")")
             }
@@ -184,6 +189,7 @@ final class GoogleHealthService {
         var request = URLRequest(url: URL(string: "\(GoogleHealthConfig.apiBaseURL)/users/me/profile")!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 15
         let (data, response) = try await URLSession.shared.data(for: request)
         let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
         #if DEBUG
