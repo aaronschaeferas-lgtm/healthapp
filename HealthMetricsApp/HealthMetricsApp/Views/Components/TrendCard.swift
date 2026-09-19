@@ -293,11 +293,12 @@ struct VitalzeichenCard: View {
     @State private var isExpanded = false
 
     enum TrendMetricKey: String, CaseIterable, Identifiable {
-        case rhr, vo2max, respiratoryRate, bloodOxygen, skinTemperature
+        case rhr, hrv, vo2max, respiratoryRate, bloodOxygen, skinTemperature
         var id: String { rawValue }
         var label: String {
             switch self {
             case .rhr: return "Ruhepuls"
+            case .hrv: return "HRV"
             case .vo2max: return "VO2max"
             case .respiratoryRate: return "Atemfrequenz"
             case .bloodOxygen: return "Sauerstoff"
@@ -307,6 +308,7 @@ struct VitalzeichenCard: View {
         var unit: String {
             switch self {
             case .rhr: return "BPM"
+            case .hrv: return "MS"
             case .vo2max: return "ML/KG/MIN"
             case .respiratoryRate: return "ATEMZÜGE/MIN"
             case .bloodOxygen: return "% SPO2"
@@ -316,6 +318,7 @@ struct VitalzeichenCard: View {
         var color: Color {
             switch self {
             case .rhr: return AppPalette.accentBlue
+            case .hrv: return AppPalette.yellow
             case .vo2max: return AppPalette.purple
             case .respiratoryRate: return AppPalette.gold
             case .bloodOxygen: return AppPalette.fillSuccess
@@ -324,17 +327,17 @@ struct VitalzeichenCard: View {
         }
         var decimals: Int {
             switch self {
-            case .rhr, .bloodOxygen: return 0
+            case .rhr, .bloodOxygen, .hrv: return 0
             case .vo2max, .respiratoryRate, .skinTemperature: return 1
             }
         }
-        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser, bei VO2max/Sauerstoff
+        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser, bei HRV/VO2max/Sauerstoff
         /// "höher"; Atemfrequenz und Hauttemperatur sind nicht per se "gut" oder "schlecht" – hier
         /// zählt eher die Abweichung von der eigenen Baseline als die Richtung.
         var higherIsBetter: Bool? {
             switch self {
             case .rhr: return false
-            case .vo2max, .bloodOxygen: return true
+            case .hrv, .vo2max, .bloodOxygen: return true
             case .respiratoryRate, .skinTemperature: return nil
             }
         }
@@ -342,6 +345,7 @@ struct VitalzeichenCard: View {
         func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
             switch self {
             case .rhr: return \.restingHeartRate
+            case .hrv: return \.heartRateVariability
             case .vo2max: return \.vo2Max
             case .respiratoryRate: return \.respiratoryRate
             case .bloodOxygen: return \.bloodOxygen
@@ -356,6 +360,10 @@ struct VitalzeichenCard: View {
             if delta < -1.0 { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
             if delta > 1.0 { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }
             return "Dein Ruhepuls bleibt in diesem Zeitraum weitgehend stabil."
+        case .hrv:
+            if delta > 3.0 { return "Deine Herzfrequenzvariabilität steigt in diesem Zeitraum – ein gutes Zeichen für deine Erholung." }
+            if delta < -3.0 { return "Deine Herzfrequenzvariabilität sinkt in diesem Zeitraum. Das deutet oft auf Stress oder unzureichende Erholung hin." }
+            return "Deine Herzfrequenzvariabilität bleibt in diesem Zeitraum weitgehend stabil."
         case .vo2max:
             if delta > 0.5 { return "Deine VO2max steigt in diesem Zeitraum – deine Ausdauer verbessert sich." }
             if delta < -0.5 { return "Deine VO2max sinkt in diesem Zeitraum." }

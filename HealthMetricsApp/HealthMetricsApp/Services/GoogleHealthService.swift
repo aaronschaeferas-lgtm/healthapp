@@ -114,6 +114,14 @@ final class GoogleHealthService: HealthDataProvider {
         return values.isEmpty ? nil : Statistics.mean(values)
     }
 
+    /// RMSSD-basierte Herzfrequenzvariabilität ("daily-heart-rate-variability", `averageHeartRateVariabilityMilliseconds`).
+    func fetchHeartRateVariability(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "daily_heart_rate_variability.date >= \"\(Self.isoDate(start))\" AND daily_heart_rate_variability.date < \"\(Self.isoDate(end))\""
+        let points = try await fetchAllDataPoints(dataType: "daily-heart-rate-variability", filter: filter)
+        let values = points.compactMap(\.dailyHeartRateVariability?.averageHeartRateVariabilityMilliseconds)
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
     func heartRateStatistics(from start: Date, to end: Date) async throws -> (average: Double?, max: Double?) {
         let samples = try await fetchHeartRateSamples(from: start, to: end)
         guard !samples.isEmpty else { return (nil, nil) }
@@ -295,6 +303,7 @@ struct GoogleDataPoint: Decodable {
     let sleep: GoogleSleep?
     let heartRate: GoogleHeartRate?
     let dailyRestingHeartRate: GoogleDailyRestingHeartRate?
+    let dailyHeartRateVariability: GoogleDailyHeartRateVariability?
     let dailyRespiratoryRate: GoogleDailyRespiratoryRate?
     let dailyOxygenSaturation: GoogleDailyOxygenSaturation?
     let dailySleepTemperatureDerivations: GoogleDailySleepTemperatureDerivations?
@@ -326,6 +335,10 @@ struct GoogleHeartRate: Decodable {
 
 struct GoogleDailyRestingHeartRate: Decodable {
     let beatsPerMinute: String?
+}
+
+struct GoogleDailyHeartRateVariability: Decodable {
+    let averageHeartRateVariabilityMilliseconds: Double?
 }
 
 struct GoogleDailyRespiratoryRate: Decodable {

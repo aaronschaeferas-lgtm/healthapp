@@ -241,6 +241,7 @@ final class DashboardViewModel: ObservableObject {
 
         // Wie in loadStrainMetrics: unabhängige Abfragen gleichzeitig statt nacheinander.
         async let rhrTask = provider.fetchRestingHeartRate(from: interval.start, to: interval.end)
+        async let hrvTask = provider.fetchHeartRateVariability(from: interval.start, to: interval.end)
         async let respiratoryRateTask = provider.fetchRespiratoryRate(from: interval.start, to: interval.end)
         async let skinTempTask = provider.fetchWristTemperature(from: interval.start, to: interval.end)
         async let spo2Task = provider.fetchOxygenSaturation(from: interval.start, to: interval.end)
@@ -248,6 +249,7 @@ final class DashboardViewModel: ObservableObject {
         async let vo2MaxTask = provider.fetchVO2Max(from: interval.start, to: interval.end)
 
         let rhr = try await rhrTask
+        let hrv = try await hrvTask
         let respiratoryRate = try await respiratoryRateTask
         let skinTemp = try await skinTempTask
         let spo2 = try await spo2Task
@@ -255,16 +257,20 @@ final class DashboardViewModel: ObservableObject {
         let vo2Max = try await vo2MaxTask
 
         let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
+        let hrvValues = recoveryHistorySoFar.suffix(30).compactMap(\.heartRateVariability)
         let respValues = recoveryHistorySoFar.suffix(30).compactMap(\.respiratoryRate)
         let tempValues = recoveryHistorySoFar.suffix(30).compactMap(\.skinTemperature)
 
         let rhrBaselineMean = rhrValues.count >= 5 ? Statistics.mean(rhrValues) : nil
         let rhrBaselineStdDev = rhrValues.count >= 5 ? Statistics.standardDeviation(rhrValues) : nil
+        let hrvBaselineMean = hrvValues.count >= 5 ? Statistics.mean(hrvValues) : nil
+        let hrvBaselineStdDev = hrvValues.count >= 5 ? Statistics.standardDeviation(hrvValues) : nil
         let respBaseline = respValues.count >= 5 ? Statistics.mean(respValues) : nil
         let tempBaseline = tempValues.count >= 5 ? Statistics.mean(tempValues) : nil
 
         let score = RecoveryScoreCalculator.recoveryScore(
             rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev,
+            hrv: hrv, hrvBaselineMean: hrvBaselineMean, hrvBaselineStdDev: hrvBaselineStdDev,
             sleepPerformanceScore: sleepPerformanceScore,
             respiratoryRate: respiratoryRate, respiratoryRateBaseline: respBaseline,
             skinTemperature: skinTemp, skinTemperatureBaseline: tempBaseline,
@@ -276,6 +282,9 @@ final class DashboardViewModel: ObservableObject {
             restingHeartRate: rhr,
             rhrBaselineMean: rhrBaselineMean,
             rhrBaselineStdDev: rhrBaselineStdDev,
+            heartRateVariability: hrv,
+            heartRateVariabilityBaseline: hrvBaselineMean,
+            heartRateVariabilityBaselineStdDev: hrvBaselineStdDev,
             respiratoryRate: respiratoryRate,
             respiratoryRateBaseline: respBaseline,
             skinTemperature: skinTemp,

@@ -8,6 +8,7 @@ protocol HealthDataProvider {
     func fetchSleepSamples(from start: Date, to end: Date) async throws -> [SleepStageSample]
     func fetchHeartRateSamples(from start: Date, to end: Date) async throws -> [HeartRateSample]
     func fetchRestingHeartRate(from start: Date, to end: Date) async throws -> Double?
+    func fetchHeartRateVariability(from start: Date, to end: Date) async throws -> Double?
     func heartRateStatistics(from start: Date, to end: Date) async throws -> (average: Double?, max: Double?)
     func fetchRespiratoryRate(from start: Date, to end: Date) async throws -> Double?
     func fetchOxygenSaturation(from start: Date, to end: Date) async throws -> Double?

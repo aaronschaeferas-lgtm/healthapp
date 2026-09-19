@@ -15,6 +15,18 @@ enum RecoveryScoreCalculator {
         return Statistics.sigmoid(z, slope: 1.1) * 100
     }
 
+    /// Analog zu `baseScore`, aber für Herzfrequenzvariabilität – anders als bei RHR ist hier ein
+    /// HÖHERER Wert als die Baseline positiv (bessere Erholung), daher kein Vorzeichen-Trick im z-Score.
+    /// `nil`, falls (noch) keine HRV-Daten/Baseline vorliegen, damit der Aufrufer sauber auf reinen
+    /// RHR-Score zurückfallen kann statt eines irreführenden neutralen 50er-Werts.
+    static func hrvScore(
+        hrv: Double?, hrvBaselineMean: Double?, hrvBaselineStdDev: Double?
+    ) -> Double? {
+        guard let hrv, let hrvBaselineMean, let hrvBaselineStdDev else { return nil }
+        let z = Statistics.zScore(value: hrv, mean: hrvBaselineMean, standardDeviation: hrvBaselineStdDev)
+        return Statistics.sigmoid(z, slope: 1.1) * 100
+    }
+
     /// Schlecht ausgeschlafen (Sleep-Performance < 70%) senkt die Erholung um bis zu 15%.
     static func sleepModifier(sleepPerformanceScore: Double?) -> Double {
         guard let sleepPerformanceScore, sleepPerformanceScore < 70 else { return 1.0 }
@@ -42,12 +54,21 @@ enum RecoveryScoreCalculator {
 
     static func recoveryScore(
         rhr: Double?, rhrBaselineMean: Double?, rhrBaselineStdDev: Double?,
+        hrv: Double? = nil, hrvBaselineMean: Double? = nil, hrvBaselineStdDev: Double? = nil,
         sleepPerformanceScore: Double?,
         respiratoryRate: Double?, respiratoryRateBaseline: Double?,
         skinTemperature: Double?, skinTemperatureBaseline: Double?,
         spo2: Double?
     ) -> Double {
-        let base = baseScore(rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev)
+        let rhrScore = baseScore(rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev)
+        // Ohne HRV-Daten (z.B. noch keine 5 Tage Baseline) bleibt es beim reinen RHR-Score – kein
+        // Rückfall auf einen neutralen 50er-Wert, der den kombinierten Score sonst künstlich verzerren würde.
+        let base: Double
+        if let hrvScoreValue = hrvScore(hrv: hrv, hrvBaselineMean: hrvBaselineMean, hrvBaselineStdDev: hrvBaselineStdDev) {
+            base = (rhrScore + hrvScoreValue) / 2
+        } else {
+            base = rhrScore
+        }
         let afterSleep = base * sleepModifier(sleepPerformanceScore: sleepPerformanceScore)
         let penalties = respiratoryPenalty(current: respiratoryRate, baseline: respiratoryRateBaseline)
             + skinTemperaturePenalty(current: skinTemperature, baseline: skinTemperatureBaseline)

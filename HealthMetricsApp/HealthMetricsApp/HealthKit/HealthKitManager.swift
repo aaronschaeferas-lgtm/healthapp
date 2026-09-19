@@ -37,6 +37,7 @@ final class HealthKitManager: HealthDataProvider {
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
             HKObjectType.quantityType(forIdentifier: .heartRate)!,
             HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
             HKObjectType.quantityType(forIdentifier: .respiratoryRate)!,
             HKObjectType.quantityType(forIdentifier: .oxygenSaturation)!,
             HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
@@ -150,6 +151,16 @@ final class HealthKitManager: HealthDataProvider {
     func fetchRestingHeartRate(from start: Date, to end: Date) async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .restingHeartRate)!
         let unit = HKUnit.count().unitDivided(by: .minute())
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: unit)
+    }
+
+    /// SDNN-basierte Herzfrequenzvariabilität in ms (Apples Standardmaß, "Heart Rate Variability" in der
+    /// Health-App). Andere Messmethode als Googles RMSSD, aber für den gegen die eigene Baseline
+    /// verglichenen Recovery-Score gleichwertig nutzbar (siehe RecoveryScoreCalculator).
+    func fetchHeartRateVariability(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!
+        let unit = HKUnit.secondUnit(with: .milli)
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
         return stats?.averageQuantity()?.doubleValue(for: unit)
     }

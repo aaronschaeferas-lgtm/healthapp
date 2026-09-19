@@ -12,6 +12,14 @@ struct RecoveryMetrics: Codable, Equatable {
     var rhrBaselineMean: Double?
     var rhrBaselineStdDev: Double?
 
+    /// Herzfrequenzvariabilität in ms (RMSSD über Google Health bzw. SDNN über Apple Health – beide als
+    /// "ms Variabilität" gegen die eigene Baseline verglichen, daher trotz unterschiedlicher Messmethode
+    /// vergleichbar für den Score, siehe RecoveryScoreCalculator). Fließt als zweite Komponente (neben
+    /// RHR) in den Recovery-Score ein: höher als Baseline = besser erholt.
+    var heartRateVariability: Double?
+    var heartRateVariabilityBaseline: Double?
+    var heartRateVariabilityBaselineStdDev: Double?
+
     var respiratoryRate: Double?
     var respiratoryRateBaseline: Double?
 
