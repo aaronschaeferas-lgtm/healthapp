@@ -31,9 +31,10 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        # Nur noch für konsumierte Kalorien (Ernährungskarte) – alle anderen Metriken kommen über die
-        # Google Health API (GoogleHealthService), siehe GoogleHealthConfig für den Hintergrund dazu.
-        NSHealthShareUsageDescription: "Diese App liest deine über Health erfassten konsumierten Kalorien, um deine Ernährungskarte zu befüllen."
+        # Ernährung (konsumierte Kalorien) läuft dauerhaft über Apple Health (kein Google-Lese-Scope
+        # dafür), alle anderen Werte nur für Tage älter als "gestern" – siehe
+        # DashboardViewModel.provider(for:)/GoogleHealthConfig für den Hintergrund dazu.
+        NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
         NSHealthUpdateUsageDescription: "Diese App schreibt aktuell keine Daten nach Apple Health zurück."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.

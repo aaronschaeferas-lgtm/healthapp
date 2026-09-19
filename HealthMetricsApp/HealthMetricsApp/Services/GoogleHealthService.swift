@@ -7,7 +7,7 @@ import Foundation
 /// offiziellen Discovery-Dokument der API übernommen (`https://health.googleapis.com/$discovery/rest?version=v4`),
 /// nicht geraten.
 @MainActor
-final class GoogleHealthService {
+final class GoogleHealthService: HealthDataProvider {
     private let auth: GoogleHealthAuthManager
 
     init(auth: GoogleHealthAuthManager) {

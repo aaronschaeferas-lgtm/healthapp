@@ -1,9 +1,12 @@
 import Foundation
 
-/// Lädt Gesundheits-Rohdaten (Google Health API für alle Metriken außer Ernährung, siehe
-/// `GoogleHealthService`/`GoogleHealthConfig`; Apple Health nur noch für konsumierte Kalorien, siehe
-/// `HealthKitManager`), berechnet Sleep/Recovery/Strain über die Calculators und schreibt das Ergebnis
-/// in den `HealthKitDataStore`. Die View bindet sich ausschließlich an dieses ViewModel (MVVM).
+/// Lädt Gesundheits-Rohdaten und berechnet Sleep/Recovery/Strain über die Calculators, schreibt das
+/// Ergebnis in den `HealthKitDataStore`. Zwei Quellen (siehe `HealthDataProvider`, `provider(for:)`):
+/// Google Health für heute/gestern (geringere Sync-Verzögerung, der eigentliche Grund für die Anbindung),
+/// Apple Health für alles Ältere – 30 Tage Historie komplett über die noch junge Google Health API
+/// abzufragen sprengte deren Standard-Kontingent (HTTP 503). Ernährung (konsumierte Kalorien) läuft
+/// davon unabhängig immer über Apple Health, da Google dafür keinen Lese-Scope hat. Die View bindet sich
+/// ausschließlich an dieses ViewModel (MVVM).
 @MainActor
 final class DashboardViewModel: ObservableObject {
     @Published private(set) var isLoading = false
@@ -30,8 +33,6 @@ final class DashboardViewModel: ObservableObject {
 
     func requestAuthorizationAndLoad() async {
         do {
-            // Nur noch für Ernährung nötig – die HealthKit-Berechtigungsabfrage betrifft ausschließlich
-            // `dietaryEnergyConsumed` (siehe HealthKitManager.readTypes).
             try await healthKitManager.requestAuthorization()
             dataStore.isAuthorized = true
             await applyGoogleProfileToUser()
@@ -54,19 +55,21 @@ final class DashboardViewModel: ObservableObject {
         dataStore.userProfile.dateOfBirth = Calendar.current.date(byAdding: .year, value: -age, to: Date())
     }
 
+    /// Google Health nur für heute/gestern (und nur wenn verbunden) – Apple Health für alles Ältere.
+    /// Ohne Google-Verbindung läuft die App komplett über Apple Health weiter (kein Hard-Blocker mehr).
+    private func provider(for day: Date, today: Date, calendar: Calendar) -> HealthDataProvider {
+        guard googleHealthAuth.isConnected else { return healthKitManager }
+        let daysAgo = calendar.dateComponents([.day], from: day, to: today).day ?? Int.max
+        return daysAgo <= 1 ? googleHealthService : healthKitManager
+    }
+
     /// Lädt Tag für Tag (älteste zuerst), da Sleep Need und Konsistenz-Score von den jeweils vorangegangenen
     /// Tagen abhängen – die Tage selbst bleiben deshalb bewusst sequenziell. Innerhalb eines Tages laufen
     /// die einzelnen Netzwerk-Abfragen (siehe loadSleepMetrics/loadStrainMetrics/loadRecoveryMetrics) aber
-    /// parallel (`async let`), da sie bei der Google Health API (anders als den früheren, sehr schnellen
-    /// lokalen HealthKit-Abfragen) sonst über 30 Tage × mehrere Aufrufe spürbar Wartezeit summieren.
+    /// parallel (`async let`), da sie für die beiden Google-Health-Tage sonst spürbar Wartezeit summieren.
     private func loadHistory() async {
         isLoading = true
         defer { isLoading = false }
-
-        guard googleHealthAuth.isConnected else {
-            errorMessage = "Bitte verbinde zuerst Google Health in den Einstellungen (Zahnrad oben)."
-            return
-        }
 
         let loadStart = Date()
         do {
@@ -86,14 +89,16 @@ final class DashboardViewModel: ObservableObject {
                 defer { print("[GoogleHealth] Tag \(offset) fertig nach \(Int(Date().timeIntervalSince(dayStart) * 1000))ms (gesamt seit Start: \(Int(Date().timeIntervalSince(loadStart)))s)") }
                 #endif
 
+                let dayProvider = provider(for: day, today: today, calendar: calendar)
+
                 // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
-                async let sleepTask = loadSleepMetrics(for: day, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)
-                async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
+                async let sleepTask = loadSleepMetrics(for: day, provider: dayProvider, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)
+                async let strainTask = loadStrainMetrics(for: day, provider: dayProvider, maxHeartRate: maxHR)
 
                 let sleep = try await sleepTask
                 sleepResults.append(sleep)
 
-                let recovery = try await loadRecoveryMetrics(for: day, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: recoveryResults)
+                let recovery = try await loadRecoveryMetrics(for: day, provider: dayProvider, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: recoveryResults)
                 recoveryResults.append(recovery)
 
                 let strain = try await strainTask
@@ -110,9 +115,9 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
-    private func loadSleepMetrics(for day: Date, history: [SleepMetrics], yesterdayStrain: Double?) async throws -> SleepMetrics {
+    private func loadSleepMetrics(for day: Date, provider: HealthDataProvider, history: [SleepMetrics], yesterdayStrain: Double?) async throws -> SleepMetrics {
         let window = DateHelpers.sleepWindow(for: day)
-        let samples = try await googleHealthService.fetchSleepSamples(from: window.start, to: window.end)
+        let samples = try await provider.fetchSleepSamples(from: window.start, to: window.end)
 
         let inBedSamples = samples.filter { $0.stage == .inBed }
         let asleepSamples = samples.filter { [.rem, .core, .deep, .unspecified].contains($0.stage) }
@@ -127,8 +132,8 @@ final class DashboardViewModel: ObservableObject {
         let deepDuration = samples.filter { $0.stage == .deep }.reduce(0) { $0 + $1.duration }
         let coreDuration = samples.filter { [.core, .unspecified].contains($0.stage) }.reduce(0) { $0 + $1.duration }
         let awakeDuration = awakeSamples.reduce(0) { $0 + $1.duration }
-        // Google liefert keine expliziten "in bed"-Samples (nur Schlafphasen + Wachphasen), analog zu
-        // Apps/Geräten ohne solche Samples in der ursprünglichen HealthKit-Variante.
+        // Google Health liefert keine expliziten "in bed"-Samples (nur Schlafphasen + Wachphasen) – dieser
+        // Fallback greift dann automatisch, genau wie bei Apple-Health-Quellen ohne solche Samples.
         let effectiveTimeInBed = max(timeInBed, timeAsleep + awakeDuration)
 
         let trailingDebt = SleepScoreCalculator.trailingSleepDebt(from: history)
@@ -172,15 +177,16 @@ final class DashboardViewModel: ObservableObject {
         )
     }
 
-    private func loadStrainMetrics(for day: Date, maxHeartRate: Double) async throws -> StrainMetrics {
+    private func loadStrainMetrics(for day: Date, provider: HealthDataProvider, maxHeartRate: Double) async throws -> StrainMetrics {
         let interval = DateHelpers.dayInterval(for: day)
-        // Unabhängige Netzwerk-Abfragen gleichzeitig statt nacheinander starten – bei einer REST-API wie
-        // Google Health (anders als den früheren, sehr schnellen lokalen HealthKit-Abfragen) summiert sich
-        // sequenzielle Latenz sonst über 30 Tage × mehrere Aufrufe pro Tag zu spürbaren Wartezeiten.
-        async let heartRateSamplesTask = googleHealthService.fetchHeartRateSamples(from: interval.start, to: interval.end)
-        async let workoutsRawTask = googleHealthService.fetchWorkouts(from: interval.start, to: interval.end)
-        async let activeEnergyTask = googleHealthService.fetchActiveEnergy(from: interval.start, to: interval.end)
-        async let distanceTask = googleHealthService.fetchDistance(from: interval.start, to: interval.end)
+        // Unabhängige Abfragen gleichzeitig statt nacheinander starten – bei einer REST-API wie Google
+        // Health (anders als den sehr schnellen lokalen HealthKit-Abfragen) summiert sich sequenzielle
+        // Latenz sonst spürbar. Ernährung läuft unabhängig vom gewählten `provider` immer über Apple
+        // Health (kein Google-Lese-Scope dafür, siehe GoogleHealthConfig).
+        async let heartRateSamplesTask = provider.fetchHeartRateSamples(from: interval.start, to: interval.end)
+        async let workoutsRawTask = provider.fetchWorkouts(from: interval.start, to: interval.end)
+        async let activeEnergyTask = provider.fetchActiveEnergy(from: interval.start, to: interval.end)
+        async let distanceTask = provider.fetchDistance(from: interval.start, to: interval.end)
         async let dietaryEnergyTask = healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
         let heartRateSamples = try await heartRateSamplesTask
@@ -197,7 +203,7 @@ final class DashboardViewModel: ObservableObject {
         for workout in workoutsRaw {
             let workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
             let (workoutScore, workoutZones) = StrainScoreCalculator.score(forHeartRateSamples: workoutHR, maxHeartRate: maxHeartRate)
-            let avgMax = try await googleHealthService.heartRateStatistics(from: workout.startDate, to: workout.endDate)
+            let avgMax = try await provider.heartRateStatistics(from: workout.startDate, to: workout.endDate)
 
             workoutSummaries.append(WorkoutSummary(
                 id: UUID(),
@@ -227,19 +233,19 @@ final class DashboardViewModel: ObservableObject {
         )
     }
 
-    private func loadRecoveryMetrics(for day: Date, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
+    private func loadRecoveryMetrics(for day: Date, provider: HealthDataProvider, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
         // Breiteres Fenster (18:00 Vortag – 24:00 heute) statt reinem Kalendertag oder nur der Nacht:
         // RHR/Atemfrequenz/Hauttemperatur werden vom Wearable teils nachts, teils aber auch tagsüber
         // erfasst – ein zu enges Fenster verpasst sonst Werte.
         let interval = DateHelpers.recoveryWindow(for: day)
 
         // Wie in loadStrainMetrics: unabhängige Abfragen gleichzeitig statt nacheinander.
-        async let rhrTask = googleHealthService.fetchRestingHeartRate(from: interval.start, to: interval.end)
-        async let respiratoryRateTask = googleHealthService.fetchRespiratoryRate(from: interval.start, to: interval.end)
-        async let skinTempTask = googleHealthService.fetchWristTemperature(from: interval.start, to: interval.end)
-        async let spo2Task = googleHealthService.fetchOxygenSaturation(from: interval.start, to: interval.end)
-        async let bodyWeightTask = googleHealthService.fetchBodyWeight(from: interval.start, to: interval.end)
-        async let vo2MaxTask = googleHealthService.fetchVO2Max(from: interval.start, to: interval.end)
+        async let rhrTask = provider.fetchRestingHeartRate(from: interval.start, to: interval.end)
+        async let respiratoryRateTask = provider.fetchRespiratoryRate(from: interval.start, to: interval.end)
+        async let skinTempTask = provider.fetchWristTemperature(from: interval.start, to: interval.end)
+        async let spo2Task = provider.fetchOxygenSaturation(from: interval.start, to: interval.end)
+        async let bodyWeightTask = provider.fetchBodyWeight(from: interval.start, to: interval.end)
+        async let vo2MaxTask = provider.fetchVO2Max(from: interval.start, to: interval.end)
 
         let rhr = try await rhrTask
         let respiratoryRate = try await respiratoryRateTask
