@@ -197,6 +197,8 @@ struct DashboardView: View {
                             goalsStore: fitnessGoalsStore
                         )
 
+                        VitalzeichenCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
+
                         TrainingAvatarCard(store: trainingStore)
 
                         DailyOverviewCard(

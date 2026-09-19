@@ -1,24 +1,186 @@
 import SwiftUI
 
-/// "Ziele"-Inhalt: oben die drei Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe
-/// `FitnessGoalsStore`) rein lesend mit Fortschrittsanzeige – bearbeitet werden sie in den
-/// Einstellungen (`APIKeySettingsSheet`), nicht mehr hier. Tippen auf die Gewicht-Zeile klappt einen
-/// Gewichtsverlauf direkt darunter auf. Darunter aufklappbar "Vitalzeichen": der Trend für Ruheherz-
-/// frequenz, VO2max, Atemfrequenz, Sauerstoffsättigung oder Hauttemperatur über die letzten 7 Tage
-/// oder 4 Wochen (4-Wochen-Ansicht mittelt je 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage
-/// `RecoveryMetrics`-Historie – "6 Monate" wurde bewusst weggelassen, siehe Erklärung im Gespräch.
-/// Kein eigenes `.playfulCard()` mehr – wird unten in `MetricSummaryCard` eingebettet (gleiches
-/// Prinzip wie `TrainingProgressCard` in `TrainingAvatarCard`), daher auch kein eigener Titel-Header
-/// mit Karten-Innenabstand hier, nur der reine Inhalt.
+// MARK: - Gemeinsamer Zeitraum (je eigener @State in TrendCard/VitalzeichenCard, da getrennte Karten)
+
+enum TrendRange: String, CaseIterable, Identifiable {
+    case week, month
+    var id: String { rawValue }
+    var label: String { self == .week ? "7 T" : "4 W" }
+    var longLabel: String { self == .week ? "Letzte 7 Tage" : "Letzte 4 Wochen" }
+}
+
+// MARK: - Gemeinsame Serien-/Chart-Hilfsfunktionen (genutzt vom Gewichtsverlauf in TrendCard UND VitalzeichenCard)
+
+struct TrendComputed {
+    let points: [(date: Date, value: Double)]
+    let current: Double
+    let delta: Double
+    let avg: Double
+    let min: Double
+    let max: Double
+}
+
+private func trendSeries(recoveryHistory: [RecoveryMetrics], keyPath: KeyPath<RecoveryMetrics, Double?>, range: TrendRange) -> [(date: Date, value: Double)] {
+    switch range {
+    case .week:
+        return recoveryHistory.suffix(7).compactMap { entry in
+            guard let value = entry[keyPath: keyPath] else { return nil }
+            return (entry.date, value)
+        }
+    case .month:
+        let month = Array(recoveryHistory.suffix(28))
+        var result: [(Date, Double)] = []
+        var start = 0
+        while start < month.count {
+            let end = min(start + 7, month.count)
+            let chunk = month[start..<end]
+            let values = chunk.compactMap { $0[keyPath: keyPath] }
+            if !values.isEmpty, let bucketDate = chunk.map(\.date).max() {
+                result.append((bucketDate, Statistics.mean(values)))
+            }
+            start += 7
+        }
+        return result
+    }
+}
+
+private func trendComputed(recoveryHistory: [RecoveryMetrics], keyPath: KeyPath<RecoveryMetrics, Double?>, range: TrendRange) -> TrendComputed? {
+    let points = trendSeries(recoveryHistory: recoveryHistory, keyPath: keyPath, range: range)
+    guard points.count >= 2 else { return nil }
+    let values = points.map(\.value)
+    return TrendComputed(
+        points: points,
+        current: values.last!,
+        delta: values.last! - values.first!,
+        avg: Statistics.mean(values),
+        min: values.min()!,
+        max: values.max()!
+    )
+}
+
+private func trendFormat(_ value: Double, decimals: Int) -> String {
+    String(format: "%.\(decimals)f", value)
+}
+
+private func trendDeltaColor(_ delta: Double, higherIsBetter: Bool?) -> Color {
+    guard abs(delta) > 0.001, let higherIsBetter else { return AppPalette.textMuted }
+    let isImproving = higherIsBetter ? delta > 0 : delta < 0
+    return isImproving ? AppPalette.fillSuccess : AppPalette.gold
+}
+
+private func trendAxisLabel(for date: Date, range: TrendRange) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "de_DE")
+    switch range {
+    case .week:
+        formatter.dateFormat = "EE"
+        return formatter.string(from: date)
+    case .month:
+        let week = Calendar.current.component(.weekOfYear, from: date)
+        return "KW \(week)"
+    }
+}
+
+/// Gemeinsamer Aufbau (Kennzahl+Delta, Chart, Achsenbeschriftung, Ø/Min/Max, Hinweistext) für den
+/// Gewichtsverlauf in `TrendCard` und die Vitalzeichen-Metriken in `VitalzeichenCard`.
+@ViewBuilder
+private func trendDetailBody(
+    data: TrendComputed?, color: Color, decimals: Int, unit: String, higherIsBetter: Bool?,
+    range: TrendRange, note: (Double) -> String
+) -> some View {
+    if let data {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(trendFormat(data.current, decimals: decimals))
+                        .font(AppPalette.display(32, weight: .medium))
+                        .foregroundStyle(color)
+                    Text(unit)
+                        .font(AppPalette.body(10.5))
+                        .tracking(0.3)
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + trendFormat(abs(data.delta), decimals: decimals) + " " + unit.lowercased())
+                        .font(AppPalette.body(14, weight: .medium))
+                        .foregroundStyle(trendDeltaColor(data.delta, higherIsBetter: higherIsBetter))
+                    Text("GEGENÜBER START")
+                        .font(AppPalette.body(10.5))
+                        .tracking(0.3)
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+            }
+            .padding(.bottom, 12)
+
+            TrendChartView(points: data.points, color: color, decimals: decimals, unit: unit)
+                .frame(height: 110)
+
+            HStack {
+                ForEach(Array(data.points.enumerated()), id: \.offset) { _, point in
+                    Text(trendAxisLabel(for: point.date, range: range))
+                        .font(AppPalette.body(10.5))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 8)
+
+            HStack {
+                trendStatTile(value: trendFormat(data.avg, decimals: decimals), label: "Ø SCHNITT")
+                trendStatTile(value: trendFormat(data.min, decimals: decimals), label: "MINIMUM")
+                trendStatTile(value: trendFormat(data.max, decimals: decimals), label: "MAXIMUM")
+            }
+            .padding(.top, 18)
+            .padding(.top, 16)
+            .overlay(alignment: .top) {
+                DashedDivider()
+            }
+
+            Text(note(data.delta))
+                .font(AppPalette.body(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .lineSpacing(3)
+                .padding(.top, 16)
+        }
+    } else {
+        Text("Noch nicht genug Daten für diesen Zeitraum.")
+            .font(AppPalette.body(13))
+            .foregroundStyle(AppPalette.textMuted)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+@ViewBuilder
+private func trendStatTile(value: String, label: String) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+        Text(value)
+            .font(AppPalette.body(16, weight: .medium))
+            .foregroundStyle(AppPalette.textPrimary)
+        Text(label)
+            .font(AppPalette.body(10.5))
+            .tracking(0.3)
+            .foregroundStyle(AppPalette.textMuted)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+}
+
+// MARK: - TrendCard ("Ziele"-Inhalt: Gewicht/Schlaf/Workouts, eingebettet unten in MetricSummaryCard)
+
+/// Oben die drei Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe `FitnessGoalsStore`)
+/// rein lesend mit Fortschrittsanzeige – bearbeitet werden sie in den Einstellungen
+/// (`APIKeySettingsSheet`), nicht mehr hier. Tippen auf die Gewicht-Zeile klappt einen einfachen
+/// 7-Tage-Gewichtsverlauf direkt darunter auf (Grundzustand eingeklappt, ohne eigenen Zeitraum-Umschalter
+/// – für mehr Detail siehe die eigenständige `VitalzeichenCard`). Kein eigenes `.playfulCard()` – wird
+/// unten in `MetricSummaryCard` eingebettet (gleiches Prinzip wie `TrainingProgressCard` in
+/// `TrainingAvatarCard`), daher auch kein eigener Titel-Header mit Karten-Innenabstand hier.
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let sleepHistory: [SleepMetrics]
     let weeklyWorkoutsDone: Int
     @ObservedObject var goalsStore: FitnessGoalsStore
 
-    @State private var range: TrendRange = .week
-    @State private var metricKey: TrendMetricKey = .rhr
-    @State private var isExpanded = false
     @State private var isWeightExpanded = false
 
     private var currentWeightKg: Double? {
@@ -30,15 +192,106 @@ struct TrendCard: View {
         return last.timeAsleep / 3600
     }
 
-    enum TrendRange: String, CaseIterable, Identifiable {
-        case week, month
-        var id: String { rawValue }
-        var label: String { self == .week ? "7 T" : "4 W" }
-        var longLabel: String { self == .week ? "Letzte 7 Tage" : "Letzte 4 Wochen" }
+    private func weightProgress(current: Double?) -> Double {
+        guard let current, goalsStore.targetWeightKg > 0 else { return 0 }
+        return Statistics.clamp(1 - abs(current - goalsStore.targetWeightKg) / max(goalsStore.targetWeightKg, 1), 0, 1)
     }
 
-    /// Die Vitalzeichen-Metriken im Trend-Picker. Gewicht ist bewusst NICHT Teil davon – das hat seinen
-    /// eigenen aufklappbaren Verlauf direkt unter der Gewichts-Zielzeile (siehe `weightDetail`).
+    private func sleepProgress(current: Double?) -> Double {
+        guard let current, goalsStore.targetSleepHours > 0 else { return 0 }
+        return Statistics.clamp(current / goalsStore.targetSleepHours, 0, 1)
+    }
+
+    private var workoutsProgress: Double {
+        guard goalsStore.targetWeeklyWorkouts > 0 else { return 0 }
+        return Statistics.clamp(Double(weeklyWorkoutsDone) / Double(goalsStore.targetWeeklyWorkouts), 0, 1)
+    }
+
+    var body: some View {
+        let currentWeight = currentWeightKg
+        let currentSleep = currentSleepHours
+
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Ziele")
+                .font(AppPalette.display(20, weight: .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .padding(.bottom, 16)
+
+            VStack(spacing: 16) {
+                Button {
+                    withAnimation(.playful) {
+                        isWeightExpanded.toggle()
+                    }
+                } label: {
+                    GoalRow(
+                        icon: "scalemass",
+                        label: "Gewicht",
+                        currentText: currentWeight.map { trendFormat($0, decimals: 1) } ?? "–",
+                        targetValueText: trendFormat(goalsStore.targetWeightKg, decimals: 1),
+                        unit: "kg",
+                        progress: weightProgress(current: currentWeight),
+                        color: AppPalette.fillSuccess,
+                        showsChevron: true,
+                        isExpanded: isWeightExpanded
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlayfulPressStyle())
+
+                if isWeightExpanded {
+                    trendDetailBody(
+                        data: trendComputed(recoveryHistory: recoveryHistory, keyPath: \.bodyWeightKg, range: .week),
+                        color: AppPalette.fillSuccess,
+                        decimals: 1,
+                        unit: "KG",
+                        higherIsBetter: nil,
+                        range: .week,
+                        note: { delta in
+                            abs(delta) < 0.3
+                                ? "Dein Gewicht ist in diesem Zeitraum stabil geblieben."
+                                : "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) kg verändert."
+                        }
+                    )
+                    .padding(.top, 4)
+                    .transition(.playfulExpand)
+                }
+
+                GoalRow(
+                    icon: "moon.zzz",
+                    label: "Schlaf",
+                    currentText: currentSleep.map { trendFormat($0, decimals: 1) } ?? "–",
+                    targetValueText: trendFormat(goalsStore.targetSleepHours, decimals: 1),
+                    unit: "h",
+                    progress: sleepProgress(current: currentSleep),
+                    color: AppPalette.accentBlue
+                )
+                GoalRow(
+                    icon: "figure.strengthtraining.traditional",
+                    label: "Workouts / Woche",
+                    currentText: "\(weeklyWorkoutsDone)",
+                    targetValueText: "\(goalsStore.targetWeeklyWorkouts)",
+                    unit: "",
+                    progress: workoutsProgress,
+                    color: AppPalette.purple
+                )
+            }
+        }
+    }
+}
+
+// MARK: - VitalzeichenCard (eigenständige Karte)
+
+/// Eigenständige Karte für den Verlauf von Ruheherzfrequenz, VO2max, Atemfrequenz, Sauerstoffsättigung
+/// oder Hauttemperatur über die letzten 7 Tage oder 4 Wochen (4-Wochen-Ansicht mittelt je
+/// 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage `RecoveryMetrics`-Historie – "6 Monate"
+/// wurde bewusst weggelassen, siehe Erklärung im Gespräch.
+struct VitalzeichenCard: View {
+    let recoveryHistory: [RecoveryMetrics]
+
+    @State private var range: TrendRange = .week
+    @State private var metricKey: TrendMetricKey = .rhr
+    @State private var isExpanded = false
+
     enum TrendMetricKey: String, CaseIterable, Identifiable {
         case rhr, vo2max, respiratoryRate, bloodOxygen, skinTemperature
         var id: String { rawValue }
@@ -97,63 +350,6 @@ struct TrendCard: View {
         }
     }
 
-    private struct Computed {
-        let points: [(date: Date, value: Double)]
-        let current: Double
-        let delta: Double
-        let avg: Double
-        let min: Double
-        let max: Double
-    }
-
-    private func series(for keyPath: KeyPath<RecoveryMetrics, Double?>, range: TrendRange) -> [(date: Date, value: Double)] {
-        switch range {
-        case .week:
-            return recoveryHistory.suffix(7).compactMap { entry in
-                guard let value = entry[keyPath: keyPath] else { return nil }
-                return (entry.date, value)
-            }
-        case .month:
-            let month = Array(recoveryHistory.suffix(28))
-            var result: [(Date, Double)] = []
-            var start = 0
-            while start < month.count {
-                let end = min(start + 7, month.count)
-                let chunk = month[start..<end]
-                let values = chunk.compactMap { $0[keyPath: keyPath] }
-                if !values.isEmpty, let bucketDate = chunk.map(\.date).max() {
-                    result.append((bucketDate, Statistics.mean(values)))
-                }
-                start += 7
-            }
-            return result
-        }
-    }
-
-    private func computed(for keyPath: KeyPath<RecoveryMetrics, Double?>, range: TrendRange) -> Computed? {
-        let points = series(for: keyPath, range: range)
-        guard points.count >= 2 else { return nil }
-        let values = points.map(\.value)
-        return Computed(
-            points: points,
-            current: values.last!,
-            delta: values.last! - values.first!,
-            avg: Statistics.mean(values),
-            min: values.min()!,
-            max: values.max()!
-        )
-    }
-
-    private func format(_ value: Double, decimals: Int) -> String {
-        String(format: "%.\(decimals)f", value)
-    }
-
-    private func deltaColor(_ delta: Double, higherIsBetter: Bool?) -> Color {
-        guard abs(delta) > 0.001, let higherIsBetter else { return AppPalette.textMuted }
-        let isImproving = higherIsBetter ? delta > 0 : delta < 0
-        return isImproving ? AppPalette.fillSuccess : AppPalette.gold
-    }
-
     private func note(for key: TrendMetricKey, delta: Double) -> String {
         switch key {
         case .rhr:
@@ -166,110 +362,19 @@ struct TrendCard: View {
             return "Deine VO2max bleibt in diesem Zeitraum weitgehend stabil."
         case .respiratoryRate:
             if abs(delta) < 1.0 { return "Deine Atemfrequenz im Schlaf bleibt in diesem Zeitraum weitgehend stabil." }
-            return "Deine Atemfrequenz im Schlaf hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) Atemzüge/Min verändert."
+            return "Deine Atemfrequenz im Schlaf hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) Atemzüge/Min verändert."
         case .bloodOxygen:
             if delta < -1.0 { return "Deine Sauerstoffsättigung sinkt in diesem Zeitraum leicht." }
             if delta > 1.0 { return "Deine Sauerstoffsättigung steigt in diesem Zeitraum leicht." }
             return "Deine Sauerstoffsättigung bleibt in diesem Zeitraum weitgehend stabil."
         case .skinTemperature:
             if abs(delta) < 0.2 { return "Deine Hauttemperatur im Schlaf bleibt in diesem Zeitraum weitgehend stabil." }
-            return "Deine Hauttemperatur im Schlaf hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) °C verändert – z.B. ein früher Hinweis auf beginnende Erkältung oder Zykluseffekte."
+            return "Deine Hauttemperatur im Schlaf hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) °C verändert – z.B. ein früher Hinweis auf beginnende Erkältung oder Zykluseffekte."
         }
-    }
-
-    private func weightNote(delta: Double) -> String {
-        if abs(delta) < 0.3 { return "Dein Gewicht ist in diesem Zeitraum stabil geblieben." }
-        return "Dein Gewicht hat sich in diesem Zeitraum um \(format(abs(delta), decimals: 1)) kg verändert."
-    }
-
-    private func axisLabel(for date: Date, range: TrendRange) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        switch range {
-        case .week:
-            formatter.dateFormat = "EE"
-            return formatter.string(from: date)
-        case .month:
-            let week = Calendar.current.component(.weekOfYear, from: date)
-            return "KW \(week)"
-        }
-    }
-
-    private func weightProgress(current: Double?) -> Double {
-        guard let current, goalsStore.targetWeightKg > 0 else { return 0 }
-        return Statistics.clamp(1 - abs(current - goalsStore.targetWeightKg) / max(goalsStore.targetWeightKg, 1), 0, 1)
-    }
-
-    private func sleepProgress(current: Double?) -> Double {
-        guard let current, goalsStore.targetSleepHours > 0 else { return 0 }
-        return Statistics.clamp(current / goalsStore.targetSleepHours, 0, 1)
-    }
-
-    private var workoutsProgress: Double {
-        guard goalsStore.targetWeeklyWorkouts > 0 else { return 0 }
-        return Statistics.clamp(Double(weeklyWorkoutsDone) / Double(goalsStore.targetWeeklyWorkouts), 0, 1)
     }
 
     var body: some View {
-        let currentWeight = currentWeightKg
-        let currentSleep = currentSleepHours
-
         VStack(alignment: .leading, spacing: 0) {
-            Text("Ziele")
-                .font(AppPalette.display(20, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.bottom, 16)
-
-            VStack(spacing: 16) {
-                Button {
-                    withAnimation(.playful) {
-                        isWeightExpanded.toggle()
-                    }
-                } label: {
-                    GoalRow(
-                        icon: "scalemass",
-                        label: "Gewicht",
-                        currentText: currentWeight.map { format($0, decimals: 1) } ?? "–",
-                        targetValueText: format(goalsStore.targetWeightKg, decimals: 1),
-                        unit: "kg",
-                        progress: weightProgress(current: currentWeight),
-                        color: AppPalette.fillSuccess,
-                        showsChevron: true,
-                        isExpanded: isWeightExpanded
-                    )
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PlayfulPressStyle())
-
-                if isWeightExpanded {
-                    weightDetail
-                        .transition(.playfulExpand)
-                }
-
-                GoalRow(
-                    icon: "moon.zzz",
-                    label: "Schlaf",
-                    currentText: currentSleep.map { format($0, decimals: 1) } ?? "–",
-                    targetValueText: format(goalsStore.targetSleepHours, decimals: 1),
-                    unit: "h",
-                    progress: sleepProgress(current: currentSleep),
-                    color: AppPalette.accentBlue
-                )
-                GoalRow(
-                    icon: "figure.strengthtraining.traditional",
-                    label: "Workouts / Woche",
-                    currentText: "\(weeklyWorkoutsDone)",
-                    targetValueText: "\(goalsStore.targetWeeklyWorkouts)",
-                    unit: "",
-                    progress: workoutsProgress,
-                    color: AppPalette.purple
-                )
-            }
-            .padding(.bottom, 18)
-
-            DashedDivider()
-                .padding(.bottom, 18)
-
             HStack(alignment: .firstTextBaseline) {
                 Button {
                     withAnimation(.playful) {
@@ -282,7 +387,7 @@ struct TrendCard: View {
                                 .font(AppPalette.body(13))
                                 .foregroundStyle(AppPalette.textMuted)
                             Text("Vitalzeichen")
-                                .font(AppPalette.display(17, weight: .bold))
+                                .font(AppPalette.display(20, weight: .bold))
                                 .foregroundStyle(AppPalette.textPrimary)
                         }
                         Image(systemName: "chevron.down")
@@ -340,7 +445,7 @@ struct TrendCard: View {
             .padding(.bottom, 16)
 
             trendDetailBody(
-                data: computed(for: metricKey.keyPath(), range: range),
+                data: trendComputed(recoveryHistory: recoveryHistory, keyPath: metricKey.keyPath(), range: range),
                 color: metricKey.color,
                 decimals: metricKey.decimals,
                 unit: metricKey.unit,
@@ -350,156 +455,141 @@ struct TrendCard: View {
             )
             }
         }
-    }
-
-    /// Gewichtsverlauf unter der Gewicht-Zielzeile – nutzt dieselbe `trendDetailBody`-Darstellung wie
-    /// die Vitalzeichen-Metriken, nur fest auf `bodyWeightKg` statt eine wählbare Metrik.
-    private var weightDetail: some View {
-        trendDetailBody(
-            data: computed(for: \.bodyWeightKg, range: range),
-            color: AppPalette.fillSuccess,
-            decimals: 1,
-            unit: "KG",
-            higherIsBetter: nil,
-            range: range,
-            note: weightNote(delta:)
-        )
-        .padding(.top, 4)
-    }
-
-    @ViewBuilder
-    private func trendDetailBody(
-        data: Computed?, color: Color, decimals: Int, unit: String, higherIsBetter: Bool?,
-        range: TrendRange, note: (Double) -> String
-    ) -> some View {
-        if let data {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(format(data.current, decimals: decimals))
-                            .font(AppPalette.display(32, weight: .medium))
-                            .foregroundStyle(color)
-                        Text(unit)
-                            .font(AppPalette.body(10.5))
-                            .tracking(0.3)
-                            .foregroundStyle(AppPalette.textMuted)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + format(abs(data.delta), decimals: decimals) + " " + unit.lowercased())
-                            .font(AppPalette.body(14, weight: .medium))
-                            .foregroundStyle(deltaColor(data.delta, higherIsBetter: higherIsBetter))
-                        Text("GEGENÜBER START")
-                            .font(AppPalette.body(10.5))
-                            .tracking(0.3)
-                            .foregroundStyle(AppPalette.textMuted)
-                    }
-                }
-                .padding(.bottom, 12)
-
-                TrendChartView(points: data.points.map(\.value), color: color)
-                    .frame(height: 110)
-
-                HStack {
-                    ForEach(Array(data.points.enumerated()), id: \.offset) { _, point in
-                        Text(axisLabel(for: point.date, range: range))
-                            .font(AppPalette.body(10.5))
-                            .foregroundStyle(AppPalette.textMuted)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.top, 8)
-
-                HStack {
-                    statTile(value: format(data.avg, decimals: decimals), label: "Ø SCHNITT")
-                    statTile(value: format(data.min, decimals: decimals), label: "MINIMUM")
-                    statTile(value: format(data.max, decimals: decimals), label: "MAXIMUM")
-                }
-                .padding(.top, 18)
-                .padding(.top, 16)
-                .overlay(alignment: .top) {
-                    DashedDivider()
-                }
-
-                Text(note(data.delta))
-                    .font(AppPalette.body(13))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .lineSpacing(3)
-                    .padding(.top, 16)
-            }
-        } else {
-            Text("Noch nicht genug Daten für diesen Zeitraum.")
-                .font(AppPalette.body(13))
-                .foregroundStyle(AppPalette.textMuted)
-                .padding(.vertical, 24)
-                .frame(maxWidth: .infinity)
-        }
-    }
-
-    @ViewBuilder
-    private func statTile(value: String, label: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value)
-                .font(AppPalette.body(16, weight: .medium))
-                .foregroundStyle(AppPalette.textPrimary)
-            Text(label)
-                .font(AppPalette.body(10.5))
-                .tracking(0.3)
-                .foregroundStyle(AppPalette.textMuted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .playfulCard()
     }
 }
 
-/// Linien-Chart mit Fläche, gestrichelter Durchschnittslinie und Punkt-Marker am letzten Wert.
+/// Linien-Chart mit Fläche, gestrichelter Durchschnittslinie und Punkt-Marker. Per Drag/Tap "scrubbar":
+/// while man mit dem Finger über den Chart streicht, springt der Marker auf den nächstgelegenen Tag und
+/// eine Tooltip-Kachel zeigt Wochentag + Wert; beim Loslassen springt alles zurück auf den Endwert-Marker.
+/// `.simultaneousGesture` statt `.gesture`, damit das vertikale Scrollen der umgebenden Karte weiter
+/// funktioniert, auch wenn eine Berührung auf dem Chart beginnt.
 private struct TrendChartView: View {
-    let points: [Double]
+    let points: [(date: Date, value: Double)]
     let color: Color
+    let decimals: Int
+    let unit: String
+
+    @State private var hoverIndex: Int?
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE"
+        return formatter
+    }()
+
+    private var values: [Double] { points.map(\.value) }
+
+    private var bounds: (lo: Double, hi: Double) {
+        let minV = values.min() ?? 0
+        let maxV = values.max() ?? 1
+        let span = maxV - minV == 0 ? 1 : maxV - minV
+        let padding = span * 0.18
+        return (minV - padding, maxV + padding)
+    }
+
+    private func chartPoint(_ index: Int, size: CGSize) -> CGPoint {
+        let (lo, hi) = bounds
+        let x = size.width * CGFloat(index) / CGFloat(max(values.count - 1, 1))
+        let denominator = hi - lo == 0 ? 1 : hi - lo
+        let y = size.height * (1 - CGFloat((values[index] - lo) / denominator))
+        return CGPoint(x: x, y: y)
+    }
 
     var body: some View {
-        Canvas { context, size in
-            guard points.count >= 2 else { return }
-            let minV = points.min()!
-            let maxV = points.max()!
-            let span = maxV - minV == 0 ? 1 : (maxV - minV)
-            let padding = span * 0.18
-            let lo = minV - padding
-            let hi = maxV + padding
-            let avg = points.reduce(0, +) / Double(points.count)
+        GeometryReader { proxy in
+            let size = proxy.size
 
-            func y(_ value: Double) -> CGFloat {
-                size.height * (1 - CGFloat((value - lo) / (hi - lo)))
+            ZStack(alignment: .topLeading) {
+                Canvas { context, canvasSize in
+                    guard values.count >= 2 else { return }
+                    let avg = values.reduce(0, +) / Double(values.count)
+                    let (lo, hi) = bounds
+                    let denominator = hi - lo == 0 ? 1 : hi - lo
+                    let avgY = canvasSize.height * (1 - CGFloat((avg - lo) / denominator))
+
+                    var avgLine = Path()
+                    avgLine.move(to: CGPoint(x: 0, y: avgY))
+                    avgLine.addLine(to: CGPoint(x: canvasSize.width, y: avgY))
+                    context.stroke(avgLine, with: .color(AppPalette.borderAccent), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+
+                    var linePath = Path()
+                    var areaPath = Path()
+                    areaPath.move(to: CGPoint(x: 0, y: canvasSize.height))
+                    for i in 0..<values.count {
+                        let p = chartPoint(i, size: canvasSize)
+                        if i == 0 { linePath.move(to: p) } else { linePath.addLine(to: p) }
+                        areaPath.addLine(to: p)
+                    }
+                    areaPath.addLine(to: CGPoint(x: canvasSize.width, y: canvasSize.height))
+                    areaPath.closeSubpath()
+
+                    context.fill(areaPath, with: .color(color.opacity(0.13)))
+                    context.stroke(linePath, with: .color(color), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+
+                    // Größerer Kreis in Hintergrundfarbe zuerst, kleinerer Punkt in der Metrikfarbe darüber –
+                    // ergibt einen sauberen umrandeten Marker (Reihenfolge in Canvas bestimmt, was oben liegt).
+                    if let hoverIndex, values.indices.contains(hoverIndex) {
+                        let hp = chartPoint(hoverIndex, size: canvasSize)
+                        var guideLine = Path()
+                        guideLine.move(to: CGPoint(x: hp.x, y: 0))
+                        guideLine.addLine(to: CGPoint(x: hp.x, y: canvasSize.height))
+                        context.stroke(guideLine, with: .color(AppPalette.textMuted.opacity(0.5)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                        context.fill(Path(ellipseIn: CGRect(x: hp.x - 6, y: hp.y - 6, width: 12, height: 12)), with: .color(AppPalette.surface))
+                        context.fill(Path(ellipseIn: CGRect(x: hp.x - 5, y: hp.y - 5, width: 10, height: 10)), with: .color(color))
+                    } else {
+                        let last = chartPoint(values.count - 1, size: canvasSize)
+                        context.fill(Path(ellipseIn: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10)), with: .color(AppPalette.surface))
+                        context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(color))
+                    }
+                }
+
+                if let hoverIndex, points.indices.contains(hoverIndex) {
+                    tooltip(for: hoverIndex, size: size)
+                }
             }
-            func point(_ index: Int) -> CGPoint {
-                let x = size.width * CGFloat(index) / CGFloat(points.count - 1)
-                return CGPoint(x: x, y: y(points[index]))
-            }
-
-            var avgLine = Path()
-            avgLine.move(to: CGPoint(x: 0, y: y(avg)))
-            avgLine.addLine(to: CGPoint(x: size.width, y: y(avg)))
-            context.stroke(avgLine, with: .color(AppPalette.borderAccent), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-
-            var linePath = Path()
-            var areaPath = Path()
-            areaPath.move(to: CGPoint(x: 0, y: size.height))
-            for i in 0..<points.count {
-                let p = point(i)
-                if i == 0 { linePath.move(to: p) } else { linePath.addLine(to: p) }
-                areaPath.addLine(to: p)
-            }
-            areaPath.addLine(to: CGPoint(x: size.width, y: size.height))
-            areaPath.closeSubpath()
-
-            context.fill(areaPath, with: .color(color.opacity(0.13)))
-            context.stroke(linePath, with: .color(color), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-
-            // Größerer Kreis in Hintergrundfarbe zuerst, kleinerer Punkt in der Metrikfarbe darüber –
-            // ergibt einen sauberen umrandeten Marker (Reihenfolge in Canvas bestimmt, was oben liegt).
-            let last = point(points.count - 1)
-            context.fill(Path(ellipseIn: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10)), with: .color(AppPalette.surface))
-            context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(color))
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        guard values.count >= 2, size.width > 0 else { return }
+                        let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
+                        let index = Int((fraction * Double(values.count - 1)).rounded())
+                        if hoverIndex != index {
+                            hoverIndex = index
+                        }
+                    }
+                    .onEnded { _ in
+                        withAnimation(.playfulQuick) {
+                            hoverIndex = nil
+                        }
+                    }
+            )
         }
+    }
+
+    @ViewBuilder
+    private func tooltip(for index: Int, size: CGSize) -> some View {
+        let point = points[index]
+        let anchor = chartPoint(index, size: size)
+        let valueText = trendFormat(point.value, decimals: decimals) + (unit.isEmpty ? "" : " " + unit.lowercased())
+
+        VStack(alignment: .leading, spacing: 1) {
+            Text(Self.dayFormatter.string(from: point.date))
+                .font(AppPalette.body(9.5, weight: .semibold))
+                .foregroundStyle(AppPalette.textMuted)
+            Text(valueText)
+                .font(AppPalette.body(12, weight: .bold))
+                .foregroundStyle(color)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: 1))
+        .fixedSize()
+        .position(x: min(max(anchor.x, 34), max(size.width - 34, 34)), y: max(anchor.y - 24, 16))
+        .allowsHitTesting(false)
     }
 }
 
@@ -564,9 +654,15 @@ private struct GoalProgressBar: View {
     }
 }
 
-#Preview {
+#Preview("Ziele") {
     TrendCard(recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore())
         .playfulCard()
+        .padding()
+        .background(AppPalette.bgApp)
+}
+
+#Preview("Vitalzeichen") {
+    VitalzeichenCard(recoveryHistory: [])
         .padding()
         .background(AppPalette.bgApp)
 }
