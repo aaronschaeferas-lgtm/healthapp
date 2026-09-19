@@ -55,8 +55,10 @@ final class DashboardViewModel: ObservableObject {
     }
 
     /// Lädt Tag für Tag (älteste zuerst), da Sleep Need und Konsistenz-Score von den jeweils vorangegangenen
-    /// Tagen abhängen. Für Produktionsreife ließe sich das Batch-Fetching pro Metriktyp parallelisieren
-    /// (z.B. via TaskGroup) und anschließend lokal pro Tag bucketen – hier zugunsten der Klarheit sequenziell.
+    /// Tagen abhängen – die Tage selbst bleiben deshalb bewusst sequenziell. Innerhalb eines Tages laufen
+    /// die einzelnen Netzwerk-Abfragen (siehe loadSleepMetrics/loadStrainMetrics/loadRecoveryMetrics) aber
+    /// parallel (`async let`), da sie bei der Google Health API (anders als den früheren, sehr schnellen
+    /// lokalen HealthKit-Abfragen) sonst über 30 Tage × mehrere Aufrufe spürbar Wartezeit summieren.
     private func loadHistory() async {
         isLoading = true
         defer { isLoading = false }
@@ -79,14 +81,18 @@ final class DashboardViewModel: ObservableObject {
             for offset in stride(from: historyDays - 1, through: 0, by: -1) {
                 guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
 
-                let sleep = try await loadSleepMetrics(for: day, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)
-                sleepResults.append(sleep)
+                // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
+                async let sleepTask = loadSleepMetrics(for: day, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)
+                async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
 
-                let strain = try await loadStrainMetrics(for: day, maxHeartRate: maxHR)
-                strainResults.append(strain)
+                let sleep = try await sleepTask
+                sleepResults.append(sleep)
 
                 let recovery = try await loadRecoveryMetrics(for: day, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: recoveryResults)
                 recoveryResults.append(recovery)
+
+                let strain = try await strainTask
+                strainResults.append(strain)
             }
 
             dataStore.sleepHistory = sleepResults
@@ -163,11 +169,25 @@ final class DashboardViewModel: ObservableObject {
 
     private func loadStrainMetrics(for day: Date, maxHeartRate: Double) async throws -> StrainMetrics {
         let interval = DateHelpers.dayInterval(for: day)
-        let heartRateSamples = try await googleHealthService.fetchHeartRateSamples(from: interval.start, to: interval.end)
-        let workoutsRaw = try await googleHealthService.fetchWorkouts(from: interval.start, to: interval.end)
+        // Unabhängige Netzwerk-Abfragen gleichzeitig statt nacheinander starten – bei einer REST-API wie
+        // Google Health (anders als den früheren, sehr schnellen lokalen HealthKit-Abfragen) summiert sich
+        // sequenzielle Latenz sonst über 30 Tage × mehrere Aufrufe pro Tag zu spürbaren Wartezeiten.
+        async let heartRateSamplesTask = googleHealthService.fetchHeartRateSamples(from: interval.start, to: interval.end)
+        async let workoutsRawTask = googleHealthService.fetchWorkouts(from: interval.start, to: interval.end)
+        async let activeEnergyTask = googleHealthService.fetchActiveEnergy(from: interval.start, to: interval.end)
+        async let distanceTask = googleHealthService.fetchDistance(from: interval.start, to: interval.end)
+        async let dietaryEnergyTask = healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
+
+        let heartRateSamples = try await heartRateSamplesTask
+        let workoutsRaw = try await workoutsRawTask
+        let activeEnergy = try await activeEnergyTask
+        let distance = try await distanceTask
+        let dietaryEnergy = try await dietaryEnergyTask
 
         let (dayScore, dayZones) = StrainScoreCalculator.score(forHeartRateSamples: heartRateSamples, maxHeartRate: maxHeartRate)
 
+        // Pro Workout eine weitere Netzwerk-Anfrage (heartRateStatistics) – bewusst sequenziell (meist nur
+        // 0-4 Workouts/Tag, der Löwenanteil der Wartezeit steckt in den obigen 5 Abfragen).
         var workoutSummaries: [WorkoutSummary] = []
         for workout in workoutsRaw {
             let workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
@@ -187,10 +207,6 @@ final class DashboardViewModel: ObservableObject {
                 strainContribution: workoutScore
             ))
         }
-
-        let activeEnergy = try await googleHealthService.fetchActiveEnergy(from: interval.start, to: interval.end)
-        let distance = try await googleHealthService.fetchDistance(from: interval.start, to: interval.end)
-        let dietaryEnergy = try await healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
         return StrainMetrics(
             date: day,
@@ -212,12 +228,20 @@ final class DashboardViewModel: ObservableObject {
         // erfasst – ein zu enges Fenster verpasst sonst Werte.
         let interval = DateHelpers.recoveryWindow(for: day)
 
-        let rhr = try await googleHealthService.fetchRestingHeartRate(from: interval.start, to: interval.end)
-        let respiratoryRate = try await googleHealthService.fetchRespiratoryRate(from: interval.start, to: interval.end)
-        let skinTemp = try await googleHealthService.fetchWristTemperature(from: interval.start, to: interval.end)
-        let spo2 = try await googleHealthService.fetchOxygenSaturation(from: interval.start, to: interval.end)
-        let bodyWeight = try await googleHealthService.fetchBodyWeight(from: interval.start, to: interval.end)
-        let vo2Max = try await googleHealthService.fetchVO2Max(from: interval.start, to: interval.end)
+        // Wie in loadStrainMetrics: unabhängige Abfragen gleichzeitig statt nacheinander.
+        async let rhrTask = googleHealthService.fetchRestingHeartRate(from: interval.start, to: interval.end)
+        async let respiratoryRateTask = googleHealthService.fetchRespiratoryRate(from: interval.start, to: interval.end)
+        async let skinTempTask = googleHealthService.fetchWristTemperature(from: interval.start, to: interval.end)
+        async let spo2Task = googleHealthService.fetchOxygenSaturation(from: interval.start, to: interval.end)
+        async let bodyWeightTask = googleHealthService.fetchBodyWeight(from: interval.start, to: interval.end)
+        async let vo2MaxTask = googleHealthService.fetchVO2Max(from: interval.start, to: interval.end)
+
+        let rhr = try await rhrTask
+        let respiratoryRate = try await respiratoryRateTask
+        let skinTemp = try await skinTempTask
+        let spo2 = try await spo2Task
+        let bodyWeight = try await bodyWeightTask
+        let vo2Max = try await vo2MaxTask
 
         let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
         let respValues = recoveryHistorySoFar.suffix(30).compactMap(\.respiratoryRate)
