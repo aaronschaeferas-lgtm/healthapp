@@ -181,6 +181,13 @@ final class GoogleHealthService: HealthDataProvider {
         return values.isEmpty ? nil : values.reduce(0, +)
     }
 
+    func fetchSteps(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "steps.interval.start_time >= \"\(Self.rfc3339(start))\" AND steps.interval.start_time < \"\(Self.rfc3339(end))\""
+        let points = try await fetchAllDataPoints(dataType: "steps", filter: filter)
+        let values = points.compactMap { $0.steps?.count.flatMap(Double.init) }
+        return values.isEmpty ? nil : values.reduce(0, +)
+    }
+
     // MARK: - Workouts
 
     func fetchWorkouts(from start: Date, to end: Date) async throws -> [HealthWorkoutSample] {
@@ -310,6 +317,7 @@ struct GoogleDataPoint: Decodable {
     let weight: GoogleWeight?
     let activeEnergyBurned: GoogleActiveEnergyBurned?
     let distance: GoogleDistance?
+    let steps: GoogleSteps?
     let exercise: GoogleExercise?
     let vo2Max: GoogleVO2Max?
 }
@@ -363,6 +371,10 @@ struct GoogleActiveEnergyBurned: Decodable {
 
 struct GoogleDistance: Decodable {
     let millimeters: String?
+}
+
+struct GoogleSteps: Decodable {
+    let count: String?
 }
 
 struct GoogleVO2Max: Decodable {

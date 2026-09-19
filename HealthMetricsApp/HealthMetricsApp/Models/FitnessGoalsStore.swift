@@ -1,8 +1,9 @@
 import Foundation
 
-/// Persistiert die drei Fitness-Ziele (Zielgewicht, Ziel-Schlafdauer, Ziel-Trainingseinheiten/Woche)
-/// in UserDefaults, analog zu `FitnessBriefingStore`. Die Werte werden in der "Ziele"-Karte
-/// (`TrendCard`) angezeigt und dort per +/- editiert.
+/// Persistiert die Fitness-Ziele (Zielgewicht, Ziel-Schlafdauer, Ziel-Trainingseinheiten/Woche,
+/// Schritteziel) in UserDefaults, analog zu `FitnessBriefingStore`. Die aktuellen Werte werden in der
+/// "Ziele"-Karte (`TrendCard`) angezeigt, editiert werden die Zielgrößen selbst in den Einstellungen
+/// (`APIKeySettingsSheet`).
 @MainActor
 final class FitnessGoalsStore: ObservableObject {
     @Published var targetWeightKg: Double {
@@ -16,10 +17,14 @@ final class FitnessGoalsStore: ObservableObject {
     @Published var targetWeeklyWorkouts: Int {
         didSet { UserDefaults.standard.set(targetWeeklyWorkouts, forKey: Self.workoutsKey) }
     }
+    @Published var targetSteps: Int {
+        didSet { UserDefaults.standard.set(targetSteps, forKey: Self.stepsKey) }
+    }
 
     private static let weightKey = "fitnessGoals.targetWeightKg"
     private static let sleepKey = "fitnessGoals.targetSleepHours"
     private static let workoutsKey = "fitnessGoals.targetWeeklyWorkouts"
+    private static let stepsKey = "fitnessGoals.targetSteps"
 
     init() {
         let defaults = UserDefaults.standard
@@ -29,6 +34,8 @@ final class FitnessGoalsStore: ObservableObject {
         targetSleepHours = storedSleep > 0 ? storedSleep : 8
         let storedWorkouts = defaults.integer(forKey: Self.workoutsKey)
         targetWeeklyWorkouts = storedWorkouts > 0 ? storedWorkouts : 4
+        let storedSteps = defaults.integer(forKey: Self.stepsKey)
+        targetSteps = storedSteps > 0 ? storedSteps : 10000
     }
 
     func adjustTargetWeight(by delta: Double) {
@@ -41,6 +48,10 @@ final class FitnessGoalsStore: ObservableObject {
 
     func adjustTargetWeeklyWorkouts(by delta: Int) {
         targetWeeklyWorkouts = max(1, min(4, targetWeeklyWorkouts + delta))
+    }
+
+    func adjustTargetSteps(by delta: Int) {
+        targetSteps = max(1000, min(50000, targetSteps + delta))
     }
 }
 

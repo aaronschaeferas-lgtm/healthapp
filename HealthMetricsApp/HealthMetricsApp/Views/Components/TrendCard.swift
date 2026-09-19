@@ -179,7 +179,12 @@ struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let sleepHistory: [SleepMetrics]
     let weeklyWorkoutsDone: Int
+    /// Heutige Schritte/konsumierte Kalorien (aus `StrainMetrics.steps`/`.dietaryEnergyConsumed`,
+    /// beide immer über Apple Health erfasst, siehe `DashboardViewModel.loadStrainMetrics`).
+    let todaySteps: Double?
+    let todayCalories: Double?
     @ObservedObject var goalsStore: FitnessGoalsStore
+    @ObservedObject var nutritionGoalStore: NutritionGoalStore
     /// Schreibt ein manuell eingetragenes Gewicht nach Apple Health (siehe
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu.
     let onSaveWeight: (Double) async -> Void
@@ -213,6 +218,16 @@ struct TrendCard: View {
         return Statistics.clamp(Double(weeklyWorkoutsDone) / Double(goalsStore.targetWeeklyWorkouts), 0, 1)
     }
 
+    private var stepsProgress: Double {
+        guard let todaySteps, goalsStore.targetSteps > 0 else { return 0 }
+        return Statistics.clamp(todaySteps / Double(goalsStore.targetSteps), 0, 1)
+    }
+
+    private var caloriesProgress: Double {
+        guard let todayCalories, nutritionGoalStore.calorieGoal > 0 else { return 0 }
+        return Statistics.clamp(todayCalories / nutritionGoalStore.calorieGoal, 0, 1)
+    }
+
     var body: some View {
         let currentWeight = currentWeightKg
         let currentSleep = currentSleepHours
@@ -224,43 +239,27 @@ struct TrendCard: View {
                 .padding(.bottom, 16)
 
             VStack(spacing: 16) {
-                HStack(spacing: 8) {
-                    Button {
-                        withAnimation(.playful) {
-                            isWeightExpanded.toggle()
-                        }
-                    } label: {
-                        GoalRow(
-                            icon: "scalemass",
-                            label: "Gewicht",
-                            currentText: currentWeight.map { trendFormat($0, decimals: 1) } ?? "–",
-                            targetValueText: trendFormat(goalsStore.targetWeightKg, decimals: 1),
-                            unit: "kg",
-                            progress: weightProgress(current: currentWeight),
-                            color: AppPalette.fillSuccess,
-                            showsChevron: true,
-                            isExpanded: isWeightExpanded
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PlayfulPressStyle())
-
-                    Button {
+                GoalRow(
+                    icon: "scalemass",
+                    label: "Gewicht",
+                    currentText: currentWeight.map { trendFormat($0, decimals: 1) } ?? "–",
+                    targetValueText: trendFormat(goalsStore.targetWeightKg, decimals: 1),
+                    unit: "kg",
+                    progress: weightProgress(current: currentWeight),
+                    color: AppPalette.fillSuccess,
+                    showsChevron: true,
+                    isExpanded: isWeightExpanded,
+                    onAdd: {
                         weightInputText = currentWeight.map { trendFormat($0, decimals: 1) } ?? ""
                         showingWeightEntry = true
-                    } label: {
-                        if isSavingWeight {
-                            ProgressView()
-                                .tint(AppPalette.fillSuccess)
-                                .frame(width: 22, height: 22)
-                        } else {
-                            Image(systemName: "plus.circle.fill")
-                                .font(AppPalette.body(21, weight: .semibold))
-                                .foregroundStyle(AppPalette.fillSuccess)
-                        }
+                    },
+                    isAdding: isSavingWeight
+                )
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(.playful) {
+                        isWeightExpanded.toggle()
                     }
-                    .buttonStyle(PlayfulPressStyle())
-                    .disabled(isSavingWeight)
                 }
 
                 if isWeightExpanded {
@@ -298,6 +297,24 @@ struct TrendCard: View {
                     unit: "",
                     progress: workoutsProgress,
                     color: AppPalette.purple
+                )
+                GoalRow(
+                    icon: "figure.walk",
+                    label: "Schritte",
+                    currentText: todaySteps.map { "\(Int($0.rounded()))" } ?? "–",
+                    targetValueText: "\(goalsStore.targetSteps)",
+                    unit: "",
+                    progress: stepsProgress,
+                    color: AppPalette.accentBlue
+                )
+                GoalRow(
+                    icon: "flame.fill",
+                    label: "Kalorien",
+                    currentText: todayCalories.map { "\(Int($0.rounded()))" } ?? "–",
+                    targetValueText: "\(Int(nutritionGoalStore.calorieGoal))",
+                    unit: "kcal",
+                    progress: caloriesProgress,
+                    color: AppPalette.gold
                 )
             }
         }
@@ -745,7 +762,10 @@ private struct TrendChartView: View {
 
 /// Eine reine Anzeige-Zeile für ein Ziel: Icon/Label, aktueller Wert vs. Ziel, Fortschrittsbalken.
 /// Bearbeitet wird das Ziel selbst in den Einstellungen (`APIKeySettingsSheet`) – hier nur Lesen, mit
-/// optionalem Chevron für die aufklappbare Gewichts-Zeile.
+/// optionalem Chevron für die aufklappbare Gewichts-Zeile. `onAdd` (nur Gewicht) rendert einen echten,
+/// eigenständigen Button INNERHALB derselben HStack wie Chevron/Werte – bewusst nicht als Geschwister-
+/// Element außerhalb der Zeile, sonst teilt sich die Zeile die Breite mit dem Button und ihr
+/// Fortschrittsbalken (der die volle Zeilenbreite einnimmt) wird kürzer als bei den anderen Zielen.
 private struct GoalRow: View {
     let icon: String
     let label: String
@@ -756,6 +776,8 @@ private struct GoalRow: View {
     let color: Color
     var showsChevron: Bool = false
     var isExpanded: Bool = false
+    var onAdd: (() -> Void)? = nil
+    var isAdding: Bool = false
 
     private var targetText: String {
         unit.isEmpty ? "/ \(targetValueText)" : "/ \(targetValueText) \(unit)"
@@ -777,6 +799,21 @@ private struct GoalRow: View {
                 Text(targetText)
                     .font(AppPalette.body(12.5))
                     .foregroundStyle(AppPalette.textMuted)
+                if let onAdd {
+                    Button(action: onAdd) {
+                        if isAdding {
+                            ProgressView()
+                                .tint(color)
+                                .frame(width: 18, height: 18)
+                        } else {
+                            Image(systemName: "plus.circle.fill")
+                                .font(AppPalette.body(18, weight: .semibold))
+                                .foregroundStyle(color)
+                        }
+                    }
+                    .buttonStyle(PlayfulPressStyle())
+                    .disabled(isAdding)
+                }
                 if showsChevron {
                     Image(systemName: "chevron.down")
                         .font(AppPalette.body(11, weight: .semibold))
@@ -805,10 +842,15 @@ private struct GoalProgressBar: View {
 }
 
 #Preview("Ziele") {
-    TrendCard(recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore(), onSaveWeight: { _ in })
-        .playfulCard()
-        .padding()
-        .background(AppPalette.bgApp)
+    TrendCard(
+        recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2,
+        todaySteps: 6432, todayCalories: 1840,
+        goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(),
+        onSaveWeight: { _ in }
+    )
+    .playfulCard()
+    .padding()
+    .background(AppPalette.bgApp)
 }
 
 #Preview("Vitalzeichen") {

@@ -13,6 +13,7 @@ struct DashboardView: View {
     @StateObject private var apiKeySettings = APIKeySettingsStore()
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
+    @StateObject private var nutritionGoalStore = NutritionGoalStore()
     @StateObject private var themeStore = ThemeStore()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
@@ -144,6 +145,7 @@ struct DashboardView: View {
                         sleepHistory: viewModel.dataStore.sleepHistory,
                         weeklyWorkoutsDone: trainingStore.completed.count,
                         goalsStore: fitnessGoalsStore,
+                        nutritionGoalStore: nutritionGoalStore,
                         onSaveWeight: { kg in await viewModel.saveWeight(kg) }
                     )
 
@@ -203,7 +205,7 @@ struct DashboardView: View {
             }
         }
         .sheet(isPresented: $showingAPIKeySettings) {
-            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore, googleHealthAuth: googleHealthAuth)
+            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore, nutritionGoalStore: nutritionGoalStore, googleHealthAuth: googleHealthAuth)
         }
         // Cardio lässt sich nicht mehr manuell abhaken (siehe TrainingAvatarCard.handleTap) – stattdessen
         // bei jedem (Neu-)Laden der Health-Daten neu auswerten, ob diese Woche ein automatisch erkanntes

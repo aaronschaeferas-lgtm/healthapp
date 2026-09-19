@@ -9,6 +9,7 @@ struct APIKeySettingsSheet: View {
     @ObservedObject var settings: APIKeySettingsStore
     @ObservedObject var themeStore: ThemeStore
     @ObservedObject var goalsStore: FitnessGoalsStore
+    @ObservedObject var nutritionGoalStore: NutritionGoalStore
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
     @Environment(\.dismiss) private var dismiss
     @State private var draft: String = ""
@@ -135,6 +136,22 @@ struct APIKeySettingsSheet: View {
                     color: AppPalette.purple,
                     onDecrement: { goalsStore.adjustTargetWeeklyWorkouts(by: -1) },
                     onIncrement: { goalsStore.adjustTargetWeeklyWorkouts(by: 1) }
+                )
+                GoalStepperRow(
+                    icon: "figure.walk",
+                    label: "Schritteziel",
+                    valueText: "\(goalsStore.targetSteps)",
+                    color: AppPalette.accentBlue,
+                    onDecrement: { goalsStore.adjustTargetSteps(by: -500) },
+                    onIncrement: { goalsStore.adjustTargetSteps(by: 500) }
+                )
+                GoalStepperRow(
+                    icon: "flame.fill",
+                    label: "Kalorienziel",
+                    valueText: "\(Int(nutritionGoalStore.calorieGoal)) kcal",
+                    color: AppPalette.gold,
+                    onDecrement: { nutritionGoalStore.adjustGoal(by: -50) },
+                    onIncrement: { nutritionGoalStore.adjustGoal(by: 50) }
                 )
             }
         }
@@ -282,5 +299,5 @@ private struct GoalStepperRow: View {
 }
 
 #Preview {
-    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore(), goalsStore: FitnessGoalsStore(), googleHealthAuth: GoogleHealthAuthManager())
+    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore(), goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(), googleHealthAuth: GoogleHealthAuthManager())
 }

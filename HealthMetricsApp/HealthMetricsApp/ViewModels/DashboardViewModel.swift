@@ -202,12 +202,14 @@ final class DashboardViewModel: ObservableObject {
         async let workoutsRawTask = healthKitManager.fetchWorkouts(from: interval.start, to: interval.end)
         async let activeEnergyTask = healthKitManager.fetchActiveEnergy(from: interval.start, to: interval.end)
         async let distanceTask = healthKitManager.fetchDistance(from: interval.start, to: interval.end)
+        async let stepsTask = healthKitManager.fetchSteps(from: interval.start, to: interval.end)
         async let dietaryEnergyTask = healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
         let heartRateSamples = try await heartRateSamplesTask
         let workoutsRaw = try await workoutsRawTask
         let activeEnergy = try await activeEnergyTask
         let distance = try await distanceTask
+        let steps = try await stepsTask
         let dietaryEnergy = try await dietaryEnergyTask
 
         let (dayScore, dayZones) = StrainScoreCalculator.score(forHeartRateSamples: heartRateSamples, maxHeartRate: maxHeartRate)
@@ -243,6 +245,7 @@ final class DashboardViewModel: ObservableObject {
             maxHeartRate: heartRateSamples.map(\.bpm).max(),
             activeEnergyBurned: activeEnergy,
             totalDistance: distance,
+            steps: steps,
             dietaryEnergyConsumed: dietaryEnergy,
             strainScore: dayScore
         )
