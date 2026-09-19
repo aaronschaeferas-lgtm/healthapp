@@ -21,14 +21,10 @@ enum WorkoutCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var systemImage: String {
-        switch self {
-        case .push: return "dumbbell.fill"
-        case .pull: return "figure.pull.up"
-        case .legsAbs: return "figure.core.training"
-        case .cardio: return "bolt.fill"
-        }
-    }
+    /// Bewusst dasselbe Symbol für alle vier Slots – seit der Umbenennung zu "Workout 1..4" sind die
+    /// Kategorien frei belegbar und nicht mehr an eine feste Muskelgruppe gebunden, unterschiedliche
+    /// Icons je Kategorie würden also eine Festlegung suggerieren, die es gar nicht mehr gibt.
+    var systemImage: String { "dumbbell.fill" }
 
     /// Feste Übungsauswahl für das Eintragungs-Sheet. `nil` bedeutet: keine Liste, direkter Toggle (Cardio).
     var exercises: [String]? {

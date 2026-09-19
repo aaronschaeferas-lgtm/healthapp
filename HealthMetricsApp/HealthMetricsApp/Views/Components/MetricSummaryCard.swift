@@ -3,8 +3,10 @@ import SwiftUI
 /// Erste Karte im Fitness-Tab: oben das Fitness-Briefing (auf Wunsch in DERSELBEN Karte statt einer
 /// eigenen), darunter die Ring-Übersicht – "Verspielt": drei einzelne Ring-Buttons (Schlaf/Erholung/
 /// Belastung, jeweils leicht rotiert), "Liquid Glass": ein konzentrischer Dreifach-Ring nach der
-/// hochgeladenen Vorlage (App-Liquid-Glass-Design.png) mit großer Erholungs-Kennzahl in der Mitte und
-/// drei antippbaren Kacheln darunter. Beide Varianten steuern dieselben drei Detail-Panels darunter.
+/// hochgeladenen Vorlage (App-Liquid-Glass-Design.png) mit einer aus Schlaf+Erholung gemittelten
+/// Gesamt-Kennzahl in der Mitte und drei antippbaren Kacheln darunter. Beide Varianten steuern
+/// dieselben drei Detail-Panels darunter. Ganz unten (auf Wunsch in DERSELBEN Karte statt einer
+/// eigenen, gleiches Prinzip wie das Fitness-Briefing oben) der "Ziele"-Inhalt (siehe `TrendCard`).
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
     let recoveryMetrics: RecoveryMetrics?
@@ -17,6 +19,12 @@ struct MetricSummaryCard: View {
     let briefingRecentStrain: [StrainMetrics]
     @ObservedObject var briefingStore: FitnessBriefingStore
     @ObservedObject var apiKeySettings: APIKeySettingsStore
+
+    // Für den eingebetteten "Ziele"-Inhalt (siehe TrendCard).
+    let recoveryHistory: [RecoveryMetrics]
+    let sleepHistory: [SleepMetrics]
+    let weeklyWorkoutsDone: Int
+    @ObservedObject var goalsStore: FitnessGoalsStore
 
     @State private var sleepExpanded = false
     @State private var recoveryExpanded = false
@@ -77,6 +85,17 @@ struct MetricSummaryCard: View {
             detailPanel(isExpanded: strainExpanded, background: AppPalette.detailStrainBg) {
                 StrainExpandedDetail(metrics: strainMetrics)
             }
+
+            DashedDivider()
+                .padding(.top, 18)
+                .padding(.bottom, 18)
+
+            TrendCard(
+                recoveryHistory: recoveryHistory,
+                sleepHistory: sleepHistory,
+                weeklyWorkoutsDone: weeklyWorkoutsDone,
+                goalsStore: goalsStore
+            )
         }
         .playfulCard()
     }
@@ -129,8 +148,9 @@ struct MetricSummaryCard: View {
 
 /// Liquid-Glass-Ersatz für die drei einzelnen Ring-Buttons: ein konzentrischer Dreifach-Ring
 /// (Erholung außen/Schlaf mitte/Belastung innen – exakt die Reihenfolge & Radienverhältnisse aus den
-/// SVG-Kreisen der Vorlage, r=88/70/52) mit der Erholungs-Kennzahl groß in der Mitte, darunter drei
-/// Kacheln, die weiterhin dieselben Detail-Panels wie die Verspielt-Variante auf-/zuklappen.
+/// SVG-Kreisen der Vorlage, r=88/70/52) mit einer aus Schlaf+Erholung gemittelten Gesamt-Kennzahl groß
+/// in der Mitte (bewusst eine simple Zahl, keine eigene Formel), darunter drei Kacheln, die weiterhin
+/// dieselben Detail-Panels wie die Verspielt-Variante auf-/zuklappen.
 private struct LiquidGlassHeroRings: View {
     let sleepScore: Double?
     let recoveryScore: Double?
@@ -138,6 +158,14 @@ private struct LiquidGlassHeroRings: View {
     @Binding var sleepExpanded: Bool
     @Binding var recoveryExpanded: Bool
     @Binding var strainExpanded: Bool
+
+    /// Mittelwert aus Schlaf- und Erholungs-Score (beide 0-100) – fehlt einer der beiden, wird nur der
+    /// andere gezeigt statt gar keiner Zahl.
+    private var overallRating: Int? {
+        let values = [sleepScore, recoveryScore].compactMap { $0 }
+        guard !values.isEmpty else { return nil }
+        return Int((values.reduce(0, +) / Double(values.count)).rounded())
+    }
 
     var body: some View {
         VStack(spacing: 18) {
@@ -151,15 +179,9 @@ private struct LiquidGlassHeroRings: View {
                         .font(AppPalette.body(11, weight: .bold))
                         .tracking(1.6)
                         .foregroundStyle(AppPalette.textMuted)
-                    HStack(alignment: .top, spacing: 2) {
-                        Text("\(Int((recoveryScore ?? 0).rounded()))")
-                            .font(AppPalette.display(46, weight: .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                        Text("%")
-                            .font(AppPalette.display(18, weight: .semibold))
-                            .foregroundStyle(AppPalette.textMuted)
-                            .padding(.top, 9)
-                    }
+                    Text(overallRating.map { "\($0)" } ?? "–")
+                        .font(AppPalette.display(46, weight: .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
                 }
             }
             .frame(width: 200, height: 200)
@@ -242,7 +264,8 @@ private struct ConcentricRing: View {
         sleepMetrics: nil, recoveryMetrics: nil, strainMetrics: nil,
         briefingTodayStrain: nil, briefingYesterdayStrain: nil,
         briefingRecentRecovery: [], briefingRecentStrain: [],
-        briefingStore: FitnessBriefingStore(), apiKeySettings: APIKeySettingsStore()
+        briefingStore: FitnessBriefingStore(), apiKeySettings: APIKeySettingsStore(),
+        recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore()
     )
     .padding()
     .background(AppPalette.bgApp)

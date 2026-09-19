@@ -190,10 +190,7 @@ struct DashboardView: View {
                             briefingRecentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
                             briefingRecentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
                             briefingStore: fitnessBriefingStore,
-                            apiKeySettings: apiKeySettings
-                        )
-
-                        TrendCard(
+                            apiKeySettings: apiKeySettings,
                             recoveryHistory: viewModel.dataStore.recoveryHistory,
                             sleepHistory: viewModel.dataStore.sleepHistory,
                             weeklyWorkoutsDone: trainingStore.completed.count,

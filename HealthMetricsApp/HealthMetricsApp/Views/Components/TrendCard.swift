@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// "Ziele"-Kachel: oben die drei Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe
+/// "Ziele"-Inhalt: oben die drei Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten pro Woche, siehe
 /// `FitnessGoalsStore`) rein lesend mit Fortschrittsanzeige – bearbeitet werden sie in den
 /// Einstellungen (`APIKeySettingsSheet`), nicht mehr hier. Tippen auf die Gewicht-Zeile klappt einen
 /// Gewichtsverlauf direkt darunter auf. Darunter aufklappbar "Vitalzeichen": der Trend für Ruheherz-
 /// frequenz, VO2max, Atemfrequenz, Sauerstoffsättigung oder Hauttemperatur über die letzten 7 Tage
 /// oder 4 Wochen (4-Wochen-Ansicht mittelt je 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage
 /// `RecoveryMetrics`-Historie – "6 Monate" wurde bewusst weggelassen, siehe Erklärung im Gespräch.
+/// Kein eigenes `.playfulCard()` mehr – wird unten in `MetricSummaryCard` eingebettet (gleiches
+/// Prinzip wie `TrainingProgressCard` in `TrainingAvatarCard`), daher auch kein eigener Titel-Header
+/// mit Karten-Innenabstand hier, nur der reine Inhalt.
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let sleepHistory: [SleepMetrics]
@@ -347,7 +350,6 @@ struct TrendCard: View {
             )
             }
         }
-        .playfulCard()
     }
 
     /// Gewichtsverlauf unter der Gewicht-Zielzeile – nutzt dieselbe `trendDetailBody`-Darstellung wie
@@ -564,6 +566,7 @@ private struct GoalProgressBar: View {
 
 #Preview {
     TrendCard(recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore())
+        .playfulCard()
         .padding()
         .background(AppPalette.bgApp)
 }

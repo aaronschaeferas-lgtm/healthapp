@@ -69,7 +69,7 @@ struct FitnessBriefingCard: View {
                 Button {
                     generate()
                 } label: {
-                    Text(isGenerating ? "Wird erstellt…" : (store.text == nil ? "✨ Erstellen" : "🔄 Aktualisieren"))
+                    Text(isGenerating ? "Wird erstellt…" : (store.text == nil ? "✨ Erstellen" : "Aktualisieren"))
                         .font(AppPalette.body(12.5, weight: .semibold))
                         .foregroundStyle(AppPalette.accentBlue)
                         .padding(.horizontal, 14)
