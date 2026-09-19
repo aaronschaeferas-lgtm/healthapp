@@ -180,8 +180,14 @@ struct TrendCard: View {
     let sleepHistory: [SleepMetrics]
     let weeklyWorkoutsDone: Int
     @ObservedObject var goalsStore: FitnessGoalsStore
+    /// Schreibt ein manuell eingetragenes Gewicht nach Apple Health (siehe
+    /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu.
+    let onSaveWeight: (Double) async -> Void
 
     @State private var isWeightExpanded = false
+    @State private var showingWeightEntry = false
+    @State private var weightInputText = ""
+    @State private var isSavingWeight = false
 
     private var currentWeightKg: Double? {
         recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
@@ -218,25 +224,44 @@ struct TrendCard: View {
                 .padding(.bottom, 16)
 
             VStack(spacing: 16) {
-                Button {
-                    withAnimation(.playful) {
-                        isWeightExpanded.toggle()
+                HStack(spacing: 8) {
+                    Button {
+                        withAnimation(.playful) {
+                            isWeightExpanded.toggle()
+                        }
+                    } label: {
+                        GoalRow(
+                            icon: "scalemass",
+                            label: "Gewicht",
+                            currentText: currentWeight.map { trendFormat($0, decimals: 1) } ?? "–",
+                            targetValueText: trendFormat(goalsStore.targetWeightKg, decimals: 1),
+                            unit: "kg",
+                            progress: weightProgress(current: currentWeight),
+                            color: AppPalette.fillSuccess,
+                            showsChevron: true,
+                            isExpanded: isWeightExpanded
+                        )
+                        .contentShape(Rectangle())
                     }
-                } label: {
-                    GoalRow(
-                        icon: "scalemass",
-                        label: "Gewicht",
-                        currentText: currentWeight.map { trendFormat($0, decimals: 1) } ?? "–",
-                        targetValueText: trendFormat(goalsStore.targetWeightKg, decimals: 1),
-                        unit: "kg",
-                        progress: weightProgress(current: currentWeight),
-                        color: AppPalette.fillSuccess,
-                        showsChevron: true,
-                        isExpanded: isWeightExpanded
-                    )
-                    .contentShape(Rectangle())
+                    .buttonStyle(PlayfulPressStyle())
+
+                    Button {
+                        weightInputText = currentWeight.map { trendFormat($0, decimals: 1) } ?? ""
+                        showingWeightEntry = true
+                    } label: {
+                        if isSavingWeight {
+                            ProgressView()
+                                .tint(AppPalette.fillSuccess)
+                                .frame(width: 22, height: 22)
+                        } else {
+                            Image(systemName: "plus.circle.fill")
+                                .font(AppPalette.body(21, weight: .semibold))
+                                .foregroundStyle(AppPalette.fillSuccess)
+                        }
+                    }
+                    .buttonStyle(PlayfulPressStyle())
+                    .disabled(isSavingWeight)
                 }
-                .buttonStyle(PlayfulPressStyle())
 
                 if isWeightExpanded {
                     trendDetailBody(
@@ -276,6 +301,26 @@ struct TrendCard: View {
                 )
             }
         }
+        .alert("Gewicht eintragen", isPresented: $showingWeightEntry) {
+            TextField("z.B. 72,5", text: $weightInputText)
+                .keyboardType(.decimalPad)
+            Button("Speichern") { saveWeightInput() }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Wird zusätzlich in Apple Health gespeichert.")
+        }
+    }
+
+    /// Grobe Plausibilitätsprüfung (20-300 kg) statt eines Fehlers erst beim HealthKit-Schreibversuch –
+    /// Tippfehler wie "725" statt "72,5" landen so nicht als Ausreißer im Gewichtsverlauf/in Health.
+    private func saveWeightInput() {
+        let normalized = weightInputText.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        guard let value = Double(normalized), value >= 20, value <= 300 else { return }
+        isSavingWeight = true
+        Task {
+            await onSaveWeight(value)
+            isSavingWeight = false
+        }
     }
 }
 
@@ -288,8 +333,34 @@ struct TrendCard: View {
 struct VitalzeichenCard: View {
     let recoveryHistory: [RecoveryMetrics]
 
-    @State private var range: TrendRange = .week
+    /// Eigener 3-Wege-Umschalter statt des geteilten `TrendRange` (das bleibt week/month-only für
+    /// `TrendCard`s Gewichtsverlauf) – "Heute" hat ein komplett anderes Layout (Kachel-Grid statt
+    /// Metrik-Picker+Chart) und startet als Grundzustand.
+    enum ViewMode: String, CaseIterable, Identifiable {
+        case today, week, month
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .today: return "Heute"
+            case .week: return "7 T"
+            case .month: return "4 W"
+            }
+        }
+        var range: TrendRange? {
+            switch self {
+            case .today: return nil
+            case .week: return .week
+            case .month: return .month
+            }
+        }
+    }
+
+    @State private var mode: ViewMode = .today
     @State private var metricKey: TrendMetricKey = .rhr
+
+    /// Reihenfolge im "Heute"-Kachel-Grid (2 Spalten) – bewusst anders sortiert als `allCases`
+    /// (VO2max steht hier bewusst zuletzt, siehe Referenz-Screenshot).
+    static let gridOrder: [TrendMetricKey] = [.rhr, .hrv, .respiratoryRate, .bloodOxygen, .skinTemperature, .vo2max]
 
     enum TrendMetricKey: String, CaseIterable, Identifiable {
         case rhr, hrv, vo2max, respiratoryRate, bloodOxygen, skinTemperature
@@ -311,6 +382,18 @@ struct VitalzeichenCard: View {
             case .vo2max: return "ML/KG/MIN"
             case .respiratoryRate: return "ATEMZÜGE/MIN"
             case .bloodOxygen: return "% SPO2"
+            case .skinTemperature: return "°C"
+            }
+        }
+        /// Kompakte Einheit fürs "Heute"-Kachel-Grid (klein, klein geschrieben neben der Zahl) – anders
+        /// formatiert als `unit` oben (das ist für die große Chart-Detailansicht gedacht).
+        var tileUnit: String {
+            switch self {
+            case .rhr: return "bpm"
+            case .hrv: return "ms"
+            case .vo2max: return "ml/kg/min"
+            case .respiratoryRate: return "/min"
+            case .bloodOxygen: return "%"
             case .skinTemperature: return "°C"
             }
         }
@@ -386,9 +469,11 @@ struct VitalzeichenCard: View {
             // nur noch statischer Titel.
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(range.longLabel)
+                    Text(mode == .today ? "Heute vs. gestern" : (mode.range?.longLabel ?? ""))
                         .font(AppPalette.body(13))
                         .foregroundStyle(AppPalette.textMuted)
+                        .textCase(mode == .today ? .uppercase : nil)
+                        .tracking(mode == .today ? 0.3 : 0)
                     Text("Vitalzeichen")
                         .font(AppPalette.display(20, weight: .bold))
                         .foregroundStyle(AppPalette.textPrimary)
@@ -397,16 +482,16 @@ struct VitalzeichenCard: View {
                 Spacer()
 
                 HStack(spacing: 4) {
-                    ForEach(TrendRange.allCases) { r in
+                    ForEach(ViewMode.allCases) { m in
                         Button {
-                            range = r
+                            mode = m
                         } label: {
-                            Text(r.label)
+                            Text(m.label)
                                 .font(AppPalette.body(11.5, weight: .medium))
-                                .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
+                                .foregroundStyle(m == mode ? AppPalette.textPrimary : AppPalette.textMuted)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
+                                .background(m == mode ? AppPalette.fillControl : .clear, in: Capsule())
                         }
                         .buttonStyle(PlayfulPressStyle())
                     }
@@ -416,37 +501,111 @@ struct VitalzeichenCard: View {
             }
             .padding(.bottom, 14)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(TrendMetricKey.allCases) { key in
-                        Button {
-                            metricKey = key
-                        } label: {
-                            Text(key.label)
-                                .font(AppPalette.body(12))
-                                .foregroundStyle(key == metricKey ? AppPalette.textPrimary : AppPalette.textSecondary)
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 6)
-                                .background(key == metricKey ? key.color.opacity(0.16) : .clear, in: Capsule())
-                                .overlay(Capsule().stroke(key == metricKey ? key.color : AppPalette.borderAccent, lineWidth: 1))
+            if let range = mode.range {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(TrendMetricKey.allCases) { key in
+                            Button {
+                                metricKey = key
+                            } label: {
+                                Text(key.label)
+                                    .font(AppPalette.body(12))
+                                    .foregroundStyle(key == metricKey ? AppPalette.textPrimary : AppPalette.textSecondary)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 6)
+                                    .background(key == metricKey ? key.color.opacity(0.16) : .clear, in: Capsule())
+                                    .overlay(Capsule().stroke(key == metricKey ? key.color : AppPalette.borderAccent, lineWidth: 1))
+                            }
+                            .buttonStyle(PlayfulPressStyle())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                    }
+                }
+                .padding(.bottom, 16)
+
+                trendDetailBody(
+                    data: trendComputed(recoveryHistory: recoveryHistory, keyPath: metricKey.keyPath(), range: range),
+                    color: metricKey.color,
+                    decimals: metricKey.decimals,
+                    unit: metricKey.unit,
+                    higherIsBetter: metricKey.higherIsBetter,
+                    range: range,
+                    note: { delta in note(for: metricKey, delta: delta) }
+                )
+            } else {
+                let today = recoveryHistory.last
+                let yesterday = recoveryHistory.dropLast().last
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                    ForEach(Self.gridOrder) { key in
+                        VitalTileView(
+                            key: key,
+                            today: today?[keyPath: key.keyPath()],
+                            yesterday: yesterday?[keyPath: key.keyPath()]
+                        )
                     }
                 }
             }
-            .padding(.bottom, 16)
-
-            trendDetailBody(
-                data: trendComputed(recoveryHistory: recoveryHistory, keyPath: metricKey.keyPath(), range: range),
-                color: metricKey.color,
-                decimals: metricKey.decimals,
-                unit: metricKey.unit,
-                higherIsBetter: metricKey.higherIsBetter,
-                range: range,
-                note: { delta in note(for: metricKey, delta: delta) }
-            )
         }
         .playfulCard()
+    }
+}
+
+/// Eine Kachel im "Heute"-Grid der `VitalzeichenCard`: großer aktueller Wert + Delta zu gestern mit
+/// Pfeil-Icon. Anders als die Chart-Detailansicht (siehe `trendDeltaColor`) wird hier NICHT nach
+/// "gut"/"schlecht" eingefärbt, sondern schlicht nach "verändert" (grün) vs. "unverändert" (grau) – 1:1
+/// nach dem Referenz-Screenshot.
+private struct VitalTileView: View {
+    let key: VitalzeichenCard.TrendMetricKey
+    let today: Double?
+    let yesterday: Double?
+
+    private var delta: Double? {
+        guard let today, let yesterday else { return nil }
+        return today - yesterday
+    }
+
+    /// Rundungs-Schwelle abhängig von der Nachkommastellen-Genauigkeit der jeweiligen Metrik, damit z.B.
+    /// eine Abweichung von 0.04°C (Hauttemperatur, 1 Dezimalstelle) noch als "unverändert" gilt.
+    private var isUnchanged: Bool {
+        guard let delta else { return true }
+        let threshold = 0.5 / pow(10, Double(key.decimals))
+        return abs(delta) < threshold
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(key.label)
+                .font(AppPalette.body(10.5, weight: .semibold))
+                .tracking(0.3)
+                .textCase(.uppercase)
+                .foregroundStyle(AppPalette.textMuted)
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(today.map { trendFormat($0, decimals: key.decimals) } ?? "–")
+                    .font(AppPalette.display(28, weight: .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text(key.tileUnit)
+                    .font(AppPalette.body(12))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+
+            if isUnchanged {
+                Text("— unverändert")
+                    .font(AppPalette.body(12.5, weight: .medium))
+                    .foregroundStyle(AppPalette.textMuted)
+            } else if let delta {
+                HStack(spacing: 4) {
+                    Image(systemName: delta > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
+                        .font(.system(size: 9))
+                    Text("\(trendFormat(abs(delta), decimals: key.decimals)) seit gestern")
+                }
+                .font(AppPalette.body(12.5, weight: .medium))
+                .foregroundStyle(AppPalette.fillSuccess)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
     }
 }
 
@@ -646,7 +805,7 @@ private struct GoalProgressBar: View {
 }
 
 #Preview("Ziele") {
-    TrendCard(recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore())
+    TrendCard(recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore(), onSaveWeight: { _ in })
         .playfulCard()
         .padding()
         .background(AppPalette.bgApp)

@@ -16,13 +16,15 @@ enum HealthKitError: LocalizedError {
 }
 
 /// Kapselt sämtlichen Zugriff auf Apple Health (HealthKit). Seit dem Umstieg auf die Google Health API
-/// (siehe `GoogleHealthService`) nur noch für zwei Zwecke zuständig: Ernährungsdaten (dort gibt es
-/// keinen Google-Lese-Scope) und historische Werte älter als 1 Tag (für "heute"/"gestern" liefert
+/// (siehe `GoogleHealthService`) nur noch fürs Lesen zuständig für: Ernährungsdaten (dort gibt es keinen
+/// Google-Lese-Scope) und historische Werte älter als 1 Tag (für "heute"/"gestern" liefert
 /// `GoogleHealthService` mit geringerer Verzögerung – siehe `DashboardViewModel.provider(for:)`; 30 Tage
 /// Historie komplett über die noch sehr junge Google Health API abzufragen sprengte deren
 /// Standard-Kontingent). Konform zu `HealthDataProvider`, damit `DashboardViewModel` beide Quellen
-/// austauschbar behandeln kann. Klassische completion-basierte HK-APIs werden per
-/// `withCheckedThrowingContinuation` als async/await zugänglich gemacht.
+/// austauschbar behandeln kann. Zusätzlich der einzige Schreibpfad der App: manuell eingetragenes
+/// Gewicht landet über `saveBodyWeight` auch in Apple Health (die Google Health API bleibt rein lesend
+/// angebunden). Klassische completion-basierte HK-APIs werden per `withCheckedThrowingContinuation` als
+/// async/await zugänglich gemacht.
 final class HealthKitManager: HealthDataProvider {
     static let shared = HealthKitManager()
 
@@ -31,6 +33,12 @@ final class HealthKitManager: HealthDataProvider {
     private init() {}
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    /// Bisher der einzige Schreib-Typ – manuell in der App eingetragenes Gewicht (siehe `saveBodyWeight`)
+    /// landet zusätzlich in Apple Health, damit es auch dort (und für andere Health-Apps) verfügbar ist.
+    private var shareTypes: Set<HKSampleType> {
+        [HKObjectType.quantityType(forIdentifier: .bodyMass)!]
+    }
 
     private var readTypes: Set<HKObjectType> {
         [
@@ -55,10 +63,24 @@ final class HealthKitManager: HealthDataProvider {
     func requestAuthorization() async throws {
         guard isHealthDataAvailable else { throw HealthKitError.notAvailable }
         do {
-            try await healthStore.requestAuthorization(toShare: [], read: readTypes)
+            try await healthStore.requestAuthorization(toShare: shareTypes, read: readTypes)
         } catch {
             throw HealthKitError.authorizationFailed(error)
         }
+    }
+
+    // MARK: - Schreiben
+
+    /// Speichert einen manuell in der App eingetragenen Gewichtswert als neues `HKQuantitySample` in
+    /// Apple Health. HealthKit verrät bei erteilter Schreibberechtigung aus Datenschutzgründen nicht, ob
+    /// der Nutzer sie tatsächlich gewährt hat – `healthStore.save` schlägt in dem Fall nicht fehl, das
+    /// Sample landet nur nicht in Health. Es bleibt trotzdem lokal in `RecoveryMetrics` sichtbar, da der
+    /// Aufrufer (siehe `DashboardViewModel.saveWeight`) danach die Anzeige aktualisiert.
+    func saveBodyWeight(_ kilograms: Double, date: Date = Date()) async throws {
+        let type = HKObjectType.quantityType(forIdentifier: .bodyMass)!
+        let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kilograms)
+        let sample = HKQuantitySample(type: type, quantity: quantity, start: date, end: date)
+        try await healthStore.save(sample)
     }
 
     /// Liefert Geburtsdatum/Geschlecht für die individuelle Maximalherzfrequenz-Schätzung. Fehlt der Nutzer diese

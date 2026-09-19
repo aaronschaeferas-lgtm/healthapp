@@ -25,6 +25,7 @@ struct MetricSummaryCard: View {
     let sleepHistory: [SleepMetrics]
     let weeklyWorkoutsDone: Int
     @ObservedObject var goalsStore: FitnessGoalsStore
+    let onSaveWeight: (Double) async -> Void
 
     @State private var sleepExpanded = false
     @State private var recoveryExpanded = false
@@ -94,7 +95,8 @@ struct MetricSummaryCard: View {
                 recoveryHistory: recoveryHistory,
                 sleepHistory: sleepHistory,
                 weeklyWorkoutsDone: weeklyWorkoutsDone,
-                goalsStore: goalsStore
+                goalsStore: goalsStore,
+                onSaveWeight: onSaveWeight
             )
         }
         .playfulCard()
@@ -265,7 +267,8 @@ private struct ConcentricRing: View {
         briefingTodayStrain: nil, briefingYesterdayStrain: nil,
         briefingRecentRecovery: [], briefingRecentStrain: [],
         briefingStore: FitnessBriefingStore(), apiKeySettings: APIKeySettingsStore(),
-        recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore()
+        recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore(),
+        onSaveWeight: { _ in }
     )
     .padding()
     .background(AppPalette.bgApp)

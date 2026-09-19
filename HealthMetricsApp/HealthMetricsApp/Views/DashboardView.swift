@@ -143,7 +143,8 @@ struct DashboardView: View {
                         recoveryHistory: viewModel.dataStore.recoveryHistory,
                         sleepHistory: viewModel.dataStore.sleepHistory,
                         weeklyWorkoutsDone: trainingStore.completed.count,
-                        goalsStore: fitnessGoalsStore
+                        goalsStore: fitnessGoalsStore,
+                        onSaveWeight: { kg in await viewModel.saveWeight(kg) }
                     )
 
                     VitalzeichenCard(recoveryHistory: viewModel.dataStore.recoveryHistory)

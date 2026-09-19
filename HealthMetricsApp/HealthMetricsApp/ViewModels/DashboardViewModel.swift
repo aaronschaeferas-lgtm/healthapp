@@ -44,6 +44,18 @@ final class DashboardViewModel: ObservableObject {
         }
     }
 
+    /// Manuell eingetragenes Gewicht: schreibt nach Apple Health (siehe `HealthKitManager.saveBodyWeight`)
+    /// und lädt danach die Historie neu, damit es sofort in Ziele/Vitalzeichen auftaucht, statt erst beim
+    /// nächsten Pull-to-Refresh.
+    func saveWeight(_ kilograms: Double) async {
+        do {
+            try await healthKitManager.saveBodyWeight(kilograms)
+            await loadHistory()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func refresh() async {
         await loadHistory()
     }
