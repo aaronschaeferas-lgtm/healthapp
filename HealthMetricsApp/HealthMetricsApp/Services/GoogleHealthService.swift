@@ -1,9 +1,11 @@
 import Foundation
 
-/// Datenabruf über die Google Health API (`health.googleapis.com/v4`). Aktuell nur der verifizierte
-/// `exercise`-Datentyp (siehe `GoogleHealthConfig` für Details zum noch offenen Rest) – bewusst generisch
-/// gehalten (`fetchRawDataPoints`), damit weitere Datentypen (Herzfrequenz, Schlaf, Gewicht, VO2max)
-/// ergänzt werden können, sobald deren genaue Datentyp-Namen und Scopes bestätigt sind.
+/// Datenabruf über die Google Health API (`health.googleapis.com/v4`) – ersetzt `HealthKitManager` für
+/// alle Metriken außer Ernährung (siehe `GoogleHealthConfig` für den fehlenden Lese-Scope dafür). Die
+/// Funktionsnamen/-signaturen spiegeln bewusst `HealthKitManager` 1:1, damit `DashboardViewModel` beim
+/// Umstieg kaum Struktur ändern musste. Alle Feldnamen/Filter-Pfade/Scopes sind direkt aus dem
+/// offiziellen Discovery-Dokument der API übernommen (`https://health.googleapis.com/$discovery/rest?version=v4`),
+/// nicht geraten.
 @MainActor
 final class GoogleHealthService {
     private let auth: GoogleHealthAuthManager
@@ -12,83 +14,334 @@ final class GoogleHealthService {
         self.auth = auth
     }
 
-    /// Rohe Datenpunkte für einen beliebigen Datentyp-Pfad (z.B. "exercise"), optional gefiltert
-    /// (Filter-Syntax siehe Google-Doku, z.B. `exercise.interval.civil_start_time >= "2026-02-22T00:00:00"`).
-    func fetchRawDataPoints(dataType: String, filter: String? = nil) async throws -> Data {
-        let token = try await auth.validAccessToken()
+    // MARK: - Generischer Datenpunkt-Abruf (mit Pagination)
 
-        var components = URLComponents(string: "\(GoogleHealthConfig.apiBaseURL)/users/me/dataTypes/\(dataType)/dataPoints")!
-        if let filter {
-            components.queryItems = [URLQueryItem(name: "filter", value: filter)]
+    private func fetchAllDataPoints(dataType: String, filter: String, maxPages: Int = 8) async throws -> [GoogleDataPoint] {
+        var results: [GoogleDataPoint] = []
+        var pageToken: String?
+        var pagesFetched = 0
+
+        repeat {
+            let token = try await auth.validAccessToken()
+            var components = URLComponents(string: "\(GoogleHealthConfig.apiBaseURL)/users/me/dataTypes/\(dataType)/dataPoints")!
+            var items = [URLQueryItem(name: "filter", value: filter)]
+            if let pageToken {
+                items.append(URLQueryItem(name: "pageToken", value: pageToken))
+            }
+            components.queryItems = items
+
+            var request = URLRequest(url: components.url!)
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse, (200 ..< 300).contains(httpResponse.statusCode) else {
+                throw GoogleHealthError.requestFailed((response as? HTTPURLResponse)?.statusCode ?? -1)
+            }
+            let decoded = try JSONDecoder().decode(GoogleDataPointsResponse.self, from: data)
+            results.append(contentsOf: decoded.dataPoints)
+            pageToken = (decoded.nextPageToken?.isEmpty == false) ? decoded.nextPageToken : nil
+            pagesFetched += 1
+        } while pageToken != nil && pagesFetched < maxPages
+
+        return results
+    }
+
+    // MARK: - Schlaf
+
+    func fetchSleepSamples(from start: Date, to end: Date) async throws -> [SleepStageSample] {
+        let filter = "sleep.interval.civil_end_time >= \"\(Self.civil(start))\" AND sleep.interval.civil_end_time < \"\(Self.civil(end))\""
+        let points = try await fetchAllDataPoints(dataType: "sleep", filter: filter)
+        var samples: [SleepStageSample] = []
+        for point in points {
+            guard let stages = point.sleep?.stages else { continue }
+            for stage in stages {
+                guard let stageStart = Self.parseDate(stage.startTime), let stageEnd = Self.parseDate(stage.endTime) else { continue }
+                samples.append(SleepStageSample(startDate: stageStart, endDate: stageEnd, stage: Self.mapSleepStage(stage.type)))
+            }
         }
+        return samples
+    }
 
-        var request = URLRequest(url: components.url!)
+    // MARK: - Herzfrequenz
+
+    func fetchHeartRateSamples(from start: Date, to end: Date) async throws -> [HeartRateSample] {
+        let filter = "heart_rate.sample_time.physical_time >= \"\(Self.rfc3339(start))\" AND heart_rate.sample_time.physical_time < \"\(Self.rfc3339(end))\""
+        let points = try await fetchAllDataPoints(dataType: "heart-rate", filter: filter, maxPages: 12)
+        return points.compactMap { point in
+            guard let hr = point.heartRate,
+                  let bpmString = hr.beatsPerMinute, let bpm = Double(bpmString),
+                  let time = Self.parseDate(hr.sampleTime?.physicalTime) else { return nil }
+            return HeartRateSample(date: time, bpm: bpm)
+        }
+    }
+
+    func fetchRestingHeartRate(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "daily_resting_heart_rate.date >= \"\(Self.isoDate(start))\" AND daily_resting_heart_rate.date < \"\(Self.isoDate(end))\""
+        let points = try await fetchAllDataPoints(dataType: "daily-resting-heart-rate", filter: filter)
+        let values = points.compactMap { $0.dailyRestingHeartRate?.beatsPerMinute.flatMap(Double.init) }
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    func heartRateStatistics(from start: Date, to end: Date) async throws -> (average: Double?, max: Double?) {
+        let samples = try await fetchHeartRateSamples(from: start, to: end)
+        guard !samples.isEmpty else { return (nil, nil) }
+        let bpms = samples.map(\.bpm)
+        return (Statistics.mean(bpms), bpms.max())
+    }
+
+    // MARK: - Atemfrequenz
+
+    func fetchRespiratoryRate(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "daily_respiratory_rate.date >= \"\(Self.isoDate(start))\" AND daily_respiratory_rate.date < \"\(Self.isoDate(end))\""
+        let points = try await fetchAllDataPoints(dataType: "daily-respiratory-rate", filter: filter)
+        let values = points.compactMap(\.dailyRespiratoryRate?.breathsPerMinute)
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    // MARK: - SpO2
+
+    func fetchOxygenSaturation(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "daily_oxygen_saturation.date >= \"\(Self.isoDate(start))\" AND daily_oxygen_saturation.date < \"\(Self.isoDate(end))\""
+        let points = try await fetchAllDataPoints(dataType: "daily-oxygen-saturation", filter: filter)
+        let values = points.compactMap(\.dailyOxygenSaturation?.averagePercentage)
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    // MARK: - Hauttemperatur
+
+    func fetchWristTemperature(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "daily_sleep_temperature_derivations.date >= \"\(Self.isoDate(start))\" AND daily_sleep_temperature_derivations.date < \"\(Self.isoDate(end))\""
+        let points = try await fetchAllDataPoints(dataType: "daily-sleep-temperature-derivations", filter: filter)
+        let values = points.compactMap(\.dailySleepTemperatureDerivations?.nightlyTemperatureCelsius)
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    // MARK: - Körpergewicht
+
+    func fetchBodyWeight(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "weight.sample_time.physical_time >= \"\(Self.rfc3339(start))\" AND weight.sample_time.physical_time < \"\(Self.rfc3339(end))\""
+        let points = try await fetchAllDataPoints(dataType: "weight", filter: filter)
+        let values = points.compactMap(\.weight?.weightGrams).map { $0 / 1000 }
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    // MARK: - Aktivität
+
+    func fetchActiveEnergy(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "active_energy_burned.interval.start_time >= \"\(Self.rfc3339(start))\" AND active_energy_burned.interval.start_time < \"\(Self.rfc3339(end))\""
+        let points = try await fetchAllDataPoints(dataType: "active-energy-burned", filter: filter)
+        let values = points.compactMap(\.activeEnergyBurned?.kcal)
+        return values.isEmpty ? nil : values.reduce(0, +)
+    }
+
+    func fetchDistance(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "distance.interval.start_time >= \"\(Self.rfc3339(start))\" AND distance.interval.start_time < \"\(Self.rfc3339(end))\""
+        let points = try await fetchAllDataPoints(dataType: "distance", filter: filter)
+        let values = points.compactMap { $0.distance?.millimeters.flatMap(Double.init) }.map { $0 / 1000 }
+        return values.isEmpty ? nil : values.reduce(0, +)
+    }
+
+    // MARK: - Workouts
+
+    func fetchWorkouts(from start: Date, to end: Date) async throws -> [HealthWorkoutSample] {
+        let filter = "exercise.interval.civil_start_time >= \"\(Self.civil(start))\" AND exercise.interval.civil_start_time < \"\(Self.civil(end))\""
+        let points = try await fetchAllDataPoints(dataType: "exercise", filter: filter)
+        return points.compactMap { point in
+            guard let exercise = point.exercise,
+                  let start = Self.parseDate(exercise.interval?.startTime),
+                  let end = Self.parseDate(exercise.interval?.endTime) else { return nil }
+            return HealthWorkoutSample(
+                activityName: (exercise.exerciseType ?? "OTHER").googleExerciseDisplayName,
+                startDate: start,
+                endDate: end,
+                totalEnergyBurned: exercise.metricsSummary?.caloriesKcal,
+                totalDistance: exercise.metricsSummary?.distanceMillimeters.map { $0 / 1000 }
+            )
+        }
+    }
+
+    // MARK: - VO2max
+
+    func fetchVO2Max(from start: Date, to end: Date) async throws -> Double? {
+        let filter = "vo2_max.sample_time.physical_time >= \"\(Self.rfc3339(start))\" AND vo2_max.sample_time.physical_time < \"\(Self.rfc3339(end))\""
+        let points = try await fetchAllDataPoints(dataType: "vo2-max", filter: filter)
+        let values = points.compactMap(\.vo2Max?.vo2Max)
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    // MARK: - Profil (nur Alter, siehe GoogleHealthConfig – kein Geburtsdatum/Geschlecht in der API)
+
+    func fetchProfile() async throws -> Int? {
+        let token = try await auth.validAccessToken()
+        var request = URLRequest(url: URL(string: "\(GoogleHealthConfig.apiBaseURL)/users/me/profile")!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse, (200 ..< 300).contains(httpResponse.statusCode) else {
-            let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
-            throw GoogleHealthError.requestFailed(statusCode)
+            throw GoogleHealthError.requestFailed((response as? HTTPURLResponse)?.statusCode ?? -1)
         }
-        return data
+        return try JSONDecoder().decode(GoogleProfile.self, from: data).age
     }
 
-    /// Trainingseinheiten (inkl. eingebetteter Puls-/Kalorien-Zusammenfassung pro Einheit) seit einem
-    /// gegebenen Zeitpunkt. `since` wird als "civil start time" (lokale Zeit ohne Zeitzonen-Suffix)
-    /// übergeben, exakt wie im Google-Codelab-Beispiel.
-    func fetchExercise(since: Date? = nil) async throws -> [GoogleExerciseDataPoint] {
-        var filter: String?
-        if let since {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime]
-            let civilTime = formatter.string(from: since).replacingOccurrences(of: "Z", with: "")
-            filter = "exercise.interval.civil_start_time >= \"\(civilTime)\""
+    // MARK: - Zeit-/Datumsformatierung
+
+    /// RFC-3339-Zeitstempel (UTC, "Z"-Suffix) für physische Zeitfilter (Sample-/Intervall-Datentypen).
+    private static func rfc3339(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.string(from: date)
+    }
+
+    /// Lokale Wanduhrzeit ohne Zeitzonen-Suffix, für "civil time"-Filter (z.B. Schlaf-/Exercise-Sessions).
+    private static func civil(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return formatter.string(from: date)
+    }
+
+    /// Reines Datum (ohne Uhrzeit) für Tages-Zusammenfassungs-Datentypen (RHR, Atemfrequenz, SpO2, …).
+    private static func isoDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    private static func parseDate(_ string: String?) -> Date? {
+        guard let string else { return nil }
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = withFraction.date(from: string) { return date }
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        return plain.date(from: string)
+    }
+
+    private static func mapSleepStage(_ type: String?) -> SleepStage {
+        switch type {
+        case "AWAKE": return .awake
+        case "REM": return .rem
+        case "DEEP": return .deep
+        case "LIGHT": return .core
+        case "ASLEEP", "RESTLESS": return .unspecified
+        default: return .unspecified
         }
-        let data = try await fetchRawDataPoints(dataType: "exercise", filter: filter)
-        let decoder = JSONDecoder()
-        let response = try decoder.decode(GoogleExerciseDataPointsResponse.self, from: data)
-        return response.dataPoints
     }
 }
 
-// MARK: - Response models (exercise)
-
-struct GoogleExerciseDataPointsResponse: Decodable {
-    let dataPoints: [GoogleExerciseDataPoint]
+/// Provider-neutraler Ersatz für `HKWorkout` (das nicht außerhalb von HealthKit konstruierbar ist).
+struct HealthWorkoutSample {
+    var activityName: String
+    var startDate: Date
+    var endDate: Date
+    var totalEnergyBurned: Double?   // kcal
+    var totalDistance: Double?       // Meter
 }
 
-struct GoogleExerciseDataPoint: Decodable, Identifiable {
-    let name: String
-    let dataSource: GoogleDataSource
-    let exercise: GoogleExercise
+// MARK: - Response-Modelle (direkt aus dem Discovery-Dokument übernommene Feldnamen)
 
-    var id: String { name }
+private struct GoogleDataPointsResponse: Decodable {
+    let dataPoints: [GoogleDataPoint]
+    let nextPageToken: String?
 }
 
-struct GoogleDataSource: Decodable {
-    let recordingMethod: String?
-    let platform: String?
+/// Ausschnitt des `DataPoint`-Union-Typs – nur die Felder, die diese App tatsächlich abfragt.
+struct GoogleDataPoint: Decodable {
+    let sleep: GoogleSleep?
+    let heartRate: GoogleHeartRate?
+    let dailyRestingHeartRate: GoogleDailyRestingHeartRate?
+    let dailyRespiratoryRate: GoogleDailyRespiratoryRate?
+    let dailyOxygenSaturation: GoogleDailyOxygenSaturation?
+    let dailySleepTemperatureDerivations: GoogleDailySleepTemperatureDerivations?
+    let weight: GoogleWeight?
+    let activeEnergyBurned: GoogleActiveEnergyBurned?
+    let distance: GoogleDistance?
+    let exercise: GoogleExercise?
+    let vo2Max: GoogleVO2Max?
 }
 
-struct GoogleExercise: Decodable {
-    let interval: GoogleExerciseInterval
-    let exerciseType: String?
-    let metricsSummary: GoogleExerciseMetricsSummary?
-    let displayName: String?
-    let activeDuration: String?
+struct GoogleObservationSampleTime: Decodable {
+    let physicalTime: String?
+}
+
+struct GoogleSleepStage: Decodable {
+    let startTime: String?
+    let endTime: String?
+    let type: String?
+}
+
+struct GoogleSleep: Decodable {
+    let stages: [GoogleSleepStage]?
+}
+
+struct GoogleHeartRate: Decodable {
+    let sampleTime: GoogleObservationSampleTime?
+    let beatsPerMinute: String?
+}
+
+struct GoogleDailyRestingHeartRate: Decodable {
+    let beatsPerMinute: String?
+}
+
+struct GoogleDailyRespiratoryRate: Decodable {
+    let breathsPerMinute: Double?
+}
+
+struct GoogleDailyOxygenSaturation: Decodable {
+    let averagePercentage: Double?
+}
+
+struct GoogleDailySleepTemperatureDerivations: Decodable {
+    let nightlyTemperatureCelsius: Double?
+}
+
+struct GoogleWeight: Decodable {
+    let weightGrams: Double?
+}
+
+struct GoogleActiveEnergyBurned: Decodable {
+    let kcal: Double?
+}
+
+struct GoogleDistance: Decodable {
+    let millimeters: String?
+}
+
+struct GoogleVO2Max: Decodable {
+    let vo2Max: Double?
 }
 
 struct GoogleExerciseInterval: Decodable {
-    let startTime: String
-    let endTime: String
+    let startTime: String?
+    let endTime: String?
 }
 
 struct GoogleExerciseMetricsSummary: Decodable {
     let caloriesKcal: Double?
-    let distanceMillimiters: Int?
+    // Korrekt geschriebenes Feld laut aktuellem Discovery-Schema ("MetricsSummary.distanceMillimeters",
+    // number/double) – ein älteres Google-Codelab-Beispiel zeigte fälschlich "distanceMillimiters" (Tippfehler)
+    // als Ganzzahl; hier bewusst gegen das aktuelle, live geladene Schema statt das Codelab-Beispiel gebaut.
+    let distanceMillimeters: Double?
     let steps: String?
     let averagePaceSecondsPerMeter: Double?
     let averageHeartRateBeatsPerMinute: String?
     let activeZoneMinutes: String?
 }
+
+struct GoogleExercise: Decodable {
+    let interval: GoogleExerciseInterval?
+    let exerciseType: String?
+    let metricsSummary: GoogleExerciseMetricsSummary?
+    let displayName: String?
+}
+
+struct GoogleProfile: Decodable {
+    let age: Int?
+}
+
+// `GoogleHealthError` ist in GoogleHealthAuthManager.swift definiert (dort auch für den Token-Austausch
+// verwendet) – hier bewusst nicht erneut deklariert.

@@ -31,16 +31,13 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen."
+        # Nur noch für konsumierte Kalorien (Ernährungskarte) – alle anderen Metriken kommen über die
+        # Google Health API (GoogleHealthService), siehe GoogleHealthConfig für den Hintergrund dazu.
+        NSHealthShareUsageDescription: "Diese App liest deine über Health erfassten konsumierten Kalorien, um deine Ernährungskarte zu befüllen."
         NSHealthUpdateUsageDescription: "Diese App schreibt aktuell keine Daten nach Apple Health zurück."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
-        # Nötig, damit HKHealthStore.enableBackgroundDelivery (siehe HealthKitManager.observeNewSleepData)
-        # die App auch im Hintergrund/suspendiert weckt, sobald neue Schlafdaten aus Health einsynchronisiert
-        # wurden – ohne diesen Background-Mode bleibt enableBackgroundDelivery wirkungslos.
-        UIBackgroundModes:
-          - healthkit
         # Playful Redesign: Bricolage Grotesque (Überschriften) + Inter (Fließtext/UI), siehe AppPalette.swift.
         UIAppFonts:
           - BricolageGrotesque-Medium.ttf

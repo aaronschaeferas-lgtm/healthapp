@@ -18,15 +18,17 @@ enum GoogleHealthConfig {
     /// danach ist frei wählbar (Google validiert bei iOS-Clients nur das Schema, nicht den Pfad).
     static let redirectURI = "\(urlScheme):/oauth2redirect"
 
-    /// Bestätigte Scopes (aus dem offiziellen Google-Codelab zur Health API). Bewusst NUR der
-    /// verifizierte Scope – weitere Kategorien (Herzfrequenz in Ruhe, Schlaf, Gewicht, VO2max) haben
-    /// vermutlich eigene Scope-Namen nach demselben Muster
-    /// `https://www.googleapis.com/auth/googlehealth.<kategorie>.readonly`, die aber noch nicht bestätigt
-    /// sind. Liste in der Google Cloud Console unter "APIs & Dienste" → "OAuth-Zustimmungsbildschirm" →
-    /// "Datenzugriff" → "Bereiche hinzufügen oder entfernen" → nach "Google Health API" filtern, dort
-    /// stehen alle verfügbaren Scopes für dieses Projekt.
+    /// Verifiziert direkt aus dem offiziellen Discovery-Dokument der Google Health API
+    /// (`https://health.googleapis.com/$discovery/rest?version=v4`), nicht geraten. Deckt alle Metriken
+    /// ab, die diese App über die API bezieht (Schlaf, Herzfrequenz, Atemfrequenz, SpO2, Hauttemperatur,
+    /// Gewicht, VO2max, Aktivität/Workouts, Profil-Alter). Es gibt bewusst KEINEN Ernährungs-Lese-Scope
+    /// in der API (nur `nutrition.writeonly` existiert) – konsumierte Kalorien bleiben deshalb über
+    /// Apple Health (`HealthKitManager.fetchDietaryEnergy`).
     static let scopes = [
         "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+        "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
+        "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+        "https://www.googleapis.com/auth/googlehealth.profile.readonly",
     ]
 
     static let authorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth"

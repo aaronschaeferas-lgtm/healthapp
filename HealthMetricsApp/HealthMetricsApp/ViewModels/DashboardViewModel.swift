@@ -1,8 +1,9 @@
 import Foundation
-import HealthKit
 
-/// Lädt HealthKit-Rohdaten, berechnet Sleep/Recovery/Strain über die Calculators und schreibt das Ergebnis in den
-/// `HealthKitDataStore`. Die View bindet sich ausschließlich an dieses ViewModel (MVVM).
+/// Lädt Gesundheits-Rohdaten (Google Health API für alle Metriken außer Ernährung, siehe
+/// `GoogleHealthService`/`GoogleHealthConfig`; Apple Health nur noch für konsumierte Kalorien, siehe
+/// `HealthKitManager`), berechnet Sleep/Recovery/Strain über die Calculators und schreibt das Ergebnis
+/// in den `HealthKitDataStore`. Die View bindet sich ausschließlich an dieses ViewModel (MVVM).
 @MainActor
 final class DashboardViewModel: ObservableObject {
     @Published private(set) var isLoading = false
@@ -10,23 +11,30 @@ final class DashboardViewModel: ObservableObject {
 
     let dataStore: HealthKitDataStore
     private let healthKitManager: HealthKitManager
+    private let googleHealthAuth: GoogleHealthAuthManager
+    private let googleHealthService: GoogleHealthService
     /// Anzahl Tage, die für Baselines (RHR 30 Tage) und Konsistenz-Score rückwirkend geladen werden.
     private let historyDays: Int
 
     // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
     // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
-    // Im Init-Body (main-actor-isoliert) ist die Konstruktion dagegen unproblematisch.
-    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, historyDays: Int = 30) {
+    // Im Init-Body (main-actor-isoliert) ist die Konstruktion dagegen unproblematisch. `googleHealthAuth`
+    // hat aus demselben Grund keinen Default – `DashboardView` konstruiert die (geteilte) Instanz selbst.
+    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, googleHealthAuth: GoogleHealthAuthManager, historyDays: Int = 30) {
         self.dataStore = dataStore ?? HealthKitDataStore()
         self.healthKitManager = healthKitManager
+        self.googleHealthAuth = googleHealthAuth
+        self.googleHealthService = GoogleHealthService(auth: googleHealthAuth)
         self.historyDays = historyDays
     }
 
     func requestAuthorizationAndLoad() async {
         do {
+            // Nur noch für Ernährung nötig – die HealthKit-Berechtigungsabfrage betrifft ausschließlich
+            // `dietaryEnergyConsumed` (siehe HealthKitManager.readTypes).
             try await healthKitManager.requestAuthorization()
             dataStore.isAuthorized = true
-            applyCharacteristicsToProfile()
+            await applyGoogleProfileToUser()
             await loadHistory()
         } catch {
             errorMessage = error.localizedDescription
@@ -37,12 +45,13 @@ final class DashboardViewModel: ObservableObject {
         await loadHistory()
     }
 
-    private func applyCharacteristicsToProfile() {
-        let characteristics = healthKitManager.fetchCharacteristics()
-        dataStore.userProfile.dateOfBirth = dataStore.userProfile.dateOfBirth ?? characteristics.dateOfBirth
-        if dataStore.userProfile.biologicalSex == .notSet {
-            dataStore.userProfile.biologicalSex = characteristics.biologicalSex
-        }
+    private func applyGoogleProfileToUser() async {
+        guard googleHealthAuth.isConnected, dataStore.userProfile.dateOfBirth == nil else { return }
+        // Die Google Health API liefert nur das Alter in Jahren, kein Geburtsdatum – für die
+        // Tanaka-Formel (siehe UserProfile.estimatedMaxHeartRate) reicht ein synthetisches Geburtsdatum
+        // mit demselben Alter.
+        guard let age = try? await googleHealthService.fetchProfile() else { return }
+        dataStore.userProfile.dateOfBirth = Calendar.current.date(byAdding: .year, value: -age, to: Date())
     }
 
     /// Lädt Tag für Tag (älteste zuerst), da Sleep Need und Konsistenz-Score von den jeweils vorangegangenen
@@ -51,6 +60,11 @@ final class DashboardViewModel: ObservableObject {
     private func loadHistory() async {
         isLoading = true
         defer { isLoading = false }
+
+        guard googleHealthAuth.isConnected else {
+            errorMessage = "Bitte verbinde zuerst Google Health in den Einstellungen (Zahnrad oben)."
+            return
+        }
 
         do {
             let calendar = Calendar.current
@@ -87,7 +101,7 @@ final class DashboardViewModel: ObservableObject {
 
     private func loadSleepMetrics(for day: Date, history: [SleepMetrics], yesterdayStrain: Double?) async throws -> SleepMetrics {
         let window = DateHelpers.sleepWindow(for: day)
-        let samples = try await healthKitManager.fetchSleepSamples(from: window.start, to: window.end)
+        let samples = try await googleHealthService.fetchSleepSamples(from: window.start, to: window.end)
 
         let inBedSamples = samples.filter { $0.stage == .inBed }
         let asleepSamples = samples.filter { [.rem, .core, .deep, .unspecified].contains($0.stage) }
@@ -102,7 +116,8 @@ final class DashboardViewModel: ObservableObject {
         let deepDuration = samples.filter { $0.stage == .deep }.reduce(0) { $0 + $1.duration }
         let coreDuration = samples.filter { [.core, .unspecified].contains($0.stage) }.reduce(0) { $0 + $1.duration }
         let awakeDuration = awakeSamples.reduce(0) { $0 + $1.duration }
-        // Manche Geräte/Apps liefern keine expliziten "inBed"-Samples, sondern nur Schlafphasen + Wachphasen.
+        // Google liefert keine expliziten "in bed"-Samples (nur Schlafphasen + Wachphasen), analog zu
+        // Apps/Geräten ohne solche Samples in der ursprünglichen HealthKit-Variante.
         let effectiveTimeInBed = max(timeInBed, timeAsleep + awakeDuration)
 
         let trailingDebt = SleepScoreCalculator.trailingSleepDebt(from: history)
@@ -148,8 +163,8 @@ final class DashboardViewModel: ObservableObject {
 
     private func loadStrainMetrics(for day: Date, maxHeartRate: Double) async throws -> StrainMetrics {
         let interval = DateHelpers.dayInterval(for: day)
-        let heartRateSamples = try await healthKitManager.fetchHeartRateSamples(from: interval.start, to: interval.end)
-        let workoutsRaw = try await healthKitManager.fetchWorkouts(from: interval.start, to: interval.end)
+        let heartRateSamples = try await googleHealthService.fetchHeartRateSamples(from: interval.start, to: interval.end)
+        let workoutsRaw = try await googleHealthService.fetchWorkouts(from: interval.start, to: interval.end)
 
         let (dayScore, dayZones) = StrainScoreCalculator.score(forHeartRateSamples: heartRateSamples, maxHeartRate: maxHeartRate)
 
@@ -157,17 +172,15 @@ final class DashboardViewModel: ObservableObject {
         for workout in workoutsRaw {
             let workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
             let (workoutScore, workoutZones) = StrainScoreCalculator.score(forHeartRateSamples: workoutHR, maxHeartRate: maxHeartRate)
-            let avgMax = try await healthKitManager.heartRateStatistics(from: workout.startDate, to: workout.endDate)
+            let avgMax = try await googleHealthService.heartRateStatistics(from: workout.startDate, to: workout.endDate)
 
             workoutSummaries.append(WorkoutSummary(
                 id: UUID(),
-                activityName: workout.workoutActivityType.displayName,
+                activityName: workout.activityName,
                 startDate: workout.startDate,
                 endDate: workout.endDate,
-                // `totalEnergyBurned`/`totalDistance` sind seit iOS 18 deprecated zugunsten von
-                // `workout.statistics(for:)`, bleiben aber für die meisten (auch ältere) Workouts zuverlässig befüllt.
-                totalEnergyBurned: workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()),
-                totalDistance: workout.totalDistance?.doubleValue(for: .meter()),
+                totalEnergyBurned: workout.totalEnergyBurned,
+                totalDistance: workout.totalDistance,
                 averageHeartRate: avgMax.average,
                 maxHeartRate: avgMax.max,
                 zoneDurations: workoutZones,
@@ -175,8 +188,8 @@ final class DashboardViewModel: ObservableObject {
             ))
         }
 
-        let activeEnergy = try await healthKitManager.fetchActiveEnergy(from: interval.start, to: interval.end)
-        let distance = try await healthKitManager.fetchDistance(from: interval.start, to: interval.end)
+        let activeEnergy = try await googleHealthService.fetchActiveEnergy(from: interval.start, to: interval.end)
+        let distance = try await googleHealthService.fetchDistance(from: interval.start, to: interval.end)
         let dietaryEnergy = try await healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
         return StrainMetrics(
@@ -195,16 +208,16 @@ final class DashboardViewModel: ObservableObject {
 
     private func loadRecoveryMetrics(for day: Date, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
         // Breiteres Fenster (18:00 Vortag – 24:00 heute) statt reinem Kalendertag oder nur der Nacht:
-        // RHR/Atemfrequenz/Hauttemperatur werden vom Watch teils nachts, teils aber auch tagsüber erfasst –
-        // ein zu enges Fenster verpasst sonst Samples.
+        // RHR/Atemfrequenz/Hauttemperatur werden vom Wearable teils nachts, teils aber auch tagsüber
+        // erfasst – ein zu enges Fenster verpasst sonst Werte.
         let interval = DateHelpers.recoveryWindow(for: day)
 
-        let rhr = try await healthKitManager.fetchRestingHeartRate(from: interval.start, to: interval.end)
-        let respiratoryRate = try await healthKitManager.fetchRespiratoryRate(from: interval.start, to: interval.end)
-        let skinTemp = try await healthKitManager.fetchWristTemperature(from: interval.start, to: interval.end)
-        let spo2 = try await healthKitManager.fetchOxygenSaturation(from: interval.start, to: interval.end)
-        let bodyWeight = try await healthKitManager.fetchBodyWeight(from: interval.start, to: interval.end)
-        let vo2Max = try await healthKitManager.fetchVO2Max(from: interval.start, to: interval.end)
+        let rhr = try await googleHealthService.fetchRestingHeartRate(from: interval.start, to: interval.end)
+        let respiratoryRate = try await googleHealthService.fetchRespiratoryRate(from: interval.start, to: interval.end)
+        let skinTemp = try await googleHealthService.fetchWristTemperature(from: interval.start, to: interval.end)
+        let spo2 = try await googleHealthService.fetchOxygenSaturation(from: interval.start, to: interval.end)
+        let bodyWeight = try await googleHealthService.fetchBodyWeight(from: interval.start, to: interval.end)
+        let vo2Max = try await googleHealthService.fetchVO2Max(from: interval.start, to: interval.end)
 
         let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
         let respValues = recoveryHistorySoFar.suffix(30).compactMap(\.respiratoryRate)

@@ -13,7 +13,7 @@ struct DashboardView: View {
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
     @StateObject private var nutritionGoalStore = NutritionGoalStore()
     @StateObject private var themeStore = ThemeStore()
-    @StateObject private var googleHealthAuth = GoogleHealthAuthManager()
+    @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
     @State private var tab: DashboardTab = .fitness
     @State private var showingAPIKeySettings = false
@@ -32,8 +32,10 @@ struct DashboardView: View {
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
-    init(viewModel: DashboardViewModel? = nil) {
-        _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel())
+    init(viewModel: DashboardViewModel? = nil, googleHealthAuth: GoogleHealthAuthManager? = nil) {
+        let auth = googleHealthAuth ?? GoogleHealthAuthManager()
+        _googleHealthAuth = StateObject(wrappedValue: auth)
+        _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
     }
 
     /// Untere Grenze für die "Woche"-Ansicht der Tagesübersicht: heute plus die vorangegangenen 6 Tage.
@@ -268,14 +270,6 @@ struct DashboardView: View {
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()
-        }
-        // Lädt sofort neu, sobald HealthKit im Hintergrund (siehe AppDelegate) neue Daten gemeldet hat –
-        // funktioniert nur, während der App-Prozess läuft (aktiv oder im Hintergrund), nicht nach einem
-        // vollständigen Neustart; dafür lädt requestAuthorizationAndLoad oben ohnehin beim Start neu.
-        .onReceive(NotificationCenter.default.publisher(for: .healthDataDidUpdateInBackground)) { _ in
-            Task {
-                await viewModel.refresh()
-            }
         }
     }
 }

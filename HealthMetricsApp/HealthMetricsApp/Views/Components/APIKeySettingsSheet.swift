@@ -147,7 +147,7 @@ struct APIKeySettingsSheet: View {
                 .tracking(0.3)
                 .foregroundStyle(AppPalette.textMuted)
 
-            Text("Optional: Verbinde Google Health (läuft über deine Fitbit-/Wear-OS-Uhr), um Trainingsdaten direkt und mit geringerer Verzögerung statt über Apple Health zu beziehen. Apple Health bleibt für alle anderen Werte weiterhin die Quelle.")
+            Text("Google Health (läuft über deine Fitbit-/Wear-OS-Uhr) ist die Datenquelle für Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Gewicht, VO2max und Workouts – direkt und mit geringerer Verzögerung als über Apple Health. Ohne Verbindung bleiben diese Werte leer. Nur konsumierte Kalorien (Ernährungskarte) kommen weiterhin aus Apple Health, da die Google Health API dafür keinen Lesezugriff anbietet.")
                 .font(AppPalette.body(12.5))
                 .foregroundStyle(AppPalette.textSecondary)
                 .lineSpacing(2)
