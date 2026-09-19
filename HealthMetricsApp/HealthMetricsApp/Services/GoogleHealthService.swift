@@ -46,7 +46,7 @@ final class GoogleHealthService {
                 throw GoogleHealthError.requestFailed(statusCode, Self.extractErrorMessage(from: data))
             }
             let decoded = try JSONDecoder().decode(GoogleDataPointsResponse.self, from: data)
-            results.append(contentsOf: decoded.dataPoints)
+            results.append(contentsOf: decoded.dataPoints ?? [])
             pageToken = (decoded.nextPageToken?.isEmpty == false) ? decoded.nextPageToken : nil
             pagesFetched += 1
         } while pageToken != nil && pagesFetched < maxPages
@@ -265,7 +265,10 @@ struct HealthWorkoutSample {
 // MARK: - Response-Modelle (direkt aus dem Discovery-Dokument übernommene Feldnamen)
 
 private struct GoogleDataPointsResponse: Decodable {
-    let dataPoints: [GoogleDataPoint]
+    // Google lässt "dataPoints" offenbar ganz weg statt "[]" zu senden, wenn nichts zur Filterabfrage
+    // passt – als Pflichtfeld deklariert brach das Decoding dann mit "Die Daten konnten nicht gelesen
+    // werden, da sie fehlen" bei jeder leeren Antwort ab (was praktisch jede Antwort betraf).
+    let dataPoints: [GoogleDataPoint]?
     let nextPageToken: String?
 }
 
