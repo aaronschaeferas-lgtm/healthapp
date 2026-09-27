@@ -22,7 +22,8 @@ enum HealthKitError: LocalizedError {
 /// Historie komplett über die noch sehr junge Google Health API abzufragen sprengte deren
 /// Standard-Kontingent). Konform zu `HealthDataProvider`, damit `DashboardViewModel` beide Quellen
 /// austauschbar behandeln kann. Zusätzlich der einzige Schreibpfad der App: manuell eingetragenes
-/// Gewicht landet über `saveBodyWeight` auch in Apple Health (die Google Health API bleibt rein lesend
+/// Gewicht landet über `saveBodyWeight`, die berechnete Herzfrequenzvariabilität über
+/// `saveHeartRateVariabilityIfNeeded` auch in Apple Health (die Google Health API bleibt rein lesend
 /// angebunden). Klassische completion-basierte HK-APIs werden per `withCheckedThrowingContinuation` als
 /// async/await zugänglich gemacht.
 final class HealthKitManager: HealthDataProvider {
@@ -34,10 +35,14 @@ final class HealthKitManager: HealthDataProvider {
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    /// Bisher der einzige Schreib-Typ – manuell in der App eingetragenes Gewicht (siehe `saveBodyWeight`)
-    /// landet zusätzlich in Apple Health, damit es auch dort (und für andere Health-Apps) verfügbar ist.
+    /// Die beiden Schreib-Typen der App: manuell eingetragenes Gewicht (siehe `saveBodyWeight`) und die
+    /// pro Tag berechnete Herzfrequenzvariabilität (siehe `saveHeartRateVariabilityIfNeeded`) – beide
+    /// landen zusätzlich in Apple Health, damit sie auch dort (und für andere Health-Apps) verfügbar sind.
     private var shareTypes: Set<HKSampleType> {
-        [HKObjectType.quantityType(forIdentifier: .bodyMass)!]
+        [
+            HKObjectType.quantityType(forIdentifier: .bodyMass)!,
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
+        ]
     }
 
     private var readTypes: Set<HKObjectType> {
@@ -80,6 +85,26 @@ final class HealthKitManager: HealthDataProvider {
     func saveBodyWeight(_ kilograms: Double, date: Date = Date()) async throws {
         let type = HKObjectType.quantityType(forIdentifier: .bodyMass)!
         let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kilograms)
+        let sample = HKQuantitySample(type: type, quantity: quantity, start: date, end: date)
+        try await healthStore.save(sample)
+    }
+
+    /// Schreibt die für einen Tag berechnete Herzfrequenzvariabilität (egal ob ursprünglich über Google
+    /// Health oder Apple Health ermittelt, siehe `DashboardViewModel.loadRecoveryMetrics`) als eigenes
+    /// Sample nach Apple Health zurück – nötig, weil der Nutzer kein Apple Watch nutzt und Apple Health
+    /// von sich aus keine HRV-Werte hat, andere Health-Apps davon aber profitieren sollen. Überspringt
+    /// Tage, für die bereits ein Sample existiert (z.B. beim nächsten Refresh desselben Tages oder beim
+    /// erneuten Laden der Historie), um keine Duplikate anzuhäufen.
+    func saveHeartRateVariabilityIfNeeded(_ milliseconds: Double, date: Date) async throws {
+        let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: date)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return }
+
+        let existing = try await runSampleQuery(type: type, predicate: predicate(from: dayStart, to: dayEnd, strict: false))
+        guard existing.isEmpty else { return }
+
+        let quantity = HKQuantity(unit: HKUnit.secondUnit(with: .milli), doubleValue: milliseconds)
         let sample = HKQuantitySample(type: type, quantity: quantity, start: date, end: date)
         try await healthStore.save(sample)
     }

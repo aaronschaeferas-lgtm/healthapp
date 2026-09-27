@@ -20,10 +20,10 @@ struct MetricSummaryCard: View {
     @ObservedObject var briefingStore: FitnessBriefingStore
     @ObservedObject var apiKeySettings: APIKeySettingsStore
 
-    // Für den eingebetteten "Ziele"-Inhalt (siehe TrendCard).
+    // Für den eingebetteten "Ziele"-Inhalt (siehe TrendCard) – strainHistory zusätzlich zu strainMetrics
+    // (oben, nur heute), da die Schritte/Kalorien-Detailansicht eine Wochenübersicht braucht.
     let recoveryHistory: [RecoveryMetrics]
-    let sleepHistory: [SleepMetrics]
-    let weeklyWorkoutsDone: Int
+    let strainHistory: [StrainMetrics]
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
     let onSaveWeight: (Double) async -> Void
@@ -94,10 +94,7 @@ struct MetricSummaryCard: View {
 
             TrendCard(
                 recoveryHistory: recoveryHistory,
-                sleepHistory: sleepHistory,
-                weeklyWorkoutsDone: weeklyWorkoutsDone,
-                todaySteps: strainMetrics?.steps,
-                todayCalories: strainMetrics?.dietaryEnergyConsumed,
+                strainHistory: strainHistory,
                 goalsStore: goalsStore,
                 nutritionGoalStore: nutritionGoalStore,
                 onSaveWeight: onSaveWeight
@@ -271,7 +268,7 @@ private struct ConcentricRing: View {
         briefingTodayStrain: nil, briefingYesterdayStrain: nil,
         briefingRecentRecovery: [], briefingRecentStrain: [],
         briefingStore: FitnessBriefingStore(), apiKeySettings: APIKeySettingsStore(),
-        recoveryHistory: [], sleepHistory: [], weeklyWorkoutsDone: 2, goalsStore: FitnessGoalsStore(),
+        recoveryHistory: [], strainHistory: [], goalsStore: FitnessGoalsStore(),
         nutritionGoalStore: NutritionGoalStore(),
         onSaveWeight: { _ in }
     )

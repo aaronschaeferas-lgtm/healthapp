@@ -268,6 +268,15 @@ final class DashboardViewModel: ObservableObject {
 
         let rhr = try await rhrTask
         let hrv = try await hrvTask
+        // Schreibt den Tageswert (egal ob ursprünglich von Google Health oder Apple Health) nach Apple
+        // Health zurück – nötig, da der Nutzer kein Apple Watch nutzt und Apple Health sonst gar keine
+        // eigenen HRV-Werte hätte. `saveHeartRateVariabilityIfNeeded` überspringt Tage, für die schon ein
+        // Sample existiert, daher ist der wiederholte Aufruf bei jedem Refresh unproblematisch. `try?`,
+        // da ein Schreibfehler (z.B. verweigerte Berechtigung) das Laden der restlichen Werte nicht
+        // abbrechen soll.
+        if let hrv {
+            try? await healthKitManager.saveHeartRateVariabilityIfNeeded(hrv, date: day)
+        }
         let respiratoryRate = try await respiratoryRateTask
         let skinTemp = try await skinTempTask
         let spo2 = try await spo2Task

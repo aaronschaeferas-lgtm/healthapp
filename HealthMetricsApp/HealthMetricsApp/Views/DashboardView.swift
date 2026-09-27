@@ -142,8 +142,7 @@ struct DashboardView: View {
                         briefingStore: fitnessBriefingStore,
                         apiKeySettings: apiKeySettings,
                         recoveryHistory: viewModel.dataStore.recoveryHistory,
-                        sleepHistory: viewModel.dataStore.sleepHistory,
-                        weeklyWorkoutsDone: trainingStore.completed.count,
+                        strainHistory: viewModel.dataStore.strainHistory,
                         goalsStore: fitnessGoalsStore,
                         nutritionGoalStore: nutritionGoalStore,
                         onSaveWeight: { kg in await viewModel.saveWeight(kg) }

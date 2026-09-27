@@ -35,7 +35,7 @@ targets:
         # dafür), alle anderen Werte nur für Tage älter als "gestern" – siehe
         # DashboardViewModel.provider(for:)/GoogleHealthConfig für den Hintergrund dazu.
         NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
-        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht nach Apple Health zurück."
+        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht sowie deine berechnete Herzfrequenzvariabilität nach Apple Health zurück."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
