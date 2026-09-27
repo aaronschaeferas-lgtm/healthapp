@@ -166,16 +166,15 @@ private func trendStatTile(value: String, label: String) -> some View {
     .frame(maxWidth: .infinity, alignment: .leading)
 }
 
-// MARK: - TrendCard ("Ziele"-Inhalt: Gewicht/Schritte/Kalorien, eingebettet unten in MetricSummaryCard)
+// MARK: - TrendCard ("Ziele"-Karte: Gewicht/Schritte/Kalorien)
 
-/// Die drei Fitness-Ziele mit eigener Detailansicht (Gewicht/Schritte/Kalorien, siehe `FitnessGoalsStore`/
-/// `NutritionGoalStore`) rein lesend mit Fortschrittsanzeige – die Zielwerte selbst bleiben in den
-/// Einstellungen editierbar (`APIKeySettingsSheet`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst
-/// keine eigene Zeile mehr haben (nur noch in den Einstellungen sichtbar). Tippen auf eine Zeile öffnet
-/// die zugehörige Vollbild-Detailansicht (`GoalDetailView`) – dort Verlauf/Wochenübersicht plus bei
-/// Gewicht die Eintragemöglichkeit. Kein eigenes `.playfulCard()` – wird unten in `MetricSummaryCard`
-/// eingebettet (gleiches Prinzip wie `TrainingProgressCard` in `TrainingAvatarCard`), daher auch kein
-/// eigener Titel-Header mit Karten-Innenabstand hier.
+/// Eigenständige Karte für die drei Fitness-Ziele (Gewicht/Schritte/Kalorien, siehe `FitnessGoalsStore`/
+/// `NutritionGoalStore`) – 1:1 im dunklen Karten-Look einer vom Nutzer bereitgestellten Referenzvorlage
+/// umgesetzt (siehe `GoalCardPalette.swift`), bewusst unabhängig vom sonstigen `AppPalette.theme`. Rein
+/// lesend mit Fortschrittsanzeige – die Zielwerte selbst bleiben in den Einstellungen editierbar
+/// (`APIKeySettingsSheet`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst keine eigene Zeile mehr
+/// haben (nur noch in den Einstellungen sichtbar). Tippen auf eine Zeile öffnet die zugehörige
+/// Vollbild-Detailansicht (`GoalDetailView`).
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let strainHistory: [StrainMetrics]
@@ -183,13 +182,10 @@ struct TrendCard: View {
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
     /// Schreibt ein manuell eingetragenes Gewicht nach Apple Health (siehe
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu. Wird nur
-    /// noch in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht mehr direkt hier.
+    /// in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht direkt hier.
     let onSaveWeight: (Double) async -> Void
 
-    /// Welche Detailansicht gerade als Vollbild-"Fenster" offen ist (nil = keine). Ziel/Schlaf und
-    /// Workouts/Woche haben keine eigene Detailansicht mehr – die bleiben rein in den Einstellungen
-    /// editierbar (siehe `APIKeySettingsSheet`), daher hier keine GoalRow mehr für die beiden.
-    @State private var activeDetail: GoalDetailKind?
+    @State private var activeDetail: GoalCardPalette.Accent?
 
     private var currentWeightKg: Double? {
         recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
@@ -199,53 +195,51 @@ struct TrendCard: View {
     private var todayCalories: Double? { strainHistory.last?.dietaryEnergyConsumed }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Ziele")
-                .font(AppPalette.display(20, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.bottom, 16)
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Ziele")
+                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Spacer()
+                Text("HEUTE")
+                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .tracking(0.6)
+                    .foregroundStyle(GoalCardPalette.textMuted)
+            }
 
-            VStack(spacing: 16) {
+            VStack(spacing: 22) {
                 GoalRow(
-                    icon: "scalemass",
-                    label: "Gewicht",
+                    accent: .weight,
                     currentText: currentWeightKg.map { trendFormat($0, decimals: 1) } ?? "–",
-                    targetValueText: trendFormat(goalsStore.targetWeightKg, decimals: 1),
-                    unit: "kg",
-                    progress: weightGoalProgress(current: currentWeightKg, target: goalsStore.targetWeightKg),
-                    color: AppPalette.fillSuccess
+                    targetText: "/ \(trendFormat(goalsStore.targetWeightKg, decimals: 1)) kg",
+                    progress: weightGoalProgress(current: currentWeightKg, target: goalsStore.targetWeightKg)
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { activeDetail = .weight }
 
                 GoalRow(
-                    icon: "figure.walk",
-                    label: "Schritte",
+                    accent: .steps,
                     currentText: todaySteps.map { "\(Int($0.rounded()))" } ?? "–",
-                    targetValueText: "\(goalsStore.targetSteps)",
-                    unit: "",
-                    progress: ratioGoalProgress(current: todaySteps, target: Double(goalsStore.targetSteps)),
-                    color: AppPalette.accentBlue
+                    targetText: "/ \(goalsStore.targetSteps)",
+                    progress: ratioGoalProgress(current: todaySteps, target: Double(goalsStore.targetSteps))
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { activeDetail = .steps }
 
                 GoalRow(
-                    icon: "flame.fill",
-                    label: "Kalorien",
+                    accent: .calories,
                     currentText: todayCalories.map { "\(Int($0.rounded()))" } ?? "–",
-                    targetValueText: "\(Int(nutritionGoalStore.calorieGoal))",
-                    unit: "kcal",
-                    progress: ratioGoalProgress(current: todayCalories, target: nutritionGoalStore.calorieGoal),
-                    color: AppPalette.gold
+                    targetText: "/ \(Int(nutritionGoalStore.calorieGoal)) kcal",
+                    progress: ratioGoalProgress(current: todayCalories, target: nutritionGoalStore.calorieGoal)
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { activeDetail = .calories }
             }
         }
-        .fullScreenCover(item: $activeDetail) { kind in
+        .goalGlassCard()
+        .fullScreenCover(item: $activeDetail) { accent in
             GoalDetailView(
-                kind: kind,
+                accent: accent,
                 recoveryHistory: recoveryHistory,
                 strainHistory: strainHistory,
                 goalsStore: goalsStore,
@@ -254,19 +248,6 @@ struct TrendCard: View {
             )
         }
     }
-}
-
-/// Gemeinsame Fortschritts-Formeln für `GoalRow`/`GoalDetailView`: bei Gewicht zählt Nähe zum Ziel in
-/// beide Richtungen (ab-/zunehmen sind beide "Fortschritt"), bei Schritten/Kalorien ein einfaches
-/// Verhältnis zum Tagesziel.
-private func weightGoalProgress(current: Double?, target: Double) -> Double {
-    guard let current, target > 0 else { return 0 }
-    return Statistics.clamp(1 - abs(current - target) / max(target, 1), 0, 1)
-}
-
-private func ratioGoalProgress(current: Double?, target: Double) -> Double {
-    guard let current, target > 0 else { return 0 }
-    return Statistics.clamp(current / target, 0, 1)
 }
 
 // MARK: - VitalzeichenCard (eigenständige Karte)
@@ -688,103 +669,63 @@ private struct TrendChartView: View {
     }
 }
 
-/// Eine reine Anzeige-Zeile für ein Ziel: Icon/Label, aktueller Wert vs. Ziel, Fortschrittsbalken.
+/// Eine Zeile in der "Ziele"-Karte: farbiges Icon-Badge, Label, aktueller Wert vs. Ziel, Verlaufsbalken.
 /// Bearbeitet wird das Ziel selbst in den Einstellungen (`APIKeySettingsSheet`) – Tippen auf die Zeile
 /// öffnet stattdessen die zugehörige Vollbild-Detailansicht (`GoalDetailView`), daher der immer
-/// sichtbare Pfeil rechts (kein Auf-/Zuklappen mehr, jede Zeile navigiert weg von dieser Karte).
+/// sichtbare Pfeil rechts.
 private struct GoalRow: View {
-    let icon: String
-    let label: String
+    let accent: GoalCardPalette.Accent
     let currentText: String
-    let targetValueText: String
-    let unit: String
+    let targetText: String
     let progress: Double
-    let color: Color
-
-    private var targetText: String {
-        unit.isEmpty ? "/ \(targetValueText)" : "/ \(targetValueText) \(unit)"
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(AppPalette.body(13, weight: .semibold))
-                    .foregroundStyle(color)
-                Text(label)
-                    .font(AppPalette.body(13, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(accent.tint)
+                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
+                    Image(systemName: accent.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(accent.bright)
+                }
+                .frame(width: 32, height: 32)
+
+                Text(accent.title)
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+
                 Spacer()
+
                 Text(currentText)
-                    .font(AppPalette.body(14, weight: .semibold))
-                    .foregroundStyle(color)
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundStyle(accent.bright)
                 Text(targetText)
-                    .font(AppPalette.body(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+
                 Image(systemName: "chevron.right")
-                    .font(AppPalette.body(11, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(GoalCardPalette.textFaint)
             }
 
-            GoalProgressBar(fraction: progress, color: color)
+            AccentProgressBar(fraction: progress, accent: accent)
         }
-    }
-}
-
-private struct GoalProgressBar: View {
-    let fraction: Double
-    let color: Color
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Capsule().fill(AppPalette.fillControl)
-            Capsule().fill(color)
-                .scaleEffect(x: Statistics.clamp(fraction, 0, 1), y: 1, anchor: .leading)
-        }
-        .frame(height: 6)
     }
 }
 
 // MARK: - GoalDetailView (Vollbild-Detailansicht für Gewicht/Schritte/Kalorien)
 
-/// Welches Ziel die Vollbild-Detailansicht gerade zeigt – ausgelöst durch Antippen der jeweiligen
-/// `GoalRow` in `TrendCard`. `Identifiable` wird für `.fullScreenCover(item:)` gebraucht.
-enum GoalDetailKind: String, Identifiable {
-    case weight, steps, calories
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .weight: return "Gewicht"
-        case .steps: return "Schritte"
-        case .calories: return "Kalorien"
-        }
-    }
-    var icon: String {
-        switch self {
-        case .weight: return "scalemass"
-        case .steps: return "figure.walk"
-        case .calories: return "flame.fill"
-        }
-    }
-    var color: Color {
-        switch self {
-        case .weight: return AppPalette.fillSuccess
-        case .steps: return AppPalette.accentBlue
-        case .calories: return AppPalette.gold
-        }
-    }
-}
-
 /// Vollbild-Detailansicht (bewusst `.fullScreenCover`, kein `.sheet` – der Nutzer wollte explizit ein
-/// eigenes "Fenster" statt eines Ausklapp-Bereichs auf der Startseite). Bei Gewicht: Wochen-/
-/// Monatsverlauf (wiederverwendet `trendComputed`/`trendDetailBody`, dieselbe Chart-Technik wie
-/// `VitalzeichenCard`) plus direkte Eintragemöglichkeit. Bei Schritten/Kalorien: Wochenübersicht als
-/// Balkendiagramm (`WeeklyBarChartView`) gegen das jeweilige Tagesziel – hier interessiert der
-/// Tagesvergleich mehr als ein reiner Verlauf. `.fullScreenCover` bietet anders als `.sheet` keinen
-/// Wisch-zum-Schließen-Mechanismus, daher der explizite Schließen-Button im Header.
+/// eigenes "Fenster" statt eines Ausklapp-Bereichs auf der Startseite), 1:1 im dunklen Karten-Look der
+/// Referenzvorlage (siehe `GoalCardPalette.swift`). Bei Gewicht: Wochen-/Monatsverlauf plus direkte
+/// Eintragemöglichkeit. Bei Schritten/Kalorien: Wochenübersicht als Balkendiagramm
+/// (`WeeklyBarChartView`) gegen das jeweilige Tagesziel – hier interessiert der Tagesvergleich mehr als
+/// ein reiner Verlauf. `.fullScreenCover` bietet anders als `.sheet` keinen Wisch-zum-Schließen-
+/// Mechanismus, daher der explizite Zurück-Button im Header.
 struct GoalDetailView: View {
-    let kind: GoalDetailKind
+    let accent: GoalCardPalette.Accent
     let recoveryHistory: [RecoveryMetrics]
     let strainHistory: [StrainMetrics]
     @ObservedObject var goalsStore: FitnessGoalsStore
@@ -792,10 +733,17 @@ struct GoalDetailView: View {
     let onSaveWeight: (Double) async -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var range: TrendRange = .week
+    @State private var range: TrendRange = .month
     @State private var showingWeightEntry = false
     @State private var weightInputText = ""
     @State private var isSavingWeight = false
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE, d. MMMM"
+        return formatter
+    }()
 
     private var currentWeightKg: Double? {
         recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
@@ -811,67 +759,31 @@ struct GoalDetailView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            GoalCardPalette.background.ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 16) {
                     header
 
-                    switch kind {
+                    switch accent {
                     case .weight:
-                        weightSummary
-
-                        HStack(spacing: 4) {
-                            ForEach(TrendRange.allCases) { r in
-                                Button {
-                                    range = r
-                                } label: {
-                                    Text(r.label)
-                                        .font(AppPalette.body(11.5, weight: .medium))
-                                        .foregroundStyle(r == range ? AppPalette.textPrimary : AppPalette.textMuted)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 5)
-                                        .background(r == range ? AppPalette.fillControl : .clear, in: Capsule())
-                                }
-                                .buttonStyle(PlayfulPressStyle())
-                            }
-                        }
-                        .padding(3)
-                        .background(AppPalette.surfaceAlt, in: Capsule())
-
-                        trendDetailBody(
-                            data: trendComputed(recoveryHistory: recoveryHistory, keyPath: \.bodyWeightKg, range: range),
-                            color: kind.color,
-                            decimals: 1,
-                            unit: "KG",
-                            higherIsBetter: nil,
-                            range: range,
-                            note: { delta in
-                                abs(delta) < 0.3
-                                    ? "Dein Gewicht ist in diesem Zeitraum stabil geblieben."
-                                    : "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) kg verändert."
-                            }
-                        )
-
+                        weightSummaryCard
+                        weightChartCard
                     case .steps:
-                        weeklyDetail(
-                            points: weeklySteps,
-                            goal: Double(goalsStore.targetSteps),
-                            decimals: 0,
-                            unit: "",
-                            note: "Schritte werden automatisch aus Apple Health übernommen. Das Tagesziel lässt sich in den Einstellungen anpassen."
+                        weeklySummaryCard(
+                            points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "",
+                            subtitle: stepsSubtitle
                         )
-
+                        weeklyChartCard(points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "", note: stepsNote)
                     case .calories:
-                        weeklyDetail(
-                            points: weeklyCalories,
-                            goal: nutritionGoalStore.calorieGoal,
-                            decimals: 0,
-                            unit: "kcal",
-                            note: "Konsumierte Kalorien werden aus einer Ernährungs-Erfassung in Apple Health übernommen. Das Tagesziel lässt sich in den Einstellungen anpassen."
+                        weeklySummaryCard(
+                            points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal",
+                            subtitle: caloriesSubtitle
                         )
+                        weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
                     }
                 }
-                .padding(24)
+                .padding(20)
+                .padding(.bottom, 30)
             }
         }
         .alert("Gewicht eintragen", isPresented: $showingWeightEntry) {
@@ -885,115 +797,274 @@ struct GoalDetailView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
-            HStack(spacing: 10) {
-                Image(systemName: kind.icon)
-                    .font(AppPalette.display(17, weight: .semibold))
-                    .foregroundStyle(kind.color)
-                Text(kind.title)
-                    .font(AppPalette.display(22, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+        ZStack {
+            VStack(spacing: 2) {
+                Text(Self.dateFormatter.string(from: Date()).uppercased())
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .tracking(0.8)
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                Text(accent.title)
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
             }
-            Spacer()
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(AppPalette.display(15, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .padding(10)
-                    .background(AppPalette.surface, in: Circle())
-                    .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
-            }
-            .buttonStyle(PlayfulPressStyle())
-        }
-    }
-
-    private var weightSummary: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(currentWeightKg.map { trendFormat($0, decimals: 1) + " kg" } ?? "–")
-                        .font(AppPalette.display(32, weight: .bold))
-                        .foregroundStyle(kind.color)
-                    Text("Ziel \(trendFormat(goalsStore.targetWeightKg, decimals: 1)) kg – in den Einstellungen anpassbar")
-                        .font(AppPalette.body(11.5))
-                        .foregroundStyle(AppPalette.textMuted)
-                }
-                Spacer()
-                Button {
-                    weightInputText = currentWeightKg.map { trendFormat($0, decimals: 1) } ?? ""
-                    showingWeightEntry = true
-                } label: {
-                    HStack(spacing: 6) {
-                        if isSavingWeight {
-                            ProgressView().tint(AppPalette.bgApp)
-                        } else {
-                            Image(systemName: "plus")
-                        }
-                        Text(isSavingWeight ? "Speichert…" : "Eintragen")
-                    }
-                    .font(AppPalette.body(13, weight: .semibold))
-                    .foregroundStyle(AppPalette.bgApp)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(kind.color, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(GoalCardPalette.textPrimary)
                 }
                 .buttonStyle(PlayfulPressStyle())
-                .disabled(isSavingWeight)
+                Spacer()
+            }
+        }
+        .padding(.top, 4)
+        .padding(.bottom, 4)
+    }
+
+    // MARK: Gewicht
+
+    private var weightSummaryCard: some View {
+        let monthComputed = trendComputed(recoveryHistory: recoveryHistory, keyPath: \.bodyWeightKg, range: .month)
+        let target = goalsStore.targetWeightKg
+        let start = monthComputed?.points.first?.value ?? currentWeightKg ?? target
+        let remaining = abs((currentWeightKg ?? target) - target)
+        let progress = weightGoalProgress(current: currentWeightKg, target: target)
+
+        return VStack(alignment: .leading, spacing: 16) {
+            Text("AKTUELL")
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .tracking(0.7)
+                .foregroundStyle(GoalCardPalette.textMuted)
+
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(currentWeightKg.map { trendFormat($0, decimals: 1) } ?? "–")
+                            .font(.system(size: 36, weight: .heavy, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textPrimary)
+                        Text("kg")
+                            .font(.system(size: 15, weight: .medium, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textMuted)
+                    }
+                    if let monthComputed, abs(monthComputed.delta) > 0.05 {
+                        Text("\(monthComputed.delta > 0 ? "+" : "−")\(trendFormat(abs(monthComputed.delta), decimals: 1)) kg im letzten Monat")
+                            .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                            .foregroundStyle(accent.bright)
+                    }
+                }
+                Spacer()
+                AccentRingView(progress: progress, accent: accent, diameter: 78, lineWidth: 9)
+                    .overlay {
+                        VStack(spacing: 0) {
+                            Text("\(Int((progress * 100).rounded()))%")
+                                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textPrimary)
+                            Text("ZUM ZIEL")
+                                .font(.system(size: 7.5, weight: .semibold, design: .rounded))
+                                .tracking(0.4)
+                                .foregroundStyle(GoalCardPalette.textMuted)
+                        }
+                    }
             }
 
-            GoalProgressBar(fraction: weightGoalProgress(current: currentWeightKg, target: goalsStore.targetWeightKg), color: kind.color)
+            HStack(spacing: 10) {
+                GoalStatTile(label: "START", value: trendFormat(start, decimals: 1) + " kg")
+                GoalStatTile(label: "ZIEL", value: trendFormat(target, decimals: 1) + " kg", valueColor: accent.bright)
+                GoalStatTile(label: "NOCH", value: trendFormat(remaining, decimals: 1) + " kg")
+            }
+
+            Button {
+                weightInputText = currentWeightKg.map { trendFormat($0, decimals: 1) } ?? ""
+                showingWeightEntry = true
+            } label: {
+                HStack(spacing: 6) {
+                    if isSavingWeight {
+                        ProgressView().tint(GoalCardPalette.background)
+                    } else {
+                        Image(systemName: "plus")
+                    }
+                    Text(isSavingWeight ? "Speichert…" : "Gewicht eintragen")
+                }
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.background)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(accent.buttonGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(PlayfulPressStyle())
+            .disabled(isSavingWeight)
         }
+        .goalGlassCard()
+    }
+
+    private var weightChartCard: some View {
+        let computed = trendComputed(recoveryHistory: recoveryHistory, keyPath: \.bodyWeightKg, range: range)
+
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Verlauf")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Spacer()
+                HStack(spacing: 4) {
+                    ForEach(TrendRange.allCases) { r in
+                        Button { range = r } label: {
+                            Text(r.label)
+                                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                                .foregroundStyle(r == range ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(r == range ? Color.white.opacity(0.1) : .clear, in: Capsule())
+                        }
+                        .buttonStyle(PlayfulPressStyle())
+                    }
+                }
+                .padding(3)
+                .background(Color.white.opacity(0.05), in: Capsule())
+            }
+
+            if let computed {
+                GoalWeightChartView(points: computed.points, goal: goalsStore.targetWeightKg, accent: accent)
+                    .frame(height: 130)
+
+                HStack {
+                    ForEach(Array(computed.points.enumerated()), id: \.offset) { _, point in
+                        Text(trendAxisLabel(for: point.date, range: range))
+                            .font(.system(size: 10, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textMuted)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    GoalStatTile(
+                        label: "VERÄNDERUNG",
+                        value: (computed.delta > 0 ? "+" : computed.delta < 0 ? "−" : "±") + trendFormat(abs(computed.delta), decimals: 1) + " kg",
+                        valueColor: accent.bright
+                    )
+                    GoalStatTile(label: "Ø SCHNITT", value: trendFormat(computed.avg, decimals: 1) + " kg")
+                    GoalStatTile(label: "TIEFSTWERT", value: trendFormat(computed.min, decimals: 1) + " kg")
+                }
+
+                Text(abs(computed.delta) < 0.3
+                    ? "Dein Gewicht ist in diesem Zeitraum stabil geblieben."
+                    : "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(computed.delta), decimals: 1)) kg verändert.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .lineSpacing(3)
+            } else {
+                Text("Noch nicht genug Daten für diesen Zeitraum.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .goalGlassCard()
+    }
+
+    // MARK: Schritte / Kalorien (Wochenübersicht)
+
+    private var stepsNote: String {
+        guard let today = weeklySteps.last?.value else { return "" }
+        let remaining = max(0, Double(goalsStore.targetSteps) - today)
+        return remaining > 0
+            ? "Dir fehlen noch \(Int(remaining.rounded())) Schritte bis zum Tagesziel."
+            : "Tagesziel erreicht – weiter so!"
+    }
+
+    private var caloriesNote: String {
+        guard let today = weeklyCalories.last?.value else { return "" }
+        let remaining = nutritionGoalStore.calorieGoal - today
+        return remaining > 0
+            ? "Noch \(Int(remaining.rounded())) kcal bis zum Tagesziel."
+            : "Tagesziel erreicht."
+    }
+
+    /// "von 10.000 Schritten" – Ziel als Bezugsgröße, analog zur Referenzvorlage.
+    private var stepsSubtitle: String { "von \(goalsStore.targetSteps) Schritten" }
+    /// "Noch 945 kcal bis zum Ziel" statt "von X kcal" – bei Kalorien interessiert der Rest bis zum Ziel
+    /// mehr als der reine Zielwert (1:1 wie in der Referenzvorlage).
+    private var caloriesSubtitle: String {
+        let remaining = nutritionGoalStore.calorieGoal - (weeklyCalories.last?.value ?? 0)
+        return remaining > 0
+            ? "Noch \(Int(remaining.rounded())) kcal bis zum Ziel"
+            : "Tagesziel erreicht"
     }
 
     @ViewBuilder
-    private func weeklyDetail(points: [(date: Date, value: Double)], goal: Double?, decimals: Int, unit: String, note: String) -> some View {
-        let values = points.map(\.value)
+    private func weeklySummaryCard(points: [(date: Date, value: Double)], goal: Double?, decimals: Int, unit: String, subtitle: String) -> some View {
         let today = points.last?.value ?? 0
+        let progress = ratioGoalProgress(current: today, target: goal ?? 0)
+
+        VStack(alignment: .leading, spacing: 16) {
+            Text(accent == .calories ? "AUFGENOMMEN" : "HEUTE")
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .tracking(0.7)
+                .foregroundStyle(GoalCardPalette.textMuted)
+
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(trendFormat(today, decimals: decimals))
+                            .font(.system(size: 36, weight: .heavy, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textPrimary)
+                        if !unit.isEmpty {
+                            Text(unit)
+                                .font(.system(size: 15, weight: .medium, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textMuted)
+                        }
+                    }
+                    if goal != nil {
+                        Text(subtitle)
+                            .font(.system(size: 12.5, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textMuted)
+                    }
+                }
+                Spacer()
+                if goal != nil {
+                    AccentRingView(progress: progress, accent: accent, diameter: 78, lineWidth: 9)
+                        .overlay {
+                            Text("\(Int((progress * 100).rounded()))%")
+                                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textPrimary)
+                        }
+                }
+            }
+        }
+        .goalGlassCard()
+    }
+
+    @ViewBuilder
+    private func weeklyChartCard(points: [(date: Date, value: Double)], goal: Double?, decimals: Int, unit: String, note: String) -> some View {
+        let values = points.map(\.value)
         let avg = values.isEmpty ? 0 : values.reduce(0, +) / Double(values.count)
         let total = values.reduce(0, +)
         let best = values.max() ?? 0
+        let suffix = unit.isEmpty ? "" : " " + unit
 
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(trendFormat(today, decimals: decimals) + (unit.isEmpty ? "" : " " + unit))
-                        .font(AppPalette.display(32, weight: .bold))
-                        .foregroundStyle(kind.color)
-                    Text("HEUTE")
-                        .font(AppPalette.body(10.5))
-                        .tracking(0.3)
-                        .foregroundStyle(AppPalette.textMuted)
-                }
-                Spacer()
-                if let goal {
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text(trendFormat(goal, decimals: decimals) + (unit.isEmpty ? "" : " " + unit))
-                            .font(AppPalette.body(14, weight: .medium))
-                            .foregroundStyle(AppPalette.textSecondary)
-                        Text("TAGESZIEL")
-                            .font(AppPalette.body(10.5))
-                            .tracking(0.3)
-                            .foregroundStyle(AppPalette.textMuted)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Letzte 7 Tage")
+                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textPrimary)
+
+            WeeklyBarChartView(points: points, goal: goal, accent: accent, decimals: decimals)
+                .frame(height: 150)
+
+            HStack(spacing: 10) {
+                GoalStatTile(label: "Ø PRO TAG", value: trendFormat(avg, decimals: decimals) + suffix)
+                GoalStatTile(label: "GESAMT (7 T)", value: trendFormat(total, decimals: decimals) + suffix)
+                GoalStatTile(label: "BESTER TAG", value: trendFormat(best, decimals: decimals) + suffix)
             }
 
-            WeeklyBarChartView(points: points, goal: goal, color: kind.color, decimals: decimals)
-                .frame(height: 160)
-
-            HStack {
-                trendStatTile(value: trendFormat(avg, decimals: decimals), label: "Ø PRO TAG")
-                trendStatTile(value: trendFormat(total, decimals: decimals), label: "GESAMT (7 T)")
-                trendStatTile(value: trendFormat(best, decimals: decimals), label: "BESTER TAG")
+            if !note.isEmpty {
+                Text(note)
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .lineSpacing(3)
             }
-            .padding(.top, 16)
-            .overlay(alignment: .top) { DashedDivider() }
-
-            Text(note)
-                .font(AppPalette.body(13))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(3)
         }
+        .goalGlassCard()
     }
 
     /// Grobe Plausibilitätsprüfung (20-300 kg) statt eines Fehlers erst beim HealthKit-Schreibversuch –
@@ -1009,13 +1080,75 @@ struct GoalDetailView: View {
     }
 }
 
+/// Einfacher Flächen-/Linien-Chart für den Gewichtsverlauf in `GoalDetailView` mit gestrichelter
+/// Ziellinie. Bewusst unabhängig von `TrendChartView` (die ist an `AppPalette.theme` gekoppelt und wird
+/// weiterhin von `VitalzeichenCard` genutzt) – diese Detailansicht behält immer denselben dunklen Look.
+private struct GoalWeightChartView: View {
+    let points: [(date: Date, value: Double)]
+    let goal: Double
+    let accent: GoalCardPalette.Accent
+
+    private var values: [Double] { points.map(\.value) }
+
+    private var bounds: (lo: Double, hi: Double) {
+        let allValues = values + [goal]
+        let minV = allValues.min() ?? 0
+        let maxV = allValues.max() ?? 1
+        let span = maxV - minV == 0 ? 1 : maxV - minV
+        let padding = span * 0.18
+        return (minV - padding, maxV + padding)
+    }
+
+    private func point(_ index: Int, size: CGSize) -> CGPoint {
+        let (lo, hi) = bounds
+        let x = size.width * CGFloat(index) / CGFloat(max(values.count - 1, 1))
+        let denom = hi - lo == 0 ? 1 : hi - lo
+        let y = size.height * (1 - CGFloat((values[index] - lo) / denom))
+        return CGPoint(x: x, y: y)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            Canvas { context, canvasSize in
+                guard values.count >= 2 else { return }
+                let (lo, hi) = bounds
+                let denom = hi - lo == 0 ? 1 : hi - lo
+                let goalY = canvasSize.height * (1 - CGFloat((goal - lo) / denom))
+
+                var goalLine = Path()
+                goalLine.move(to: CGPoint(x: 0, y: goalY))
+                goalLine.addLine(to: CGPoint(x: canvasSize.width, y: goalY))
+                context.stroke(goalLine, with: .color(GoalCardPalette.textFaint), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+
+                var linePath = Path()
+                var areaPath = Path()
+                areaPath.move(to: CGPoint(x: 0, y: canvasSize.height))
+                for i in 0..<values.count {
+                    let p = point(i, size: canvasSize)
+                    if i == 0 { linePath.move(to: p) } else { linePath.addLine(to: p) }
+                    areaPath.addLine(to: p)
+                }
+                areaPath.addLine(to: CGPoint(x: canvasSize.width, y: canvasSize.height))
+                areaPath.closeSubpath()
+
+                context.fill(areaPath, with: .color(accent.bright.opacity(0.16)))
+                context.stroke(linePath, with: .color(accent.bright), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                let last = point(values.count - 1, size: canvasSize)
+                context.fill(Path(ellipseIn: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10)), with: .color(GoalCardPalette.background))
+                context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(accent.bright))
+            }
+        }
+    }
+}
+
 /// Balkendiagramm für die Wochenübersicht (Schritte/Kalorien) in `GoalDetailView`: ein Balken pro Tag,
-/// gestrichelte Ziellinie. Bewusst kein Linien-Chart wie bei Gewicht/Vitalzeichen – Tageswerte gegen ein
-/// festes Tagesziel lassen sich als Balken intuitiver vergleichen als als Linie.
+/// gestrichelte Ziellinie. Bewusst kein Linien-Chart wie beim Gewicht – Tageswerte gegen ein festes
+/// Tagesziel lassen sich als Balken intuitiver vergleichen als als Linie.
 private struct WeeklyBarChartView: View {
     let points: [(date: Date, value: Double)]
     let goal: Double?
-    let color: Color
+    let accent: GoalCardPalette.Accent
     let decimals: Int
 
     private static let dayFormatter: DateFormatter = {
@@ -1043,18 +1176,18 @@ private struct WeeklyBarChartView: View {
                             path.move(to: CGPoint(x: 0, y: y))
                             path.addLine(to: CGPoint(x: proxy.size.width, y: y))
                         }
-                        .stroke(AppPalette.borderAccent, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                        .stroke(GoalCardPalette.textFaint, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
                     }
                     HStack(alignment: .bottom, spacing: 10) {
                         ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                             let fraction = maxValue > 0 ? point.value / maxValue : 0
                             VStack(spacing: 4) {
                                 Text(point.value > 0 ? trendFormat(point.value, decimals: decimals) : "")
-                                    .font(AppPalette.body(9.5, weight: .medium))
-                                    .foregroundStyle(AppPalette.textMuted)
+                                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                                    .foregroundStyle(GoalCardPalette.textMuted)
                                     .fixedSize()
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(index == points.count - 1 ? color : color.opacity(0.4))
+                                    .fill(index == points.count - 1 ? AnyShapeStyle(accent.gradient) : AnyShapeStyle(accent.bright.opacity(0.35)))
                                     .frame(height: max(barAreaHeight * CGFloat(fraction), point.value > 0 ? 3 : 0))
                             }
                             .frame(maxWidth: .infinity)
@@ -1066,8 +1199,8 @@ private struct WeeklyBarChartView: View {
             HStack(spacing: 10) {
                 ForEach(Array(points.enumerated()), id: \.offset) { _, point in
                     Text(Self.dayFormatter.string(from: point.date))
-                        .font(AppPalette.body(10.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(.system(size: 10, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -1076,14 +1209,15 @@ private struct WeeklyBarChartView: View {
 }
 
 #Preview("Ziele") {
-    TrendCard(
-        recoveryHistory: [], strainHistory: [],
-        goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(),
-        onSaveWeight: { _ in }
-    )
-    .playfulCard()
-    .padding()
-    .background(AppPalette.bgApp)
+    ZStack {
+        GoalCardPalette.background.ignoresSafeArea()
+        TrendCard(
+            recoveryHistory: [], strainHistory: [],
+            goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(),
+            onSaveWeight: { _ in }
+        )
+        .padding()
+    }
 }
 
 #Preview("Vitalzeichen") {

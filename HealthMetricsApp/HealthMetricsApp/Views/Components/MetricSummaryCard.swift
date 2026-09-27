@@ -5,8 +5,9 @@ import SwiftUI
 /// Belastung, jeweils leicht rotiert), "Liquid Glass": ein konzentrischer Dreifach-Ring nach der
 /// hochgeladenen Vorlage (App-Liquid-Glass-Design.png) mit einer aus Schlaf+Erholung gemittelten
 /// Gesamt-Kennzahl in der Mitte und drei antippbaren Kacheln darunter. Beide Varianten steuern
-/// dieselben drei Detail-Panels darunter. Ganz unten (auf Wunsch in DERSELBEN Karte statt einer
-/// eigenen, gleiches Prinzip wie das Fitness-Briefing oben) der "Ziele"-Inhalt (siehe `TrendCard`).
+/// dieselben drei Detail-Panels darunter. Die "Ziele"-Karte (`TrendCard`) ist NICHT mehr Teil dieser
+/// Karte – die hat seit ihrem eigenen dunklen 1:1-Referenz-Look (siehe `GoalCardPalette.swift`) wieder
+/// ihre eigene, unabhängige Karte in `DashboardView` (direkt darunter).
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
     let recoveryMetrics: RecoveryMetrics?
@@ -19,14 +20,6 @@ struct MetricSummaryCard: View {
     let briefingRecentStrain: [StrainMetrics]
     @ObservedObject var briefingStore: FitnessBriefingStore
     @ObservedObject var apiKeySettings: APIKeySettingsStore
-
-    // Für den eingebetteten "Ziele"-Inhalt (siehe TrendCard) – strainHistory zusätzlich zu strainMetrics
-    // (oben, nur heute), da die Schritte/Kalorien-Detailansicht eine Wochenübersicht braucht.
-    let recoveryHistory: [RecoveryMetrics]
-    let strainHistory: [StrainMetrics]
-    @ObservedObject var goalsStore: FitnessGoalsStore
-    @ObservedObject var nutritionGoalStore: NutritionGoalStore
-    let onSaveWeight: (Double) async -> Void
 
     @State private var sleepExpanded = false
     @State private var recoveryExpanded = false
@@ -87,18 +80,6 @@ struct MetricSummaryCard: View {
             detailPanel(isExpanded: strainExpanded, background: AppPalette.detailStrainBg) {
                 StrainExpandedDetail(metrics: strainMetrics)
             }
-
-            DashedDivider()
-                .padding(.top, 18)
-                .padding(.bottom, 18)
-
-            TrendCard(
-                recoveryHistory: recoveryHistory,
-                strainHistory: strainHistory,
-                goalsStore: goalsStore,
-                nutritionGoalStore: nutritionGoalStore,
-                onSaveWeight: onSaveWeight
-            )
         }
         .playfulCard()
     }
@@ -267,10 +248,7 @@ private struct ConcentricRing: View {
         sleepMetrics: nil, recoveryMetrics: nil, strainMetrics: nil,
         briefingTodayStrain: nil, briefingYesterdayStrain: nil,
         briefingRecentRecovery: [], briefingRecentStrain: [],
-        briefingStore: FitnessBriefingStore(), apiKeySettings: APIKeySettingsStore(),
-        recoveryHistory: [], strainHistory: [], goalsStore: FitnessGoalsStore(),
-        nutritionGoalStore: NutritionGoalStore(),
-        onSaveWeight: { _ in }
+        briefingStore: FitnessBriefingStore(), apiKeySettings: APIKeySettingsStore()
     )
     .padding()
     .background(AppPalette.bgApp)

@@ -140,7 +140,10 @@ struct DashboardView: View {
                         briefingRecentRecovery: Array(viewModel.dataStore.recoveryHistory.suffix(7)),
                         briefingRecentStrain: Array(viewModel.dataStore.strainHistory.suffix(7)),
                         briefingStore: fitnessBriefingStore,
-                        apiKeySettings: apiKeySettings,
+                        apiKeySettings: apiKeySettings
+                    )
+
+                    TrendCard(
                         recoveryHistory: viewModel.dataStore.recoveryHistory,
                         strainHistory: viewModel.dataStore.strainHistory,
                         goalsStore: fitnessGoalsStore,
