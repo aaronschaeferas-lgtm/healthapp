@@ -183,7 +183,6 @@ struct TrendCard: View {
     let userProfile: UserProfile
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
-    @ObservedObject var foodLogStore: FoodLogStore
     /// Schreibt ein manuell eingetragenes Gewicht nach Apple Health (siehe
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu. Wird nur
     /// in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht direkt hier.
@@ -249,7 +248,6 @@ struct TrendCard: View {
                 userProfile: userProfile,
                 goalsStore: goalsStore,
                 nutritionGoalStore: nutritionGoalStore,
-                foodLogStore: foodLogStore,
                 onSaveWeight: onSaveWeight
             )
         }
@@ -737,7 +735,6 @@ struct GoalDetailView: View {
     let userProfile: UserProfile
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
-    @ObservedObject var foodLogStore: FoodLogStore
     let onSaveWeight: (Double) async -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -757,8 +754,6 @@ struct GoalDetailView: View {
     @State private var bodyFatPercent: Double?
     @State private var leanBodyMassKg: Double?
     @State private var macros: (protein: Double?, carbs: Double?, fat: Double?) = (nil, nil, nil)
-    @State private var showingFoodEntry = false
-    @State private var foodEntryMealType: FoodEntry.MealType = .breakfast
 
     enum ActivityMode: String, CaseIterable, Identifiable {
         case day = "Tag", week = "Woche", month = "Monat"
@@ -873,8 +868,6 @@ struct GoalDetailView: View {
                         weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
                         energyBalanceCard
                         macrosCard
-                        mealsCard
-                        quickAddCard
                     }
                 }
                 .padding(20)
@@ -888,9 +881,6 @@ struct GoalDetailView: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text("Wird zusätzlich in Apple Health gespeichert.")
-        }
-        .sheet(isPresented: $showingFoodEntry) {
-            FoodEntrySheet(foodLogStore: foodLogStore, defaultMealType: foodEntryMealType)
         }
         .task(id: accent) {
             await loadOnDemandData()
@@ -1483,115 +1473,6 @@ struct GoalDetailView: View {
         }
     }
 
-    /// Heutige Mahlzeiten aus `foodLogStore`, gruppiert nach `FoodEntry.MealType`, mit Lösch-Button pro
-    /// Zeile – bewusst kein `List`, da die ganze Detailansicht bereits in einer `ScrollView` steckt.
-    @ViewBuilder
-    private var mealsCard: some View {
-        let todayEntries = foodLogStore.entries(for: Date())
-
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Mahlzeiten")
-                .font(.system(size: 17, weight: .heavy, design: .rounded))
-                .foregroundStyle(GoalCardPalette.textPrimary)
-
-            if todayEntries.isEmpty {
-                Text("Noch keine Mahlzeiten heute geloggt.")
-                    .font(.system(size: 13, design: .rounded))
-                    .foregroundStyle(GoalCardPalette.textMuted)
-                    .padding(.vertical, 8)
-            } else {
-                VStack(spacing: 14) {
-                    ForEach(FoodEntry.MealType.allCases) { mealType in
-                        let entries = todayEntries.filter { $0.mealType == mealType }
-                        if !entries.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Text(mealType.label)
-                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(GoalCardPalette.textMuted)
-                                    Spacer()
-                                    Text("\(Int(entries.reduce(0) { $0 + $1.kcal }.rounded())) kcal")
-                                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                                        .foregroundStyle(GoalCardPalette.textMuted)
-                                }
-                                ForEach(entries) { entry in
-                                    HStack {
-                                        Text(entry.name)
-                                            .font(.system(size: 14, design: .rounded))
-                                            .foregroundStyle(GoalCardPalette.textPrimary)
-                                        Spacer()
-                                        Text("\(Int(entry.kcal.rounded())) kcal")
-                                            .font(.system(size: 13, design: .rounded))
-                                            .foregroundStyle(GoalCardPalette.textMuted)
-                                        Button { foodLogStore.delete(entry) } label: {
-                                            Image(systemName: "xmark.circle.fill")
-                                                .font(.system(size: 15))
-                                                .foregroundStyle(GoalCardPalette.textFaint)
-                                        }
-                                        .buttonStyle(PlayfulPressStyle())
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .goalGlassCard()
-    }
-
-    /// Favoriten (häufigste Positionen der letzten 90 Tage, siehe `FoodLogStore.favorites`) zum
-    /// Ein-Tipp-erneut-Loggen, plus manueller Eintrag über `FoodEntrySheet`.
-    @ViewBuilder
-    private var quickAddCard: some View {
-        let favorites = foodLogStore.favorites()
-
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Schnell hinzufügen")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
-                    .foregroundStyle(GoalCardPalette.textPrimary)
-                Spacer()
-                Button {
-                    foodEntryMealType = defaultMealTypeForNow()
-                    showingFoodEntry = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(GoalCardPalette.background)
-                        .frame(width: 28, height: 28)
-                        .background(accent.buttonGradient, in: Circle())
-                }
-                .buttonStyle(PlayfulPressStyle())
-            }
-
-            if favorites.isEmpty {
-                Text("Geloggte Mahlzeiten erscheinen hier als Favoriten zum schnellen erneuten Hinzufügen.")
-                    .font(.system(size: 13, design: .rounded))
-                    .foregroundStyle(GoalCardPalette.textMuted)
-                    .lineSpacing(3)
-            } else {
-                FoodFavoriteChipsView(favorites: favorites, accent: accent) { favorite in
-                    foodLogStore.add(
-                        name: favorite.name, kcal: favorite.kcal, proteinG: favorite.proteinG,
-                        carbsG: favorite.carbsG, fatG: favorite.fatG, mealType: favorite.mealType
-                    )
-                }
-            }
-        }
-        .goalGlassCard()
-    }
-
-    /// Schätzt anhand der Tageszeit die passende Mahlzeit für den "+"-Button in "Schnell hinzufügen" vor.
-    private func defaultMealTypeForNow() -> FoodEntry.MealType {
-        switch Calendar.current.component(.hour, from: Date()) {
-        case 5..<11: return .breakfast
-        case 11..<15: return .lunch
-        case 15..<18: return .snack
-        default: return .dinner
-        }
-    }
-
     /// Grobe Plausibilitätsprüfung (20-300 kg) statt eines Fehlers erst beim HealthKit-Schreibversuch –
     /// Tippfehler wie "725" statt "72,5" landen so nicht als Ausreißer im Gewichtsverlauf/in Health.
     private func saveWeightInput() {
@@ -1612,6 +1493,18 @@ private struct GoalWeightChartView: View {
     let points: [(date: Date, value: Double)]
     let goal: Double
     let accent: GoalCardPalette.Accent
+
+    /// Per Finger-Drag ausgewählter Punkt (siehe `TrendChartView`, dieselbe Interaktion, hier aber
+    /// bewusst eigenständig implementiert statt geteilt, da `TrendChartView` an `AppPalette.theme`
+    /// gekoppelt bleibt).
+    @State private var hoverIndex: Int?
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMM"
+        return formatter
+    }()
 
     private var values: [Double] { points.map(\.value) }
 
@@ -1634,36 +1527,96 @@ private struct GoalWeightChartView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            Canvas { context, canvasSize in
-                guard values.count >= 2 else { return }
-                let (lo, hi) = bounds
-                let denom = hi - lo == 0 ? 1 : hi - lo
-                let goalY = canvasSize.height * (1 - CGFloat((goal - lo) / denom))
+            let size = proxy.size
 
-                var goalLine = Path()
-                goalLine.move(to: CGPoint(x: 0, y: goalY))
-                goalLine.addLine(to: CGPoint(x: canvasSize.width, y: goalY))
-                context.stroke(goalLine, with: .color(GoalCardPalette.textFaint), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+            ZStack(alignment: .topLeading) {
+                Canvas { context, canvasSize in
+                    guard values.count >= 2 else { return }
+                    let (lo, hi) = bounds
+                    let denom = hi - lo == 0 ? 1 : hi - lo
+                    let goalY = canvasSize.height * (1 - CGFloat((goal - lo) / denom))
 
-                var linePath = Path()
-                var areaPath = Path()
-                areaPath.move(to: CGPoint(x: 0, y: canvasSize.height))
-                for i in 0..<values.count {
-                    let p = point(i, size: canvasSize)
-                    if i == 0 { linePath.move(to: p) } else { linePath.addLine(to: p) }
-                    areaPath.addLine(to: p)
+                    var goalLine = Path()
+                    goalLine.move(to: CGPoint(x: 0, y: goalY))
+                    goalLine.addLine(to: CGPoint(x: canvasSize.width, y: goalY))
+                    context.stroke(goalLine, with: .color(GoalCardPalette.textFaint), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+
+                    var linePath = Path()
+                    var areaPath = Path()
+                    areaPath.move(to: CGPoint(x: 0, y: canvasSize.height))
+                    for i in 0..<values.count {
+                        let p = point(i, size: canvasSize)
+                        if i == 0 { linePath.move(to: p) } else { linePath.addLine(to: p) }
+                        areaPath.addLine(to: p)
+                    }
+                    areaPath.addLine(to: CGPoint(x: canvasSize.width, y: canvasSize.height))
+                    areaPath.closeSubpath()
+
+                    context.fill(areaPath, with: .color(accent.bright.opacity(0.16)))
+                    context.stroke(linePath, with: .color(accent.bright), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                    // Größerer Kreis in Hintergrundfarbe zuerst, kleinerer Punkt in der Akzentfarbe darüber
+                    // (siehe `TrendChartView`) – beim Ziehen an der aktuell berührten Stelle, sonst am
+                    // letzten (aktuellsten) Punkt.
+                    if let hoverIndex, values.indices.contains(hoverIndex) {
+                        let hp = point(hoverIndex, size: canvasSize)
+                        var guideLine = Path()
+                        guideLine.move(to: CGPoint(x: hp.x, y: 0))
+                        guideLine.addLine(to: CGPoint(x: hp.x, y: canvasSize.height))
+                        context.stroke(guideLine, with: .color(GoalCardPalette.textFaint.opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                        context.fill(Path(ellipseIn: CGRect(x: hp.x - 6, y: hp.y - 6, width: 12, height: 12)), with: .color(GoalCardPalette.background))
+                        context.fill(Path(ellipseIn: CGRect(x: hp.x - 5, y: hp.y - 5, width: 10, height: 10)), with: .color(accent.bright))
+                    } else {
+                        let last = point(values.count - 1, size: canvasSize)
+                        context.fill(Path(ellipseIn: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10)), with: .color(GoalCardPalette.background))
+                        context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(accent.bright))
+                    }
                 }
-                areaPath.addLine(to: CGPoint(x: canvasSize.width, y: canvasSize.height))
-                areaPath.closeSubpath()
 
-                context.fill(areaPath, with: .color(accent.bright.opacity(0.16)))
-                context.stroke(linePath, with: .color(accent.bright), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-
-                let last = point(values.count - 1, size: canvasSize)
-                context.fill(Path(ellipseIn: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10)), with: .color(GoalCardPalette.background))
-                context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(accent.bright))
+                if let hoverIndex, points.indices.contains(hoverIndex) {
+                    tooltip(for: hoverIndex, size: size)
+                }
             }
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        guard values.count >= 2, size.width > 0 else { return }
+                        let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
+                        let index = Int((fraction * Double(values.count - 1)).rounded())
+                        if hoverIndex != index {
+                            hoverIndex = index
+                        }
+                    }
+                    .onEnded { _ in
+                        withAnimation(.playfulQuick) {
+                            hoverIndex = nil
+                        }
+                    }
+            )
         }
+    }
+
+    @ViewBuilder
+    private func tooltip(for index: Int, size: CGSize) -> some View {
+        let entry = points[index]
+        let anchor = point(index, size: size)
+
+        VStack(alignment: .leading, spacing: 1) {
+            Text(Self.dateFormatter.string(from: entry.date))
+                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textMuted)
+            Text(trendFormat(entry.value, decimals: 1) + " kg")
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(accent.bright)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .fixedSize()
+        .position(x: min(max(anchor.x, 34), max(size.width - 34, 34)), y: max(anchor.y - 24, 16))
+        .allowsHitTesting(false)
     }
 }
 
@@ -1679,10 +1632,21 @@ private struct WeeklyBarChartView: View {
     /// "Aktivität"-Karte (dort steht das Startdatum jeder Wochen-Kachel statt eines Wochentags).
     var labelFormatter: ((Date) -> String)? = nil
 
+    /// Per Finger-Drag ausgewählter Balken (analog `GoalWeightChartView`/`TrendChartView`) – ohne
+    /// Berührung ist standardmäßig der letzte (aktuellste) Balken hervorgehoben.
+    @State private var hoverIndex: Int?
+
     private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
         formatter.dateFormat = "EE"
+        return formatter
+    }()
+
+    private static let tooltipDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE"
         return formatter
     }()
 
@@ -1693,46 +1657,92 @@ private struct WeeklyBarChartView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { proxy in
+                let size = proxy.size
                 // 18pt oben für die kleinen Wert-Labels über den Balken reserviert, damit die
                 // gestrichelte Ziellinie sich exakt auf die tatsächliche Balkenhöhe bezieht (die Balken
                 // selbst sind unten an der ganzen Canvas ausgerichtet, nicht an diesem Teilbereich).
-                let barAreaHeight = max(proxy.size.height - 18, 1)
+                let barAreaHeight = max(size.height - 18, 1)
                 ZStack(alignment: .bottom) {
                     if let goal, goal > 0 {
-                        let y = proxy.size.height - barAreaHeight * CGFloat(goal / maxValue)
+                        let y = size.height - barAreaHeight * CGFloat(goal / maxValue)
                         Path { path in
                             path.move(to: CGPoint(x: 0, y: y))
-                            path.addLine(to: CGPoint(x: proxy.size.width, y: y))
+                            path.addLine(to: CGPoint(x: size.width, y: y))
                         }
                         .stroke(GoalCardPalette.textFaint, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
                     }
                     HStack(alignment: .bottom, spacing: 10) {
                         ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                             let fraction = maxValue > 0 ? point.value / maxValue : 0
+                            let isHighlighted = hoverIndex.map { $0 == index } ?? (index == points.count - 1)
                             VStack(spacing: 4) {
                                 Text(point.value > 0 ? trendFormat(point.value, decimals: decimals) : "")
                                     .font(.system(size: 9, weight: .medium, design: .rounded))
                                     .foregroundStyle(GoalCardPalette.textMuted)
                                     .fixedSize()
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(index == points.count - 1 ? AnyShapeStyle(accent.gradient) : AnyShapeStyle(accent.bright.opacity(0.35)))
+                                    .fill(isHighlighted ? AnyShapeStyle(accent.gradient) : AnyShapeStyle(accent.bright.opacity(0.35)))
                                     .frame(height: max(barAreaHeight * CGFloat(fraction), point.value > 0 ? 3 : 0))
                             }
                             .frame(maxWidth: .infinity)
                         }
                     }
+
+                    if let hoverIndex, points.indices.contains(hoverIndex) {
+                        tooltip(for: hoverIndex, size: size)
+                    }
                 }
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            guard !points.isEmpty, size.width > 0 else { return }
+                            let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
+                            let index = min(points.count - 1, Int(fraction * Double(points.count)))
+                            if hoverIndex != index {
+                                hoverIndex = index
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(.playfulQuick) {
+                                hoverIndex = nil
+                            }
+                        }
+                )
             }
 
             HStack(spacing: 10) {
-                ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                     Text(labelFormatter?(point.date) ?? Self.dayFormatter.string(from: point.date))
-                        .font(.system(size: 10, design: .rounded))
-                        .foregroundStyle(GoalCardPalette.textMuted)
+                        .font(.system(size: 10, weight: hoverIndex == index ? .bold : .regular, design: .rounded))
+                        .foregroundStyle(hoverIndex == index ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                         .frame(maxWidth: .infinity)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func tooltip(for index: Int, size: CGSize) -> some View {
+        let entry = points[index]
+        let slot = size.width / CGFloat(points.count)
+        let anchorX = slot * (CGFloat(index) + 0.5)
+
+        VStack(alignment: .leading, spacing: 1) {
+            Text(labelFormatter == nil ? Self.tooltipDateFormatter.string(from: entry.date) : Self.dayFormatter.string(from: entry.date))
+                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textMuted)
+            Text(trendFormat(entry.value, decimals: decimals))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(accent.bright)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .fixedSize()
+        .position(x: min(max(anchorX, 34), max(size.width - 34, 34)), y: 16)
+        .allowsHitTesting(false)
     }
 }
 
@@ -1743,19 +1753,48 @@ private struct HourlyStepsChartView: View {
     let points: [(hour: Int, steps: Double)]
     let accent: GoalCardPalette.Accent
 
+    /// Per Finger-Drag ausgewählte Stunde (analog `WeeklyBarChartView`).
+    @State private var hoverIndex: Int?
+
     private var maxValue: Double { max(points.map(\.steps).max() ?? 0, 1) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             GeometryReader { proxy in
-                HStack(alignment: .bottom, spacing: 2) {
-                    ForEach(points, id: \.hour) { entry in
-                        RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(AnyShapeStyle(accent.bright.opacity(entry.steps > 0 ? 0.75 : 0.12)))
-                            .frame(height: max(proxy.size.height * CGFloat(entry.steps / maxValue), entry.steps > 0 ? 2 : 1))
+                let size = proxy.size
+                ZStack(alignment: .bottom) {
+                    HStack(alignment: .bottom, spacing: 2) {
+                        ForEach(Array(points.enumerated()), id: \.offset) { index, entry in
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(AnyShapeStyle(
+                                    hoverIndex == index ? accent.bright : accent.bright.opacity(entry.steps > 0 ? 0.75 : 0.12)
+                                ))
+                                .frame(height: max(size.height * CGFloat(entry.steps / maxValue), entry.steps > 0 ? 2 : 1))
+                        }
+                    }
+                    .frame(height: size.height, alignment: .bottom)
+
+                    if let hoverIndex, points.indices.contains(hoverIndex) {
+                        tooltip(for: hoverIndex, size: size)
                     }
                 }
-                .frame(height: proxy.size.height, alignment: .bottom)
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            guard !points.isEmpty, size.width > 0 else { return }
+                            let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
+                            let index = min(points.count - 1, Int(fraction * Double(points.count)))
+                            if hoverIndex != index {
+                                hoverIndex = index
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(.playfulQuick) {
+                                hoverIndex = nil
+                            }
+                        }
+                )
             }
             HStack {
                 ForEach([0, 6, 12, 18], id: \.self) { hour in
@@ -1767,37 +1806,28 @@ private struct HourlyStepsChartView: View {
             }
         }
     }
-}
 
-/// Anklickbare Chips der häufigsten Mahlzeiten-Positionen ("Schnell hinzufügen"-Karte) – als
-/// `LazyVGrid` mit adaptiven Spalten statt eines eigenen Flow-Layouts umgesetzt.
-private struct FoodFavoriteChipsView: View {
-    let favorites: [FoodEntry]
-    let accent: GoalCardPalette.Accent
-    let onTap: (FoodEntry) -> Void
+    @ViewBuilder
+    private func tooltip(for index: Int, size: CGSize) -> some View {
+        let entry = points[index]
+        let slot = size.width / CGFloat(points.count)
+        let anchorX = slot * (CGFloat(index) + 0.5)
 
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
-            ForEach(favorites) { favorite in
-                Button { onTap(favorite) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(favorite.name)
-                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GoalCardPalette.textPrimary)
-                            .lineLimit(1)
-                        Text("\(Int(favorite.kcal.rounded())) kcal")
-                            .font(.system(size: 11, design: .rounded))
-                            .foregroundStyle(GoalCardPalette.textMuted)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(accent.bright.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
-                }
-                .buttonStyle(PlayfulPressStyle())
-            }
+        VStack(alignment: .leading, spacing: 1) {
+            Text("\(entry.hour):00 Uhr")
+                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textMuted)
+            Text("\(Int(entry.steps.rounded())) Schritte")
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(accent.bright)
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .fixedSize()
+        .position(x: min(max(anchorX, 34), max(size.width - 34, 34)), y: 16)
+        .allowsHitTesting(false)
     }
 }
 
@@ -1806,7 +1836,7 @@ private struct FoodFavoriteChipsView: View {
         GoalCardPalette.background.ignoresSafeArea()
         TrendCard(
             recoveryHistory: [], strainHistory: [], userProfile: .default,
-            goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(), foodLogStore: FoodLogStore(),
+            goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(),
             onSaveWeight: { _ in }
         )
         .padding()

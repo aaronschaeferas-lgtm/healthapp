@@ -126,8 +126,14 @@ struct AccentProgressBar: View {
     }
 }
 
-/// Eine der kleinen beschrifteten Kacheln (z.B. "START 81,2 kg") in `GoalDetailView`.
+/// Eine der kleinen beschrifteten Kacheln (z.B. "START 81,2 kg") in `GoalDetailView`. Feste Höhe (statt
+/// nur vertikalem Padding), damit alle Kachel-Reihen auf allen drei Unterseiten (Gewicht/Schritte/
+/// Kalorien) exakt gleich hoch sind, egal ob eine Reihe 3 oder 4 Kacheln hat oder Label/Wert
+/// unterschiedlich lang sind – `lineLimit`/`minimumScaleFactor` verhindern, dass längere Texte die Höhe
+/// sprengen.
 struct GoalStatTile: View {
+    static let height: CGFloat = 60
+
     let label: String
     let value: String
     var valueColor: Color = GoalCardPalette.textPrimary
@@ -138,12 +144,16 @@ struct GoalStatTile: View {
                 .font(.system(size: 9.5, weight: .semibold, design: .rounded))
                 .tracking(0.6)
                 .foregroundStyle(GoalCardPalette.textMuted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Text(value)
                 .font(.system(size: 14.5, weight: .bold, design: .rounded))
                 .foregroundStyle(valueColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
+        .padding(.horizontal, 12)
         .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: GoalCardPalette.tileRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: GoalCardPalette.tileRadius, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
     }
