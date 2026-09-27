@@ -256,18 +256,15 @@ struct TrendCard: View {
 
 // MARK: - VitalzeichenCard (eigenständige Karte)
 
-/// Zwei eigenständige Karten (1:1 nach Referenzvorlage): oben ein Kachel-Grid mit dem aktuellen Wert
-/// jeder Vitalkennzahl plus Einordnung gegen den persönlichen Normalbereich (Mittelwert ± 1
-/// Standardabweichung der letzten 30 Tage vor heute, siehe `Statistics`) statt eines simplen
-/// Gestern-Vergleichs; darunter eine separate "Verlauf"-Karte mit Zeitraum- (7 Tage/4 Wochen/6 Monate)
-/// und Metrik-Auswahl. Nur HRV/Ruhepuls/Gewicht haben in der Vorlage einen Verlaufs-Chart – die übrigen
-/// Kacheln (Atemfrequenz/SpO₂/Hauttemperatur/VO₂max) bleiben reine Statusanzeigen ohne Drill-down.
-/// Tippen auf die Ruhepuls- oder HRV-Kachel wählt dieselbe Metrik unten in der Verlauf-Karte an.
+/// Kachel-Grid mit dem aktuellen Wert jeder Vitalkennzahl plus Einordnung gegen den persönlichen
+/// Normalbereich (Mittelwert ± 1 Standardabweichung der letzten 30 Tage vor heute, siehe `Statistics`)
+/// statt eines simplen Gestern-Vergleichs. Tippen auf eine Kachel öffnet die zugehörige
+/// Vollbild-Detailansicht (`VitalDetailView`, 1:1 nach Referenzvorlage) mit Verlauf, Statistiken und
+/// Erklärtext für genau diese Metrik.
 struct VitalzeichenCard: View {
     let recoveryHistory: [RecoveryMetrics]
 
-    @State private var verlaufRange: VerlaufRange = .week
-    @State private var verlaufMetric: VerlaufMetric = .hrv
+    @State private var selectedDetail: TrendMetricKey?
 
     /// Reihenfolge im Kachel-Grid (2 Spalten) – 1:1 nach Referenz-Screenshot.
     static let gridOrder: [TrendMetricKey] = [.rhr, .hrv, .respiratoryRate, .bloodOxygen, .skinTemperature, .vo2max]
@@ -285,7 +282,7 @@ struct VitalzeichenCard: View {
             case .skinTemperature: return "Hauttemp."
             }
         }
-        /// Kompakte Einheit neben der großen Zahl in der Kachel.
+        /// Kompakte Einheit neben der großen Zahl in der Kachel/Detailansicht.
         var unit: String {
             switch self {
             case .rhr: return "bpm"
@@ -302,6 +299,17 @@ struct VitalzeichenCard: View {
             case .vo2max, .respiratoryRate, .skinTemperature: return 1
             }
         }
+        /// Für die Status-Einfärbung (siehe `VitalStatusState.color(higherIsBetter:)`): bei Ruhepuls ist
+        /// "niedriger" besser, bei HRV/VO2max/Sauerstoff "höher"; Atemfrequenz und Hauttemperatur haben
+        /// keine inhärent gute/schlechte Richtung – jede Abweichung vom eigenen Normalbereich zählt dort
+        /// als auffällig (siehe `VitalStatusState.color`).
+        var higherIsBetter: Bool? {
+            switch self {
+            case .rhr: return false
+            case .hrv, .vo2max, .bloodOxygen: return true
+            case .respiratoryRate, .skinTemperature: return nil
+            }
+        }
         /// Plausibler physiologischer Wertebereich für die Positionsanzeige (Band + Punkt) der Kachel –
         /// bewusst kein exakter klinischer Grenzwert, sondern ein realistischer Rahmen, in dem sich
         /// Wearable-Messwerte üblicherweise bewegen (analog zur Achsen-Skalierung in der Referenzvorlage).
@@ -313,6 +321,23 @@ struct VitalzeichenCard: View {
             case .respiratoryRate: return 8...22
             case .bloodOxygen: return 90...100
             case .skinTemperature: return 30...38
+            }
+        }
+        /// Statischer Erklärtext für den "Über diesen Wert"-Abschnitt der Detailansicht.
+        var aboutText: String {
+            switch self {
+            case .rhr:
+                return "Schläge pro Minute in Ruhe, meist im Schlaf gemessen. Ein niedrigerer Ruhepuls gilt allgemein als Zeichen guter kardiovaskulärer Fitness und Erholung."
+            case .hrv:
+                return "Die Schwankung der Zeit zwischen Herzschlägen – ein zentraler Indikator für die Aktivität deines vegetativen Nervensystems. Höhere Werte sprechen meist für bessere Erholung."
+            case .vo2max:
+                return "Die maximale Sauerstoffaufnahme deines Körpers unter Belastung – ein etablierter Indikator für deine aerobe Fitness und Ausdauer."
+            case .respiratoryRate:
+                return "Atemzüge pro Minute im Schlaf. Der Wert ist von Nacht zu Nacht sehr stabil. Eine Abweichung über deinen Normalbereich hinaus tritt häufig ein bis zwei Tage vor Erkältungssymptomen auf."
+            case .bloodOxygen:
+                return "Der Anteil des mit Sauerstoff gesättigten Hämoglobins im Blut. Werte schwanken im Schlaf nur minimal; auffällige Abweichungen können auf Atemaussetzer oder Höhenlage hindeuten."
+            case .skinTemperature:
+                return "Die Hauttemperatur am Handgelenk im Schlaf. Sie ist sehr stabil von Nacht zu Nacht – Abweichungen treten oft rund um den Zyklus oder bei beginnenden Infekten auf."
             }
         }
         func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
@@ -327,93 +352,7 @@ struct VitalzeichenCard: View {
         }
     }
 
-    /// Zeitraum-Auswahl für die "Verlauf"-Karte – eigenständig statt des geteilten `TrendRange` (das
-    /// bleibt week/month-only für den Gewichtsverlauf in `GoalDetailView`), da hier zusätzlich
-    /// "6 Monate" gebraucht wird.
-    enum VerlaufRange: String, CaseIterable, Identifiable {
-        case week, month, sixMonths
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .week: return "7 T"
-            case .month: return "4 W"
-            case .sixMonths: return "6 M"
-            }
-        }
-        var longLabel: String {
-            switch self {
-            case .week: return "Letzte 7 Tage"
-            case .month: return "Letzte 4 Wochen"
-            case .sixMonths: return "Letzte 6 Monate"
-            }
-        }
-    }
-
-    /// Die drei Metriken, für die es in der Referenzvorlage einen Verlaufs-Chart gibt.
-    enum VerlaufMetric: String, CaseIterable, Identifiable {
-        case hrv, rhr, weight
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .hrv: return "HRV"
-            case .rhr: return "Ruhepuls"
-            case .weight: return "Gewicht"
-            }
-        }
-        var unit: String {
-            switch self {
-            case .hrv: return "MS"
-            case .rhr: return "BPM"
-            case .weight: return "KG"
-            }
-        }
-        var decimals: Int { self == .weight ? 1 : 0 }
-        var color: Color {
-            switch self {
-            case .hrv: return AppPalette.purple
-            case .rhr: return AppPalette.accentBlue
-            case .weight: return AppPalette.fillSuccess
-            }
-        }
-        var higherIsBetter: Bool? {
-            switch self {
-            case .hrv: return true
-            case .rhr: return false
-            case .weight: return nil
-            }
-        }
-        func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
-            switch self {
-            case .hrv: return \.heartRateVariability
-            case .rhr: return \.restingHeartRate
-            case .weight: return \.bodyWeightKg
-            }
-        }
-        func note(delta: Double) -> String {
-            switch self {
-            case .hrv:
-                if delta > 3.0 { return "Deine Herzfrequenzvariabilität steigt in diesem Zeitraum – ein gutes Zeichen für deine Erholung." }
-                if delta < -3.0 { return "Deine Herzfrequenzvariabilität sinkt in diesem Zeitraum. Das deutet oft auf Stress oder unzureichende Erholung hin." }
-                return "Deine Herzfrequenzvariabilität bleibt in diesem Zeitraum weitgehend stabil."
-            case .rhr:
-                if delta < -1.0 { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
-                if delta > 1.0 { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }
-                return "Dein Ruhepuls bleibt in diesem Zeitraum weitgehend stabil."
-            case .weight:
-                if abs(delta) < 0.3 { return "Dein Gewicht bleibt in diesem Zeitraum weitgehend stabil." }
-                return "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) kg verändert."
-            }
-        }
-    }
-
     var body: some View {
-        VStack(spacing: 16) {
-            tileGridCard
-            verlaufCard
-        }
-    }
-
-    private var tileGridCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("LETZTE NACHT · PERSÖNLICHER NORMALBEREICH")
@@ -434,136 +373,90 @@ struct VitalzeichenCard: View {
                         today: today?[keyPath: key.keyPath()],
                         baselineValues: baselineHistory.compactMap { $0[keyPath: key.keyPath()] }
                     )
-                    .onTapGesture {
-                        switch key {
-                        case .rhr: verlaufMetric = .rhr
-                        case .hrv: verlaufMetric = .hrv
-                        default: break
-                        }
-                    }
+                    .onTapGesture { selectedDetail = key }
                 }
             }
         }
         .playfulCard()
+        .fullScreenCover(item: $selectedDetail) { key in
+            VitalDetailView(metric: key, recoveryHistory: recoveryHistory)
+        }
     }
+}
 
-    private var verlaufCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verlaufRange.longLabel.uppercased())
-                        .font(AppPalette.body(10.5, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(AppPalette.textMuted)
-                    Text("Verlauf")
-                        .font(AppPalette.display(18, weight: .heavy))
-                        .foregroundStyle(AppPalette.textPrimary)
-                }
-                Spacer()
-                HStack(spacing: 4) {
-                    ForEach(VerlaufRange.allCases) { r in
-                        Button {
-                            verlaufRange = r
-                        } label: {
-                            Text(r.label)
-                                .font(AppPalette.body(10.5, weight: .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(r == verlaufRange ? Color.white.opacity(0.18) : .clear, in: Capsule())
-                        }
-                        .buttonStyle(PlayfulPressStyle())
-                    }
-                }
-                .padding(3)
-                .background(AppPalette.fillControl, in: Capsule())
-            }
-            .padding(.bottom, 14)
+/// Persönlicher Normalbereich (Mittelwert ± 1 Standardabweichung) einer Vitalkennzahl, berechnet aus den
+/// letzten Tagen VOR heute – geteilt zwischen `VitalTileView` (Kachel) und `VitalDetailView`
+/// (Detailansicht), damit beide exakt denselben Bereich/Status zeigen.
+struct VitalBaselineStatus {
+    let mean: Double
+    let stdDev: Double
+    var band: ClosedRange<Double> { (mean - stdDev)...(mean + stdDev) }
 
-            HStack(spacing: 6) {
-                ForEach(VerlaufMetric.allCases) { metric in
-                    Button {
-                        verlaufMetric = metric
-                    } label: {
-                        Text(metric.label)
-                            .font(AppPalette.body(11.5, weight: .bold))
-                            .foregroundStyle(metric == verlaufMetric ? AppPalette.textPrimary : Color(hex: "#9A9AA8"))
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 7)
-                            .background(metric == verlaufMetric ? metric.color.opacity(0.165) : Color.white.opacity(0.05), in: Capsule())
-                            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
-                    }
-                    .buttonStyle(PlayfulPressStyle())
-                }
-            }
-            .padding(.bottom, 16)
+    func state(for value: Double) -> VitalStatusState {
+        if value > band.upperBound { return .high }
+        if value < band.lowerBound { return .low }
+        return .typical
+    }
+}
 
-            verlaufDetailBody(
-                data: verlaufComputed(recoveryHistory: recoveryHistory, keyPath: verlaufMetric.keyPath(), range: verlaufRange),
-                color: verlaufMetric.color,
-                decimals: verlaufMetric.decimals,
-                unit: verlaufMetric.unit,
-                higherIsBetter: verlaufMetric.higherIsBetter,
-                range: verlaufRange,
-                note: { delta in verlaufMetric.note(delta: delta) }
-            )
+/// Mindestens 5 Werte nötig, sonst bleibt der Status leer statt einen unsicheren Bereich aus zu wenigen
+/// Datenpunkten zu zeigen (analog zu den Baseline-Schwellen in `DashboardViewModel.loadRecoveryMetrics`).
+func vitalBaselineStatus(values: [Double]) -> VitalBaselineStatus? {
+    guard values.count >= 5 else { return nil }
+    let stdDev = Statistics.standardDeviation(values)
+    guard stdDev > 0 else { return nil }
+    return VitalBaselineStatus(mean: Statistics.mean(values), stdDev: stdDev)
+}
+
+/// Status eines Werts gegen den persönlichen Normalbereich. Die Farbe folgt NICHT der Abweichungsrichtung
+/// allein, sondern der Frage, ob diese Richtung für die jeweilige Metrik gut oder schlecht ist (siehe
+/// `VitalzeichenCard.TrendMetricKey.higherIsBetter`): rot wenn schlechter als normal, blau wenn besser als
+/// normal. Bei Metriken ohne inhärente Richtung (Atemfrequenz/Hauttemperatur) zählt jede Abweichung als
+/// auffällig und wird rot markiert.
+enum VitalStatusState {
+    case typical, high, low
+
+    var label: String {
+        switch self {
+        case .typical: return "Typisch"
+        case .high: return "Über Normal"
+        case .low: return "Unter Normal"
         }
-        .playfulCard()
+    }
+    var icon: String {
+        switch self {
+        case .typical: return "checkmark"
+        case .high: return "arrow.up"
+        case .low: return "arrow.down"
+        }
+    }
+    func color(higherIsBetter: Bool?) -> Color {
+        switch self {
+        case .typical:
+            return AppPalette.fillSuccess
+        case .high:
+            return higherIsBetter == true ? AppPalette.accentBlue : AppPalette.accentRed
+        case .low:
+            return higherIsBetter == false ? AppPalette.accentBlue : AppPalette.accentRed
+        }
     }
 }
 
 /// Eine Kachel im Vitalzeichen-Grid: Label, großer aktueller Wert, Status gegen den persönlichen
 /// Normalbereich (✓ Typisch/↑ Über Normal/↓ Unter Normal) sowie eine vertikale Positionsanzeige (Band =
-/// persönlicher Normalbereich, Punkt = heutiger Wert) – 1:1 nach dem Referenz-Screenshot. Bewusst keine
-/// Gut/Schlecht-Einfärbung nach Richtung (anders als `trendDeltaColor` in der Verlauf-Karte): die Vorlage
-/// färbt hier rein nach "innerhalb/außerhalb des eigenen Normalbereichs".
+/// persönlicher Normalbereich, Punkt = heutiger Wert) – 1:1 nach dem Referenz-Screenshot.
 private struct VitalTileView: View {
     let key: VitalzeichenCard.TrendMetricKey
     let today: Double?
-    /// Werte der letzten 30 Tage VOR heute (siehe `VitalzeichenCard.tileGridCard`) für den persönlichen
-    /// Normalbereich – mindestens 5 Werte nötig, sonst bleibt der Status leer statt einen unsicheren
-    /// Bereich aus zu wenigen Datenpunkten zu zeigen.
+    /// Werte der letzten 30 Tage VOR heute (siehe `VitalzeichenCard.body`) für den persönlichen
+    /// Normalbereich.
     let baselineValues: [Double]
 
-    private enum Status {
-        case typical, high, low
+    private var baselineStatus: VitalBaselineStatus? { vitalBaselineStatus(values: baselineValues) }
 
-        var label: String {
-            switch self {
-            case .typical: return "Typisch"
-            case .high: return "Über Normal"
-            case .low: return "Unter Normal"
-            }
-        }
-        var icon: String {
-            switch self {
-            case .typical: return "checkmark"
-            case .high: return "arrow.up"
-            case .low: return "arrow.down"
-            }
-        }
-        var color: Color {
-            switch self {
-            case .typical: return AppPalette.fillSuccess
-            case .high: return AppPalette.accentBlue
-            case .low: return AppPalette.accentCoral
-            }
-        }
-    }
-
-    private var baselineMean: Double? { baselineValues.count >= 5 ? Statistics.mean(baselineValues) : nil }
-    private var baselineStdDev: Double? { baselineValues.count >= 5 ? Statistics.standardDeviation(baselineValues) : nil }
-
-    private var band: ClosedRange<Double>? {
-        guard let mean = baselineMean, let stdDev = baselineStdDev, stdDev > 0 else { return nil }
-        return (mean - stdDev)...(mean + stdDev)
-    }
-
-    private var status: Status? {
-        guard let today, let band else { return nil }
-        if today > band.upperBound { return .high }
-        if today < band.lowerBound { return .low }
-        return .typical
+    private var state: VitalStatusState? {
+        guard let today, let baselineStatus else { return nil }
+        return baselineStatus.state(for: today)
     }
 
     /// Position auf der vertikalen Achse (0 = oben/höchster Wert, 1 = unten/niedrigster Wert).
@@ -594,14 +487,14 @@ private struct VitalTileView: View {
                         .foregroundStyle(AppPalette.textMuted)
                 }
 
-                if let status {
+                if let state {
                     HStack(spacing: 5) {
-                        Image(systemName: status.icon)
+                        Image(systemName: state.icon)
                             .font(.system(size: 10, weight: .heavy))
-                        Text(status.label)
+                        Text(state.label)
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                     }
-                    .foregroundStyle(status.color)
+                    .foregroundStyle(state.color(higherIsBetter: key.higherIsBetter))
                 } else {
                     Text("Noch keine Daten")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
@@ -613,18 +506,19 @@ private struct VitalTileView: View {
             GeometryReader { proxy in
                 ZStack(alignment: .top) {
                     Capsule().fill(Color.white.opacity(0.07))
-                    if let band {
+                    if let band = baselineStatus?.band {
                         Capsule()
                             .fill(AppPalette.fillSuccess.opacity(0.32))
                             .frame(height: max(proxy.size.height * abs(position(band.lowerBound) - position(band.upperBound)), 4))
                             .offset(y: proxy.size.height * min(position(band.lowerBound), position(band.upperBound)))
                     }
                     if let today {
+                        let color = state?.color(higherIsBetter: key.higherIsBetter) ?? AppPalette.textMuted
                         Circle()
-                            .strokeBorder(status?.color ?? AppPalette.textMuted, lineWidth: 3.5)
+                            .strokeBorder(color, lineWidth: 3.5)
                             .background(Circle().fill(AppPalette.bgApp))
                             .frame(width: 16, height: 16)
-                            .shadow(color: (status?.color ?? .clear).opacity(0.7), radius: 5)
+                            .shadow(color: color.opacity(0.7), radius: 5)
                             .offset(y: proxy.size.height * position(today) - 8)
                     }
                 }
@@ -640,138 +534,512 @@ private struct VitalTileView: View {
     }
 }
 
-// MARK: - Verlauf-Hilfsfunktionen (nur für VitalzeichenCard – eigenständig von den `trend*`-Funktionen
-// oben, da diese zusätzlich "6 Monate" unterstützen müssen, was TrendCard/GoalDetailView nicht brauchen)
+// MARK: - VitalDetailView (Vollbild-Unterseite je Vitalzeichen-Kachel)
 
-private func verlaufSeries(
-    recoveryHistory: [RecoveryMetrics], keyPath: KeyPath<RecoveryMetrics, Double?>, range: VitalzeichenCard.VerlaufRange
-) -> [(date: Date, value: Double)] {
-    switch range {
-    case .week:
-        return recoveryHistory.suffix(7).compactMap { entry in
-            guard let value = entry[keyPath: keyPath] else { return nil }
+/// Vollbild-Detailansicht für eine einzelne Vitalkennzahl, 1:1 nach Referenzvorlage: aktueller Wert +
+/// Status + horizontale Normalbereichs-Anzeige, ein "Verlauf"-Abschnitt (7/30 Tage) mit Chart und
+/// Ø/Normalbereichs-Trefferquote/Min/Max, eine Einordnung in Fließtext, eine Liste der letzten Nächte und
+/// ein statischer Erklärtext. Analog zu `GoalDetailView` (`.fullScreenCover`, Zurück-Button im Header),
+/// aber pro Vitalkennzahl eigenständig statt geteilt, da Inhalt/Struktur deutlich abweichen.
+struct VitalDetailView: View {
+    let metric: VitalzeichenCard.TrendMetricKey
+    let recoveryHistory: [RecoveryMetrics]
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var range: DetailRange = .week
+
+    enum DetailRange: String, CaseIterable, Identifiable {
+        case week, month
+        var id: String { rawValue }
+        var label: String { self == .week ? "7 T" : "30 T" }
+        var days: Int { self == .week ? 7 : 30 }
+    }
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE, d. MMMM"
+        return formatter
+    }()
+
+    private static let shortDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMM"
+        return formatter
+    }()
+
+    private var todayValue: Double? { recoveryHistory.last?[keyPath: metric.keyPath()] }
+    private var yesterdayValue: Double? { recoveryHistory.dropLast().last?[keyPath: metric.keyPath()] }
+    private var baselineValues: [Double] { recoveryHistory.dropLast().suffix(30).compactMap { $0[keyPath: metric.keyPath()] } }
+    private var baselineStatus: VitalBaselineStatus? { vitalBaselineStatus(values: baselineValues) }
+    private var currentState: VitalStatusState? {
+        guard let todayValue, let baselineStatus else { return nil }
+        return baselineStatus.state(for: todayValue)
+    }
+    private var rangePoints: [(date: Date, value: Double)] {
+        recoveryHistory.suffix(range.days).compactMap { entry in
+            guard let value = entry[keyPath: metric.keyPath()] else { return nil }
             return (entry.date, value)
         }
-    case .month:
-        let month = Array(recoveryHistory.suffix(28))
-        var result: [(Date, Double)] = []
-        var start = 0
-        while start < month.count {
-            let end = min(start + 7, month.count)
-            let chunk = month[start..<end]
-            let values = chunk.compactMap { $0[keyPath: keyPath] }
-            if !values.isEmpty, let bucketDate = chunk.map(\.date).max() {
-                result.append((bucketDate, Statistics.mean(values)))
+    }
+    /// Wie viele der Nächte, aus denen der aktuelle Normalbereich berechnet wurde, selbst innerhalb dieses
+    /// Bereichs liegen – eine Näherung an eine "Nächte im Normalbereich"-Trefferquote ohne für jede
+    /// einzelne Nacht rückwirkend einen eigenen rollierenden Normalbereich zu berechnen.
+    private var normalNightsCount: Int {
+        guard let baselineStatus else { return 0 }
+        return baselineValues.filter { baselineStatus.band.contains($0) }.count
+    }
+
+    var body: some View {
+        ZStack {
+            GoalCardPalette.background.ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    header
+                    lastNightCard
+                    verlaufCard
+                    einordnungCard
+                    lastNightsListCard
+                    aboutCard
+                }
+                .padding(20)
+                .padding(.bottom, 30)
             }
-            start += 7
-        }
-        return result
-    case .sixMonths:
-        let recent = Array(recoveryHistory.suffix(182))
-        let calendar = Calendar.current
-        var valuesByMonth: [DateComponents: [Double]] = [:]
-        var order: [DateComponents] = []
-        for entry in recent {
-            guard let value = entry[keyPath: keyPath] else { continue }
-            let comps = calendar.dateComponents([.year, .month], from: entry.date)
-            if valuesByMonth[comps] == nil { order.append(comps) }
-            valuesByMonth[comps, default: []].append(value)
-        }
-        return order.compactMap { comps -> (Date, Double)? in
-            guard let values = valuesByMonth[comps], let date = calendar.date(from: comps) else { return nil }
-            return (date, Statistics.mean(values))
         }
     }
-}
 
-private func verlaufComputed(
-    recoveryHistory: [RecoveryMetrics], keyPath: KeyPath<RecoveryMetrics, Double?>, range: VitalzeichenCard.VerlaufRange
-) -> TrendComputed? {
-    let points = verlaufSeries(recoveryHistory: recoveryHistory, keyPath: keyPath, range: range)
-    guard points.count >= 2 else { return nil }
-    let values = points.map(\.value)
-    return TrendComputed(
-        points: points, current: values.last!, delta: values.last! - values.first!,
-        avg: Statistics.mean(values), min: values.min()!, max: values.max()!
-    )
-}
-
-private func verlaufAxisLabel(for date: Date, range: VitalzeichenCard.VerlaufRange) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "de_DE")
-    switch range {
-    case .week:
-        formatter.dateFormat = "EE"
-        return formatter.string(from: date)
-    case .month:
-        let week = Calendar.current.component(.weekOfYear, from: date)
-        return "KW \(week)"
-    case .sixMonths:
-        formatter.dateFormat = "MMM"
-        return formatter.string(from: date)
-    }
-}
-
-/// Aufbau der "Verlauf"-Karte (Kennzahl+Delta, Chart, Achsenbeschriftung, Ø/Min/Max, Hinweistext) –
-/// eigenständig von `trendDetailBody` (leicht andere Texte/Größen, 1:1 nach Referenzvorlage: "SEIT
-/// START" statt "GEGENÜBER START", "MIN"/"MAX" statt "MINIMUM"/"MAXIMUM", kein Trennstrich vor der
-/// Ø/Min/Max-Zeile, kein Einheiten-Suffix unter der großen Zahl).
-@ViewBuilder
-private func verlaufDetailBody(
-    data: TrendComputed?, color: Color, decimals: Int, unit: String, higherIsBetter: Bool?,
-    range: VitalzeichenCard.VerlaufRange, note: (Double) -> String
-) -> some View {
-    if let data {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom) {
-                Text(trendFormat(data.current, decimals: decimals))
-                    .font(AppPalette.display(36, weight: .heavy))
-                    .foregroundStyle(color)
+    private var header: some View {
+        ZStack {
+            VStack(spacing: 2) {
+                Text(Self.dateFormatter.string(from: Date()).uppercased())
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .tracking(0.8)
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                Text(metric.label)
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+            }
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(GoalCardPalette.textPrimary)
+                }
+                .buttonStyle(PlayfulPressStyle())
                 Spacer()
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + trendFormat(abs(data.delta), decimals: decimals) + " " + unit.lowercased())
-                        .font(AppPalette.body(13, weight: .bold))
-                        .foregroundStyle(trendDeltaColor(data.delta, higherIsBetter: higherIsBetter))
-                    Text("SEIT START")
-                        .font(AppPalette.body(9.5, weight: .semibold))
-                        .tracking(0.5)
-                        .foregroundStyle(AppPalette.textMuted)
-                }
             }
-            .padding(.bottom, 12)
-
-            TrendChartView(points: data.points, color: color, decimals: decimals, unit: unit)
-                .frame(height: 110)
-
-            HStack {
-                ForEach(Array(data.points.enumerated()), id: \.offset) { _, point in
-                    Text(verlaufAxisLabel(for: point.date, range: range))
-                        .font(AppPalette.body(10.5))
-                        .foregroundStyle(AppPalette.textMuted)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .padding(.top, 8)
-
-            HStack {
-                trendStatTile(value: trendFormat(data.avg, decimals: decimals), label: "Ø SCHNITT")
-                trendStatTile(value: trendFormat(data.min, decimals: decimals), label: "MIN")
-                trendStatTile(value: trendFormat(data.max, decimals: decimals), label: "MAX")
-            }
-            .padding(.top, 18)
-
-            Text(note(data.delta))
-                .font(AppPalette.body(13))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(3)
-                .padding(.top, 16)
         }
-    } else {
-        Text("Noch nicht genug Daten für diesen Zeitraum.")
-            .font(AppPalette.body(13))
-            .foregroundStyle(AppPalette.textMuted)
-            .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder
+    private var lastNightCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("LETZTE NACHT")
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .tracking(0.6)
+                .foregroundStyle(GoalCardPalette.textMuted)
+                .padding(.bottom, 8)
+
+            if let todayValue {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(trendFormat(todayValue, decimals: metric.decimals))
+                        .font(.system(size: 36, weight: .heavy, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textPrimary)
+                    Text(metric.unit)
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
+                }
+
+                if let currentState {
+                    HStack(spacing: 8) {
+                        HStack(spacing: 4) {
+                            Image(systemName: currentState.icon).font(.system(size: 12, weight: .heavy))
+                            Text(currentState.label).font(.system(size: 13.5, weight: .heavy, design: .rounded))
+                        }
+                        .foregroundStyle(currentState.color(higherIsBetter: metric.higherIsBetter))
+
+                        if let yesterdayValue {
+                            let delta = todayValue - yesterdayValue
+                            Text("\(delta > 0 ? "+" : delta < 0 ? "−" : "±")\(trendFormat(abs(delta), decimals: metric.decimals)) \(metric.unit) zu gestern")
+                                .font(.system(size: 12, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textMuted)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
+
+                if let baselineStatus {
+                    horizontalRangeBar(status: baselineStatus, value: todayValue)
+                }
+            } else {
+                Text("Noch keine Daten für heute Nacht.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+            }
+        }
+        .goalGlassCard()
+    }
+
+    @ViewBuilder
+    private func horizontalRangeBar(status: VitalBaselineStatus, value: Double) -> some View {
+        let axis = metric.axisRange
+        let span = axis.upperBound - axis.lowerBound
+        let fraction: (Double) -> Double = { v in
+            guard span > 0 else { return 0.5 }
+            return Statistics.clamp((v - axis.lowerBound) / span, 0, 1)
+        }
+        let bandLo = fraction(status.band.lowerBound)
+        let bandHi = fraction(status.band.upperBound)
+        let valueFraction = fraction(value)
+        let color = status.state(for: value).color(higherIsBetter: metric.higherIsBetter)
+
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.07))
+                    Capsule()
+                        .fill(AppPalette.fillSuccess.opacity(0.32))
+                        .frame(width: proxy.size.width * max(bandHi - bandLo, 0))
+                        .offset(x: proxy.size.width * bandLo)
+                    Circle()
+                        .strokeBorder(color, lineWidth: 4)
+                        .background(Circle().fill(GoalCardPalette.background))
+                        .frame(width: 22, height: 22)
+                        .shadow(color: color.opacity(0.7), radius: 6)
+                        .offset(x: proxy.size.width * valueFraction - 11)
+                }
+            }
+            .frame(height: 14)
+            .padding(.top, 20)
+
+            GeometryReader { proxy in
+                ZStack(alignment: .topLeading) {
+                    Text(trendFormat(status.band.lowerBound, decimals: metric.decimals))
+                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(hex: "#D4D4DC"))
+                        .position(x: proxy.size.width * bandLo, y: 8)
+                    Text(trendFormat(status.band.upperBound, decimals: metric.decimals))
+                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(hex: "#D4D4DC"))
+                        .position(x: proxy.size.width * bandHi, y: 8)
+                }
+            }
+            .frame(height: 16)
+
+            HStack {
+                Text("Niedriger")
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textFaint)
+                Spacer()
+                HStack(spacing: 6) {
+                    Capsule().fill(AppPalette.fillSuccess.opacity(0.5)).frame(width: 12, height: 6)
+                    Text("Dein Normalbereich")
+                        .font(.system(size: 11, design: .rounded))
+                }
+                .foregroundStyle(Color(hex: "#B4B4C0"))
+                Spacer()
+                Text("Höher")
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textFaint)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var verlaufCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Verlauf")
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Spacer()
+                HStack(spacing: 2) {
+                    ForEach(DetailRange.allCases) { r in
+                        Button { range = r } label: {
+                            Text(r.label)
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textPrimary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(r == range ? Color.white.opacity(0.16) : .clear, in: Capsule())
+                        }
+                        .buttonStyle(PlayfulPressStyle())
+                    }
+                }
+                .padding(3)
+                .background(Color.white.opacity(0.08), in: Capsule())
+            }
+
+            if rangePoints.count >= 2 {
+                VitalHistoryChartView(points: rangePoints, band: baselineStatus?.band, decimals: metric.decimals)
+                    .frame(height: 150)
+
+                HStack {
+                    Text(rangePoints.first.map { Self.shortDateFormatter.string(from: $0.date) } ?? "")
+                    Spacer()
+                    Text("Heute")
+                }
+                .font(.system(size: 10, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textMuted)
+
+                let values = rangePoints.map(\.value)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+                    GoalStatTile(label: "DURCHSCHNITT", value: trendFormat(Statistics.mean(values), decimals: metric.decimals) + " " + metric.unit)
+                    GoalStatTile(label: "IM NORMALBEREICH", value: "\(normalNightsCount) von \(baselineValues.count) Nächten")
+                    GoalStatTile(label: "TIEFSTWERT", value: trendFormat(values.min() ?? 0, decimals: metric.decimals) + " " + metric.unit)
+                    GoalStatTile(label: "HÖCHSTWERT", value: trendFormat(values.max() ?? 0, decimals: metric.decimals) + " " + metric.unit)
+                }
+            } else {
+                Text("Noch nicht genug Daten für diesen Zeitraum.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .padding(.vertical, 20)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .goalGlassCard()
+    }
+
+    @ViewBuilder
+    private var einordnungCard: some View {
+        if let baselineStatus, let todayValue, let currentState {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("EINORDNUNG")
+                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .tracking(0.6)
+                    .foregroundStyle(currentState.color(higherIsBetter: metric.higherIsBetter))
+                Text(einordnungText(status: baselineStatus, value: todayValue, state: currentState))
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(Color(hex: "#D4D4DC"))
+                    .lineSpacing(4)
+            }
+            .goalGlassCard()
+        }
+    }
+
+    private func einordnungText(status: VitalBaselineStatus, value: Double, state: VitalStatusState) -> String {
+        let rangeText = "\(trendFormat(status.band.lowerBound, decimals: metric.decimals))–\(trendFormat(status.band.upperBound, decimals: metric.decimals)) \(metric.unit)"
+        let positionText: String
+        switch state {
+        case .typical: positionText = "innerhalb deines persönlichen Normalbereichs von \(rangeText)"
+        case .high: positionText = "über deinem persönlichen Normalbereich von \(rangeText)"
+        case .low: positionText = "unter deinem persönlichen Normalbereich von \(rangeText)"
+        }
+
+        var text = "Der aktuelle Wert liegt \(positionText). Er wird fortlaufend aus deinen letzten 30 Nächten berechnet."
+
+        let week = Array(recoveryHistory.suffix(7)).compactMap { $0[keyPath: metric.keyPath()] }
+        if !week.isEmpty {
+            let weekAvg = Statistics.mean(week)
+            let weekAvgText = trendFormat(weekAvg, decimals: metric.decimals)
+            let monthAvgText = trendFormat(status.mean, decimals: metric.decimals)
+            if abs(weekAvg - status.mean) < status.stdDev * 0.15 {
+                text += " Dein 7-Tage-Schnitt liegt mit \(weekAvgText) \(metric.unit) etwa auf Höhe des 30-Tage-Schnitts von \(monthAvgText)."
+            } else if weekAvg > status.mean {
+                text += " Dein 7-Tage-Schnitt liegt mit \(weekAvgText) \(metric.unit) über dem 30-Tage-Schnitt von \(monthAvgText)."
+            } else {
+                text += " Dein 7-Tage-Schnitt liegt mit \(weekAvgText) \(metric.unit) unter dem 30-Tage-Schnitt von \(monthAvgText)."
+            }
+        }
+        return text
+    }
+
+    @ViewBuilder
+    private var lastNightsListCard: some View {
+        let nights = Array(recoveryHistory.suffix(7).reversed())
+        if !nights.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Letzte Nächte")
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                    .padding(.bottom, 10)
+
+                ForEach(Array(nights.enumerated()), id: \.offset) { index, entry in
+                    if let value = entry[keyPath: metric.keyPath()] {
+                        let state = baselineStatus?.state(for: value)
+                        VStack(spacing: 0) {
+                            HStack(spacing: 10) {
+                                Text(nightLabel(for: entry.date, index: index))
+                                    .font(.system(size: 12.5, design: .rounded))
+                                    .foregroundStyle(GoalCardPalette.textMuted)
+                                    .frame(width: 64, alignment: .leading)
+                                Text(trendFormat(value, decimals: metric.decimals) + " " + metric.unit)
+                                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                                    .foregroundStyle(GoalCardPalette.textPrimary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if let state {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: state.icon).font(.system(size: 10, weight: .heavy))
+                                        Text(state.label).font(.system(size: 12, weight: .bold, design: .rounded))
+                                    }
+                                    .foregroundStyle(state.color(higherIsBetter: metric.higherIsBetter))
+                                }
+                            }
+                            .padding(.vertical, 10)
+                            if index < nights.count - 1 { DashedDivider() }
+                        }
+                    }
+                }
+            }
+            .goalGlassCard()
+        }
+    }
+
+    private func nightLabel(for date: Date, index: Int) -> String {
+        if index == 0 { return "Heute" }
+        if index == 1 { return "Gestern" }
+        return Self.shortDateFormatter.string(from: date)
+    }
+
+    private var aboutCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("ÜBER DIESEN WERT")
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .tracking(0.6)
+                .foregroundStyle(GoalCardPalette.textMuted)
+            Text(metric.aboutText)
+                .font(.system(size: 13, design: .rounded))
+                .foregroundStyle(Color(hex: "#B4B4C0"))
+                .lineSpacing(4)
+        }
+        .goalGlassCard()
+    }
+}
+
+/// Linien-Chart für die "Verlauf"-Karte in `VitalDetailView`: optional mit grün getöntem Band (persönlicher
+/// Normalbereich) im Hintergrund plus zwei gestrichelten Grenzlinien. Bewusst eigenständig von
+/// `TrendChartView` (die hat stattdessen eine einzelne Durchschnittslinie und wird weiterhin vom
+/// Gewichtsverlauf in `GoalDetailView` genutzt) – dieselbe Drag/Tap-Scrub-Geste wie dort.
+private struct VitalHistoryChartView: View {
+    let points: [(date: Date, value: Double)]
+    let band: ClosedRange<Double>?
+    let decimals: Int
+
+    @State private var hoverIndex: Int?
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMM"
+        return formatter
+    }()
+
+    private var values: [Double] { points.map(\.value) }
+
+    private var bounds: (lo: Double, hi: Double) {
+        var allValues = values
+        if let band { allValues += [band.lowerBound, band.upperBound] }
+        let minV = allValues.min() ?? 0
+        let maxV = allValues.max() ?? 1
+        let span = maxV - minV == 0 ? 1 : maxV - minV
+        let padding = span * 0.15
+        return (minV - padding, maxV + padding)
+    }
+
+    private func yPosition(_ value: Double, height: CGFloat) -> CGFloat {
+        let (lo, hi) = bounds
+        let denom = hi - lo == 0 ? 1 : hi - lo
+        return height * (1 - CGFloat((value - lo) / denom))
+    }
+
+    private func point(_ index: Int, size: CGSize) -> CGPoint {
+        let x = size.width * CGFloat(index) / CGFloat(max(values.count - 1, 1))
+        return CGPoint(x: x, y: yPosition(values[index], height: size.height))
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+
+            ZStack(alignment: .topLeading) {
+                Canvas { context, canvasSize in
+                    guard values.count >= 2 else { return }
+
+                    if let band {
+                        let topY = yPosition(band.upperBound, height: canvasSize.height)
+                        let bottomY = yPosition(band.lowerBound, height: canvasSize.height)
+                        let rect = CGRect(x: 0, y: topY, width: canvasSize.width, height: max(bottomY - topY, 0))
+                        context.fill(Path(rect), with: .color(AppPalette.fillSuccess.opacity(0.1)))
+
+                        var topLine = Path()
+                        topLine.move(to: CGPoint(x: 0, y: topY))
+                        topLine.addLine(to: CGPoint(x: canvasSize.width, y: topY))
+                        var bottomLine = Path()
+                        bottomLine.move(to: CGPoint(x: 0, y: bottomY))
+                        bottomLine.addLine(to: CGPoint(x: canvasSize.width, y: bottomY))
+                        context.stroke(topLine, with: .color(AppPalette.fillSuccess.opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        context.stroke(bottomLine, with: .color(AppPalette.fillSuccess.opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    }
+
+                    var linePath = Path()
+                    for i in 0..<values.count {
+                        let p = point(i, size: canvasSize)
+                        if i == 0 { linePath.move(to: p) } else { linePath.addLine(to: p) }
+                    }
+                    context.stroke(linePath, with: .color(AppPalette.accentBlue), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                    if let hoverIndex, values.indices.contains(hoverIndex) {
+                        let hp = point(hoverIndex, size: canvasSize)
+                        var guideLine = Path()
+                        guideLine.move(to: CGPoint(x: hp.x, y: 0))
+                        guideLine.addLine(to: CGPoint(x: hp.x, y: canvasSize.height))
+                        context.stroke(guideLine, with: .color(GoalCardPalette.textFaint.opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                        context.fill(Path(ellipseIn: CGRect(x: hp.x - 6, y: hp.y - 6, width: 12, height: 12)), with: .color(GoalCardPalette.background))
+                        context.fill(Path(ellipseIn: CGRect(x: hp.x - 5, y: hp.y - 5, width: 10, height: 10)), with: .color(AppPalette.accentBlue))
+                    } else {
+                        let last = point(values.count - 1, size: canvasSize)
+                        context.fill(Path(ellipseIn: CGRect(x: last.x - 5, y: last.y - 5, width: 10, height: 10)), with: .color(GoalCardPalette.background))
+                        context.fill(Path(ellipseIn: CGRect(x: last.x - 4, y: last.y - 4, width: 8, height: 8)), with: .color(AppPalette.accentBlue))
+                    }
+                }
+
+                if let hoverIndex, points.indices.contains(hoverIndex) {
+                    tooltip(for: hoverIndex, size: size)
+                }
+            }
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        guard values.count >= 2, size.width > 0 else { return }
+                        let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
+                        let index = Int((fraction * Double(values.count - 1)).rounded())
+                        if hoverIndex != index {
+                            hoverIndex = index
+                        }
+                    }
+                    .onEnded { _ in
+                        withAnimation(.playfulQuick) {
+                            hoverIndex = nil
+                        }
+                    }
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func tooltip(for index: Int, size: CGSize) -> some View {
+        let entry = points[index]
+        let anchor = point(index, size: size)
+
+        VStack(alignment: .leading, spacing: 1) {
+            Text(Self.dateFormatter.string(from: entry.date))
+                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textMuted)
+            Text(trendFormat(entry.value, decimals: decimals))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(AppPalette.accentBlue)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .fixedSize()
+        .position(x: min(max(anchor.x, 34), max(size.width - 34, 34)), y: max(anchor.y - 24, 16))
+        .allowsHitTesting(false)
     }
 }
 

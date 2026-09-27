@@ -66,6 +66,12 @@ enum AppPalette {
     static let accentCoral = Color(hex: "#FDB27E")
     static let accentCoralDark = Color(hex: "#D9702E")
 
+    /// Eigenständig von `accentCoral`/`danger` (das bleibt für Budget/Warn-Kontexte unverändert) – ein
+    /// echtes Rot speziell für die Vitalzeichen-Statusanzeige (`VitalStatusState`): rot, wenn ein Wert in
+    /// die für diese Metrik schlechtere Richtung vom persönlichen Normalbereich abweicht.
+    static let accentRed = Color(hex: "#FF6B6B")
+    static let accentRedDark = Color(hex: "#D64545")
+
     static let gold = Color(hex: "#E8B84B")
     static let yellow = Color(hex: "#F5C84C")
     static let purple = Color(hex: "#A778E8")
