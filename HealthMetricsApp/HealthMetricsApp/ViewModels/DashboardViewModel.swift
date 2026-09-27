@@ -3,7 +3,7 @@ import Foundation
 /// Lädt Gesundheits-Rohdaten und berechnet Sleep/Recovery/Strain über die Calculators, schreibt das
 /// Ergebnis in den `HealthKitDataStore`. Schlaf/Erholung: zwei Quellen (siehe `HealthDataProvider`,
 /// `provider(for:)`) – Google Health für heute/gestern (geringere Sync-Verzögerung, der eigentliche Grund
-/// für die Anbindung), Apple Health für alles Ältere (30 Tage Historie komplett über die noch junge
+/// für die Anbindung), Apple Health für alles Ältere (die komplette Historie über die noch junge
 /// Google Health API abzufragen sprengte deren Standard-Kontingent, HTTP 503). Belastung (Strain) läuft
 /// bewusst IMMER über Apple Health, unabhängig vom Tag – siehe `loadStrainMetrics` für den Hintergrund
 /// (Fitbit/Google Health misst außerhalb aktiver Trainings zu spärlich für den Zonen-Algorithmus).
@@ -19,13 +19,16 @@ final class DashboardViewModel: ObservableObject {
     private let googleHealthAuth: GoogleHealthAuthManager
     private let googleHealthService: GoogleHealthService
     /// Anzahl Tage, die für Baselines (RHR 30 Tage) und Konsistenz-Score rückwirkend geladen werden.
+    /// 182 Tage (statt vormals 30), damit die "6 Monate"-Ansicht im Vitalzeichen-Verlauf echte Daten
+    /// zeigt statt nur der letzten 30 Tage – macht jeden Refresh spürbar langsamer (deutlich mehr
+    /// sequenzielle HealthKit/Google-Health-Abfragen), aber das war die explizite Nutzerentscheidung.
     private let historyDays: Int
 
     // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
     // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
     // Im Init-Body (main-actor-isoliert) ist die Konstruktion dagegen unproblematisch. `googleHealthAuth`
     // hat aus demselben Grund keinen Default – `DashboardView` konstruiert die (geteilte) Instanz selbst.
-    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, googleHealthAuth: GoogleHealthAuthManager, historyDays: Int = 30) {
+    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, googleHealthAuth: GoogleHealthAuthManager, historyDays: Int = 182) {
         self.dataStore = dataStore ?? HealthKitDataStore()
         self.healthKitManager = healthKitManager
         self.googleHealthAuth = googleHealthAuth

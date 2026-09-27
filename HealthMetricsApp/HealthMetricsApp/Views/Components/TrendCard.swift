@@ -256,40 +256,20 @@ struct TrendCard: View {
 
 // MARK: - VitalzeichenCard (eigenständige Karte)
 
-/// Eigenständige Karte für den Verlauf von Ruheherzfrequenz, VO2max, Atemfrequenz, Sauerstoffsättigung
-/// oder Hauttemperatur über die letzten 7 Tage oder 4 Wochen (4-Wochen-Ansicht mittelt je
-/// 7-Tage-Block). Nutzt die ohnehin schon geladenen 30 Tage `RecoveryMetrics`-Historie – "6 Monate"
-/// wurde bewusst weggelassen, siehe Erklärung im Gespräch.
+/// Zwei eigenständige Karten (1:1 nach Referenzvorlage): oben ein Kachel-Grid mit dem aktuellen Wert
+/// jeder Vitalkennzahl plus Einordnung gegen den persönlichen Normalbereich (Mittelwert ± 1
+/// Standardabweichung der letzten 30 Tage vor heute, siehe `Statistics`) statt eines simplen
+/// Gestern-Vergleichs; darunter eine separate "Verlauf"-Karte mit Zeitraum- (7 Tage/4 Wochen/6 Monate)
+/// und Metrik-Auswahl. Nur HRV/Ruhepuls/Gewicht haben in der Vorlage einen Verlaufs-Chart – die übrigen
+/// Kacheln (Atemfrequenz/SpO₂/Hauttemperatur/VO₂max) bleiben reine Statusanzeigen ohne Drill-down.
+/// Tippen auf die Ruhepuls- oder HRV-Kachel wählt dieselbe Metrik unten in der Verlauf-Karte an.
 struct VitalzeichenCard: View {
     let recoveryHistory: [RecoveryMetrics]
 
-    /// Eigener 3-Wege-Umschalter statt des geteilten `TrendRange` (das bleibt week/month-only für
-    /// `TrendCard`s Gewichtsverlauf) – "Heute" hat ein komplett anderes Layout (Kachel-Grid statt
-    /// Metrik-Picker+Chart) und startet als Grundzustand.
-    enum ViewMode: String, CaseIterable, Identifiable {
-        case today, week, month
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .today: return "Heute"
-            case .week: return "7 T"
-            case .month: return "4 W"
-            }
-        }
-        var range: TrendRange? {
-            switch self {
-            case .today: return nil
-            case .week: return .week
-            case .month: return .month
-            }
-        }
-    }
+    @State private var verlaufRange: VerlaufRange = .week
+    @State private var verlaufMetric: VerlaufMetric = .hrv
 
-    @State private var mode: ViewMode = .today
-    @State private var metricKey: TrendMetricKey = .rhr
-
-    /// Reihenfolge im "Heute"-Kachel-Grid (2 Spalten) – bewusst anders sortiert als `allCases`
-    /// (VO2max steht hier bewusst zuletzt, siehe Referenz-Screenshot).
+    /// Reihenfolge im Kachel-Grid (2 Spalten) – 1:1 nach Referenz-Screenshot.
     static let gridOrder: [TrendMetricKey] = [.rhr, .hrv, .respiratoryRate, .bloodOxygen, .skinTemperature, .vo2max]
 
     enum TrendMetricKey: String, CaseIterable, Identifiable {
@@ -299,42 +279,21 @@ struct VitalzeichenCard: View {
             switch self {
             case .rhr: return "Ruhepuls"
             case .hrv: return "HRV"
-            case .vo2max: return "VO2max"
+            case .vo2max: return "VO₂max"
             case .respiratoryRate: return "Atemfrequenz"
-            case .bloodOxygen: return "Sauerstoff"
-            case .skinTemperature: return "Hauttemperatur"
+            case .bloodOxygen: return "SpO₂"
+            case .skinTemperature: return "Hauttemp."
             }
         }
+        /// Kompakte Einheit neben der großen Zahl in der Kachel.
         var unit: String {
-            switch self {
-            case .rhr: return "BPM"
-            case .hrv: return "MS"
-            case .vo2max: return "ML/KG/MIN"
-            case .respiratoryRate: return "ATEMZÜGE/MIN"
-            case .bloodOxygen: return "% SPO2"
-            case .skinTemperature: return "°C"
-            }
-        }
-        /// Kompakte Einheit fürs "Heute"-Kachel-Grid (klein, klein geschrieben neben der Zahl) – anders
-        /// formatiert als `unit` oben (das ist für die große Chart-Detailansicht gedacht).
-        var tileUnit: String {
             switch self {
             case .rhr: return "bpm"
             case .hrv: return "ms"
             case .vo2max: return "ml/kg/min"
-            case .respiratoryRate: return "/min"
+            case .respiratoryRate: return "br/min"
             case .bloodOxygen: return "%"
             case .skinTemperature: return "°C"
-            }
-        }
-        var color: Color {
-            switch self {
-            case .rhr: return AppPalette.accentBlue
-            case .hrv: return AppPalette.yellow
-            case .vo2max: return AppPalette.purple
-            case .respiratoryRate: return AppPalette.gold
-            case .bloodOxygen: return AppPalette.fillSuccess
-            case .skinTemperature: return AppPalette.accentCoral
             }
         }
         var decimals: Int {
@@ -343,17 +302,19 @@ struct VitalzeichenCard: View {
             case .vo2max, .respiratoryRate, .skinTemperature: return 1
             }
         }
-        /// Für die Delta-Einfärbung: bei Ruhepuls ist "niedriger" besser, bei HRV/VO2max/Sauerstoff
-        /// "höher"; Atemfrequenz und Hauttemperatur sind nicht per se "gut" oder "schlecht" – hier
-        /// zählt eher die Abweichung von der eigenen Baseline als die Richtung.
-        var higherIsBetter: Bool? {
+        /// Plausibler physiologischer Wertebereich für die Positionsanzeige (Band + Punkt) der Kachel –
+        /// bewusst kein exakter klinischer Grenzwert, sondern ein realistischer Rahmen, in dem sich
+        /// Wearable-Messwerte üblicherweise bewegen (analog zur Achsen-Skalierung in der Referenzvorlage).
+        var axisRange: ClosedRange<Double> {
             switch self {
-            case .rhr: return false
-            case .hrv, .vo2max, .bloodOxygen: return true
-            case .respiratoryRate, .skinTemperature: return nil
+            case .rhr: return 40...100
+            case .hrv: return 20...160
+            case .vo2max: return 20...65
+            case .respiratoryRate: return 8...22
+            case .bloodOxygen: return 90...100
+            case .skinTemperature: return 30...38
             }
         }
-
         func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
             switch self {
             case .rhr: return \.restingHeartRate
@@ -366,176 +327,451 @@ struct VitalzeichenCard: View {
         }
     }
 
-    private func note(for key: TrendMetricKey, delta: Double) -> String {
-        switch key {
-        case .rhr:
-            if delta < -1.0 { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
-            if delta > 1.0 { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }
-            return "Dein Ruhepuls bleibt in diesem Zeitraum weitgehend stabil."
-        case .hrv:
-            if delta > 3.0 { return "Deine Herzfrequenzvariabilität steigt in diesem Zeitraum – ein gutes Zeichen für deine Erholung." }
-            if delta < -3.0 { return "Deine Herzfrequenzvariabilität sinkt in diesem Zeitraum. Das deutet oft auf Stress oder unzureichende Erholung hin." }
-            return "Deine Herzfrequenzvariabilität bleibt in diesem Zeitraum weitgehend stabil."
-        case .vo2max:
-            if delta > 0.5 { return "Deine VO2max steigt in diesem Zeitraum – deine Ausdauer verbessert sich." }
-            if delta < -0.5 { return "Deine VO2max sinkt in diesem Zeitraum." }
-            return "Deine VO2max bleibt in diesem Zeitraum weitgehend stabil."
-        case .respiratoryRate:
-            if abs(delta) < 1.0 { return "Deine Atemfrequenz im Schlaf bleibt in diesem Zeitraum weitgehend stabil." }
-            return "Deine Atemfrequenz im Schlaf hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) Atemzüge/Min verändert."
-        case .bloodOxygen:
-            if delta < -1.0 { return "Deine Sauerstoffsättigung sinkt in diesem Zeitraum leicht." }
-            if delta > 1.0 { return "Deine Sauerstoffsättigung steigt in diesem Zeitraum leicht." }
-            return "Deine Sauerstoffsättigung bleibt in diesem Zeitraum weitgehend stabil."
-        case .skinTemperature:
-            if abs(delta) < 0.2 { return "Deine Hauttemperatur im Schlaf bleibt in diesem Zeitraum weitgehend stabil." }
-            return "Deine Hauttemperatur im Schlaf hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) °C verändert – z.B. ein früher Hinweis auf beginnende Erkältung oder Zykluseffekte."
+    /// Zeitraum-Auswahl für die "Verlauf"-Karte – eigenständig statt des geteilten `TrendRange` (das
+    /// bleibt week/month-only für den Gewichtsverlauf in `GoalDetailView`), da hier zusätzlich
+    /// "6 Monate" gebraucht wird.
+    enum VerlaufRange: String, CaseIterable, Identifiable {
+        case week, month, sixMonths
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .week: return "7 T"
+            case .month: return "4 W"
+            case .sixMonths: return "6 M"
+            }
+        }
+        var longLabel: String {
+            switch self {
+            case .week: return "Letzte 7 Tage"
+            case .month: return "Letzte 4 Wochen"
+            case .sixMonths: return "Letzte 6 Monate"
+            }
+        }
+    }
+
+    /// Die drei Metriken, für die es in der Referenzvorlage einen Verlaufs-Chart gibt.
+    enum VerlaufMetric: String, CaseIterable, Identifiable {
+        case hrv, rhr, weight
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .hrv: return "HRV"
+            case .rhr: return "Ruhepuls"
+            case .weight: return "Gewicht"
+            }
+        }
+        var unit: String {
+            switch self {
+            case .hrv: return "MS"
+            case .rhr: return "BPM"
+            case .weight: return "KG"
+            }
+        }
+        var decimals: Int { self == .weight ? 1 : 0 }
+        var color: Color {
+            switch self {
+            case .hrv: return AppPalette.purple
+            case .rhr: return AppPalette.accentBlue
+            case .weight: return AppPalette.fillSuccess
+            }
+        }
+        var higherIsBetter: Bool? {
+            switch self {
+            case .hrv: return true
+            case .rhr: return false
+            case .weight: return nil
+            }
+        }
+        func keyPath() -> KeyPath<RecoveryMetrics, Double?> {
+            switch self {
+            case .hrv: return \.heartRateVariability
+            case .rhr: return \.restingHeartRate
+            case .weight: return \.bodyWeightKg
+            }
+        }
+        func note(delta: Double) -> String {
+            switch self {
+            case .hrv:
+                if delta > 3.0 { return "Deine Herzfrequenzvariabilität steigt in diesem Zeitraum – ein gutes Zeichen für deine Erholung." }
+                if delta < -3.0 { return "Deine Herzfrequenzvariabilität sinkt in diesem Zeitraum. Das deutet oft auf Stress oder unzureichende Erholung hin." }
+                return "Deine Herzfrequenzvariabilität bleibt in diesem Zeitraum weitgehend stabil."
+            case .rhr:
+                if delta < -1.0 { return "Dein Ruhepuls sinkt in diesem Zeitraum – ein Zeichen guter Erholung." }
+                if delta > 1.0 { return "Dein Ruhepuls steigt in diesem Zeitraum. Einzelne Ausschläge folgen oft auf harte Tage." }
+                return "Dein Ruhepuls bleibt in diesem Zeitraum weitgehend stabil."
+            case .weight:
+                if abs(delta) < 0.3 { return "Dein Gewicht bleibt in diesem Zeitraum weitgehend stabil." }
+                return "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(delta), decimals: 1)) kg verändert."
+            }
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Immer ausgeklappt (kein Ein-/Ausklapp-Mechanismus mehr) – daher hier bewusst kein Button,
-            // nur noch statischer Titel.
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(mode == .today ? "Heute vs. gestern" : (mode.range?.longLabel ?? ""))
-                        .font(AppPalette.body(13))
-                        .foregroundStyle(AppPalette.textMuted)
-                        .textCase(mode == .today ? .uppercase : nil)
-                        .tracking(mode == .today ? 0.3 : 0)
-                    Text("Vitalzeichen")
-                        .font(AppPalette.display(20, weight: .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                }
+        VStack(spacing: 16) {
+            tileGridCard
+            verlaufCard
+        }
+    }
 
-                Spacer()
-
-                HStack(spacing: 4) {
-                    ForEach(ViewMode.allCases) { m in
-                        Button {
-                            mode = m
-                        } label: {
-                            Text(m.label)
-                                .font(AppPalette.body(11.5, weight: .medium))
-                                .foregroundStyle(m == mode ? AppPalette.textPrimary : AppPalette.textMuted)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(m == mode ? AppPalette.fillControl : .clear, in: Capsule())
-                        }
-                        .buttonStyle(PlayfulPressStyle())
-                    }
-                }
-                .padding(3)
-                .background(AppPalette.surfaceAlt, in: Capsule())
+    private var tileGridCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("LETZTE NACHT · PERSÖNLICHER NORMALBEREICH")
+                    .font(AppPalette.body(10.5, weight: .semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(AppPalette.textMuted)
+                Text("Vitalzeichen")
+                    .font(AppPalette.display(18, weight: .heavy))
+                    .foregroundStyle(AppPalette.textPrimary)
             }
-            .padding(.bottom, 14)
 
-            if let range = mode.range {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(TrendMetricKey.allCases) { key in
-                            Button {
-                                metricKey = key
-                            } label: {
-                                Text(key.label)
-                                    .font(AppPalette.body(12))
-                                    .foregroundStyle(key == metricKey ? AppPalette.textPrimary : AppPalette.textSecondary)
-                                    .padding(.horizontal, 11)
-                                    .padding(.vertical, 6)
-                                    .background(key == metricKey ? key.color.opacity(0.16) : .clear, in: Capsule())
-                                    .overlay(Capsule().stroke(key == metricKey ? key.color : AppPalette.borderAccent, lineWidth: 1))
-                            }
-                            .buttonStyle(PlayfulPressStyle())
+            let today = recoveryHistory.last
+            let baselineHistory = Array(recoveryHistory.dropLast().suffix(30))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                ForEach(Self.gridOrder) { key in
+                    VitalTileView(
+                        key: key,
+                        today: today?[keyPath: key.keyPath()],
+                        baselineValues: baselineHistory.compactMap { $0[keyPath: key.keyPath()] }
+                    )
+                    .onTapGesture {
+                        switch key {
+                        case .rhr: verlaufMetric = .rhr
+                        case .hrv: verlaufMetric = .hrv
+                        default: break
                         }
-                    }
-                }
-                .padding(.bottom, 16)
-
-                trendDetailBody(
-                    data: trendComputed(recoveryHistory: recoveryHistory, keyPath: metricKey.keyPath(), range: range),
-                    color: metricKey.color,
-                    decimals: metricKey.decimals,
-                    unit: metricKey.unit,
-                    higherIsBetter: metricKey.higherIsBetter,
-                    range: range,
-                    note: { delta in note(for: metricKey, delta: delta) }
-                )
-            } else {
-                let today = recoveryHistory.last
-                let yesterday = recoveryHistory.dropLast().last
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                    ForEach(Self.gridOrder) { key in
-                        VitalTileView(
-                            key: key,
-                            today: today?[keyPath: key.keyPath()],
-                            yesterday: yesterday?[keyPath: key.keyPath()]
-                        )
                     }
                 }
             }
         }
         .playfulCard()
     }
+
+    private var verlaufCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verlaufRange.longLabel.uppercased())
+                        .font(AppPalette.body(10.5, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(AppPalette.textMuted)
+                    Text("Verlauf")
+                        .font(AppPalette.display(18, weight: .heavy))
+                        .foregroundStyle(AppPalette.textPrimary)
+                }
+                Spacer()
+                HStack(spacing: 4) {
+                    ForEach(VerlaufRange.allCases) { r in
+                        Button {
+                            verlaufRange = r
+                        } label: {
+                            Text(r.label)
+                                .font(AppPalette.body(10.5, weight: .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(r == verlaufRange ? Color.white.opacity(0.18) : .clear, in: Capsule())
+                        }
+                        .buttonStyle(PlayfulPressStyle())
+                    }
+                }
+                .padding(3)
+                .background(AppPalette.fillControl, in: Capsule())
+            }
+            .padding(.bottom, 14)
+
+            HStack(spacing: 6) {
+                ForEach(VerlaufMetric.allCases) { metric in
+                    Button {
+                        verlaufMetric = metric
+                    } label: {
+                        Text(metric.label)
+                            .font(AppPalette.body(11.5, weight: .bold))
+                            .foregroundStyle(metric == verlaufMetric ? AppPalette.textPrimary : Color(hex: "#9A9AA8"))
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
+                            .background(metric == verlaufMetric ? metric.color.opacity(0.165) : Color.white.opacity(0.05), in: Capsule())
+                            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
+                    }
+                    .buttonStyle(PlayfulPressStyle())
+                }
+            }
+            .padding(.bottom, 16)
+
+            verlaufDetailBody(
+                data: verlaufComputed(recoveryHistory: recoveryHistory, keyPath: verlaufMetric.keyPath(), range: verlaufRange),
+                color: verlaufMetric.color,
+                decimals: verlaufMetric.decimals,
+                unit: verlaufMetric.unit,
+                higherIsBetter: verlaufMetric.higherIsBetter,
+                range: verlaufRange,
+                note: { delta in verlaufMetric.note(delta: delta) }
+            )
+        }
+        .playfulCard()
+    }
 }
 
-/// Eine Kachel im "Heute"-Grid der `VitalzeichenCard`: großer aktueller Wert + Delta zu gestern mit
-/// Pfeil-Icon. Anders als die Chart-Detailansicht (siehe `trendDeltaColor`) wird hier NICHT nach
-/// "gut"/"schlecht" eingefärbt, sondern schlicht nach "verändert" (grün) vs. "unverändert" (grau) – 1:1
-/// nach dem Referenz-Screenshot.
+/// Eine Kachel im Vitalzeichen-Grid: Label, großer aktueller Wert, Status gegen den persönlichen
+/// Normalbereich (✓ Typisch/↑ Über Normal/↓ Unter Normal) sowie eine vertikale Positionsanzeige (Band =
+/// persönlicher Normalbereich, Punkt = heutiger Wert) – 1:1 nach dem Referenz-Screenshot. Bewusst keine
+/// Gut/Schlecht-Einfärbung nach Richtung (anders als `trendDeltaColor` in der Verlauf-Karte): die Vorlage
+/// färbt hier rein nach "innerhalb/außerhalb des eigenen Normalbereichs".
 private struct VitalTileView: View {
     let key: VitalzeichenCard.TrendMetricKey
     let today: Double?
-    let yesterday: Double?
+    /// Werte der letzten 30 Tage VOR heute (siehe `VitalzeichenCard.tileGridCard`) für den persönlichen
+    /// Normalbereich – mindestens 5 Werte nötig, sonst bleibt der Status leer statt einen unsicheren
+    /// Bereich aus zu wenigen Datenpunkten zu zeigen.
+    let baselineValues: [Double]
 
-    private var delta: Double? {
-        guard let today, let yesterday else { return nil }
-        return today - yesterday
+    private enum Status {
+        case typical, high, low
+
+        var label: String {
+            switch self {
+            case .typical: return "Typisch"
+            case .high: return "Über Normal"
+            case .low: return "Unter Normal"
+            }
+        }
+        var icon: String {
+            switch self {
+            case .typical: return "checkmark"
+            case .high: return "arrow.up"
+            case .low: return "arrow.down"
+            }
+        }
+        var color: Color {
+            switch self {
+            case .typical: return AppPalette.fillSuccess
+            case .high: return AppPalette.accentBlue
+            case .low: return AppPalette.accentCoral
+            }
+        }
     }
 
-    /// Rundungs-Schwelle abhängig von der Nachkommastellen-Genauigkeit der jeweiligen Metrik, damit z.B.
-    /// eine Abweichung von 0.04°C (Hauttemperatur, 1 Dezimalstelle) noch als "unverändert" gilt.
-    private var isUnchanged: Bool {
-        guard let delta else { return true }
-        let threshold = 0.5 / pow(10, Double(key.decimals))
-        return abs(delta) < threshold
+    private var baselineMean: Double? { baselineValues.count >= 5 ? Statistics.mean(baselineValues) : nil }
+    private var baselineStdDev: Double? { baselineValues.count >= 5 ? Statistics.standardDeviation(baselineValues) : nil }
+
+    private var band: ClosedRange<Double>? {
+        guard let mean = baselineMean, let stdDev = baselineStdDev, stdDev > 0 else { return nil }
+        return (mean - stdDev)...(mean + stdDev)
+    }
+
+    private var status: Status? {
+        guard let today, let band else { return nil }
+        if today > band.upperBound { return .high }
+        if today < band.lowerBound { return .low }
+        return .typical
+    }
+
+    /// Position auf der vertikalen Achse (0 = oben/höchster Wert, 1 = unten/niedrigster Wert).
+    private func position(_ value: Double) -> Double {
+        let range = key.axisRange
+        let span = range.upperBound - range.lowerBound
+        guard span > 0 else { return 0.5 }
+        let fraction = (value - range.lowerBound) / span
+        return 1 - Statistics.clamp(fraction, 0, 1)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(key.label)
-                .font(AppPalette.body(10.5, weight: .semibold))
-                .tracking(0.3)
-                .textCase(.uppercase)
-                .foregroundStyle(AppPalette.textMuted)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(key.label)
+                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .tracking(1.2)
+                    .textCase(.uppercase)
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineLimit(1)
 
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(today.map { trendFormat($0, decimals: key.decimals) } ?? "–")
-                    .font(AppPalette.display(28, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text(key.tileUnit)
-                    .font(AppPalette.body(12))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-
-            if isUnchanged {
-                Text("— unverändert")
-                    .font(AppPalette.body(12.5, weight: .medium))
-                    .foregroundStyle(AppPalette.textMuted)
-            } else if let delta {
-                HStack(spacing: 4) {
-                    Image(systemName: delta > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
-                        .font(.system(size: 9))
-                    Text("\(trendFormat(abs(delta), decimals: key.decimals)) seit gestern")
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(today.map { trendFormat($0, decimals: key.decimals) } ?? "–")
+                        .font(.system(size: 24, weight: .heavy, design: .rounded))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text(key.unit)
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundStyle(AppPalette.textMuted)
                 }
-                .font(AppPalette.body(12.5, weight: .medium))
-                .foregroundStyle(AppPalette.fillSuccess)
+
+                if let status {
+                    HStack(spacing: 5) {
+                        Image(systemName: status.icon)
+                            .font(.system(size: 10, weight: .heavy))
+                        Text(status.label)
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                    }
+                    .foregroundStyle(status.color)
+                } else {
+                    Text("Noch keine Daten")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            GeometryReader { proxy in
+                ZStack(alignment: .top) {
+                    Capsule().fill(Color.white.opacity(0.07))
+                    if let band {
+                        Capsule()
+                            .fill(AppPalette.fillSuccess.opacity(0.32))
+                            .frame(height: max(proxy.size.height * abs(position(band.lowerBound) - position(band.upperBound)), 4))
+                            .offset(y: proxy.size.height * min(position(band.lowerBound), position(band.upperBound)))
+                    }
+                    if let today {
+                        Circle()
+                            .strokeBorder(status?.color ?? AppPalette.textMuted, lineWidth: 3.5)
+                            .background(Circle().fill(AppPalette.bgApp))
+                            .frame(width: 16, height: 16)
+                            .shadow(color: (status?.color ?? .clear).opacity(0.7), radius: 5)
+                            .offset(y: proxy.size.height * position(today) - 8)
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .frame(width: 14)
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+        .frame(minHeight: 96, alignment: .leading)
+        .background(AppPalette.fillControl, in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Verlauf-Hilfsfunktionen (nur für VitalzeichenCard – eigenständig von den `trend*`-Funktionen
+// oben, da diese zusätzlich "6 Monate" unterstützen müssen, was TrendCard/GoalDetailView nicht brauchen)
+
+private func verlaufSeries(
+    recoveryHistory: [RecoveryMetrics], keyPath: KeyPath<RecoveryMetrics, Double?>, range: VitalzeichenCard.VerlaufRange
+) -> [(date: Date, value: Double)] {
+    switch range {
+    case .week:
+        return recoveryHistory.suffix(7).compactMap { entry in
+            guard let value = entry[keyPath: keyPath] else { return nil }
+            return (entry.date, value)
+        }
+    case .month:
+        let month = Array(recoveryHistory.suffix(28))
+        var result: [(Date, Double)] = []
+        var start = 0
+        while start < month.count {
+            let end = min(start + 7, month.count)
+            let chunk = month[start..<end]
+            let values = chunk.compactMap { $0[keyPath: keyPath] }
+            if !values.isEmpty, let bucketDate = chunk.map(\.date).max() {
+                result.append((bucketDate, Statistics.mean(values)))
+            }
+            start += 7
+        }
+        return result
+    case .sixMonths:
+        let recent = Array(recoveryHistory.suffix(182))
+        let calendar = Calendar.current
+        var valuesByMonth: [DateComponents: [Double]] = [:]
+        var order: [DateComponents] = []
+        for entry in recent {
+            guard let value = entry[keyPath: keyPath] else { continue }
+            let comps = calendar.dateComponents([.year, .month], from: entry.date)
+            if valuesByMonth[comps] == nil { order.append(comps) }
+            valuesByMonth[comps, default: []].append(value)
+        }
+        return order.compactMap { comps -> (Date, Double)? in
+            guard let values = valuesByMonth[comps], let date = calendar.date(from: comps) else { return nil }
+            return (date, Statistics.mean(values))
+        }
+    }
+}
+
+private func verlaufComputed(
+    recoveryHistory: [RecoveryMetrics], keyPath: KeyPath<RecoveryMetrics, Double?>, range: VitalzeichenCard.VerlaufRange
+) -> TrendComputed? {
+    let points = verlaufSeries(recoveryHistory: recoveryHistory, keyPath: keyPath, range: range)
+    guard points.count >= 2 else { return nil }
+    let values = points.map(\.value)
+    return TrendComputed(
+        points: points, current: values.last!, delta: values.last! - values.first!,
+        avg: Statistics.mean(values), min: values.min()!, max: values.max()!
+    )
+}
+
+private func verlaufAxisLabel(for date: Date, range: VitalzeichenCard.VerlaufRange) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "de_DE")
+    switch range {
+    case .week:
+        formatter.dateFormat = "EE"
+        return formatter.string(from: date)
+    case .month:
+        let week = Calendar.current.component(.weekOfYear, from: date)
+        return "KW \(week)"
+    case .sixMonths:
+        formatter.dateFormat = "MMM"
+        return formatter.string(from: date)
+    }
+}
+
+/// Aufbau der "Verlauf"-Karte (Kennzahl+Delta, Chart, Achsenbeschriftung, Ø/Min/Max, Hinweistext) –
+/// eigenständig von `trendDetailBody` (leicht andere Texte/Größen, 1:1 nach Referenzvorlage: "SEIT
+/// START" statt "GEGENÜBER START", "MIN"/"MAX" statt "MINIMUM"/"MAXIMUM", kein Trennstrich vor der
+/// Ø/Min/Max-Zeile, kein Einheiten-Suffix unter der großen Zahl).
+@ViewBuilder
+private func verlaufDetailBody(
+    data: TrendComputed?, color: Color, decimals: Int, unit: String, higherIsBetter: Bool?,
+    range: VitalzeichenCard.VerlaufRange, note: (Double) -> String
+) -> some View {
+    if let data {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .bottom) {
+                Text(trendFormat(data.current, decimals: decimals))
+                    .font(AppPalette.display(36, weight: .heavy))
+                    .foregroundStyle(color)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text((data.delta > 0 ? "+" : data.delta < 0 ? "−" : "±") + trendFormat(abs(data.delta), decimals: decimals) + " " + unit.lowercased())
+                        .font(AppPalette.body(13, weight: .bold))
+                        .foregroundStyle(trendDeltaColor(data.delta, higherIsBetter: higherIsBetter))
+                    Text("SEIT START")
+                        .font(AppPalette.body(9.5, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+            }
+            .padding(.bottom, 12)
+
+            TrendChartView(points: data.points, color: color, decimals: decimals, unit: unit)
+                .frame(height: 110)
+
+            HStack {
+                ForEach(Array(data.points.enumerated()), id: \.offset) { _, point in
+                    Text(verlaufAxisLabel(for: point.date, range: range))
+                        .font(AppPalette.body(10.5))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.top, 8)
+
+            HStack {
+                trendStatTile(value: trendFormat(data.avg, decimals: decimals), label: "Ø SCHNITT")
+                trendStatTile(value: trendFormat(data.min, decimals: decimals), label: "MIN")
+                trendStatTile(value: trendFormat(data.max, decimals: decimals), label: "MAX")
+            }
+            .padding(.top, 18)
+
+            Text(note(data.delta))
+                .font(AppPalette.body(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .lineSpacing(3)
+                .padding(.top, 16)
+        }
+    } else {
+        Text("Noch nicht genug Daten für diesen Zeitraum.")
+            .font(AppPalette.body(13))
+            .foregroundStyle(AppPalette.textMuted)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity)
     }
 }
 
