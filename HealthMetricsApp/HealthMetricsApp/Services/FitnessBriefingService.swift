@@ -168,7 +168,7 @@ enum FitnessBriefingService {
     private static func extractErrorMessage(from data: Data) -> String? {
         guard
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let error = json?["error"] as? [String: Any],
+            let error = json["error"] as? [String: Any],
             let message = error["message"] as? String
         else { return nil }
         return message
