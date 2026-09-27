@@ -60,6 +60,14 @@ final class HealthKitManager: HealthDataProvider {
             HKObjectType.quantityType(forIdentifier: .stepCount)!,
             HKObjectType.quantityType(forIdentifier: .vo2Max)!,
             HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed)!,
+            HKObjectType.quantityType(forIdentifier: .dietaryProtein)!,
+            HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates)!,
+            HKObjectType.quantityType(forIdentifier: .dietaryFatTotal)!,
+            HKObjectType.quantityType(forIdentifier: .height)!,
+            HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)!,
+            HKObjectType.quantityType(forIdentifier: .leanBodyMass)!,
+            HKObjectType.quantityType(forIdentifier: .flightsClimbed)!,
+            HKObjectType.quantityType(forIdentifier: .appleExerciseTime)!,
             HKObjectType.workoutType(),
             HKObjectType.characteristicType(forIdentifier: .dateOfBirth)!,
             HKObjectType.characteristicType(forIdentifier: .biologicalSex)!,
@@ -274,6 +282,67 @@ final class HealthKitManager: HealthDataProvider {
         return stats?.sumQuantity()?.doubleValue(for: .count())
     }
 
+    /// Anzahl gestiegener Stockwerke ("Etagen" in der Health-App).
+    func fetchFlightsClimbed(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .flightsClimbed)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        return stats?.sumQuantity()?.doubleValue(for: .count())
+    }
+
+    /// "Aktiv"-Minuten (Apple nennt das intern "Trainingszeit"/`appleExerciseTime`, sichtbar in der
+    /// Health-App als "Trainingsminuten" – dieselbe Metrik, die auch im Move-Ring-Trio auftaucht).
+    func fetchExerciseMinutes(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .appleExerciseTime)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        return stats?.sumQuantity()?.doubleValue(for: .minute())
+    }
+
+    /// Schritte pro Stunde für einen einzelnen Kalendertag (für die "Aktivität"-Tagesansicht in
+    /// `GoalDetailView`) – 24 nacheinander abgefragte Stundenfenster statt einer
+    /// `HKStatisticsCollectionQuery`, um den bereits vorhandenen `runStatisticsQuery`-Helfer
+    /// wiederzuverwenden statt eine zweite Query-Art einzuführen. Alles rein lokale HealthKit-Abfragen
+    /// (kein Netzwerk), 24 davon nacheinander bleiben unter einer Sekunde.
+    func fetchHourlySteps(for day: Date) async throws -> [(hour: Int, steps: Double)] {
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: day)
+        let type = HKObjectType.quantityType(forIdentifier: .stepCount)!
+
+        var results: [(hour: Int, steps: Double)] = []
+        for hour in 0..<24 {
+            guard
+                let hourStart = calendar.date(byAdding: .hour, value: hour, to: dayStart),
+                let hourEnd = calendar.date(byAdding: .hour, value: 1, to: hourStart)
+            else { continue }
+            let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: hourStart, to: hourEnd), options: .cumulativeSum)
+            results.append((hour, stats?.sumQuantity()?.doubleValue(for: .count()) ?? 0))
+        }
+        return results
+    }
+
+    // MARK: - Körpermaße
+
+    /// Zuletzt in Apple Health erfasste Körpergröße in cm – ändert sich bei Erwachsenen praktisch nie,
+    /// daher `.mostRecent` über ein großzügiges Zeitfenster statt eines Tages-Durchschnitts.
+    func fetchHeight() async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .height)!
+        let tenYearsAgo = Calendar.current.date(byAdding: .year, value: -10, to: Date()) ?? .distantPast
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: tenYearsAgo, to: Date(), strict: false), options: .discreteMostRecent)
+        return stats?.mostRecentQuantity()?.doubleValue(for: .meterUnit(with: .centi))
+    }
+
+    func fetchBodyFatPercentage(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        guard let fraction = stats?.averageQuantity()?.doubleValue(for: .percent()) else { return nil }
+        return fraction * 100
+    }
+
+    func fetchLeanBodyMass(from start: Date, to end: Date) async throws -> Double? {
+        let type = HKObjectType.quantityType(forIdentifier: .leanBodyMass)!
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
+        return stats?.averageQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
+    }
+
     // MARK: - Ernährung
 
     /// Über Health (App/Drittanbieter wie MyFitnessPal) erfasste konsumierte Kalorien eines Tages. Die
@@ -283,6 +352,21 @@ final class HealthKitManager: HealthDataProvider {
         let type = HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed)!
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
         return stats?.sumQuantity()?.doubleValue(for: .kilocalorie())
+    }
+
+    /// Makronährstoffe (Protein/Kohlenhydrate/Fett) in Gramm, sofern die nutzereigene Ernährungs-App
+    /// diese mit erfasst (nicht jede tut das – dann bleiben die Werte `nil`).
+    func fetchMacros(from start: Date, to end: Date) async throws -> (protein: Double?, carbs: Double?, fat: Double?) {
+        async let proteinTask = runStatisticsQuery(type: HKObjectType.quantityType(forIdentifier: .dietaryProtein)!, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        async let carbsTask = runStatisticsQuery(type: HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates)!, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        async let fatTask = runStatisticsQuery(type: HKObjectType.quantityType(forIdentifier: .dietaryFatTotal)!, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        let gram = HKUnit.gram()
+        let (protein, carbs, fat) = try await (proteinTask, carbsTask, fatTask)
+        return (
+            protein?.sumQuantity()?.doubleValue(for: gram),
+            carbs?.sumQuantity()?.doubleValue(for: gram),
+            fat?.sumQuantity()?.doubleValue(for: gram)
+        )
     }
 
     // MARK: - Workouts

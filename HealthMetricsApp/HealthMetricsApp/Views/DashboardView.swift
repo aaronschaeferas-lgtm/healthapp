@@ -14,6 +14,7 @@ struct DashboardView: View {
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
     @StateObject private var nutritionGoalStore = NutritionGoalStore()
+    @StateObject private var foodLogStore = FoodLogStore()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
     @State private var showingAPIKeySettings = false
@@ -141,8 +142,10 @@ struct DashboardView: View {
                     TrendCard(
                         recoveryHistory: viewModel.dataStore.recoveryHistory,
                         strainHistory: viewModel.dataStore.strainHistory,
+                        userProfile: viewModel.dataStore.userProfile,
                         goalsStore: fitnessGoalsStore,
                         nutritionGoalStore: nutritionGoalStore,
+                        foodLogStore: foodLogStore,
                         onSaveWeight: { kg in await viewModel.saveWeight(kg) }
                     )
 

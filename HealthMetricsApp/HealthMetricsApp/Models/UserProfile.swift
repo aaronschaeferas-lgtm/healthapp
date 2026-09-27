@@ -11,6 +11,10 @@ struct UserProfile: Codable, Equatable {
     var maxHeartRateOverride: Int?
     /// Individueller Basis-Schlafbedarf ohne Anpassung durch Schlafdefizit/Belastung. WHOOP-Default: 8h.
     var baselineSleepNeed: TimeInterval
+    /// Körpergröße in cm, aus Apple Health (siehe `HealthKitManager.fetchHeight`) – für BMI und den
+    /// Grundumsatz (siehe `EnergyBalanceCalculator`) in der Kalorien-Detailansicht. `nil`, solange der
+    /// Nutzer noch keine Körpergröße in der Health-App hinterlegt hat.
+    var heightCm: Double?
 
     var age: Int? {
         guard let dateOfBirth else { return nil }
@@ -28,6 +32,7 @@ struct UserProfile: Codable, Equatable {
         dateOfBirth: nil,
         biologicalSex: .notSet,
         maxHeartRateOverride: nil,
-        baselineSleepNeed: 8 * 3600
+        baselineSleepNeed: 8 * 3600,
+        heightCm: nil
     )
 }

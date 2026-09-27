@@ -178,8 +178,12 @@ private func trendStatTile(value: String, label: String) -> some View {
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let strainHistory: [StrainMetrics]
+    /// Für Körperzusammensetzung/Grundumsatz in der Gewichts-/Kalorien-Detailansicht (siehe
+    /// `GoalDetailView`) – nur dort gebraucht, hier nur durchgereicht.
+    let userProfile: UserProfile
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
+    @ObservedObject var foodLogStore: FoodLogStore
     /// Schreibt ein manuell eingetragenes Gewicht nach Apple Health (siehe
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu. Wird nur
     /// in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht direkt hier.
@@ -242,8 +246,10 @@ struct TrendCard: View {
                 accent: accent,
                 recoveryHistory: recoveryHistory,
                 strainHistory: strainHistory,
+                userProfile: userProfile,
                 goalsStore: goalsStore,
                 nutritionGoalStore: nutritionGoalStore,
+                foodLogStore: foodLogStore,
                 onSaveWeight: onSaveWeight
             )
         }
@@ -728,8 +734,10 @@ struct GoalDetailView: View {
     let accent: GoalCardPalette.Accent
     let recoveryHistory: [RecoveryMetrics]
     let strainHistory: [StrainMetrics]
+    let userProfile: UserProfile
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
+    @ObservedObject var foodLogStore: FoodLogStore
     let onSaveWeight: (Double) async -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -737,6 +745,25 @@ struct GoalDetailView: View {
     @State private var showingWeightEntry = false
     @State private var weightInputText = ""
     @State private var isSavingWeight = false
+
+    /// Nur einmal pro Öffnen der Detailansicht abgefragte HealthKit-Werte (siehe
+    /// `HealthKitManager.fetchBodyFatPercentage`/`.fetchLeanBodyMass`/`.fetchExerciseMinutes`/
+    /// `.fetchFlightsClimbed`/`.fetchHourlySteps`/`.fetchMacros`) – bewusst nicht Teil des täglichen
+    /// 30-Tage-Verlaufs in `DashboardViewModel`, da sie nur hier gebraucht werden.
+    @State private var activityMode: ActivityMode = .week
+    @State private var hourlySteps: [(hour: Int, steps: Double)] = []
+    @State private var exerciseMinutes: Double?
+    @State private var flightsClimbed: Double?
+    @State private var bodyFatPercent: Double?
+    @State private var leanBodyMassKg: Double?
+    @State private var macros: (protein: Double?, carbs: Double?, fat: Double?) = (nil, nil, nil)
+    @State private var showingFoodEntry = false
+    @State private var foodEntryMealType: FoodEntry.MealType = .breakfast
+
+    enum ActivityMode: String, CaseIterable, Identifiable {
+        case day = "Tag", week = "Woche", month = "Monat"
+        var id: String { rawValue }
+    }
 
     private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -757,6 +784,65 @@ struct GoalDetailView: View {
         strainHistory.suffix(7).map { ($0.date, $0.dietaryEnergyConsumed ?? 0) }
     }
 
+    /// Vier wochenweise aufsummierte Schritt-Werte aus den letzten 28 Tagen (für den "Monat"-Modus der
+    /// "Aktivität"-Karte) – bewusst aus `strainHistory` berechnet statt einer eigenen HealthKit-Abfrage,
+    /// da die letzten 30 Tage dort schon vorliegen.
+    private var monthlyStepBuckets: [(date: Date, value: Double)] {
+        let recent = Array(strainHistory.suffix(28))
+        guard !recent.isEmpty else { return [] }
+        var buckets: [(date: Date, value: Double)] = []
+        var index = 0
+        while index < recent.count {
+            let chunk = recent[index..<min(index + 7, recent.count)]
+            guard let firstDate = chunk.first?.date else { break }
+            buckets.append((firstDate, chunk.reduce(0) { $0 + ($1.steps ?? 0) }))
+            index += 7
+        }
+        return buckets
+    }
+
+    /// Anzahl aufeinanderfolgender Tage (rückwärts vom letzten erfassten Tag) mit erreichtem Schritteziel.
+    private var currentStreak: Int {
+        var streak = 0
+        for day in strainHistory.reversed() {
+            guard let steps = day.steps, steps >= Double(goalsStore.targetSteps) else { break }
+            streak += 1
+        }
+        return streak
+    }
+
+    private var bmi: Double? {
+        guard let weight = currentWeightKg, let heightCm = userProfile.heightCm, heightCm > 0 else { return nil }
+        let heightM = heightCm / 100
+        return weight / (heightM * heightM)
+    }
+
+    /// Alle Gewichtsmessungen (neueste zuerst) aus `recoveryHistory` für die "Messungen"-Liste.
+    private var measurements: [(date: Date, weight: Double)] {
+        recoveryHistory
+            .compactMap { entry in entry.bodyWeightKg.map { (entry.date, $0) } }
+            .sorted { $0.date > $1.date }
+    }
+
+    private var macroTargets: (protein: Double, carbs: Double, fat: Double) {
+        let calories = nutritionGoalStore.calorieGoal
+        return (calories * 0.30 / 4, calories * 0.40 / 4, calories * 0.30 / 9)
+    }
+
+    private static let weekLabelFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d.M."
+        return formatter
+    }()
+
+    private static let measurementDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMM"
+        return formatter
+    }()
+
     var body: some View {
         ZStack {
             GoalCardPalette.background.ignoresSafeArea()
@@ -768,18 +854,27 @@ struct GoalDetailView: View {
                     case .weight:
                         weightSummaryCard
                         weightChartCard
+                        targetWeightCard
+                        bodyCompositionCard
+                        measurementsCard
                     case .steps:
                         weeklySummaryCard(
                             points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "",
                             subtitle: stepsSubtitle
                         )
-                        weeklyChartCard(points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "", note: stepsNote)
+                        activityCard
+                        streakCard
+                        stepsStatTileRow
                     case .calories:
                         weeklySummaryCard(
                             points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal",
                             subtitle: caloriesSubtitle
                         )
                         weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
+                        energyBalanceCard
+                        macrosCard
+                        mealsCard
+                        quickAddCard
                     }
                 }
                 .padding(20)
@@ -793,6 +888,33 @@ struct GoalDetailView: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text("Wird zusätzlich in Apple Health gespeichert.")
+        }
+        .sheet(isPresented: $showingFoodEntry) {
+            FoodEntrySheet(foodLogStore: foodLogStore, defaultMealType: foodEntryMealType)
+        }
+        .task(id: accent) {
+            await loadOnDemandData()
+        }
+    }
+
+    /// Lädt die für den jeweiligen Bereich benötigten Zusatzwerte aus Apple Health nach, sobald diese
+    /// Detailansicht geöffnet wird (siehe die `@State`-Felder oben) – sequenziell statt über eine
+    /// `TaskGroup`, da `HealthKitManager` nicht `Sendable` ist und diese lokalen Abfragen ohnehin schnell
+    /// genug sind.
+    private func loadOnDemandData() async {
+        let manager = HealthKitManager.shared
+        let todayStart = Calendar.current.startOfDay(for: Date())
+        switch accent {
+        case .weight:
+            let start = Calendar.current.date(byAdding: .day, value: -14, to: Date()) ?? .distantPast
+            bodyFatPercent = (try? await manager.fetchBodyFatPercentage(from: start, to: Date())) ?? nil
+            leanBodyMassKg = (try? await manager.fetchLeanBodyMass(from: start, to: Date())) ?? nil
+        case .steps:
+            hourlySteps = (try? await manager.fetchHourlySteps(for: Date())) ?? []
+            exerciseMinutes = (try? await manager.fetchExerciseMinutes(from: todayStart, to: Date())) ?? nil
+            flightsClimbed = (try? await manager.fetchFlightsClimbed(from: todayStart, to: Date())) ?? nil
+        case .calories:
+            macros = (try? await manager.fetchMacros(from: todayStart, to: Date())) ?? (nil, nil, nil)
         }
     }
 
@@ -963,6 +1085,112 @@ struct GoalDetailView: View {
         .goalGlassCard()
     }
 
+    /// Editierbares Zielgewicht direkt in der Detailansicht (dieselbe Auf/Ab-Logik wie
+    /// `APIKeySettingsSheet.GoalStepperRow`, hier bewusst separat statt einer geteilten Komponente, da nur
+    /// ein einzelnes Feld benötigt wird).
+    private var targetWeightCard: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(accent.tint)
+                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
+                Image(systemName: "target")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accent.bright)
+            }
+            .frame(width: 32, height: 32)
+
+            Text("Zielgewicht")
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textPrimary)
+
+            Spacer()
+
+            Button { goalsStore.adjustTargetWeight(by: -0.5) } label: { stepperIcon("minus") }
+                .buttonStyle(PlayfulPressStyle())
+            Text(trendFormat(goalsStore.targetWeightKg, decimals: 1) + " kg")
+                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textPrimary)
+                .frame(minWidth: 66)
+                .multilineTextAlignment(.center)
+            Button { goalsStore.adjustTargetWeight(by: 0.5) } label: { stepperIcon("plus") }
+                .buttonStyle(PlayfulPressStyle())
+        }
+        .goalGlassCard()
+    }
+
+    private func stepperIcon(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(GoalCardPalette.textPrimary)
+            .frame(width: 26, height: 26)
+            .background(Color.white.opacity(0.08), in: Circle())
+    }
+
+    /// Körperfett/Muskelmasse (`HealthKitManager.fetchBodyFatPercentage`/`.fetchLeanBodyMass`) und BMI
+    /// (aus Gewicht + `userProfile.heightCm`) – blendet sich komplett aus, solange keiner der drei Werte
+    /// vorliegt, statt drei leere Kacheln zu zeigen.
+    @ViewBuilder
+    private var bodyCompositionCard: some View {
+        if bodyFatPercent != nil || leanBodyMassKg != nil || bmi != nil {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Körperzusammensetzung")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+
+                HStack(spacing: 10) {
+                    GoalStatTile(label: "KÖRPERFETT", value: bodyFatPercent.map { trendFormat($0, decimals: 1) + " %" } ?? "–")
+                    GoalStatTile(label: "MUSKELMASSE", value: leanBodyMassKg.map { trendFormat($0, decimals: 1) + " kg" } ?? "–")
+                    GoalStatTile(label: "BMI", value: bmi.map { trendFormat($0, decimals: 1) } ?? "–")
+                }
+            }
+            .goalGlassCard()
+        }
+    }
+
+    /// Reverse-chronologische Liste aller Gewichtsmessungen mit Differenz zur jeweils vorherigen
+    /// Messung – bewusst ohne Farbwertung (grün/rot), da Zunahme je nach individuellem Ziel gut oder
+    /// schlecht sein kann.
+    @ViewBuilder
+    private var measurementsCard: some View {
+        if !measurements.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Messungen")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+
+                VStack(spacing: 0) {
+                    ForEach(Array(measurements.prefix(10).enumerated()), id: \.offset) { index, entry in
+                        let previous: Double? = index + 1 < measurements.count ? measurements[index + 1].weight : nil
+                        let delta = previous.map { entry.weight - $0 }
+
+                        HStack {
+                            Text(Self.measurementDateFormatter.string(from: entry.date))
+                                .font(.system(size: 13.5, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textMuted)
+                            Spacer()
+                            Text(trendFormat(entry.weight, decimals: 1) + " kg")
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .foregroundStyle(GoalCardPalette.textPrimary)
+                            if let delta, abs(delta) > 0.05 {
+                                Text("\(delta > 0 ? "+" : "−")\(trendFormat(abs(delta), decimals: 1))")
+                                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                                    .foregroundStyle(GoalCardPalette.textMuted)
+                                    .frame(minWidth: 44, alignment: .trailing)
+                            }
+                        }
+                        .padding(.vertical, 9)
+
+                        if index < min(measurements.count, 10) - 1 {
+                            DashedDivider()
+                        }
+                    }
+                }
+            }
+            .goalGlassCard()
+        }
+    }
+
     // MARK: Schritte / Kalorien (Wochenübersicht)
 
     private var stepsNote: String {
@@ -1067,6 +1295,303 @@ struct GoalDetailView: View {
         .goalGlassCard()
     }
 
+    // MARK: Schritte (Aktivität/Serie/Statistik-Kacheln)
+
+    /// "Aktivität"-Karte mit Tag/Woche/Monat-Umschalter: Tag zeigt Schritte pro Stunde
+    /// (`HealthKitManager.fetchHourlySteps`), Woche/Monat dieselbe `WeeklyBarChartView` wie die
+    /// Kalorien-Wochenübersicht, nur mit wochenweise aufsummierten Werten im Monats-Modus.
+    @ViewBuilder
+    private var activityCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Aktivität")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Spacer()
+                HStack(spacing: 4) {
+                    ForEach(ActivityMode.allCases) { mode in
+                        Button { activityMode = mode } label: {
+                            Text(mode.rawValue)
+                                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                                .foregroundStyle(mode == activityMode ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(mode == activityMode ? Color.white.opacity(0.1) : .clear, in: Capsule())
+                        }
+                        .buttonStyle(PlayfulPressStyle())
+                    }
+                }
+                .padding(3)
+                .background(Color.white.opacity(0.05), in: Capsule())
+            }
+
+            switch activityMode {
+            case .day:
+                if hourlySteps.contains(where: { $0.steps > 0 }) {
+                    HourlyStepsChartView(points: hourlySteps, accent: accent)
+                        .frame(height: 130)
+                } else {
+                    Text("Noch keine stündlichen Schrittdaten für heute.")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: .infinity)
+                }
+            case .week:
+                WeeklyBarChartView(points: weeklySteps, goal: Double(goalsStore.targetSteps), accent: accent, decimals: 0)
+                    .frame(height: 150)
+            case .month:
+                if monthlyStepBuckets.isEmpty {
+                    Text("Noch nicht genug Daten für diesen Zeitraum.")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
+                        .padding(.vertical, 20)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    WeeklyBarChartView(
+                        points: monthlyStepBuckets, goal: Double(goalsStore.targetSteps) * 7, accent: accent, decimals: 0,
+                        labelFormatter: { Self.weekLabelFormatter.string(from: $0) }
+                    )
+                    .frame(height: 150)
+                }
+            }
+        }
+        .goalGlassCard()
+    }
+
+    /// Anzahl aufeinanderfolgender Tage mit erreichtem Schritteziel (siehe `currentStreak`).
+    private var streakCard: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(accent.tint)
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(accent.bright)
+            }
+            .frame(width: 48, height: 48)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(currentStreak == 1 ? "1 Tag in Folge" : "\(currentStreak) Tage in Folge")
+                    .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Text("Tagesziel von \(goalsStore.targetSteps) Schritten erreicht")
+                    .font(.system(size: 12.5, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+            }
+            Spacer()
+        }
+        .goalGlassCard()
+    }
+
+    /// Distanz/Aktiv-Minuten/Etagen/Kalorien des Tages – Distanz und Kalorien liegen bereits im täglichen
+    /// Verlauf (`StrainMetrics`), Aktiv-Minuten und Etagen sind auf Abruf geladene HealthKit-Werte.
+    private var stepsStatTileRow: some View {
+        let distanceKm = (strainHistory.last?.totalDistance ?? 0) / 1000
+        let kcal = strainHistory.last?.activeEnergyBurned ?? 0
+
+        return HStack(spacing: 10) {
+            GoalStatTile(label: "DISTANZ", value: trendFormat(distanceKm, decimals: 1) + " km")
+            GoalStatTile(label: "AKTIV", value: exerciseMinutes.map { "\(Int($0.rounded())) min" } ?? "–")
+            GoalStatTile(label: "ETAGEN", value: flightsClimbed.map { "\(Int($0.rounded()))" } ?? "–")
+            GoalStatTile(label: "KCAL", value: "\(Int(kcal.rounded()))")
+        }
+    }
+
+    // MARK: Kalorien (Energiebilanz/Makros/Mahlzeiten)
+
+    /// Grundumsatz (`EnergyBalanceCalculator`) + Aktivkalorien vs. Aufnahme – blendet sich aus, solange
+    /// Körpergröße oder Geburtsdatum in Apple Health fehlen (siehe `UserProfile.heightCm`/`.age`).
+    @ViewBuilder
+    private var energyBalanceCard: some View {
+        if let weight = currentWeightKg, let heightCm = userProfile.heightCm, let age = userProfile.age {
+            let bmr = EnergyBalanceCalculator.basalMetabolicRate(weightKg: weight, heightCm: heightCm, age: age, biologicalSex: userProfile.biologicalSex)
+            let activeEnergy = strainHistory.last?.activeEnergyBurned ?? 0
+            let verbrauch = bmr + activeEnergy
+            let aufnahme = weeklyCalories.last?.value ?? 0
+            let balance = aufnahme - verbrauch
+
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Energiebilanz")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+
+                HStack(spacing: 10) {
+                    GoalStatTile(label: "GRUNDUMSATZ", value: "\(Int(bmr.rounded())) kcal")
+                    GoalStatTile(label: "VERBRAUCH", value: "\(Int(verbrauch.rounded())) kcal")
+                    GoalStatTile(label: "AUFNAHME", value: "\(Int(aufnahme.rounded())) kcal")
+                }
+
+                Text(balance > 0
+                    ? "Überschuss von \(Int(balance.rounded())) kcal heute."
+                    : "Defizit von \(Int(abs(balance).rounded())) kcal heute.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .lineSpacing(3)
+            }
+            .goalGlassCard()
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Energiebilanz")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Text("Für die Energiebilanz fehlen Angaben in Apple Health (Körpergröße und/oder Geburtsdatum).")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .lineSpacing(3)
+            }
+            .goalGlassCard()
+        }
+    }
+
+    /// Protein/Kohlenhydrate/Fett des Tages (`HealthKitManager.fetchMacros`) gegen Zielwerte aus einem
+    /// 30/40/30-kcal-Split des Kalorienziels.
+    private var macrosCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Makros")
+                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textPrimary)
+
+            VStack(spacing: 14) {
+                macroRow(label: "Protein", current: macros.protein, target: macroTargets.protein, color: AppPalette.fillSuccess)
+                macroRow(label: "Kohlenhydrate", current: macros.carbs, target: macroTargets.carbs, color: AppPalette.accentBlue)
+                macroRow(label: "Fett", current: macros.fat, target: macroTargets.fat, color: AppPalette.accentCoral)
+            }
+        }
+        .goalGlassCard()
+    }
+
+    private func macroRow(label: String, current: Double?, target: Double, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(label)
+                    .font(.system(size: 13.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Spacer()
+                Text("\(Int((current ?? 0).rounded()))g / \(Int(target.rounded()))g")
+                    .font(.system(size: 12.5, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(GoalCardPalette.track)
+                    Capsule()
+                        .fill(color)
+                        .frame(width: proxy.size.width * Statistics.clamp((current ?? 0) / max(target, 1), 0, 1))
+                }
+            }
+            .frame(height: 6)
+        }
+    }
+
+    /// Heutige Mahlzeiten aus `foodLogStore`, gruppiert nach `FoodEntry.MealType`, mit Lösch-Button pro
+    /// Zeile – bewusst kein `List`, da die ganze Detailansicht bereits in einer `ScrollView` steckt.
+    @ViewBuilder
+    private var mealsCard: some View {
+        let todayEntries = foodLogStore.entries(for: Date())
+
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Mahlzeiten")
+                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .foregroundStyle(GoalCardPalette.textPrimary)
+
+            if todayEntries.isEmpty {
+                Text("Noch keine Mahlzeiten heute geloggt.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .padding(.vertical, 8)
+            } else {
+                VStack(spacing: 14) {
+                    ForEach(FoodEntry.MealType.allCases) { mealType in
+                        let entries = todayEntries.filter { $0.mealType == mealType }
+                        if !entries.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text(mealType.label)
+                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(GoalCardPalette.textMuted)
+                                    Spacer()
+                                    Text("\(Int(entries.reduce(0) { $0 + $1.kcal }.rounded())) kcal")
+                                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                                        .foregroundStyle(GoalCardPalette.textMuted)
+                                }
+                                ForEach(entries) { entry in
+                                    HStack {
+                                        Text(entry.name)
+                                            .font(.system(size: 14, design: .rounded))
+                                            .foregroundStyle(GoalCardPalette.textPrimary)
+                                        Spacer()
+                                        Text("\(Int(entry.kcal.rounded())) kcal")
+                                            .font(.system(size: 13, design: .rounded))
+                                            .foregroundStyle(GoalCardPalette.textMuted)
+                                        Button { foodLogStore.delete(entry) } label: {
+                                            Image(systemName: "xmark.circle.fill")
+                                                .font(.system(size: 15))
+                                                .foregroundStyle(GoalCardPalette.textFaint)
+                                        }
+                                        .buttonStyle(PlayfulPressStyle())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .goalGlassCard()
+    }
+
+    /// Favoriten (häufigste Positionen der letzten 90 Tage, siehe `FoodLogStore.favorites`) zum
+    /// Ein-Tipp-erneut-Loggen, plus manueller Eintrag über `FoodEntrySheet`.
+    @ViewBuilder
+    private var quickAddCard: some View {
+        let favorites = foodLogStore.favorites()
+
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Schnell hinzufügen")
+                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textPrimary)
+                Spacer()
+                Button {
+                    foodEntryMealType = defaultMealTypeForNow()
+                    showingFoodEntry = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(GoalCardPalette.background)
+                        .frame(width: 28, height: 28)
+                        .background(accent.buttonGradient, in: Circle())
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
+
+            if favorites.isEmpty {
+                Text("Geloggte Mahlzeiten erscheinen hier als Favoriten zum schnellen erneuten Hinzufügen.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GoalCardPalette.textMuted)
+                    .lineSpacing(3)
+            } else {
+                FoodFavoriteChipsView(favorites: favorites, accent: accent) { favorite in
+                    foodLogStore.add(
+                        name: favorite.name, kcal: favorite.kcal, proteinG: favorite.proteinG,
+                        carbsG: favorite.carbsG, fatG: favorite.fatG, mealType: favorite.mealType
+                    )
+                }
+            }
+        }
+        .goalGlassCard()
+    }
+
+    /// Schätzt anhand der Tageszeit die passende Mahlzeit für den "+"-Button in "Schnell hinzufügen" vor.
+    private func defaultMealTypeForNow() -> FoodEntry.MealType {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<11: return .breakfast
+        case 11..<15: return .lunch
+        case 15..<18: return .snack
+        default: return .dinner
+        }
+    }
+
     /// Grobe Plausibilitätsprüfung (20-300 kg) statt eines Fehlers erst beim HealthKit-Schreibversuch –
     /// Tippfehler wie "725" statt "72,5" landen so nicht als Ausreißer im Gewichtsverlauf/in Health.
     private func saveWeightInput() {
@@ -1150,6 +1675,9 @@ private struct WeeklyBarChartView: View {
     let goal: Double?
     let accent: GoalCardPalette.Accent
     let decimals: Int
+    /// Ersetzt das Standard-Wochentagskürzel unter den Balken, z.B. für den "Monat"-Modus der
+    /// "Aktivität"-Karte (dort steht das Startdatum jeder Wochen-Kachel statt eines Wochentags).
+    var labelFormatter: ((Date) -> String)? = nil
 
     private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -1198,7 +1726,7 @@ private struct WeeklyBarChartView: View {
 
             HStack(spacing: 10) {
                 ForEach(Array(points.enumerated()), id: \.offset) { _, point in
-                    Text(Self.dayFormatter.string(from: point.date))
+                    Text(labelFormatter?(point.date) ?? Self.dayFormatter.string(from: point.date))
                         .font(.system(size: 10, design: .rounded))
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .frame(maxWidth: .infinity)
@@ -1208,12 +1736,77 @@ private struct WeeklyBarChartView: View {
     }
 }
 
+/// Schmales Balkendiagramm für Schritte pro Stunde (Tag-Modus der "Aktivität"-Karte, siehe
+/// `HealthKitManager.fetchHourlySteps`) – bewusst ein eigener, einfacherer Chart statt einer
+/// Wiederverwendung von `WeeklyBarChartView` (24 statt 7 Balken, keine Ziellinie/Wert-Labels nötig).
+private struct HourlyStepsChartView: View {
+    let points: [(hour: Int, steps: Double)]
+    let accent: GoalCardPalette.Accent
+
+    private var maxValue: Double { max(points.map(\.steps).max() ?? 0, 1) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { proxy in
+                HStack(alignment: .bottom, spacing: 2) {
+                    ForEach(points, id: \.hour) { entry in
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(AnyShapeStyle(accent.bright.opacity(entry.steps > 0 ? 0.75 : 0.12)))
+                            .frame(height: max(proxy.size.height * CGFloat(entry.steps / maxValue), entry.steps > 0 ? 2 : 1))
+                    }
+                }
+                .frame(height: proxy.size.height, alignment: .bottom)
+            }
+            HStack {
+                ForEach([0, 6, 12, 18], id: \.self) { hour in
+                    Text("\(hour) Uhr")
+                        .font(.system(size: 10, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
+                    if hour != 18 { Spacer() }
+                }
+            }
+        }
+    }
+}
+
+/// Anklickbare Chips der häufigsten Mahlzeiten-Positionen ("Schnell hinzufügen"-Karte) – als
+/// `LazyVGrid` mit adaptiven Spalten statt eines eigenen Flow-Layouts umgesetzt.
+private struct FoodFavoriteChipsView: View {
+    let favorites: [FoodEntry]
+    let accent: GoalCardPalette.Accent
+    let onTap: (FoodEntry) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(favorites) { favorite in
+                Button { onTap(favorite) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(favorite.name)
+                            .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textPrimary)
+                            .lineLimit(1)
+                        Text("\(Int(favorite.kcal.rounded())) kcal")
+                            .font(.system(size: 11, design: .rounded))
+                            .foregroundStyle(GoalCardPalette.textMuted)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(accent.bright.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
+        }
+    }
+}
+
 #Preview("Ziele") {
     ZStack {
         GoalCardPalette.background.ignoresSafeArea()
         TrendCard(
-            recoveryHistory: [], strainHistory: [],
-            goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(),
+            recoveryHistory: [], strainHistory: [], userProfile: .default,
+            goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(), foodLogStore: FoodLogStore(),
             onSaveWeight: { _ in }
         )
         .padding()

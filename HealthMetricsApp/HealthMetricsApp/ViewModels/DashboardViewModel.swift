@@ -38,6 +38,7 @@ final class DashboardViewModel: ObservableObject {
             try await healthKitManager.requestAuthorization()
             dataStore.isAuthorized = true
             await applyGoogleProfileToUser()
+            await applyHeightToUser()
             await loadHistory()
         } catch {
             errorMessage = error.localizedDescription
@@ -67,6 +68,13 @@ final class DashboardViewModel: ObservableObject {
         // mit demselben Alter.
         guard let age = try? await googleHealthService.fetchProfile() else { return }
         dataStore.userProfile.dateOfBirth = Calendar.current.date(byAdding: .year, value: -age, to: Date())
+    }
+
+    /// Körpergröße für BMI/Grundumsatz (siehe `EnergyBalanceCalculator`) – ändert sich praktisch nie,
+    /// daher genügt ein einmaliger Abruf statt eines Teils der täglichen Historie-Schleife.
+    private func applyHeightToUser() async {
+        guard dataStore.userProfile.heightCm == nil else { return }
+        dataStore.userProfile.heightCm = try? await healthKitManager.fetchHeight()
     }
 
     /// Google Health nur für heute/gestern (und nur wenn verbunden) – Apple Health für alles Ältere.
