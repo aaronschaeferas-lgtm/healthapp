@@ -1,50 +1,43 @@
 import SwiftUI
 
-/// Feste, theme-unabhängige Design-Sprache für die "Ziele"-Karte (Gewicht/Schritte/Kalorien) und ihre
-/// Vollbild-Detailansichten (siehe `TrendCard`/`GoalDetailView` in TrendCard.swift) – 1:1 nach einer vom
-/// Nutzer bereitgestellten Referenzvorlage umgesetzt. Bewusst NICHT an `AppPalette.theme` gekoppelt: Der
-/// dunkle Glas-Look bleibt hier immer derselbe, unabhängig davon ob sonst "Verspielt" oder "Liquid Glass"
-/// aktiv ist – für genau diese drei Bereiche wurde exakt diese Vorlage gewünscht, unabhängig vom Rest der App.
+/// Hilfstypen speziell für die "Ziele"-Karte (Gewicht/Schritte/Kalorien) und ihre Vollbild-
+/// Detailansichten (siehe `TrendCard`/`GoalDetailView` in TrendCard.swift). Die Farben/Radien selbst
+/// leben nicht mehr getrennt hier, sondern sind reine Aliase auf `AppPalette` (seit es nur noch ein
+/// einziges, dunkles App-Design gibt, siehe `AppPalette.swift` – vorher war das hier bewusst
+/// theme-unabhängig, weil es neben "Verspielt" existierte).
 enum GoalCardPalette {
-    static let background = Color(hex: "#0A0A0D")
-    static let textPrimary = Color(hex: "#F2F2F5")
-    static let textMuted = Color(hex: "#A7A7B4")
-    static let textFaint = Color(hex: "#7A7A88")
-    static let track = Color.white.opacity(0.08)
-    static let cardBorderTop = Color.white.opacity(0.32)
-    static let cardBorderSide = Color.white.opacity(0.14)
-    static let cardRadius: CGFloat = 30
+    static var background: Color { AppPalette.bgApp }
+    static var textPrimary: Color { AppPalette.textPrimary }
+    static var textMuted: Color { AppPalette.textSecondary }
+    static var textFaint: Color { AppPalette.textMuted }
+    static var track: Color { AppPalette.fillControl }
     static let tileRadius: CGFloat = 16
 
     /// Die drei Ziel-Kategorien mit ihrer jeweiligen Akzentfarbe (heller/dunkler Ton für die
     /// Verlaufsfüllung von Ringen/Balken/Button, siehe `.gradient`/`.buttonGradient`) – exakt dieselben
-    /// zwei Farbtöne, mit denen die Referenzvorlage auch die Recovery/Sleep/Strain-Ringe einfärbt.
+    /// zwei Farbtöne, mit denen `AppPalette` auch die Recovery/Sleep/Strain-Ringe einfärbt.
     enum Accent: String, Identifiable, CaseIterable {
         case weight, steps, calories
         var id: String { rawValue }
 
         var bright: Color {
             switch self {
-            case .weight: return Color(hex: "#5CF0C0")
-            case .steps: return Color(hex: "#8FD4FF")
-            case .calories: return Color(hex: "#FDB27E")
+            case .weight: return AppPalette.fillSuccess
+            case .steps: return AppPalette.accentBlue
+            case .calories: return AppPalette.accentCoral
             }
         }
         var dark: Color {
             switch self {
-            case .weight: return Color(hex: "#1F9C74")
-            case .steps: return Color(hex: "#4A87C4")
-            case .calories: return Color(hex: "#D9702E")
+            case .weight: return AppPalette.fillSuccessDark
+            case .steps: return AppPalette.accentBlueDark
+            case .calories: return AppPalette.accentCoralDark
             }
         }
         /// Für Balken/Ringe (dunkel → hell).
-        var gradient: LinearGradient {
-            LinearGradient(colors: [dark, bright], startPoint: .leading, endPoint: .trailing)
-        }
+        var gradient: LinearGradient { AppPalette.gradient(bright, dark) }
         /// Für den primären CTA-Button (hell → dunkel, andere Richtung als `.gradient` – 1:1 wie in der Vorlage).
-        var buttonGradient: LinearGradient {
-            LinearGradient(colors: [bright, dark], startPoint: .topLeading, endPoint: .bottomTrailing)
-        }
+        var buttonGradient: LinearGradient { AppPalette.buttonGradient(bright, dark) }
         var tint: Color { bright.opacity(0.14) }
         var tintBorder: Color { bright.opacity(0.35) }
 
@@ -78,44 +71,11 @@ func ratioGoalProgress(current: Double?, target: Double) -> Double {
     return Statistics.clamp(current / target, 0, 1)
 }
 
-/// Die dunkle "Glas"-Karte der Referenzvorlage: dezenter Verlaufs-Überzug, oben heller angelaufener Rand
-/// (wirkt wie ein Lichtreflex am oberen Kartenrand), weicher Streuschatten. Anders als `PlayfulCardStyle`
-/// (siehe `AppPalette.swift`) fix auf dieses eine dunkle Aussehen, nicht auf `AppPalette.theme` reagierend.
-struct GoalGlassCard: ViewModifier {
-    var radius: CGFloat = GoalCardPalette.cardRadius
-    var padding: CGFloat = 20
-
-    func body(content: Content) -> some View {
-        content
-            .padding(padding)
-            .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(GoalCardPalette.background)
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.1), Color.white.opacity(0.02)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    )
-            }
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: [GoalCardPalette.cardBorderTop, GoalCardPalette.cardBorderSide],
-                            startPoint: .top, endPoint: .bottom
-                        ),
-                        lineWidth: 1
-                    )
-            )
-            .shadow(color: .black.opacity(0.45), radius: 17, x: 0, y: 12)
-    }
-}
-
 extension View {
-    func goalGlassCard(radius: CGFloat = GoalCardPalette.cardRadius, padding: CGFloat = 20) -> some View {
-        modifier(GoalGlassCard(radius: radius, padding: padding))
+    /// Alias auf `.playfulCard()` mit den Standardmaßen der Referenzvorlage – seit `PlayfulCardStyle`
+    /// exakt an diese Vorlage angeglichen ist, gibt es keinen eigenen Karten-Stil mehr hier.
+    func goalGlassCard(radius: CGFloat = AppPalette.radiusCard, padding: CGFloat = 20) -> some View {
+        playfulCard(padding: padding, cornerRadius: radius)
     }
 }
 

@@ -1,13 +1,10 @@
 import SwiftUI
 
 /// Erste Karte im Fitness-Tab: oben das Fitness-Briefing (auf Wunsch in DERSELBEN Karte statt einer
-/// eigenen), darunter die Ring-Übersicht – "Verspielt": drei einzelne Ring-Buttons (Schlaf/Erholung/
-/// Belastung, jeweils leicht rotiert), "Liquid Glass": ein konzentrischer Dreifach-Ring nach der
-/// hochgeladenen Vorlage (App-Liquid-Glass-Design.png) mit einer aus Schlaf+Erholung gemittelten
-/// Gesamt-Kennzahl in der Mitte und drei antippbaren Kacheln darunter. Beide Varianten steuern
-/// dieselben drei Detail-Panels darunter. Die "Ziele"-Karte (`TrendCard`) ist NICHT mehr Teil dieser
-/// Karte – die hat seit ihrem eigenen dunklen 1:1-Referenz-Look (siehe `GoalCardPalette.swift`) wieder
-/// ihre eigene, unabhängige Karte in `DashboardView` (direkt darunter).
+/// eigenen), darunter ein konzentrischer Dreifach-Ring (Schlaf/Erholung/Belastung) mit einer aus
+/// Schlaf+Erholung gemittelten Gesamt-Kennzahl in der Mitte und drei antippbaren Kacheln darunter, die
+/// dieselben drei Detail-Panels darunter auf-/zuklappen. Die "Ziele"-Karte (`TrendCard`) ist NICHT mehr
+/// Teil dieser Karte – die hat ihre eigene, unabhängige Karte in `DashboardView` (direkt darunter).
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
     let recoveryMetrics: RecoveryMetrics?
@@ -39,37 +36,14 @@ struct MetricSummaryCard: View {
             )
             .padding(.bottom, 18)
 
-            if AppPalette.theme == .liquidGlass {
-                LiquidGlassHeroRings(
-                    sleepScore: sleepMetrics?.sleepPerformanceScore,
-                    recoveryScore: recoveryMetrics?.recoveryScore,
-                    strainScore: strainMetrics?.strainScore,
-                    sleepExpanded: $sleepExpanded,
-                    recoveryExpanded: $recoveryExpanded,
-                    strainExpanded: $strainExpanded
-                )
-            } else {
-                HStack(spacing: 10) {
-                    ringButton(
-                        title: "Schlaf", color: AppPalette.blue, rotation: -2,
-                        progress: (sleepMetrics?.sleepPerformanceScore ?? 0) / 100,
-                        valueText: "\(Int((sleepMetrics?.sleepPerformanceScore ?? 0).rounded())) %",
-                        isExpanded: $sleepExpanded
-                    )
-                    ringButton(
-                        title: "Erholung", color: AppPalette.teal, rotation: 1.5,
-                        progress: (recoveryMetrics?.recoveryScore ?? 0) / 100,
-                        valueText: "\(Int((recoveryMetrics?.recoveryScore ?? 0).rounded())) %",
-                        isExpanded: $recoveryExpanded
-                    )
-                    ringButton(
-                        title: "Belastung", color: AppPalette.coral, rotation: -1,
-                        progress: (strainMetrics?.strainScore ?? 0) / 21,
-                        valueText: String(format: "%.0f", strainMetrics?.strainScore ?? 0),
-                        isExpanded: $strainExpanded
-                    )
-                }
-            }
+            LiquidGlassHeroRings(
+                sleepScore: sleepMetrics?.sleepPerformanceScore,
+                recoveryScore: recoveryMetrics?.recoveryScore,
+                strainScore: strainMetrics?.strainScore,
+                sleepExpanded: $sleepExpanded,
+                recoveryExpanded: $recoveryExpanded,
+                strainExpanded: $strainExpanded
+            )
 
             detailPanel(isExpanded: sleepExpanded, background: AppPalette.detailSleepBg) {
                 SleepExpandedDetail(metrics: sleepMetrics)
@@ -85,39 +59,6 @@ struct MetricSummaryCard: View {
     }
 
     @ViewBuilder
-    private func ringButton(
-        title: String, color: Color, rotation: Double,
-        progress: Double, valueText: String, isExpanded: Binding<Bool>
-    ) -> some View {
-        Button {
-            withAnimation(.playful) {
-                isExpanded.wrappedValue.toggle()
-            }
-        } label: {
-            VStack(spacing: 4) {
-                MetricProgressRing(progress: progress, displayValue: "", color: color, diameter: 46, rimWidth: 6)
-                Text(valueText)
-                    .font(AppPalette.display(15, weight: .heavy))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text(title)
-                    .font(AppPalette.body(10.5, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
-                Image(systemName: "chevron.down")
-                    .font(AppPalette.body(11))
-                    .foregroundStyle(AppPalette.textMuted)
-                    .rotationEffect(.degrees(isExpanded.wrappedValue ? 180 : 0))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthCard))
-            .playfulShadow()
-            .rotationEffect(.degrees(rotation))
-        }
-        .buttonStyle(PlayfulPressStyle())
-    }
-
-    @ViewBuilder
     private func detailPanel<Content: View>(isExpanded: Bool, background: Color, @ViewBuilder content: () -> Content) -> some View {
         if isExpanded {
             content()
@@ -130,11 +71,10 @@ struct MetricSummaryCard: View {
     }
 }
 
-/// Liquid-Glass-Ersatz für die drei einzelnen Ring-Buttons: ein konzentrischer Dreifach-Ring
-/// (Erholung außen/Schlaf mitte/Belastung innen – exakt die Reihenfolge & Radienverhältnisse aus den
-/// SVG-Kreisen der Vorlage, r=88/70/52) mit einer aus Schlaf+Erholung gemittelten Gesamt-Kennzahl groß
-/// in der Mitte (bewusst eine simple Zahl, keine eigene Formel), darunter drei Kacheln, die weiterhin
-/// dieselben Detail-Panels wie die Verspielt-Variante auf-/zuklappen.
+/// Konzentrischer Dreifach-Ring (Erholung außen/Schlaf mitte/Belastung innen – exakt die Reihenfolge &
+/// Radienverhältnisse aus den SVG-Kreisen der Vorlage, r=88/70/52) mit einer aus Schlaf+Erholung
+/// gemittelten Gesamt-Kennzahl groß in der Mitte (bewusst eine simple Zahl, keine eigene Formel),
+/// darunter drei Kacheln, die die Detail-Panels auf-/zuklappen.
 private struct LiquidGlassHeroRings: View {
     let sleepScore: Double?
     let recoveryScore: Double?

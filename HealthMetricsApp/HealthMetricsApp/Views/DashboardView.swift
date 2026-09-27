@@ -14,7 +14,6 @@ struct DashboardView: View {
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject private var fitnessGoalsStore = FitnessGoalsStore()
     @StateObject private var nutritionGoalStore = NutritionGoalStore()
-    @StateObject private var themeStore = ThemeStore()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
     @State private var showingAPIKeySettings = false
@@ -59,12 +58,10 @@ struct DashboardView: View {
         ZStack {
             AppPalette.bgApp.ignoresSafeArea()
 
-            // Nur im Liquid-Glass-Theme: vier verschwommene Farbflächen in den Ecken, die den
-            // `.ultraThinMaterial`-Karten (siehe PlayfulCardStyle) ihren typischen, leicht farbig
-            // getönten Blur-Schimmer geben – ohne sie wäre der Blur nur ein flaches Grau.
-            if AppPalette.theme == .liquidGlass {
-                LiquidGlassBackdrop().ignoresSafeArea()
-            }
+            // Vier verschwommene Farbflächen in den Ecken, die den `.ultraThinMaterial`-Karten (siehe
+            // PlayfulCardStyle) ihren typischen, leicht farbig getönten Blur-Schimmer geben – ohne sie
+            // wäre der Blur nur ein flaches Grau.
+            LiquidGlassBackdrop().ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -111,14 +108,12 @@ struct DashboardView: View {
                                 }
                             }
                         } label: {
-                            // "Verspielt": kräftiges Gelb als Sticker-Akzent. "Liquid Glass": derselbe
-                            // neutrale Frosted-Kreis wie der Einstellungen-Button daneben – ein
-                            // farbiger Kreis passte optisch nicht zum ruhigeren Glas-Look (wirkte "orange").
+                            // Derselbe neutrale Frosted-Kreis wie der Einstellungen-Button daneben.
                             Image(systemName: "arrow.clockwise")
                                 .font(AppPalette.display(15, weight: .semibold))
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .padding(10)
-                                .background(AppPalette.theme == .liquidGlass ? AppPalette.surface : AppPalette.yellow, in: Circle())
+                                .background(AppPalette.surface, in: Circle())
                                 .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                                 .playfulShadow()
                                 .rotationEffect(.degrees(isRefreshing ? 360 : 0))
@@ -180,14 +175,6 @@ struct DashboardView: View {
                     .foregroundStyle(AppPalette.textPrimary)
             }
         }
-        // `AppPalette.xxx` sind statische Werte, keine `@Published`-Bindings – eine View liest ihren
-        // aktuellen Wert nur einmal beim (Neu-)Aufbau ihres body. `.id(themeStore.current)` zwingt
-        // SwiftUI bei einem Designwechsel, den kompletten Inhalt als "neue" View zu behandeln und von
-        // Grund auf neu zu bauen, wodurch jede `AppPalette.xxx`-Abfrage den frisch gesetzten Wert
-        // sieht. `.transition` + das `withAnimation` in der Einstellungen-Karte (siehe
-        // `APIKeySettingsSheet`) sorgen für ein weiches Über-/Ausblenden statt eines harten Sprungs.
-        .id(themeStore.current)
-        .transition(.opacity)
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
             Button("OK") { viewModel.errorMessage = nil }
         }, message: {
@@ -207,7 +194,7 @@ struct DashboardView: View {
             }
         }
         .sheet(isPresented: $showingAPIKeySettings) {
-            APIKeySettingsSheet(settings: apiKeySettings, themeStore: themeStore, goalsStore: fitnessGoalsStore, nutritionGoalStore: nutritionGoalStore, googleHealthAuth: googleHealthAuth)
+            APIKeySettingsSheet(settings: apiKeySettings, goalsStore: fitnessGoalsStore, nutritionGoalStore: nutritionGoalStore, googleHealthAuth: googleHealthAuth)
         }
         // Cardio lässt sich nicht mehr manuell abhaken (siehe TrainingAvatarCard.handleTap) – stattdessen
         // bei jedem (Neu-)Laden der Health-Daten neu auswerten, ob diese Woche ein automatisch erkanntes

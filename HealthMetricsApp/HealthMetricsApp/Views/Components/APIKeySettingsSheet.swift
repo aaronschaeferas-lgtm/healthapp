@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Zentrales Einstellungs-Sheet: oben das App-Design (siehe `ThemeStore`/`AppTheme`), dann die
-/// Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten, siehe `FitnessGoalsStore` – werden hier bearbeitet,
-/// nicht mehr direkt in der "Ziele"-Karte), zuletzt der Anthropic-API-Schlüssel für Kassenzettel-Scan
-/// (Claude Vision, `ReceiptScanService`) und Fitness-Briefing (`FitnessBriefingService`). Der Schlüssel
-/// wird im Schlüsselbund gespeichert (`APIKeySettingsStore`), Design/Ziele in UserDefaults.
+/// Zentrales Einstellungs-Sheet: oben die Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten, siehe
+/// `FitnessGoalsStore` – werden hier bearbeitet, nicht mehr direkt in der "Ziele"-Karte), zuletzt der
+/// Anthropic-API-Schlüssel für Kassenzettel-Scan (Claude Vision, `ReceiptScanService`) und
+/// Fitness-Briefing (`FitnessBriefingService`). Der Schlüssel wird im Schlüsselbund gespeichert
+/// (`APIKeySettingsStore`), Ziele in UserDefaults.
 struct APIKeySettingsSheet: View {
     @ObservedObject var settings: APIKeySettingsStore
-    @ObservedObject var themeStore: ThemeStore
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
@@ -31,10 +30,6 @@ struct APIKeySettingsSheet: View {
                     .buttonStyle(PlayfulPressStyle())
                 }
 
-                designSection
-
-                DashedDivider()
-
                 goalsSection
 
                 DashedDivider()
@@ -54,58 +49,6 @@ struct APIKeySettingsSheet: View {
         .onAppear {
             draft = settings.apiKey
             geminiDraft = settings.geminiApiKey
-        }
-    }
-
-    private var designSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("DESIGN")
-                .font(AppPalette.body(11, weight: .semibold))
-                .tracking(0.3)
-                .foregroundStyle(AppPalette.textMuted)
-
-            VStack(spacing: 8) {
-                ForEach(AppTheme.allCases) { theme in
-                    Button {
-                        guard themeStore.current != theme else { return }
-                        withAnimation(.easeInOut(duration: 0.5)) {
-                            themeStore.current = theme
-                        }
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: theme.icon)
-                                .font(AppPalette.body(15, weight: .semibold))
-                                .foregroundStyle(themeStore.current == theme ? AppPalette.fillSuccess : AppPalette.textMuted)
-                                .frame(width: 26)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(theme.label)
-                                    .font(AppPalette.body(14, weight: .semibold))
-                                    .foregroundStyle(AppPalette.textPrimary)
-                                Text(theme.subtitle)
-                                    .font(AppPalette.body(11.5))
-                                    .foregroundStyle(AppPalette.textMuted)
-                            }
-                            Spacer()
-                            if themeStore.current == theme {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(AppPalette.body(17))
-                                    .foregroundStyle(AppPalette.fillSuccess)
-                                    .transition(.playfulPop)
-                            }
-                        }
-                        .padding(12)
-                        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous)
-                                .stroke(
-                                    themeStore.current == theme ? AppPalette.fillSuccess : AppPalette.ink,
-                                    lineWidth: themeStore.current == theme ? AppPalette.borderWidthItem : AppPalette.borderWidthThin
-                                )
-                        )
-                    }
-                    .buttonStyle(PlayfulPressStyle())
-                }
-            }
         }
     }
 
@@ -329,5 +272,5 @@ private struct GoalStepperRow: View {
 }
 
 #Preview {
-    APIKeySettingsSheet(settings: APIKeySettingsStore(), themeStore: ThemeStore(), goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(), googleHealthAuth: GoogleHealthAuthManager())
+    APIKeySettingsSheet(settings: APIKeySettingsStore(), goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(), googleHealthAuth: GoogleHealthAuthManager())
 }

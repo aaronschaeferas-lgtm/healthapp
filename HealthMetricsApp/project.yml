@@ -39,16 +39,6 @@ targets:
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
-        # Playful Redesign: Bricolage Grotesque (Überschriften) + Inter (Fließtext/UI), siehe AppPalette.swift.
-        UIAppFonts:
-          - BricolageGrotesque-Medium.ttf
-          - BricolageGrotesque-SemiBold.ttf
-          - BricolageGrotesque-Bold.ttf
-          - BricolageGrotesque-ExtraBold.ttf
-          - Inter-Regular.ttf
-          - Inter-Medium.ttf
-          - Inter-SemiBold.ttf
-          - Inter-Bold.ttf
         # Redirect-Ziel für den Google-OAuth-Login (Google Health API), siehe GoogleHealthAuthManager.
         # Muss exakt dem "iOS-URL-Schema" aus der Google Cloud Console entsprechen (GoogleHealthConfig.urlScheme).
         CFBundleURLTypes:
@@ -77,21 +67,13 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      # Entitlements ausschließen wie beim Haupt-Target – sonst wird sie zusätzlich als normale
-      # Bundle-Ressource eingebunden, was mit ihrer eigentlichen Rolle (CODE_SIGN_ENTITLEMENTS,
-      # siehe unten) kollidiert. Die Info.plist wird nicht mehr manuell im Ordner gepflegt (siehe
-      # "info:" unten) und taucht daher gar nicht mehr im Quellordner auf.
+      # Die Info.plist wird nicht mehr manuell im Ordner gepflegt (siehe "info:" unten) und taucht
+      # daher gar nicht mehr im Quellordner auf. Kein App-Group-Entitlement mehr nötig – seit es nur
+      # noch ein einziges, festes Design gibt (siehe AppPalette.swift), muss nichts mehr per
+      # UserDefaults zwischen App und Extension synchronisiert werden.
       - path: HealthWidgets
-        excludes:
-          - "HealthWidgets.entitlements"
       - path: Shared
       - path: HealthMetricsApp/Utilities/AppPalette.swift
-      - path: HealthMetricsApp/Utilities/FontRegistrar.swift
-      # Die Extension läuft als eigener Prozess mit eigenem Bundle – Schriften der Haupt-App sind ihr
-      # nicht automatisch zugänglich, deshalb dieselben Font-Dateien + UIAppFonts hier nochmal.
-      - path: HealthMetricsApp/Resources/Fonts
-    entitlements:
-      path: HealthWidgets/HealthWidgets.entitlements
     # Zwei manuelle Ansätze (info.path auf eine handgeschriebene Datei, und eine direkt gesetzte
     # INFOPLIST_FILE-Build-Setting) führten beide dazu, dass im fertig gebauten .appex-Bundle der
     # NSExtension-Schlüssel fehlte – die Datei kam auf dem Gerät offenbar nie so an, wie sie auf der
@@ -104,15 +86,6 @@ targets:
         CFBundleDisplayName: HealthWidgets
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        UIAppFonts:
-          - BricolageGrotesque-Medium.ttf
-          - BricolageGrotesque-SemiBold.ttf
-          - BricolageGrotesque-Bold.ttf
-          - BricolageGrotesque-ExtraBold.ttf
-          - Inter-Regular.ttf
-          - Inter-Medium.ttf
-          - Inter-SemiBold.ttf
-          - Inter-Bold.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets

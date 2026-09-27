@@ -4,48 +4,22 @@ import SwiftUI
 /// Push/Pull/Beine+Bauch öffnen per Antippen ein Sheet zum Eintragen der Übungen (Gewicht/Wdh.,
 /// siehe `WorkoutSheetView`); Cardio hat keine Übungsliste und wird direkt umgeschaltet. Der
 /// Erledigt-Status ist für die laufende Kalenderwoche persistiert, eingetragene Übungswerte dauerhaft
-/// als Historie (siehe `TrainingAvatarStore`). "Verspielt": Rang-Abzeichen (Kreis+Emoji) oben, das mit
-/// der Anzahl erledigter Einheiten wechselt. "Liquid Glass": kompakter Fortschritts-Ring ("Diese
-/// Woche"-Header nach der hochgeladenen Vorlage), derselbe Rangname als kleiner Text-Tag statt Emoji.
-/// Sind alle vier Einheiten erledigt, erscheint in beiden Themes zusätzlich ein Belohnungstext.
+/// als Historie (siehe `TrainingAvatarStore`). Kompakter Fortschritts-Ring ("Diese Woche"-Header) plus
+/// Rangname als kleiner Text-Tag. Sind alle vier Einheiten erledigt, erscheint zusätzlich ein
+/// Belohnungstext.
 struct TrainingAvatarCard: View {
     @ObservedObject var store: TrainingAvatarStore
     @State private var sheetCategory: WorkoutCategory?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Group {
-                if AppPalette.theme == .liquidGlass {
-                    LiquidGlassWeekHeader(doneCount: store.completed.count, total: WorkoutCategory.allCases.count)
-                } else {
-                    HStack(spacing: 14) {
-                        let badge = RankBadgeView(doneCount: store.completed.count)
-                        badge
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Dein Rang · diese Woche")
-                                .font(AppPalette.body(10.5, weight: .semibold))
-                                .tracking(0.4)
-                                .textCase(.uppercase)
-                                .foregroundStyle(AppPalette.textMuted)
-                            Text(badge.rankName)
-                                .font(AppPalette.display(19, weight: .heavy))
-                                .foregroundStyle(AppPalette.textPrimary)
-                        }
-                    }
-                }
-            }
-            .padding(.bottom, 16)
+            LiquidGlassWeekHeader(doneCount: store.completed.count, total: WorkoutCategory.allCases.count)
+                .padding(.bottom, 16)
 
             VStack(spacing: 9) {
                 ForEach(WorkoutCategory.allCases) { category in
-                    if AppPalette.theme == .liquidGlass {
-                        LiquidGlassWorkoutRow(category: category, isDone: store.isDone(category)) {
-                            handleTap(category)
-                        }
-                    } else {
-                        WorkoutItemRow(category: category, isDone: store.isDone(category)) {
-                            handleTap(category)
-                        }
+                    LiquidGlassWorkoutRow(category: category, isDone: store.isDone(category)) {
+                        handleTap(category)
                     }
                 }
             }
@@ -91,9 +65,8 @@ struct TrainingAvatarCard: View {
     }
 }
 
-/// Liquid-Glass-Kopfzeile: kompakter Fortschritts-Ring ("X/Y") + "DIESE WOCHE"-Label + dynamischer
-/// Untertitel, rechts der Rangname (siehe `WorkoutCategory.TrainingRank`) als kleiner grüner Text-Tag
-/// statt des Kreis-Abzeichens aus dem Verspielt-Theme – 1:1 nach der hochgeladenen Vorlage.
+/// Kopfzeile: kompakter Fortschritts-Ring ("X/Y") + "DIESE WOCHE"-Label + dynamischer Untertitel,
+/// rechts der Rangname (siehe `WorkoutCategory.TrainingRank`) als kleiner grüner Text-Tag.
 private struct LiquidGlassWeekHeader: View {
     let doneCount: Int
     let total: Int
@@ -158,9 +131,8 @@ private struct WeekRing: View {
     }
 }
 
-/// Liquid-Glass-Zeile für eine Trainingskategorie: Icon in abgerundetem Quadrat (grün getönt sobald
-/// erledigt) statt Kreis, Glas-Zeilenhintergrund (`.ultraThinMaterial`) statt fester Umrandung – 1:1
-/// nach der hochgeladenen Vorlage. Gleiches Tap-Verhalten wie `WorkoutItemRow`.
+/// Zeile für eine Trainingskategorie: Icon in abgerundetem Quadrat (grün getönt sobald erledigt),
+/// Glas-Zeilenhintergrund (`.ultraThinMaterial`).
 private struct LiquidGlassWorkoutRow: View {
     let category: WorkoutCategory
     let isDone: Bool
