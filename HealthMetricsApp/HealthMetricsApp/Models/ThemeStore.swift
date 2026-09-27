@@ -1,5 +1,4 @@
 import Foundation
-import WidgetKit
 
 /// Hält das aktuell gewählte App-Design als `@Published`-Wert für die Einstellungen-UI und spiegelt
 /// es in `AppPalette.theme` – dem statischen Wert, den alle Views tatsächlich beim Zeichnen lesen
@@ -13,10 +12,6 @@ final class ThemeStore: ObservableObject {
         didSet {
             AppPalette.theme = current
             current.persist()
-            // Ohne diesen Anstoß würden die Home-Screen-Widgets erst beim nächsten regulären
-            // WidgetKit-Refresh (kann Minuten dauern) vom neuen Design erfahren, obwohl sie über die
-            // App-Group (siehe AppTheme.persist()) sofort denselben Wert lesen könnten.
-            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 

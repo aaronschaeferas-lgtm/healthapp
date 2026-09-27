@@ -8,8 +8,6 @@ struct HealthWidgetsBundle: WidgetBundle {
     }
 
     var body: some Widget {
-        DailyRingsWidget()
-        SleepDetailWidget()
         RestTimerLiveActivity()
     }
 }

@@ -8,11 +8,10 @@ import SwiftUI
 ///
 /// Lebt bewusst hier in `AppPalette.swift` (statt z.B. bei `ThemeStore` in `Models/`), weil diese
 /// Datei als einzige der Theme-Logik in BEIDE Xcode-Targets eingebunden ist (App + `HealthWidgets`,
-/// siehe project.yml) – die Home-Screen-Widgets zeichnen ihre eigenen Ansichten ebenfalls mit
-/// `AppPalette`-Farben und müssen daher dasselbe `AppTheme` kennen und lesen können. Persistiert wird
-/// deshalb auch nicht in `UserDefaults.standard` (pro Prozess/Sandbox getrennt), sondern in der
-/// App-Group, die App und Widget-Extension ohnehin schon für `WidgetSnapshot` teilen – so sehen
-/// Widgets nach einem Designwechsel in der App beim nächsten Neuaufbau dasselbe Design.
+/// siehe project.yml) – die Pausentimer-Live-Aktivität (`RestTimerLiveActivity`, läuft im
+/// `HealthWidgets`-Prozess) zeichnet sich ebenfalls mit `AppPalette`-Farben und muss daher dasselbe
+/// `AppTheme` kennen und lesen können. Persistiert wird deshalb auch nicht in `UserDefaults.standard`
+/// (pro Prozess/Sandbox getrennt), sondern in der App-Group, die App und Widget-Extension dafür teilen.
 enum AppTheme: String, CaseIterable, Identifiable, Codable {
     case verspielt
     case liquidGlass
@@ -40,9 +39,12 @@ enum AppTheme: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Muss exakt mit der App-Group-ID in beiden `.entitlements`-Dateien übereinstimmen (siehe
+    /// `HealthWidgets.entitlements`/`HealthMetricsApp.entitlements`).
+    private static let appGroupID = "group.com.example.HealthMetricsApp.shared"
     private static let storageKey = "appTheme"
     private static var sharedDefaults: UserDefaults {
-        UserDefaults(suiteName: WidgetSnapshot.appGroupID) ?? .standard
+        UserDefaults(suiteName: appGroupID) ?? .standard
     }
 
     static func persisted() -> AppTheme {
