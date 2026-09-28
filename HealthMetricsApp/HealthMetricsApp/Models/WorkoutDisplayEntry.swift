@@ -1,0 +1,58 @@
+import Foundation
+
+/// Ein einzelner Eintrag für die Trainings-Listen (Übersichtskarte, `WorkoutsView`): vereint manuell
+/// erfasste Einheiten (`WorkoutSessionEntry`) mit automatisch aus Apple Health erkannten Workouts, denen
+/// keine manuelle Einheit zeitlich zugeordnet werden konnte (siehe `WorkoutMatcher`) – dieselbe
+/// Zusammenführung, die zuvor `DailyOverviewCard` für die (entfernte) Tagesübersicht genutzt hat.
+struct WorkoutDisplayEntry: Identifiable {
+    let id: String
+    let date: Date
+    let type: WorkoutType
+    let title: String
+    let durationMinutes: Int
+    let distanceKm: Double?
+    let avgHeartRate: Double?
+    let rpe: Int?
+    let exerciseCount: Int
+    /// Ob diese Einheit (auch) aus Apple Health stammt – zeigt das kleine "Health"-Label in der Zeile.
+    let isFromHealth: Bool
+    /// `nil` bei reinen Health-Einträgen ohne zugeordnete manuelle Einheit – die lassen sich nicht
+    /// löschen, da sie nicht in `TrainingAvatarStore.history` liegen.
+    let session: WorkoutSessionEntry?
+
+    static func combined(history: [WorkoutSessionEntry], activities: [WorkoutSummary]) -> [WorkoutDisplayEntry] {
+        let result = WorkoutMatcher.match(activities: activities, sessions: history)
+        var rows: [WorkoutDisplayEntry] = []
+
+        for pair in result.matched {
+            rows.append(WorkoutDisplayEntry(
+                id: "session-\(pair.session.id)", date: pair.session.date, type: pair.session.type,
+                title: pair.session.displayTitle, durationMinutes: pair.session.durationMinutes,
+                distanceKm: pair.session.distanceKm ?? pair.activity.totalDistance.map { $0 / 1000 },
+                avgHeartRate: pair.session.avgHeartRate ?? pair.activity.averageHeartRate,
+                rpe: pair.session.rpe, exerciseCount: pair.session.exercises.count,
+                isFromHealth: true, session: pair.session
+            ))
+        }
+        for session in result.unmatchedSessions {
+            rows.append(WorkoutDisplayEntry(
+                id: "session-\(session.id)", date: session.date, type: session.type,
+                title: session.displayTitle, durationMinutes: session.durationMinutes,
+                distanceKm: session.distanceKm, avgHeartRate: session.avgHeartRate,
+                rpe: session.rpe, exerciseCount: session.exercises.count,
+                isFromHealth: false, session: session
+            ))
+        }
+        for activity in result.unmatchedActivities {
+            let minutes = max(0, Int(activity.endDate.timeIntervalSince(activity.startDate) / 60))
+            rows.append(WorkoutDisplayEntry(
+                id: "activity-\(activity.id)", date: activity.startDate,
+                type: WorkoutType.from(healthActivityName: activity.activityName),
+                title: activity.activityName, durationMinutes: minutes,
+                distanceKm: activity.totalDistance.map { $0 / 1000 }, avgHeartRate: activity.averageHeartRate,
+                rpe: nil, exerciseCount: 0, isFromHealth: true, session: nil
+            ))
+        }
+        return rows.sorted { $0.date > $1.date }
+    }
+}

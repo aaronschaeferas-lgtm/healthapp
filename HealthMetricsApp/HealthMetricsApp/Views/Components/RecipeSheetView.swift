@@ -4,7 +4,7 @@ import SwiftUI
 /// "200 g") und optionale Anleitung. Änderungen landen sofort in `BudgetStore` (kein eigener
 /// Speichern-Schritt), analog zu den Freitext-Feldern in `ShoppingListsCard`/`FridgeCard`. Liest live
 /// über `recipeID` aus dem Store statt eine eigene Kopie zu halten, damit externe Änderungen (z.B.
-/// Household-Sync) sofort sichtbar sind – gleiches Prinzip wie `WorkoutSheetView` mit `store`.
+/// Household-Sync) sofort sichtbar sind – gleiches Prinzip wie `WorkoutEntryView` mit `store`.
 struct RecipeSheetView: View {
     @ObservedObject var store: BudgetStore
     let recipeID: UUID

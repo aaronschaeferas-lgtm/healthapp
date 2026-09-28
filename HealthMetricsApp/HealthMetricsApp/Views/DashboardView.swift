@@ -7,8 +7,9 @@ import SwiftUI
 /// bleiben unverändert im Projekt, damit sich die separate App später ohne Verlust daraus aufbauen lässt.
 struct DashboardView: View {
     @StateObject private var viewModel: DashboardViewModel
-    // Hier statt in TrainingAvatarCard selbst gehalten, damit DailyOverviewCard/TrainingProgressCard
-    // dieselbe Historie sehen (z.B. sofort nach dem Speichern einer Krafttraining-Einheit).
+    // Hier statt in TrainingAvatarCard selbst gehalten, damit auch die Unterseiten (WorkoutsView,
+    // WorkoutEntryView, TrainingDevelopmentView) dieselbe Historie sehen (z.B. sofort nach dem Speichern
+    // einer Trainingseinheit).
     @StateObject private var trainingStore = TrainingAvatarStore()
     @StateObject private var apiKeySettings = APIKeySettingsStore()
     @StateObject private var fitnessBriefingStore = FitnessBriefingStore()
@@ -24,13 +25,6 @@ struct DashboardView: View {
         let auth = googleHealthAuth ?? GoogleHealthAuthManager()
         _googleHealthAuth = StateObject(wrappedValue: auth)
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
-    }
-
-    /// Untere Grenze für die "Woche"-Ansicht der Tagesübersicht: heute plus die vorangegangenen 6 Tage.
-    private var weekAgo: Date {
-        let calendar = Calendar.current
-        let startOfToday = calendar.startOfDay(for: Date())
-        return calendar.date(byAdding: .day, value: -6, to: startOfToday)!
     }
 
     private var dateText: String {
@@ -149,20 +143,11 @@ struct DashboardView: View {
 
                     VitalzeichenCard(recoveryHistory: viewModel.dataStore.recoveryHistory)
 
-                    TrainingAvatarCard(store: trainingStore)
-
-                    DailyOverviewCard(
-                        sleepHistory: Array(viewModel.dataStore.sleepHistory.suffix(7)),
-                        activities: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.workouts },
-                        heartRateSamples: viewModel.dataStore.strainHistory.suffix(7).flatMap { $0.heartRateSamples },
-                        strengthSessions: trainingStore.history.filter { $0.date >= weekAgo },
+                    TrainingAvatarCard(
                         store: trainingStore,
-                        maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate(),
-                        onDeleteSession: { session in
-                            withAnimation(.playful) {
-                                trainingStore.deleteSession(session)
-                            }
-                        }
+                        goalsStore: fitnessGoalsStore,
+                        strainHistory: viewModel.dataStore.strainHistory,
+                        recoveryHistory: viewModel.dataStore.recoveryHistory
                     )
                 }
                 .padding()
@@ -196,14 +181,6 @@ struct DashboardView: View {
         }
         .sheet(isPresented: $showingAPIKeySettings) {
             APIKeySettingsSheet(settings: apiKeySettings, goalsStore: fitnessGoalsStore, nutritionGoalStore: nutritionGoalStore, googleHealthAuth: googleHealthAuth)
-        }
-        // Cardio lässt sich nicht mehr manuell abhaken (siehe TrainingAvatarCard.handleTap) – stattdessen
-        // bei jedem (Neu-)Laden der Health-Daten neu auswerten, ob diese Woche ein automatisch erkanntes
-        // Workout ohne zugeordnete Krafttraining-Einheit vorliegt (siehe
-        // TrainingAvatarStore.syncCardioCompletion). `initial: true` wertet auch beim ersten Erscheinen
-        // sofort aus, nicht erst nach der ersten Änderung.
-        .onChange(of: viewModel.dataStore.strainHistory, initial: true) { _, newValue in
-            trainingStore.syncCardioCompletion(strainHistory: newValue)
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()

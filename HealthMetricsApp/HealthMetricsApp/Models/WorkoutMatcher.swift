@@ -1,10 +1,9 @@
 import Foundation
 
-/// Ordnet manuell protokollierte Krafttraining-Einheiten (`WorkoutSessionEntry`) den zeitlich
+/// Ordnet manuell protokollierte Trainingseinheiten (`WorkoutSessionEntry`) den zeitlich
 /// naheliegendsten, von Health automatisch erkannten Workouts (`WorkoutSummary`) zu – geteilte Logik für
-/// `DailyOverviewCard` (zeigt beide als eine verknüpfte Zeile statt doppelt) und
-/// `TrainingAvatarStore.syncCardioCompletion` (Cardio gilt als erledigt, sobald ein automatisch erkanntes
-/// Workout OHNE zugeordnete Krafttraining-Einheit übrig bleibt).
+/// `WorkoutDisplayEntry.combined` (zeigt beide als eine verknüpfte Zeile statt doppelt im
+/// Trainingsverlauf, siehe `WorkoutsView`).
 enum WorkoutMatcher {
     /// Maximaler Abstand zwischen manuell eingetragener Einheit und automatisch erkanntem Workout, damit
     /// beide noch als "dasselbe Training" gelten (z.B. Apple Watch erkennt den Beginn, die Sätze werden

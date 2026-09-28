@@ -229,7 +229,7 @@ private struct CalorieGoalRow: View {
 }
 
 /// Balken je Tag der letzten 7 Tage mit Kalorien-Daten – Gold statt Blau, sobald der Tag über dem
-/// Ziel lag. Gleiche geometriefreie Balken-Technik wie `TrainingProgressCard`.
+/// Ziel lag. Gleiche geometriefreie Balken-Technik wie die Wochen-Balken in `TrainingDevelopmentView`.
 private struct CalorieWeekChart: View {
     let points: [(date: Date, value: Double)]
     let goal: Double

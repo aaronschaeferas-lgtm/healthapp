@@ -1,25 +1,34 @@
 import Foundation
 
-/// Hält den Erledigt-Status der vier Trainingskategorien für die laufende Kalenderwoche (geschlüsselt
-/// nach ISO-Kalenderwoche, damit jede neue Woche automatisch mit leerem Status startet) sowie eine
-/// dauerhafte, wochenübergreifende Historie eingetragener Trainingseinheiten – beides in UserDefaults
-/// persistiert (JSON für die Historie).
+/// Rang-Name je nach Anzahl der in der laufenden Woche auf das Wochenziel angerechneten Einheiten –
+/// geteilte Quelle der Wahrheit für den kleinen Rang-Tag in der Übersichtskarte (`TrainingAvatarCard`).
+enum TrainingRank {
+    static func name(doneCount: Int) -> String {
+        switch doneCount {
+        case 0, 1: return "Beta"
+        case 2: return "Twink"
+        case 3: return "Sigma"
+        default: return "True Alpha Sigma"
+        }
+    }
+}
+
+/// Hält die dauerhafte, wochenübergreifende Historie eingetragener Trainingseinheiten sowie die
+/// wiederverwendbaren Vorlagen ("Meine Vorlagen") – beides in UserDefaults persistiert (JSON). Anders als
+/// zuvor (`completed: Set<...>` für vier feste Wochen-Slots im früheren Kategorie-System) wird der Wochenfortschritt jetzt
+/// direkt aus `history` abgeleitet (`doneCount(inWeekOf:)`) – kein separater Erledigt-Status mehr, der aus
+/// dem Takt geraten könnte.
 @MainActor
 final class TrainingAvatarStore: ObservableObject {
-    @Published private(set) var completed: Set<WorkoutCategory>
     @Published private(set) var history: [WorkoutSessionEntry]
+    @Published private(set) var templates: [WorkoutTemplate]
 
     private let defaults: UserDefaults
-    private let weekKey: String
     private static let historyKey = "trainingAvatar.history"
+    private static let templatesKey = "trainingAvatar.templates"
 
-    init(defaults: UserDefaults = .standard, referenceDate: Date = Date(), calendar: Calendar = .current) {
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let components = calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: referenceDate)
-        self.weekKey = "trainingAvatar.completed.\(components.yearForWeekOfYear ?? 0)-W\(components.weekOfYear ?? 0)"
-
-        let storedRawValues = defaults.stringArray(forKey: weekKey) ?? []
-        self.completed = Set(storedRawValues.compactMap(WorkoutCategory.init(rawValue:)))
 
         if let historyData = defaults.data(forKey: Self.historyKey),
            let decodedHistory = try? JSONDecoder().decode([WorkoutSessionEntry].self, from: historyData) {
@@ -27,81 +36,93 @@ final class TrainingAvatarStore: ObservableObject {
         } else {
             self.history = []
         }
+
+        if let templatesData = defaults.data(forKey: Self.templatesKey),
+           let decodedTemplates = try? JSONDecoder().decode([WorkoutTemplate].self, from: templatesData) {
+            self.templates = decodedTemplates
+        } else {
+            // Dieselben drei Standard-Vorlagen wie im früheren festen 3-Slot-System (Push/Pull/Beine +
+            // Bauch) – jetzt als frei bearbeitbare/löschbare Vorlagen statt fester Kategorien.
+            self.templates = [
+                WorkoutTemplate(name: "Push", type: .kraft, exerciseNames: ["Butterfly", "Schrägbank", "Seitheben", "Trizepsdrücken (nach unten)", "Trizepsdrücken (nach oben)", "Dips"]),
+                WorkoutTemplate(name: "Pull", type: .kraft, exerciseNames: ["Latzug", "Klimmzüge", "Rudern", "Reverse Flys", "Bizepscurls"]),
+                WorkoutTemplate(name: "Beine + Bauch", type: .kraft, exerciseNames: ["Beinpresse", "Beinstrecker", "Beinbeuger", "Schenkelpresse", "Crunches"]),
+            ]
+        }
     }
 
-    var allDone: Bool { completed.count == WorkoutCategory.allCases.count }
+    // MARK: - Wochenfortschritt
 
-    func isDone(_ category: WorkoutCategory) -> Bool {
-        completed.contains(category)
+    private func isInWeek(_ date: Date, as reference: Date, calendar: Calendar = .current) -> Bool {
+        calendar.isDate(date, equalTo: reference, toGranularity: .weekOfYear)
+            && calendar.isDate(date, equalTo: reference, toGranularity: .yearForWeekOfYear)
     }
 
-    /// Cardio lässt sich nicht mehr manuell antippen – stattdessen wird bei jedem Laden/Aktualisieren der
-    /// Health-Daten neu ausgewertet (siehe `DashboardView`), ob diese Woche ein automatisch erkanntes
-    /// Workout vorliegt, dem keine manuell protokollierte Krafttraining-Einheit zeitlich zugeordnet werden
-    /// konnte (siehe `WorkoutMatcher`). Nur dann gilt Cardio als erledigt.
-    func syncCardioCompletion(strainHistory: [StrainMetrics]) {
+    func sessions(inWeekOf reference: Date = Date()) -> [WorkoutSessionEntry] {
+        history.filter { isInWeek($0.date, as: reference) }
+    }
+
+    /// Anzahl auf das Wochenziel angerechneter Einheiten in der Woche von `reference`.
+    func doneCount(inWeekOf reference: Date = Date()) -> Int {
+        sessions(inWeekOf: reference).filter(\.countsTowardGoal).count
+    }
+
+    /// Anzahl aufeinanderfolgender Wochen (rückwärts ab der laufenden Woche), in denen das Wochenziel
+    /// erreicht wurde. Die laufende, evtl. noch unvollständige Woche unterbricht eine bestehende Serie
+    /// nicht, zählt aber auch erst mit, sobald sie das Ziel selbst erreicht hat.
+    func activeWeekStreak(goal: Int) -> Int {
+        guard goal > 0 else { return 0 }
         let calendar = Calendar.current
-        let now = Date()
-        let isThisWeek: (Date) -> Bool = {
-            calendar.isDate($0, equalTo: now, toGranularity: .weekOfYear)
-                && calendar.isDate($0, equalTo: now, toGranularity: .yearForWeekOfYear)
+        var streak = 0
+        var reference = Date()
+        var isFirstWeek = true
+        while true {
+            if doneCount(inWeekOf: reference) >= goal {
+                streak += 1
+            } else if !isFirstWeek {
+                break
+            }
+            isFirstWeek = false
+            guard let previous = calendar.date(byAdding: .weekOfYear, value: -1, to: reference) else { break }
+            reference = previous
+            if streak > 260 { break } // Sicherheitsnetz (5 Jahre) gegen Endlosschleifen
         }
-
-        let thisWeekActivities = strainHistory.filter { isThisWeek($0.date) }.flatMap(\.workouts)
-        let thisWeekSessions = history.filter { isThisWeek($0.date) }
-        let hasUnmatchedActivity = !WorkoutMatcher.match(activities: thisWeekActivities, sessions: thisWeekSessions).unmatchedActivities.isEmpty
-
-        if hasUnmatchedActivity, !completed.contains(.cardio) {
-            completed.insert(.cardio)
-            persistCompleted()
-        } else if !hasUnmatchedActivity, completed.contains(.cardio) {
-            completed.remove(.cardio)
-            persistCompleted()
-        }
+        return streak
     }
 
-    /// Für Push/Pull/Beine+Bauch: markiert den Slot als erledigt und speichert die im Sheet
-    /// eingetragenen Übungswerte dauerhaft als neuen Historien-Eintrag, inkl. frei vergebenem Namen.
-    func logSession(category: WorkoutCategory, customTitle: String?, exercises: [ExerciseEntry]) {
-        completed.insert(category)
-        persistCompleted()
+    // MARK: - Einheiten
 
-        history.insert(WorkoutSessionEntry(category: category, date: Date(), exercises: exercises, customTitle: customTitle), at: 0)
+    @discardableResult
+    func logSession(_ entry: WorkoutSessionEntry, fromTemplate templateID: UUID? = nil) -> WorkoutSessionEntry {
+        history.insert(entry, at: 0)
         persistHistory()
+        if let templateID, let index = templates.firstIndex(where: { $0.id == templateID }) {
+            templates[index].lastUsedAt = entry.date
+            persistTemplates()
+        }
+        return entry
     }
 
-    /// Entfernt einen Historien-Eintrag (z.B. aus der Tagesübersicht). War es der letzte Eintrag dieser
-    /// Kategorie in der jeweiligen Woche, wird deren Erledigt-Status für diese Woche wieder zurückgesetzt.
     func deleteSession(_ entry: WorkoutSessionEntry) {
         history.removeAll { $0.id == entry.id }
         persistHistory()
-
-        let calendar = Calendar.current
-        let stillHasEntryThisWeek = history.contains { session in
-            session.category == entry.category
-                && calendar.isDate(session.date, equalTo: entry.date, toGranularity: .weekOfYear)
-                && calendar.isDate(session.date, equalTo: entry.date, toGranularity: .yearForWeekOfYear)
-        }
-        if !stillHasEntryThisWeek {
-            completed.remove(entry.category)
-            persistCompleted()
-        }
     }
 
-    /// Bisherige Sitzungen dieser Kategorie, neueste zuerst. `excluding` lässt eine bestimmte Sitzung
-    /// (z.B. die gerade in der Tagesübersicht angezeigte) aus dem Ergebnis heraus.
-    func pastSessions(for category: WorkoutCategory, excluding: UUID? = nil, limit: Int = 20) -> [WorkoutSessionEntry] {
+    /// Bisherige Krafttraining-Sitzungen, neueste zuerst, für Übungs-Referenzwerte – anders als zuvor
+    /// nicht mehr nach Kategorie gefiltert (die gibt es nicht mehr), sondern über alle Krafttraining-
+    /// Einheiten hinweg: dieselbe Übung soll unabhängig vom Namen der Einheit verglichen werden.
+    func pastStrengthSessions(excluding: UUID? = nil, limit: Int = 100) -> [WorkoutSessionEntry] {
         history
-            .filter { $0.category == category && $0.id != excluding }
+            .filter { $0.type == .kraft && $0.id != excluding }
             .sorted { $0.date > $1.date }
             .prefix(limit)
             .map { $0 }
     }
 
-    /// Letzter bekannter Snapshot einer Übung aus vergangenen Sitzungen dieser Kategorie (neueste zuerst
+    /// Letzter bekannter Snapshot einer Übung aus vergangenen Krafttraining-Sitzungen (neueste zuerst
     /// durchsucht, bis eine Sitzung mit mindestens einem abgeschlossenen Satz dieser Übung gefunden wird).
-    func lastSnapshot(forExercise name: String, category: WorkoutCategory, excluding: UUID? = nil) -> ExerciseSnapshot? {
-        for session in pastSessions(for: category, excluding: excluding) {
+    func lastSnapshot(forExercise name: String, excluding: UUID? = nil) -> ExerciseSnapshot? {
+        for session in pastStrengthSessions(excluding: excluding) {
             if let exercise = session.exercises.first(where: { $0.name == name }),
                let snapshot = ExerciseSnapshot.from(exercise) {
                 return snapshot
@@ -110,13 +131,30 @@ final class TrainingAvatarStore: ObservableObject {
         return nil
     }
 
-    private func persistCompleted() {
-        defaults.set(completed.map(\.rawValue), forKey: weekKey)
+    // MARK: - Vorlagen
+
+    @discardableResult
+    func addTemplate(name: String, type: WorkoutType, exerciseNames: [String]) -> WorkoutTemplate {
+        let template = WorkoutTemplate(name: name, type: type, exerciseNames: exerciseNames)
+        templates.append(template)
+        persistTemplates()
+        return template
+    }
+
+    func deleteTemplate(_ template: WorkoutTemplate) {
+        templates.removeAll { $0.id == template.id }
+        persistTemplates()
     }
 
     private func persistHistory() {
         if let encoded = try? JSONEncoder().encode(history) {
             defaults.set(encoded, forKey: Self.historyKey)
+        }
+    }
+
+    private func persistTemplates() {
+        if let encoded = try? JSONEncoder().encode(templates) {
+            defaults.set(encoded, forKey: Self.templatesKey)
         }
     }
 }

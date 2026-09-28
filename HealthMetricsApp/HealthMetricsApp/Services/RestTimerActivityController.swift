@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
 
-/// Startet/aktualisiert/beendet die Live-Aktivität des Pausentimers (`WorkoutSheetView`). Die
+/// Startet/aktualisiert/beendet die Live-Aktivität des Pausentimers (`WorkoutEntryView`). Die
 /// Aktivität selbst zeigt den Countdown über `Text(timerInterval:)`/`ProgressView(timerInterval:)`
 /// systemgesteuert an (siehe `RestTimerLiveActivity` in der Widget-Extension) – sie läuft dadurch
 /// unabhängig vom App-Prozess weiter, wenn die App minimiert oder das Gerät gesperrt wird, ohne dafür

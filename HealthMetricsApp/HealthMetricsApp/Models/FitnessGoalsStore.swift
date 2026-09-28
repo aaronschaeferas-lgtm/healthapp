@@ -12,8 +12,8 @@ final class FitnessGoalsStore: ObservableObject {
     @Published var targetSleepHours: Double {
         didSet { UserDefaults.standard.set(targetSleepHours, forKey: Self.sleepKey) }
     }
-    /// Anzahl geplanter Trainingseinheiten pro Woche – begrenzt auf 1...4, da `TrainingAvatarCard`
-    /// strukturell genau vier feste Kategorien-Slots pro Woche kennt.
+    /// Anzahl geplanter Trainingseinheiten pro Woche – seit dem freien Workout-Bereich (beliebig viele
+    /// Einheiten statt vier fester Kategorie-Slots) auf 1...14 begrenzt statt fest auf 1...4.
     @Published var targetWeeklyWorkouts: Int {
         didSet { UserDefaults.standard.set(targetWeeklyWorkouts, forKey: Self.workoutsKey) }
     }
@@ -47,7 +47,7 @@ final class FitnessGoalsStore: ObservableObject {
     }
 
     func adjustTargetWeeklyWorkouts(by delta: Int) {
-        targetWeeklyWorkouts = max(1, min(4, targetWeeklyWorkouts + delta))
+        targetWeeklyWorkouts = max(1, min(14, targetWeeklyWorkouts + delta))
     }
 
     func adjustTargetSteps(by delta: Int) {

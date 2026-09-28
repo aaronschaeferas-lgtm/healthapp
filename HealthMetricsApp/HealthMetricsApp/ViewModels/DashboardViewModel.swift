@@ -272,7 +272,11 @@ final class DashboardViewModel: ObservableObject {
         async let respiratoryRateTask = provider.fetchRespiratoryRate(from: interval.start, to: interval.end)
         async let skinTempTask = provider.fetchWristTemperature(from: interval.start, to: interval.end)
         async let spo2Task = provider.fetchOxygenSaturation(from: interval.start, to: interval.end)
-        async let bodyWeightTask = provider.fetchBodyWeight(from: interval.start, to: interval.end)
+        // Immer Apple Health statt des tagesabhängigen `provider` (wie bei `fetchDietaryEnergy` unten) –
+        // manuell eingetragenes Gewicht (`saveWeight`) landet ausschließlich in Apple Health, nie in
+        // Google Fit. Läse man an "heute"/"gestern" stattdessen über Google Health (siehe `provider(for:)`),
+        // würde ein frisch gespeicherter Wert dort schlicht nie auftauchen.
+        async let bodyWeightTask = healthKitManager.fetchBodyWeight(from: interval.start, to: interval.end)
         async let vo2MaxTask = provider.fetchVO2Max(from: interval.start, to: interval.end)
 
         let rhr = try await rhrTask
@@ -290,7 +294,10 @@ final class DashboardViewModel: ObservableObject {
         let skinTemp = try await skinTempTask
         let spo2 = try await spo2Task
         let bodyWeight = try await bodyWeightTask
-        let vo2Max = try await vo2MaxTask
+        // VO2max wird von Apple/Google nicht täglich neu gemessen (typischerweise alle paar Tage bis
+        // Wochen) – an Tagen ohne frischen Wert den letzten bekannten Wert übernehmen, statt eine Lücke
+        // in Kachel/Verlauf zu zeigen.
+        let vo2Max = try await vo2MaxTask ?? recoveryHistorySoFar.last(where: { $0.vo2Max != nil })?.vo2Max
 
         let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
         let hrvValues = recoveryHistorySoFar.suffix(30).compactMap(\.heartRateVariability)

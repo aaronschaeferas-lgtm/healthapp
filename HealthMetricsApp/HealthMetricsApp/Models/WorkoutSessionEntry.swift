@@ -17,22 +17,50 @@ struct ExerciseEntry: Identifiable, Codable {
     var sets: [SetEntry]
 }
 
-/// Ein gespeicherter Trainingseintrag (eine abgeschlossene Einheit). Wird dauerhaft persistiert,
-/// sowohl für die Tagesübersicht als auch als Referenz für künftige Einheiten derselben Kategorie
-/// (Vergleich "besser/schlechter als letztes Mal", Verlaufs-Sparkline, Trainingsentwicklung).
+/// Ein gespeicherter Trainingseintrag (eine abgeschlossene Einheit) – frei nach Trainingsart
+/// (`WorkoutType`) statt der früheren vier festen Wochen-Slots. Wird dauerhaft persistiert, sowohl als
+/// Verlauf/Statistik-Grundlage (`WorkoutsView`, `TrainingDevelopmentView`) als auch als Referenz für
+/// künftige Einheiten derselben Übung (Vergleich "besser/schlechter als letztes Mal").
 struct WorkoutSessionEntry: Identifiable, Codable {
     var id = UUID()
-    let category: WorkoutCategory
-    let date: Date
+    var type: WorkoutType
+    var date: Date
+    var name: String
+    /// Dauer in Minuten – bei Krafttraining vom Nutzer geschätzt, bei Cardio-Einheiten aus Apple Health
+    /// übernommen (siehe `WorkoutDisplayEntry`) oder frei eingetragen.
+    var durationMinutes: Int
+    /// 1–10 (siehe RPE-Skala in `WorkoutEntryView`), `nil` wenn nicht angegeben.
+    var rpe: Int?
+    /// Nur bei Krafttraining befüllt.
     var exercises: [ExerciseEntry]
-    /// Frei vom Nutzer vergebener Name dieser Einheit (z.B. "Brust & Trizeps") statt des neutralen
-    /// Slot-Namens ("Workout 1"). `nil` bei älteren, vor dieser Funktion gespeicherten Einträgen –
-    /// Aufrufer fallen dann auf `category.label` zurück (siehe `displayTitle`).
-    var customTitle: String? = nil
+    /// Nur bei Cardio-Arten befüllt.
+    var distanceKm: Double?
+    var avgHeartRate: Double?
+    var note: String
+    /// Ob diese Einheit auf das Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) angerechnet wird.
+    var countsTowardGoal: Bool
 
     var displayTitle: String {
-        let trimmed = customTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return trimmed.isEmpty ? category.label : trimmed
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? type.label : trimmed
+    }
+
+    init(
+        id: UUID = UUID(), type: WorkoutType, date: Date = Date(), name: String, durationMinutes: Int,
+        rpe: Int? = nil, exercises: [ExerciseEntry] = [], distanceKm: Double? = nil, avgHeartRate: Double? = nil,
+        note: String = "", countsTowardGoal: Bool = true
+    ) {
+        self.id = id
+        self.type = type
+        self.date = date
+        self.name = name
+        self.durationMinutes = durationMinutes
+        self.rpe = rpe
+        self.exercises = exercises
+        self.distanceKm = distanceKm
+        self.avgHeartRate = avgHeartRate
+        self.note = note
+        self.countsTowardGoal = countsTowardGoal
     }
 }
 
