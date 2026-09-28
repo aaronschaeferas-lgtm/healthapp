@@ -359,17 +359,21 @@ final class HealthKitManager: HealthDataProvider {
         return stats?.mostRecentQuantity()?.doubleValue(for: .meterUnit(with: .centi))
     }
 
+    /// `.discreteMostRecent` aus demselben Grund wie `fetchBodyWeight`: kommt wie das Gewicht meist von
+    /// einer smarten Waage (ein Wiegevorgang schreibt oft Gewicht/Körperfett/Muskelmasse gleichzeitig) –
+    /// ein Durchschnitt über das Abfragefenster hätte bei mehreren Samples denselben Effekt gehabt
+    /// (Mischwert statt des in Health angezeigten neuesten Messwerts).
     func fetchBodyFatPercentage(from start: Date, to end: Date) async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
-        guard let fraction = stats?.averageQuantity()?.doubleValue(for: .percent()) else { return nil }
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteMostRecent)
+        guard let fraction = stats?.mostRecentQuantity()?.doubleValue(for: .percent()) else { return nil }
         return fraction * 100
     }
 
     func fetchLeanBodyMass(from start: Date, to end: Date) async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .leanBodyMass)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
-        return stats?.averageQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteMostRecent)
+        return stats?.mostRecentQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
     }
 
     // MARK: - Ernährung
