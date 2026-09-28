@@ -279,10 +279,16 @@ final class HealthKitManager: HealthDataProvider {
 
     // MARK: - Körpergewicht
 
+    /// `.discreteMostRecent` statt `.discreteAverage`: das Abfragefenster (`recoveryWindow`, 18:00 Vortag
+    /// bis Mitternacht) kann mehrere Gewichts-Samples enthalten (z.B. eine ältere Waage-Synchronisierung
+    /// vom Vortag plus der frisch in der App eingetragene Wert) – ein Durchschnitt hätte dann einen Wert
+    /// zwischen beiden gezeigt, der weder in Apple Health noch in Google Health so auftaucht (die zeigen
+    /// beide den jeweils neuesten Messwert). Analog zu `fetchHeight`, das aus demselben Grund ebenfalls
+    /// den letzten statt eines gemittelten Werts nimmt.
     func fetchBodyWeight(from start: Date, to end: Date) async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .bodyMass)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
-        return stats?.averageQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteMostRecent)
+        return stats?.mostRecentQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
     }
 
     // MARK: - Aktivität
