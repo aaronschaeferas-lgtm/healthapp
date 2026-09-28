@@ -35,45 +35,40 @@ final class HealthKitManager: HealthDataProvider {
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    /// Die drei Schreib-Typen der App: manuell eingetragenes Gewicht (siehe `saveBodyWeight`), die pro Tag
-    /// berechnete Herzfrequenzvariabilität (siehe `saveHeartRateVariabilityIfNeeded`) und die Hauttemperatur
-    /// (siehe `saveWristTemperatureIfNeeded`) – alle landen zusätzlich in Apple Health, damit sie auch dort
-    /// (und für andere Health-Apps) verfügbar sind.
+    /// Die Schreib-Typen der App: manuell eingetragenes Gewicht (siehe `saveBodyWeight`) und die pro Tag
+    /// berechnete Herzfrequenzvariabilität (siehe `saveHeartRateVariabilityIfNeeded`) – beide landen
+    /// zusätzlich in Apple Health, damit sie auch dort (und für andere Health-Apps) verfügbar sind.
+    /// `appleSleepingWristTemperature` bewusst NICHT hier (siehe `saveWristTemperatureIfNeeded`) – Apple
+    /// erlaubt Drittanbieter-Apps vermutlich gar nicht, diesen "apple*"-Wert selbst zu schreiben (er wird
+    /// intern aus Apple-Watch-Sensordaten abgeleitet), und das Anfordern einer Schreibberechtigung dafür
+    /// führte beim App-Start zu einem sofortigen Absturz ohne verwertbare Fehlermeldung. Baut die Typen
+    /// über `compactMap` statt per Force-Unwrap (`!`) auf: `HKObjectType.quantityType(forIdentifier:)`
+    /// kann für einzelne Identifier auf manchen Geräten/OS-Ständen `nil` liefern – ein `!` würde dann bei
+    /// JEDEM App-Start knallhart abstürzen, statt den einen Typ einfach wegzulassen.
     private var shareTypes: Set<HKSampleType> {
-        [
-            HKObjectType.quantityType(forIdentifier: .bodyMass)!,
-            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
-            HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
-        ]
+        let identifiers: [HKQuantityTypeIdentifier] = [.bodyMass, .heartRateVariabilitySDNN]
+        return Set(identifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
     }
 
     private var readTypes: Set<HKObjectType> {
-        [
-            HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
-            HKObjectType.quantityType(forIdentifier: .heartRate)!,
-            HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
-            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
-            HKObjectType.quantityType(forIdentifier: .respiratoryRate)!,
-            HKObjectType.quantityType(forIdentifier: .oxygenSaturation)!,
-            HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
-            HKObjectType.quantityType(forIdentifier: .bodyMass)!,
-            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
-            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!,
-            HKObjectType.quantityType(forIdentifier: .stepCount)!,
-            HKObjectType.quantityType(forIdentifier: .vo2Max)!,
-            HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed)!,
-            HKObjectType.quantityType(forIdentifier: .dietaryProtein)!,
-            HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates)!,
-            HKObjectType.quantityType(forIdentifier: .dietaryFatTotal)!,
-            HKObjectType.quantityType(forIdentifier: .height)!,
-            HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)!,
-            HKObjectType.quantityType(forIdentifier: .leanBodyMass)!,
-            HKObjectType.quantityType(forIdentifier: .flightsClimbed)!,
-            HKObjectType.quantityType(forIdentifier: .appleExerciseTime)!,
-            HKObjectType.workoutType(),
-            HKObjectType.characteristicType(forIdentifier: .dateOfBirth)!,
-            HKObjectType.characteristicType(forIdentifier: .biologicalSex)!,
+        let quantityIdentifiers: [HKQuantityTypeIdentifier] = [
+            .heartRate, .restingHeartRate, .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation,
+            .appleSleepingWristTemperature, .bodyMass, .activeEnergyBurned, .distanceWalkingRunning,
+            .stepCount, .vo2Max, .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates,
+            .dietaryFatTotal, .height, .bodyFatPercentage, .leanBodyMass, .flightsClimbed, .appleExerciseTime,
         ]
+        var types = Set<HKObjectType>(quantityIdentifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
+        if let sleepType = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
+            types.insert(sleepType)
+        }
+        types.insert(HKObjectType.workoutType())
+        if let dateOfBirthType = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) {
+            types.insert(dateOfBirthType)
+        }
+        if let biologicalSexType = HKObjectType.characteristicType(forIdentifier: .biologicalSex) {
+            types.insert(biologicalSexType)
+        }
+        return types
     }
 
     func requestAuthorization() async throws {
@@ -125,8 +120,14 @@ final class HealthKitManager: HealthDataProvider {
     /// `saveHeartRateVariabilityIfNeeded`, aus demselben Grund (Nutzer ohne Apple Watch hätte sonst gar
     /// keine eigenen Hauttemperatur-Samples in Apple Health, andere Health-Apps sollen aber davon
     /// profitieren). Überspringt Tage, für die bereits ein Sample existiert, um keine Duplikate anzuhäufen.
+    ///
+    /// AKTUELL NICHT AUFGERUFEN (siehe `shareTypes`): das Anfordern der Schreibberechtigung für
+    /// `appleSleepingWristTemperature` hat beim App-Start zu einem sofortigen Absturz geführt (vermutlich,
+    /// weil Apple Drittanbieter-Apps das Schreiben dieses Werts grundsätzlich nicht erlaubt). Bleibt als
+    /// fertige Funktion stehen, falls sich das als false positive herausstellt und der Aufruf wieder
+    /// aktiviert werden kann.
     func saveWristTemperatureIfNeeded(_ celsius: Double, date: Date) async throws {
-        let type = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!
+        guard let type = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature) else { return }
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: date)
         guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return }

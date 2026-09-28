@@ -291,13 +291,10 @@ final class DashboardViewModel: ObservableObject {
             try? await healthKitManager.saveHeartRateVariabilityIfNeeded(hrv, date: day)
         }
         let respiratoryRate = try await respiratoryRateTask
+        // Schreibt die Hauttemperatur NICHT nach Apple Health zurück (siehe HealthKitManager.shareTypes /
+        // saveWristTemperatureIfNeeded – das Anfordern dieser Schreibberechtigung hat die App beim Start
+        // abstürzen lassen, vermutlich weil Apple das grundsätzlich nicht erlaubt).
         let skinTemp = try await skinTempTask
-        // Schreibt die Hauttemperatur ("Temperatur am Handgelenk") analog zur HRV oben zurück nach Apple
-        // Health, damit sie auch dort (und für andere Health-Apps) verfügbar ist, wenn der Wert ursprünglich
-        // von Google Health kam.
-        if let skinTemp {
-            try? await healthKitManager.saveWristTemperatureIfNeeded(skinTemp, date: day)
-        }
         let spo2 = try await spo2Task
         let bodyWeight = try await bodyWeightTask
         // VO2max wird von Apple/Google nicht täglich neu gemessen (typischerweise alle paar Tage bis
