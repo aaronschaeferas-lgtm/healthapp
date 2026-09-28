@@ -195,7 +195,10 @@ struct TrendCard: View {
     }
 
     private var todaySteps: Double? { strainHistory.last?.steps }
-    private var todayCalories: Double? { strainHistory.last?.dietaryEnergyConsumed }
+    /// Zeigt bewusst nicht `dietaryEnergyConsumed` direkt: Tage unter 1.000 kcal gelten als nicht
+    /// vollständig getrackt und sollen hier wie "kein Wert" ("–") erscheinen statt einer irreführend
+    /// niedrigen Zahl (siehe `StrainMetrics.reliableDietaryEnergyConsumed`).
+    private var todayCalories: Double? { strainHistory.last?.reliableDietaryEnergyConsumed }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -1294,8 +1297,18 @@ struct GoalDetailView: View {
         strainHistory.suffix(7).map { ($0.date, $0.steps ?? 0) }
     }
 
+    /// Tage unter 1.000 kcal gelten als nicht vollständig getrackt und fließen hier wie "kein Wert" (0)
+    /// ein – sonst würde ein vergessener Tag wie eine extrem kalorienarme Diät aussehen und Wochenschnitt/
+    /// Energiebilanz verfälschen (siehe `StrainMetrics.reliableDietaryEnergyConsumed`).
     private var weeklyCalories: [(date: Date, value: Double)] {
-        strainHistory.suffix(7).map { ($0.date, $0.dietaryEnergyConsumed ?? 0) }
+        strainHistory.suffix(7).map { ($0.date, $0.reliableDietaryEnergyConsumed ?? 0) }
+    }
+    /// Ob speziell HEUTE ein Rohwert vorliegt, der aber unter der Schwelle liegt – für eine gezielte
+    /// Anmerkung statt einer irreführenden Zahl/eines irreführenden "0" an den prominentesten Stellen
+    /// (großer Tageswert, Energiebilanz).
+    private var isTodayCaloriesUntracked: Bool {
+        guard let raw = strainHistory.last?.dietaryEnergyConsumed else { return false }
+        return raw < StrainMetrics.minimumReliableDietaryEnergyKcal
     }
 
     /// Vier wochenweise aufsummierte Schritt-Werte aus den letzten 28 Tagen (für den "Monat"-Modus der
@@ -1711,6 +1724,9 @@ struct GoalDetailView: View {
     }
 
     private var caloriesNote: String {
+        if isTodayCaloriesUntracked {
+            return "Für heute liegen unter 1.000 kcal vor – das wirkt wie ein nicht vollständig getrackter Tag (z.B. vergessene Mahlzeiten) und wird deshalb nicht wie ein echter Wert gewertet."
+        }
         guard let today = weeklyCalories.last?.value else { return "" }
         let remaining = nutritionGoalStore.calorieGoal - today
         return remaining > 0
@@ -1723,6 +1739,9 @@ struct GoalDetailView: View {
     /// "Noch 945 kcal bis zum Ziel" statt "von X kcal" – bei Kalorien interessiert der Rest bis zum Ziel
     /// mehr als der reine Zielwert (1:1 wie in der Referenzvorlage).
     private var caloriesSubtitle: String {
+        if isTodayCaloriesUntracked {
+            return "Heute nicht vollständig getrackt (< 1.000 kcal)"
+        }
         let remaining = nutritionGoalStore.calorieGoal - (weeklyCalories.last?.value ?? 0)
         return remaining > 0
             ? "Noch \(Int(remaining.rounded())) kcal bis zum Ziel"
@@ -1913,31 +1932,47 @@ struct GoalDetailView: View {
     @ViewBuilder
     private var energyBalanceCard: some View {
         if let weight = currentWeightKg, let heightCm = userProfile.heightCm, let age = userProfile.age {
-            let bmr = EnergyBalanceCalculator.basalMetabolicRate(weightKg: weight, heightCm: heightCm, age: age, biologicalSex: userProfile.biologicalSex)
-            let activeEnergy = strainHistory.last?.activeEnergyBurned ?? 0
-            let verbrauch = bmr + activeEnergy
-            let aufnahme = weeklyCalories.last?.value ?? 0
-            let balance = aufnahme - verbrauch
+            if let aufnahme = strainHistory.last?.reliableDietaryEnergyConsumed {
+                let bmr = EnergyBalanceCalculator.basalMetabolicRate(weightKg: weight, heightCm: heightCm, age: age, biologicalSex: userProfile.biologicalSex)
+                let activeEnergy = strainHistory.last?.activeEnergyBurned ?? 0
+                let verbrauch = bmr + activeEnergy
+                let balance = aufnahme - verbrauch
 
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Energiebilanz")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
-                    .foregroundStyle(GoalCardPalette.textPrimary)
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Energiebilanz")
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textPrimary)
 
-                HStack(spacing: 10) {
-                    GoalStatTile(label: "GRUNDUMSATZ", value: "\(Int(bmr.rounded())) kcal")
-                    GoalStatTile(label: "VERBRAUCH", value: "\(Int(verbrauch.rounded())) kcal")
-                    GoalStatTile(label: "AUFNAHME", value: "\(Int(aufnahme.rounded())) kcal")
+                    HStack(spacing: 10) {
+                        GoalStatTile(label: "GRUNDUMSATZ", value: "\(Int(bmr.rounded())) kcal")
+                        GoalStatTile(label: "VERBRAUCH", value: "\(Int(verbrauch.rounded())) kcal")
+                        GoalStatTile(label: "AUFNAHME", value: "\(Int(aufnahme.rounded())) kcal")
+                    }
+
+                    Text(balance > 0
+                        ? "Überschuss von \(Int(balance.rounded())) kcal heute."
+                        : "Defizit von \(Int(abs(balance).rounded())) kcal heute.")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
+                        .lineSpacing(3)
                 }
-
-                Text(balance > 0
-                    ? "Überschuss von \(Int(balance.rounded())) kcal heute."
-                    : "Defizit von \(Int(abs(balance).rounded())) kcal heute.")
-                    .font(.system(size: 13, design: .rounded))
-                    .foregroundStyle(GoalCardPalette.textMuted)
-                    .lineSpacing(3)
+                .goalGlassCard()
+            } else {
+                // Kein/zu geringer Aufnahme-Wert (siehe `isTodayCaloriesUntracked`) – eine Bilanz mit einer
+                // wie "0 kcal" behandelten Aufnahme würde ein riesiges, aber falsches Defizit zeigen.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Energiebilanz")
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textPrimary)
+                    Text(isTodayCaloriesUntracked
+                        ? "Für heute liegen unter 1.000 kcal vor – wirkt wie ein nicht vollständig getrackter Tag. Die Energiebilanz wird deshalb nicht berechnet, um sie nicht zu verfälschen."
+                        : "Für heute liegen noch keine Kalorien-Daten vor.")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundStyle(GoalCardPalette.textMuted)
+                        .lineSpacing(3)
+                }
+                .goalGlassCard()
             }
-            .goalGlassCard()
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Energiebilanz")

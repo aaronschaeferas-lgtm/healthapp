@@ -13,11 +13,17 @@ struct NutritionCard: View {
     @State private var isExpanded = false
     @State private var editingRecipe: Recipe?
 
-    private var todayCalories: Double? { strainHistory.last?.dietaryEnergyConsumed }
+    private var todayCalories: Double? { strainHistory.last?.reliableDietaryEnergyConsumed }
+    /// Es liegt zwar ein Rohwert vor, der aber unter 1.000 kcal liegt – gilt als nicht vollständig
+    /// getrackter Tag (siehe `StrainMetrics.isDietaryEnergyTrackedReliably`), nicht als "kein Wert".
+    private var isTodayUntracked: Bool {
+        guard let raw = strainHistory.last?.dietaryEnergyConsumed else { return false }
+        return raw < StrainMetrics.minimumReliableDietaryEnergyKcal
+    }
 
     private var last7Days: [(date: Date, value: Double)] {
         strainHistory.suffix(7).compactMap { entry in
-            guard let calories = entry.dietaryEnergyConsumed else { return nil }
+            guard let calories = entry.reliableDietaryEnergyConsumed else { return nil }
             return (entry.date, calories)
         }
     }
@@ -37,6 +43,9 @@ struct NutritionCard: View {
     private var headerSubtitle: String {
         if let todayCalories {
             return "\(fmt(todayCalories)) / \(fmt(goalStore.calorieGoal)) kcal heute"
+        }
+        if isTodayUntracked {
+            return "Heute nicht vollständig getrackt"
         }
         return store.recipes.isEmpty ? "Kalorien & Rezepte" : "\(store.recipes.count) Rezept\(store.recipes.count == 1 ? "" : "e")"
     }
@@ -117,6 +126,13 @@ struct NutritionCard: View {
                             .foregroundStyle(AppPalette.textMuted)
                     }
                 }
+            }
+
+            if isTodayUntracked {
+                Text("Unter 1.000 kcal erfasst – wirkt wie ein nicht vollständig getrackter Tag (z.B. vergessene Mahlzeiten) und wird deshalb nicht als Wert gewertet.")
+                    .font(AppPalette.body(12))
+                    .foregroundStyle(AppPalette.gold)
+                    .lineSpacing(2)
             }
 
             CalorieGoalRow(

@@ -20,8 +20,14 @@ struct TrainingAvatarCard: View {
     private var doneCount: Int { store.doneCount() }
     private var openCount: Int { max(0, goal - doneCount) }
 
+    /// Erst ALLE Einheiten (manuell + automatisch aus Apple Health erkannt) zusammenführen und DANACH auf
+    /// die laufende Montag–Sonntag-Woche filtern – nicht andersherum (`strainHistory.suffix(7)` wäre die
+    /// letzten 7 KALENDERtage, kein Wochenfenster, und hätte z.B. an einem Montag noch den Samstag davor
+    /// mitgezählt, obwohl der schon zur Vorwoche gehört).
     private var weekRows: [WorkoutDisplayEntry] {
-        WorkoutDisplayEntry.combined(history: store.sessions(inWeekOf: Date()), activities: strainHistory.suffix(7).flatMap { $0.workouts })
+        let calendar = DateHelpers.mondayFirstCalendar
+        let allRows = WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
+        return allRows.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear) }
     }
 
     private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]

@@ -86,4 +86,22 @@ struct StrainMetrics: Codable, Equatable {
     var dietaryEnergyConsumed: Double?  // kcal
 
     var strainScore: Double          // 0-21
+
+    /// Unter dieser Schwelle gilt ein Tag als nicht vollständig getrackt (realistisch unmöglich für einen
+    /// ganzen Tag) statt als tatsächlich sehr geringe Aufnahme – meist vergessene Mahlzeiten, nicht Diät.
+    static let minimumReliableDietaryEnergyKcal: Double = 1000
+
+    /// Ob `dietaryEnergyConsumed` für diesen Tag als vollständig genug erfasst gilt, um in Auswertungen
+    /// (Energiebilanz, Wochendurchschnitt) einzufließen.
+    var isDietaryEnergyTrackedReliably: Bool {
+        guard let dietaryEnergyConsumed else { return false }
+        return dietaryEnergyConsumed >= Self.minimumReliableDietaryEnergyKcal
+    }
+
+    /// `dietaryEnergyConsumed`, aber `nil` auch dann, wenn der Wert unrealistisch niedrig ist (siehe
+    /// `isDietaryEnergyTrackedReliably`) – für alle Anzeigen/Berechnungen, die nicht durch einen
+    /// unvollständig getrackten Tag verfälscht werden sollen. Statt der Zahl gehört dort eine Anmerkung hin.
+    var reliableDietaryEnergyConsumed: Double? {
+        isDietaryEnergyTrackedReliably ? dietaryEnergyConsumed : nil
+    }
 }
