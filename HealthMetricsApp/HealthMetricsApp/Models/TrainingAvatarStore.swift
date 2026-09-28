@@ -53,7 +53,7 @@ final class TrainingAvatarStore: ObservableObject {
 
     // MARK: - Wochenfortschritt
 
-    private func isInWeek(_ date: Date, as reference: Date, calendar: Calendar = .current) -> Bool {
+    private func isInWeek(_ date: Date, as reference: Date, calendar: Calendar = DateHelpers.mondayFirstCalendar) -> Bool {
         calendar.isDate(date, equalTo: reference, toGranularity: .weekOfYear)
             && calendar.isDate(date, equalTo: reference, toGranularity: .yearForWeekOfYear)
     }
@@ -72,7 +72,7 @@ final class TrainingAvatarStore: ObservableObject {
     /// nicht, zählt aber auch erst mit, sobald sie das Ziel selbst erreicht hat.
     func activeWeekStreak(goal: Int) -> Int {
         guard goal > 0 else { return 0 }
-        let calendar = Calendar.current
+        let calendar = DateHelpers.mondayFirstCalendar
         var streak = 0
         var reference = Date()
         var isFirstWeek = true
@@ -106,6 +106,36 @@ final class TrainingAvatarStore: ObservableObject {
     func deleteSession(_ entry: WorkoutSessionEntry) {
         history.removeAll { $0.id == entry.id }
         persistHistory()
+    }
+
+    /// Ändert nachträglich, ob eine bereits erfasste Einheit auf das Wochenziel angerechnet wird (Schalter
+    /// "Zählt zum Wochenziel" aus `WorkoutDetailView`, nachträglich statt nur bei der Ersterfassung in
+    /// `WorkoutEntryView`).
+    func setCountsTowardGoal(_ counts: Bool, for sessionID: UUID) {
+        guard let index = history.firstIndex(where: { $0.id == sessionID }) else { return }
+        history[index].countsTowardGoal = counts
+        persistHistory()
+    }
+
+    /// Verwandelt einen rein automatisch aus Apple Health erkannten Workout (siehe `WorkoutDisplayEntry`,
+    /// `session == nil`) in eine vollwertige, auf das Wochenziel angerechnete Einheit, ohne dass Übungen
+    /// o.ä. nachträglich eingetragen werden müssen – Dauer/Distanz/Ø-Herzfrequenz werden 1:1 aus dem
+    /// Health-Workout übernommen. Der neue Eintrag matcht beim nächsten Rendern automatisch wieder mit
+    /// demselben Health-Workout (siehe `WorkoutMatcher`, 3-Stunden-Fenster), taucht in Listen also
+    /// weiterhin als EIN einzelner, mit "Health" markierter Eintrag auf statt doppelt.
+    @discardableResult
+    func promoteHealthActivity(_ activity: WorkoutSummary, type: WorkoutType) -> WorkoutSessionEntry {
+        let minutes = max(0, Int(activity.endDate.timeIntervalSince(activity.startDate) / 60))
+        let entry = WorkoutSessionEntry(
+            type: type,
+            date: activity.startDate,
+            name: activity.activityName,
+            durationMinutes: minutes,
+            distanceKm: activity.totalDistance.map { $0 / 1000 },
+            avgHeartRate: activity.averageHeartRate,
+            countsTowardGoal: true
+        )
+        return logSession(entry)
     }
 
     /// Bisherige Krafttraining-Sitzungen, neueste zuerst, für Übungs-Referenzwerte – anders als zuvor

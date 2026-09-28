@@ -16,6 +16,11 @@ struct WorkoutsView: View {
     @State private var showingDevelopment = false
     @State private var showingNewTemplate = false
     @State private var sessionPendingDelete: WorkoutSessionEntry?
+    @State private var detailEntry: WorkoutDisplayEntry?
+    /// Wochen ab "vor 2 Wochen" sind standardmäßig eingeklappt (nur Kopfzeile mit Anzahl/Dauer) und
+    /// öffnen sich erst durch Antippen – sonst wird der Verlauf endlos lang. "Diese Woche"/"Letzte Woche"
+    /// sind immer aufgeklappt. Enthält die `weeksAgo`-Werte der manuell aufgeklappten älteren Wochen.
+    @State private var expandedOlderWeeks: Set<Int> = []
 
     enum FilterOption: String, CaseIterable, Identifiable {
         case all, kraft, cardio, mobility
@@ -48,9 +53,18 @@ struct WorkoutsView: View {
     private var doneCount: Int { store.doneCount() }
     private var streak: Int { store.activeWeekStreak(goal: goal) }
 
-    private var thisWeekMinutes: Int { store.sessions(inWeekOf: Date()).reduce(0) { $0 + $1.durationMinutes } }
+    /// Alle Einheiten dieser Woche (manuell + automatisch aus Apple Health erkannt, siehe
+    /// `WorkoutDisplayEntry`) – anders als `doneCount` (nur aufs Wochenziel angerechnete, rein manuelle
+    /// Einheiten) für die allgemeinen Statistik-Kacheln gedacht, die JEDE Aktivität zeigen sollen.
+    private var thisWeekRows: [WorkoutDisplayEntry] {
+        let calendar = DateHelpers.mondayFirstCalendar
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return [] }
+        let allRows = WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
+        return allRows.filter { calendar.isDate($0.date, equalTo: weekStart, toGranularity: .weekOfYear) }
+    }
+    private var thisWeekMinutes: Int { thisWeekRows.reduce(0) { $0 + $1.durationMinutes } }
     private var thisWeekAvgRPE: Double? {
-        let values = store.sessions(inWeekOf: Date()).compactMap(\.rpe)
+        let values = thisWeekRows.compactMap(\.rpe)
         return values.isEmpty ? nil : Statistics.mean(values.map(Double.init))
     }
 
@@ -98,6 +112,9 @@ struct WorkoutsView: View {
         }
         .fullScreenCover(isPresented: $showingDevelopment) {
             TrainingDevelopmentView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
+        }
+        .fullScreenCover(item: $detailEntry) { entry in
+            WorkoutDetailView(entry: entry, store: store)
         }
         .sheet(isPresented: $showingNewTemplate) {
             NewTemplateSheet { name, type, exercises in
@@ -182,7 +199,7 @@ struct WorkoutsView: View {
 
     private var statTiles: some View {
         HStack(spacing: 10) {
-            GoalStatTile(label: "EINHEITEN", value: "\(store.sessions(inWeekOf: Date()).count)")
+            GoalStatTile(label: "EINHEITEN", value: "\(thisWeekRows.count)")
             GoalStatTile(label: "TRAININGSZEIT", value: durationLabel(thisWeekMinutes))
             GoalStatTile(label: "Ø INTENSITÄT", value: thisWeekAvgRPE.map { String(format: "%.1f RPE", $0) } ?? "–")
         }
@@ -262,8 +279,8 @@ struct WorkoutsView: View {
         return filter == .all ? all : all.filter { filter.matches($0.type) }
     }
 
-    private var weekGroups: [(label: String, rows: [WorkoutDisplayEntry])] {
-        let calendar = Calendar.current
+    private var weekGroups: [(label: String, weeksAgo: Int, rows: [WorkoutDisplayEntry])] {
+        let calendar = DateHelpers.mondayFirstCalendar
         guard let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return [] }
 
         let grouped = Dictionary(grouping: filteredRows) { row -> Date in
@@ -278,7 +295,7 @@ struct WorkoutsView: View {
             case 1: label = "LETZTE WOCHE"
             default: label = "VOR \(weeksAgo) WOCHEN"
             }
-            return (label, rows)
+            return (label, weeksAgo, rows)
         }
     }
 
@@ -313,22 +330,51 @@ struct WorkoutsView: View {
                     .frame(maxWidth: .infinity)
             } else {
                 ForEach(weekGroups, id: \.label) { group in
+                    // "Diese Woche"/"Letzte Woche" (weeksAgo 0/1) sind immer aufgeklappt, alles davor
+                    // (weeksAgo >= 2) nur nach Antippen der Kopfzeile – sonst wird der Verlauf endlos lang.
+                    let isCollapsible = group.weeksAgo >= 2
+                    let isExpanded = !isCollapsible || expandedOlderWeeks.contains(group.weeksAgo)
+
                     VStack(alignment: .leading, spacing: 8) {
                         let minutes = group.rows.reduce(0) { $0 + $1.durationMinutes }
-                        HStack {
-                            Text(group.label)
-                                .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                                .tracking(1)
-                                .foregroundStyle(AppPalette.textMuted)
-                            Spacer()
-                            Text("\(group.rows.count) · \(durationLabel(minutes))")
-                                .font(.system(size: 12.5, design: .rounded))
-                                .foregroundStyle(AppPalette.textSecondary)
+                        Button {
+                            guard isCollapsible else { return }
+                            withAnimation(.playfulQuick) {
+                                if expandedOlderWeeks.contains(group.weeksAgo) {
+                                    expandedOlderWeeks.remove(group.weeksAgo)
+                                } else {
+                                    expandedOlderWeeks.insert(group.weeksAgo)
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                Text(group.label)
+                                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                                    .tracking(1)
+                                    .foregroundStyle(AppPalette.textMuted)
+                                if isCollapsible {
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(AppPalette.textMuted)
+                                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                                }
+                                Spacer()
+                                Text("\(group.rows.count) · \(durationLabel(minutes))")
+                                    .font(.system(size: 12.5, design: .rounded))
+                                    .foregroundStyle(AppPalette.textSecondary)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(PlayfulPressStyle(scale: 0.99))
+                        .disabled(!isCollapsible)
 
-                        VStack(spacing: 0) {
-                            ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
-                                WorkoutHistoryRow(entry: row)
+                        if isExpanded {
+                            VStack(spacing: 0) {
+                                ForEach(Array(group.rows.enumerated()), id: \.element.id) { index, row in
+                                    Button { detailEntry = row } label: {
+                                        WorkoutHistoryRow(entry: row)
+                                    }
+                                    .buttonStyle(PlayfulPressStyle(scale: 0.99))
                                     .contextMenu {
                                         if let session = row.session {
                                             Button(role: .destructive) { sessionPendingDelete = session } label: {
@@ -336,14 +382,15 @@ struct WorkoutsView: View {
                                             }
                                         }
                                     }
-                                if index < group.rows.count - 1 {
-                                    DashedDivider().padding(.leading, 58)
+                                    if index < group.rows.count - 1 {
+                                        DashedDivider().padding(.leading, 58)
+                                    }
                                 }
                             }
+                            .padding(.horizontal, 4)
+                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
                         }
-                        .padding(.horizontal, 4)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
                     }
                 }
             }
@@ -378,7 +425,7 @@ private struct WeekdayDotsRow: View {
     private static let symbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
     var body: some View {
-        let calendar = Calendar.current
+        let calendar = DateHelpers.mondayFirstCalendar
         let today = calendar.startOfDay(for: Date())
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
         let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)

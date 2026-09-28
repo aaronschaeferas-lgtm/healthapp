@@ -29,7 +29,7 @@ struct TrainingAvatarCard: View {
     /// Für jeden Wochentag (Mo–So) den Typ der ersten an diesem Tag auf das Ziel angerechneten Einheit
     /// (für die farbige Checkmark), ob der Tag "heute" ist, und ob er in der Zukunft liegt.
     private var weekDayStates: [(label: String, type: WorkoutType?, isToday: Bool, isFuture: Bool)] {
-        let calendar = Calendar.current
+        let calendar = DateHelpers.mondayFirstCalendar
         let today = calendar.startOfDay(for: Date())
         guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
         let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)
@@ -185,7 +185,7 @@ struct TrainingAvatarCard: View {
 
     @ViewBuilder
     private var developmentTeaser: some View {
-        let last4Weeks = (0...3).reversed().map { store.doneCount(inWeekOf: Calendar.current.date(byAdding: .weekOfYear, value: -$0, to: Date()) ?? Date()) }
+        let last4Weeks = (0...3).reversed().map { store.doneCount(inWeekOf: DateHelpers.mondayFirstCalendar.date(byAdding: .weekOfYear, value: -$0, to: Date()) ?? Date()) }
         let totalSessions = last4Weeks.reduce(0, +)
         let hasData = totalSessions > 0
 

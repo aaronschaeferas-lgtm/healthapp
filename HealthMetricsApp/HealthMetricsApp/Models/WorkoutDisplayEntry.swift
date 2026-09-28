@@ -19,6 +19,14 @@ struct WorkoutDisplayEntry: Identifiable {
     /// `nil` bei reinen Health-Einträgen ohne zugeordnete manuelle Einheit – die lassen sich nicht
     /// löschen, da sie nicht in `TrainingAvatarStore.history` liegen.
     let session: WorkoutSessionEntry?
+    /// Der zugeordnete/automatisch erkannte Health-Workout, sofern vorhanden (bei gematchten und reinen
+    /// Health-Einträgen) – liefert u.a. die Herzfrequenzzonen-Aufteilung für `WorkoutDetailView` und wird
+    /// für `TrainingAvatarStore.promoteHealthActivity` gebraucht.
+    let activity: WorkoutSummary?
+    /// Ob diese Einheit auf das Wochenziel angerechnet wird. Bei manuellen (auch gematchten) Einheiten der
+    /// dort gesetzte Schalter; reine Health-Einträge ohne manuelle Einheit zählen nicht, bis der Nutzer sie
+    /// über `WorkoutDetailView` explizit dafür markiert (siehe `TrainingAvatarStore.promoteHealthActivity`).
+    let countsTowardGoal: Bool
 
     static func combined(history: [WorkoutSessionEntry], activities: [WorkoutSummary]) -> [WorkoutDisplayEntry] {
         let result = WorkoutMatcher.match(activities: activities, sessions: history)
@@ -31,7 +39,8 @@ struct WorkoutDisplayEntry: Identifiable {
                 distanceKm: pair.session.distanceKm ?? pair.activity.totalDistance.map { $0 / 1000 },
                 avgHeartRate: pair.session.avgHeartRate ?? pair.activity.averageHeartRate,
                 rpe: pair.session.rpe, exerciseCount: pair.session.exercises.count,
-                isFromHealth: true, session: pair.session
+                isFromHealth: true, session: pair.session, activity: pair.activity,
+                countsTowardGoal: pair.session.countsTowardGoal
             ))
         }
         for session in result.unmatchedSessions {
@@ -40,7 +49,8 @@ struct WorkoutDisplayEntry: Identifiable {
                 title: session.displayTitle, durationMinutes: session.durationMinutes,
                 distanceKm: session.distanceKm, avgHeartRate: session.avgHeartRate,
                 rpe: session.rpe, exerciseCount: session.exercises.count,
-                isFromHealth: false, session: session
+                isFromHealth: false, session: session, activity: nil,
+                countsTowardGoal: session.countsTowardGoal
             ))
         }
         for activity in result.unmatchedActivities {
@@ -50,7 +60,8 @@ struct WorkoutDisplayEntry: Identifiable {
                 type: WorkoutType.from(healthActivityName: activity.activityName),
                 title: activity.activityName, durationMinutes: minutes,
                 distanceKm: activity.totalDistance.map { $0 / 1000 }, avgHeartRate: activity.averageHeartRate,
-                rpe: nil, exerciseCount: 0, isFromHealth: true, session: nil
+                rpe: nil, exerciseCount: 0, isFromHealth: true, session: nil, activity: activity,
+                countsTowardGoal: false
             ))
         }
         return rows.sorted { $0.date > $1.date }

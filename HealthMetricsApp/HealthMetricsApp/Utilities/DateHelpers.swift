@@ -1,6 +1,18 @@
 import Foundation
 
 enum DateHelpers {
+    /// Kalender mit explizit auf Montag gesetztem Wochenbeginn – unabhängig von der Geräte-Region, die
+    /// `Calendar.current.firstWeekday` je nach eingestelltem Land auf Sonntag oder sogar Samstag setzen
+    /// kann. Für den Trainingsbereich (TrainingAvatarStore, TrainingAvatarCard, WorkoutsView,
+    /// TrainingDevelopmentView) ist "diese Woche" explizit als Montag–Sonntag gefordert, unabhängig von
+    /// der Region – ein `Calendar.current` mit z.B. Samstag als erstem Wochentag hätte sonst z.B. einen
+    /// Samstag fälschlich der "laufenden Woche" eines darauffolgenden Montags zugerechnet.
+    static let mondayFirstCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        return calendar
+    }()
+
     static func startOfDay(_ date: Date, calendar: Calendar = .current) -> Date {
         calendar.startOfDay(for: date)
     }

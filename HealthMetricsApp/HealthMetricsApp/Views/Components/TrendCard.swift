@@ -547,6 +547,10 @@ struct VitalDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var range: DetailRange = .week
+    /// Die Normalbereich-Zahlen über dem Balken (`horizontalRangeBar`) sollen den Blick nicht dauerhaft
+    /// ablenken – erst beim Antippen/Ziehen mit dem Finger auf dem Balken einblenden, danach wieder
+    /// ausblenden, statt permanent sichtbar zu sein.
+    @State private var isRangeBarTouched = false
 
     enum DetailRange: String, CaseIterable, Identifiable {
         case week, month
@@ -697,37 +701,48 @@ struct VitalDetailView: View {
         let color = status.state(for: value).color(higherIsBetter: metric.higherIsBetter)
 
         VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.07))
-                    Capsule()
-                        .fill(AppPalette.fillSuccess.opacity(0.32))
-                        .frame(width: proxy.size.width * max(bandHi - bandLo, 0))
-                        .offset(x: proxy.size.width * bandLo)
-                    Circle()
-                        .strokeBorder(color, lineWidth: 4)
-                        .background(Circle().fill(GoalCardPalette.background))
-                        .frame(width: 22, height: 22)
-                        .shadow(color: color.opacity(0.7), radius: 6)
-                        .offset(x: proxy.size.width * valueFraction - 11)
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.07))
+                        Capsule()
+                            .fill(AppPalette.fillSuccess.opacity(0.32))
+                            .frame(width: proxy.size.width * max(bandHi - bandLo, 0))
+                            .offset(x: proxy.size.width * bandLo)
+                        Circle()
+                            .strokeBorder(color, lineWidth: 4)
+                            .background(Circle().fill(GoalCardPalette.background))
+                            .frame(width: 22, height: 22)
+                            .shadow(color: color.opacity(0.7), radius: 6)
+                            .offset(x: proxy.size.width * valueFraction - 11)
+                    }
                 }
-            }
-            .frame(height: 14)
-            .padding(.top, 20)
+                .frame(height: 14)
+                .padding(.top, 20)
 
-            GeometryReader { proxy in
-                ZStack(alignment: .topLeading) {
-                    Text(trendFormat(status.band.lowerBound, decimals: metric.decimals))
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: "#D4D4DC"))
-                        .position(x: proxy.size.width * bandLo, y: 8)
-                    Text(trendFormat(status.band.upperBound, decimals: metric.decimals))
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: "#D4D4DC"))
-                        .position(x: proxy.size.width * bandHi, y: 8)
+                GeometryReader { proxy in
+                    ZStack(alignment: .topLeading) {
+                        if isRangeBarTouched {
+                            Text(trendFormat(status.band.lowerBound, decimals: metric.decimals))
+                                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(Color(hex: "#D4D4DC"))
+                                .position(x: proxy.size.width * bandLo, y: 8)
+                            Text(trendFormat(status.band.upperBound, decimals: metric.decimals))
+                                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                                .foregroundStyle(Color(hex: "#D4D4DC"))
+                                .position(x: proxy.size.width * bandHi, y: 8)
+                        }
+                    }
                 }
+                .frame(height: 16)
+                .animation(.playfulQuick, value: isRangeBarTouched)
             }
-            .frame(height: 16)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in isRangeBarTouched = true }
+                    .onEnded { _ in isRangeBarTouched = false }
+            )
 
             HStack {
                 Text("Niedriger")

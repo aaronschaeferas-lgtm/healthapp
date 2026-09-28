@@ -35,16 +35,24 @@ struct TrainingDevelopmentView: View {
         }
     }
 
-    private var calendar: Calendar { Calendar.current }
+    private var calendar: Calendar { DateHelpers.mondayFirstCalendar }
     private var periodEnd: Date { Date() }
     private var periodStart: Date { calendar.date(byAdding: .day, value: -period.days, to: periodEnd) ?? periodEnd }
     private var previousPeriodStart: Date { calendar.date(byAdding: .day, value: -period.days, to: periodStart) ?? periodStart }
 
-    private var sessionsInPeriod: [WorkoutSessionEntry] {
-        store.history.filter { $0.date >= periodStart && $0.date <= periodEnd }
+    /// ALLE Aktivitäten im Zeitraum – manuell erfasste Einheiten UND automatisch aus Apple Health erkannte
+    /// Workouts zusammengeführt (siehe `WorkoutDisplayEntry`), nicht nur `store.history` (rein manuell).
+    /// Sonst zeigt die Trainingsentwicklung z.B. "0 Einheiten", obwohl über Apple Health längst Workouts
+    /// erkannt wurden, nur eben nie manuell in der App eingetragen.
+    private var allEntries: [WorkoutDisplayEntry] {
+        WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
     }
-    private var sessionsInPreviousPeriod: [WorkoutSessionEntry] {
-        store.history.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
+
+    private var sessionsInPeriod: [WorkoutDisplayEntry] {
+        allEntries.filter { $0.date >= periodStart && $0.date <= periodEnd }
+    }
+    private var sessionsInPreviousPeriod: [WorkoutDisplayEntry] {
+        allEntries.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
     }
 
     private var unitCount: Int { sessionsInPeriod.count }
@@ -129,7 +137,7 @@ struct TrainingDevelopmentView: View {
         return (0..<4).reversed().map { weeksAgo in
             let weekStart = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: thisWeekStart) ?? thisWeekStart
             let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
-            let sessions = store.history.filter { $0.date >= weekStart && $0.date < weekEnd }
+            let sessions = allEntries.filter { $0.date >= weekStart && $0.date < weekEnd }
             let kraft = sessions.filter { $0.type.group == .kraft }.count
             let cardio = sessions.filter { $0.type.group == .cardio }.count
             let mobility = sessions.filter { $0.type.group == .mobility }.count
@@ -144,7 +152,7 @@ struct TrainingDevelopmentView: View {
     // MARK: - Trainingsbelastung (ACR)
 
     private func dailyLoad(on day: Date) -> Double {
-        store.history
+        allEntries
             .filter { calendar.isDate($0.date, inSameDayAs: day) }
             .reduce(0.0) { $0 + Double($1.durationMinutes) * Double($1.rpe ?? 5) }
     }
