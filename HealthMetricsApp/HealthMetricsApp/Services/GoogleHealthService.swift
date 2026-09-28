@@ -108,7 +108,7 @@ final class GoogleHealthService: HealthDataProvider {
     }
 
     func fetchRestingHeartRate(from start: Date, to end: Date) async throws -> Double? {
-        let filter = "daily_resting_heart_rate.date >= \"\(Self.isoDate(start))\" AND daily_resting_heart_rate.date < \"\(Self.isoDate(end))\""
+        let filter = "daily_resting_heart_rate.date >= \"\(Self.isoDate(Self.singleDayLowerBound(before: end)))\" AND daily_resting_heart_rate.date < \"\(Self.isoDate(end))\""
         let points = try await fetchAllDataPoints(dataType: "daily-resting-heart-rate", filter: filter)
         let values = points.compactMap { $0.dailyRestingHeartRate?.beatsPerMinute.flatMap(Double.init) }
         return values.isEmpty ? nil : Statistics.mean(values)
@@ -116,7 +116,7 @@ final class GoogleHealthService: HealthDataProvider {
 
     /// RMSSD-basierte Herzfrequenzvariabilität ("daily-heart-rate-variability", `averageHeartRateVariabilityMilliseconds`).
     func fetchHeartRateVariability(from start: Date, to end: Date) async throws -> Double? {
-        let filter = "daily_heart_rate_variability.date >= \"\(Self.isoDate(start))\" AND daily_heart_rate_variability.date < \"\(Self.isoDate(end))\""
+        let filter = "daily_heart_rate_variability.date >= \"\(Self.isoDate(Self.singleDayLowerBound(before: end)))\" AND daily_heart_rate_variability.date < \"\(Self.isoDate(end))\""
         let points = try await fetchAllDataPoints(dataType: "daily-heart-rate-variability", filter: filter)
         let values = points.compactMap(\.dailyHeartRateVariability?.averageHeartRateVariabilityMilliseconds)
         return values.isEmpty ? nil : Statistics.mean(values)
@@ -132,7 +132,7 @@ final class GoogleHealthService: HealthDataProvider {
     // MARK: - Atemfrequenz
 
     func fetchRespiratoryRate(from start: Date, to end: Date) async throws -> Double? {
-        let filter = "daily_respiratory_rate.date >= \"\(Self.isoDate(start))\" AND daily_respiratory_rate.date < \"\(Self.isoDate(end))\""
+        let filter = "daily_respiratory_rate.date >= \"\(Self.isoDate(Self.singleDayLowerBound(before: end)))\" AND daily_respiratory_rate.date < \"\(Self.isoDate(end))\""
         let points = try await fetchAllDataPoints(dataType: "daily-respiratory-rate", filter: filter)
         let values = points.compactMap(\.dailyRespiratoryRate?.breathsPerMinute)
         return values.isEmpty ? nil : Statistics.mean(values)
@@ -141,7 +141,7 @@ final class GoogleHealthService: HealthDataProvider {
     // MARK: - SpO2
 
     func fetchOxygenSaturation(from start: Date, to end: Date) async throws -> Double? {
-        let filter = "daily_oxygen_saturation.date >= \"\(Self.isoDate(start))\" AND daily_oxygen_saturation.date < \"\(Self.isoDate(end))\""
+        let filter = "daily_oxygen_saturation.date >= \"\(Self.isoDate(Self.singleDayLowerBound(before: end)))\" AND daily_oxygen_saturation.date < \"\(Self.isoDate(end))\""
         let points = try await fetchAllDataPoints(dataType: "daily-oxygen-saturation", filter: filter)
         let values = points.compactMap(\.dailyOxygenSaturation?.averagePercentage)
         return values.isEmpty ? nil : Statistics.mean(values)
@@ -150,7 +150,7 @@ final class GoogleHealthService: HealthDataProvider {
     // MARK: - Hauttemperatur
 
     func fetchWristTemperature(from start: Date, to end: Date) async throws -> Double? {
-        let filter = "daily_sleep_temperature_derivations.date >= \"\(Self.isoDate(start))\" AND daily_sleep_temperature_derivations.date < \"\(Self.isoDate(end))\""
+        let filter = "daily_sleep_temperature_derivations.date >= \"\(Self.isoDate(Self.singleDayLowerBound(before: end)))\" AND daily_sleep_temperature_derivations.date < \"\(Self.isoDate(end))\""
         let points = try await fetchAllDataPoints(dataType: "daily-sleep-temperature-derivations", filter: filter)
         let values = points.compactMap(\.dailySleepTemperatureDerivations?.nightlyTemperatureCelsius)
         return values.isEmpty ? nil : Statistics.mean(values)
@@ -262,6 +262,18 @@ final class GoogleHealthService: HealthDataProvider {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: date)
+    }
+
+    /// Für "daily_*"-Datentypen (Tages-Zusammenfassungen, per `date`-Feld statt Uhrzeit gefiltert): das
+    /// von `DashboardViewModel` übergebene `start` stammt aus `DateHelpers.recoveryWindow` und reicht
+    /// bewusst bis 18:00 des VORTAGS zurück (für die zeitbasierten Apple-Health-Abfragen gedacht, die ein
+    /// breiteres Fenster brauchen). Ein date-Filter `date >= isoDate(start)` würde dadurch zusätzlich den
+    /// Vortages-Datensatz mit reinziehen und beide Tage zu einem einzigen, irreführend gemittelten Wert
+    /// verschmelzen (z.B. HRV "heute" und "gestern" zeigen dann denselben Mittelwert aus beiden echten
+    /// Tageswerten, statt der beiden unterschiedlichen Werte). `end` ist dagegen immer exakt Mitternacht
+    /// nach dem Zieltag – ein Tag davor ist daher zuverlässig genau der Zieltag selbst.
+    private static func singleDayLowerBound(before end: Date, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .day, value: -1, to: end) ?? end
     }
 
     private static func parseDate(_ string: String?) -> Date? {

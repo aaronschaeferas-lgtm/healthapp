@@ -63,9 +63,14 @@ enum RecoveryScoreCalculator {
         let rhrScore = baseScore(rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev)
         // Ohne HRV-Daten (z.B. noch keine 5 Tage Baseline) bleibt es beim reinen RHR-Score – kein
         // Rückfall auf einen neutralen 50er-Wert, der den kombinierten Score sonst künstlich verzerren würde.
+        // Mit HRV-Daten fließt HRV stärker als RHR ein (60/40 statt 50/50): HRV bildet direkt das
+        // Verhältnis von Sympathikus zu Parasympathikus ab und gilt physiologisch als der empfindlichere,
+        // aussagekräftigere Erholungs-Marker der beiden – RHR ist eher ein gröberer, nachgelagerter Proxy
+        // (steigt oft erst, wenn die Erholung schon spürbar beeinträchtigt ist). Dieselbe Gewichtung nutzt
+        // z.B. auch WHOOP für seinen Recovery-Score.
         let base: Double
         if let hrvScoreValue = hrvScore(hrv: hrv, hrvBaselineMean: hrvBaselineMean, hrvBaselineStdDev: hrvBaselineStdDev) {
-            base = (rhrScore + hrvScoreValue) / 2
+            base = 0.6 * hrvScoreValue + 0.4 * rhrScore
         } else {
             base = rhrScore
         }

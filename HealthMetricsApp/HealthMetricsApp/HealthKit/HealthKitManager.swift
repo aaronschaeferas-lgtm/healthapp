@@ -23,9 +23,9 @@ enum HealthKitError: LocalizedError {
 /// Standard-Kontingent). Konform zu `HealthDataProvider`, damit `DashboardViewModel` beide Quellen
 /// austauschbar behandeln kann. Zusätzlich der einzige Schreibpfad der App: manuell eingetragenes
 /// Gewicht landet über `saveBodyWeight`, die berechnete Herzfrequenzvariabilität über
-/// `saveHeartRateVariabilityIfNeeded` auch in Apple Health (die Google Health API bleibt rein lesend
-/// angebunden). Klassische completion-basierte HK-APIs werden per `withCheckedThrowingContinuation` als
-/// async/await zugänglich gemacht.
+/// `saveHeartRateVariabilityIfNeeded` und die Hauttemperatur über `saveWristTemperatureIfNeeded` auch in
+/// Apple Health (die Google Health API bleibt rein lesend angebunden). Klassische completion-basierte
+/// HK-APIs werden per `withCheckedThrowingContinuation` als async/await zugänglich gemacht.
 final class HealthKitManager: HealthDataProvider {
     static let shared = HealthKitManager()
 
@@ -35,13 +35,15 @@ final class HealthKitManager: HealthDataProvider {
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    /// Die beiden Schreib-Typen der App: manuell eingetragenes Gewicht (siehe `saveBodyWeight`) und die
-    /// pro Tag berechnete Herzfrequenzvariabilität (siehe `saveHeartRateVariabilityIfNeeded`) – beide
-    /// landen zusätzlich in Apple Health, damit sie auch dort (und für andere Health-Apps) verfügbar sind.
+    /// Die drei Schreib-Typen der App: manuell eingetragenes Gewicht (siehe `saveBodyWeight`), die pro Tag
+    /// berechnete Herzfrequenzvariabilität (siehe `saveHeartRateVariabilityIfNeeded`) und die Hauttemperatur
+    /// (siehe `saveWristTemperatureIfNeeded`) – alle landen zusätzlich in Apple Health, damit sie auch dort
+    /// (und für andere Health-Apps) verfügbar sind.
     private var shareTypes: Set<HKSampleType> {
         [
             HKObjectType.quantityType(forIdentifier: .bodyMass)!,
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
+            HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!,
         ]
     }
 
@@ -113,6 +115,26 @@ final class HealthKitManager: HealthDataProvider {
         guard existing.isEmpty else { return }
 
         let quantity = HKQuantity(unit: HKUnit.secondUnit(with: .milli), doubleValue: milliseconds)
+        let sample = HKQuantitySample(type: type, quantity: quantity, start: date, end: date)
+        try await healthStore.save(sample)
+    }
+
+    /// Schreibt einen Hauttemperatur-Wert (egal ob ursprünglich über Google Health oder Apple Health
+    /// ermittelt, siehe `DashboardViewModel.loadRecoveryMetrics`) als "Temperatur am Handgelenk"
+    /// (`appleSleepingWristTemperature`) nach Apple Health zurück – analog zu
+    /// `saveHeartRateVariabilityIfNeeded`, aus demselben Grund (Nutzer ohne Apple Watch hätte sonst gar
+    /// keine eigenen Hauttemperatur-Samples in Apple Health, andere Health-Apps sollen aber davon
+    /// profitieren). Überspringt Tage, für die bereits ein Sample existiert, um keine Duplikate anzuhäufen.
+    func saveWristTemperatureIfNeeded(_ celsius: Double, date: Date) async throws {
+        let type = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature)!
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: date)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return }
+
+        let existing = try await runSampleQuery(type: type, predicate: predicate(from: dayStart, to: dayEnd, strict: false))
+        guard existing.isEmpty else { return }
+
+        let quantity = HKQuantity(unit: .degreeCelsius(), doubleValue: celsius)
         let sample = HKQuantitySample(type: type, quantity: quantity, start: date, end: date)
         try await healthStore.save(sample)
     }
