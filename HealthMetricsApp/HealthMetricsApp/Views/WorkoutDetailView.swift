@@ -681,16 +681,17 @@ struct WorkoutDetailView: View {
 
     @ViewBuilder
     private func exerciseCard(index: Int, exercise: ExerciseEntry, sets: [SetEntry]) -> some View {
-        let color = Tone.exercises[index % Tone.exercises.count]
-        let bodyweight = (sets.compactMap(\.kg).max() ?? 0) <= 0
-        let top = sets.compactMap(\.kg).max() ?? 0
-        let reps = sets.reduce(0) { $0 + ($1.reps ?? 0) }
-        let volume = sets.reduce(0) { $0 + ($1.kg ?? 0) * Double($1.reps ?? 0) }
-        let topReps = sets.filter { ($0.kg ?? 0) == top }.compactMap(\.reps).max() ?? 0
-        let previous = previousSnapshot(for: exercise.name)
-        let isPR = personalRecords.contains(exercise.name)
-        let infos = setInfos.filter { $0.exerciseIndex == index }
-        let selected = selectedExercise == index
+        let color: Color = Tone.exercises[index % Tone.exercises.count]
+        let top: Double = sets.compactMap(\.kg).max() ?? 0
+        let bodyweight: Bool = top <= 0
+        let reps: Int = sets.reduce(0) { $0 + ($1.reps ?? 0) }
+        let volume: Double = sets.reduce(0.0) { $0 + ($1.kg ?? 0) * Double($1.reps ?? 0) }
+        let topReps: Int = sets.filter { ($0.kg ?? 0) == top }.compactMap(\.reps).max() ?? 0
+        let previous: ExerciseSnapshot? = previousSnapshot(for: exercise.name)
+        let isPR: Bool = personalRecords.contains(exercise.name)
+        let prSetIndex: Int? = isPR ? sets.firstIndex(where: { ($0.kg ?? 0) == top }) : nil
+        let infos: [SetInfo] = setInfos.filter { $0.exerciseIndex == index }
+        let selected: Bool = selectedExercise == index
 
         VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -703,19 +704,17 @@ struct WorkoutDetailView: View {
                         .foregroundStyle(Tone.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let previous {
-                        let delta = bodyweight ? Double(reps - previous.reps * previous.sets) : top - previous.kg
-                        Text("\(delta > 0 ? "+" : delta < 0 ? "−" : "±")\(Self.num(abs(delta), bodyweight || abs(delta).truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1))\(bodyweight ? " Wdh." : " kg")")
+                        let delta: Double = bodyweight ? Double(reps - previous.reps * previous.sets) : top - previous.kg
+                        Text(Self.deltaLabel(delta, bodyweight: bodyweight))
                             .font(.system(size: 12, weight: .heavy, design: .rounded))
-                            .foregroundStyle(delta > 0 ? Tone.good : delta < 0 ? Tone.bad : Tone.muted)
+                            .foregroundStyle(Self.deltaColor(delta))
                     }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
 
-            Text(bodyweight
-                ? "\(sets.count) Sätze · \(reps) Wdh. · Körpergewicht"
-                : "\(sets.count) Sätze · \(Self.num(volume)) kg Volumen · e1RM \(Self.num(top * (1 + Double(topReps) / 30))) kg")
+            Text(exerciseMeta(setCount: sets.count, reps: reps, volume: volume, top: top, topReps: topReps, bodyweight: bodyweight))
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Tone.faint)
                 .padding(.leading, 19)
@@ -727,57 +726,102 @@ struct WorkoutDetailView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
 
             ForEach(Array(sets.enumerated()), id: \.offset) { setIndex, set in
-                let info = infos.first { $0.number == setIndex + 1 }
-                VStack(alignment: .leading, spacing: 0) {
-                    setColumns(
-                        Text("\(setIndex + 1)")
-                            .font(.system(size: 10, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Tone.text)
-                            .frame(width: 20, height: 20)
-                            .background(Color.white.opacity(0.08), in: Circle()),
-                        HStack(spacing: 6) {
-                            Text("\(bodyweight ? "KG" : "\(Self.num(set.kg ?? 0, (set.kg ?? 0).truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1)) kg") × \(set.reps ?? 0)")
-                                .font(.system(size: 13.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(Tone.text)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            if isPR && (set.kg ?? 0) == top && sets.firstIndex(where: { ($0.kg ?? 0) == top }) == setIndex {
-                                Text("PR")
-                                    .font(.system(size: 9, weight: .heavy, design: .rounded))
-                                    .foregroundStyle(Tone.good)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Tone.good.opacity(0.16), in: Capsule())
-                            }
-                        },
-                        Text(info?.peak.map { "♥ \(Self.num($0))" } ?? "–")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(info?.peak.map { Self.zoneColors[zoneIndex(for: $0)] } ?? Tone.faint),
-                        Text(info?.rest.map { Self.clock($0) } ?? "–")
-                            .font(.system(size: 11.5, design: .rounded))
-                            .foregroundStyle(Tone.muted)
-                    )
-                    if set.isEstimated == true, let sessionID = session?.id {
-                        Button {
-                            withAnimation(.playfulQuick) { store.confirmSet(set.id, in: sessionID) }
-                        } label: {
-                            Text("Werte aus letzter Einheit übernommen · Tippen zum Bestätigen")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(Tone.coral)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .buttonStyle(PlayfulPressStyle(scale: 0.98))
-                        .padding(.leading, 34)
-                        .padding(.top, 7)
-                    }
-                }
-                .padding(.vertical, 8)
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1) }
+                setRow(
+                    set: set, number: setIndex + 1, bodyweight: bodyweight,
+                    showsPR: prSetIndex == setIndex,
+                    info: infos.first(where: { $0.number == setIndex + 1 })
+                )
             }
         }
         .padding(14)
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(selected ? color : Color.white.opacity(0.1), lineWidth: 1))
+    }
+
+    // Kleine Hilfsfunktionen für `exerciseCard` – als ein einziger verschachtelter Ausdruck war die Karte
+    // für den Swift-Type-Checker zu komplex ("unable to type-check this expression in reasonable time").
+
+    private static func weightText(_ kg: Double) -> String {
+        num(kg, kg.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1)
+    }
+
+    private static func deltaLabel(_ delta: Double, bodyweight: Bool) -> String {
+        let sign = delta > 0 ? "+" : (delta < 0 ? "−" : "±")
+        let amount = bodyweight ? num(abs(delta)) : weightText(abs(delta))
+        return sign + amount + (bodyweight ? " Wdh." : " kg")
+    }
+
+    private static func deltaColor(_ delta: Double) -> Color {
+        if delta > 0 { return Tone.good }
+        if delta < 0 { return Tone.bad }
+        return Tone.muted
+    }
+
+    private func exerciseMeta(setCount: Int, reps: Int, volume: Double, top: Double, topReps: Int, bodyweight: Bool) -> String {
+        if bodyweight { return "\(setCount) Sätze · \(reps) Wdh. · Körpergewicht" }
+        let oneRepMax: Double = top * (1 + Double(topReps) / 30)
+        return "\(setCount) Sätze · \(Self.num(volume)) kg Volumen · e1RM \(Self.num(oneRepMax)) kg"
+    }
+
+    @ViewBuilder
+    private func setRow(set: SetEntry, number: Int, bodyweight: Bool, showsPR: Bool, info: SetInfo?) -> some View {
+        let loadText: String = (bodyweight ? "KG" : Self.weightText(set.kg ?? 0) + " kg") + " × \(set.reps ?? 0)"
+        let pulseText: String = info?.peak.map { "♥ " + Self.num($0) } ?? "–"
+        let pulseColor: Color = info?.peak.map { Self.zoneColors[zoneIndex(for: $0)] } ?? Tone.faint
+        let restText: String = info?.rest.map { Self.clock($0) } ?? "–"
+
+        VStack(alignment: .leading, spacing: 0) {
+            setColumns(setNumberBadge(number), loadCell(loadText, showsPR: showsPR), Text(pulseText)
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(pulseColor), Text(restText)
+                .font(.system(size: 11.5, design: .rounded))
+                .foregroundStyle(Tone.muted))
+            if set.isEstimated == true, let sessionID = session?.id {
+                confirmButton(setID: set.id, sessionID: sessionID)
+            }
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1) }
+    }
+
+    private func setNumberBadge(_ number: Int) -> some View {
+        Text("\(number)")
+            .font(.system(size: 10, weight: .heavy, design: .rounded))
+            .foregroundStyle(Tone.text)
+            .frame(width: 20, height: 20)
+            .background(Color.white.opacity(0.08), in: Circle())
+    }
+
+    private func loadCell(_ text: String, showsPR: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(text)
+                .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                .foregroundStyle(Tone.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if showsPR {
+                Text("PR")
+                    .font(.system(size: 9, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Tone.good)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Tone.good.opacity(0.16), in: Capsule())
+            }
+        }
+    }
+
+    private func confirmButton(setID: UUID, sessionID: UUID) -> some View {
+        Button {
+            withAnimation(.playfulQuick) { store.confirmSet(setID, in: sessionID) }
+        } label: {
+            Text("Werte aus letzter Einheit übernommen · Tippen zum Bestätigen")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(Tone.coral)
+                .multilineTextAlignment(.leading)
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .padding(.leading, 34)
+        .padding(.top, 7)
     }
 
     /// Spaltenraster der Satz-Tabelle wie in der Vorlage: 26 pt | flexibel | 58 pt | 44 pt.
