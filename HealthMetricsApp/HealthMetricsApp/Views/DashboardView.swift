@@ -147,7 +147,8 @@ struct DashboardView: View {
                         store: trainingStore,
                         goalsStore: fitnessGoalsStore,
                         strainHistory: viewModel.dataStore.strainHistory,
-                        recoveryHistory: viewModel.dataStore.recoveryHistory
+                        recoveryHistory: viewModel.dataStore.recoveryHistory,
+                        maxHeartRate: viewModel.dataStore.userProfile.estimatedMaxHeartRate()
                     )
                 }
                 .padding()

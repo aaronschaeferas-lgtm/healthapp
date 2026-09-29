@@ -129,6 +129,60 @@ final class GoogleHealthService: HealthDataProvider {
         return (Statistics.mean(bpms), bpms.max())
     }
 
+    // MARK: - Tageswerte der Erholungs-Biomarker am Stück
+
+    /// Lädt die täglichen Erholungs-Biomarker (HRV, Ruhepuls, Atemfrequenz, SpO2, Hauttemperatur) für einen
+    /// ganzen Zeitraum mit EINER Anfrage pro Metrik statt einer pro Tag. Zwei Gründe:
+    /// 1. Die persönliche 30-Tage-Baseline (Normalbereich, Erholungs-Score) soll komplett aus derselben
+    ///    Quelle stammen wie der heutige Wert – vorher kamen nur heute/gestern aus Google Health (RMSSD),
+    ///    alle älteren Tage aus Apple Health (dort je nach Quelle SDNN oder nur die von dieser App
+    ///    zurückgeschriebenen Werte, teils mit Lücken). Die gemischte Baseline hat den Vergleich verzerrt.
+    /// 2. 30 Einzelanfragen pro Metrik würden das Google-Kontingent sprengen (siehe Kopfkommentar in
+    ///    `DashboardViewModel`), 5 Sammelanfragen nicht.
+    /// Eine fehlgeschlagene Metrik fehlt im Ergebnis einfach (`values[vital] == nil`) – der Aufrufer fällt
+    /// dann für genau diese Metrik auf den bisherigen Einzelabruf zurück, statt alles abzubrechen.
+    func fetchDailyVitals(fromDay firstDay: Date, throughDay lastDay: Date, calendar: Calendar = .current) async -> GoogleDailyVitalsBatch {
+        let first = calendar.startOfDay(for: firstDay)
+        let last = calendar.startOfDay(for: lastDay)
+        let endExclusive = calendar.date(byAdding: .day, value: 1, to: last) ?? last
+        var batch = GoogleDailyVitalsBatch(firstDay: first, lastDay: last, values: [:])
+
+        for vital in DailyVital.allCases {
+            let field = vital.googleFilterField
+            let filter = "\(field).date >= \"\(Self.isoDate(first))\" AND \(field).date < \"\(Self.isoDate(endExclusive))\""
+            guard let points = try? await fetchAllDataPoints(dataType: vital.googleDataType, filter: filter) else { continue }
+
+            var perDay: [Date: [Double]] = [:]
+            for point in points {
+                guard let entry = Self.dailyValue(of: vital, in: point),
+                      let day = entry.date?.startOfDay(calendar: calendar) else { continue }
+                perDay[day, default: []].append(entry.value)
+            }
+            batch.values[vital] = perDay.mapValues { Statistics.mean($0) }
+        }
+        return batch
+    }
+
+    private static func dailyValue(of vital: DailyVital, in point: GoogleDataPoint) -> (date: GoogleDate?, value: Double)? {
+        switch vital {
+        case .heartRateVariability:
+            guard let item = point.dailyHeartRateVariability, let value = item.averageHeartRateVariabilityMilliseconds else { return nil }
+            return (item.date, value)
+        case .restingHeartRate:
+            guard let item = point.dailyRestingHeartRate, let value = item.beatsPerMinute.flatMap(Double.init) else { return nil }
+            return (item.date, value)
+        case .respiratoryRate:
+            guard let item = point.dailyRespiratoryRate, let value = item.breathsPerMinute else { return nil }
+            return (item.date, value)
+        case .oxygenSaturation:
+            guard let item = point.dailyOxygenSaturation, let value = item.averagePercentage else { return nil }
+            return (item.date, value)
+        case .skinTemperature:
+            guard let item = point.dailySleepTemperatureDerivations, let value = item.nightlyTemperatureCelsius else { return nil }
+            return (item.date, value)
+        }
+    }
+
     // MARK: - Atemfrequenz
 
     func fetchRespiratoryRate(from start: Date, to end: Date) async throws -> Double? {
@@ -354,22 +408,27 @@ struct GoogleHeartRate: Decodable {
 }
 
 struct GoogleDailyRestingHeartRate: Decodable {
+    let date: GoogleDate?
     let beatsPerMinute: String?
 }
 
 struct GoogleDailyHeartRateVariability: Decodable {
+    let date: GoogleDate?
     let averageHeartRateVariabilityMilliseconds: Double?
 }
 
 struct GoogleDailyRespiratoryRate: Decodable {
+    let date: GoogleDate?
     let breathsPerMinute: Double?
 }
 
 struct GoogleDailyOxygenSaturation: Decodable {
+    let date: GoogleDate?
     let averagePercentage: Double?
 }
 
 struct GoogleDailySleepTemperatureDerivations: Decodable {
+    let date: GoogleDate?
     let nightlyTemperatureCelsius: Double?
 }
 
@@ -415,6 +474,48 @@ struct GoogleExercise: Decodable {
     let exerciseType: String?
     let metricsSummary: GoogleExerciseMetricsSummary?
     let displayName: String?
+}
+
+/// `google.type.Date` (Kalenderdatum in der Zeitzone des Nutzers) – das `date`-Feld der daily-*-Datentypen.
+struct GoogleDate: Decodable {
+    let year: Int?
+    let month: Int?
+    let day: Int?
+
+    func startOfDay(calendar: Calendar = .current) -> Date? {
+        guard let year, let month, let day, year > 0, month > 0, day > 0 else { return nil }
+        return calendar.date(from: DateComponents(year: year, month: month, day: day)).map { calendar.startOfDay(for: $0) }
+    }
+}
+
+/// Die täglichen Erholungs-Biomarker, die `GoogleHealthService.fetchDailyVitals` am Stück lädt.
+enum DailyVital: CaseIterable, Hashable {
+    case heartRateVariability, restingHeartRate, respiratoryRate, oxygenSaturation, skinTemperature
+
+    var googleDataType: String {
+        switch self {
+        case .heartRateVariability: return "daily-heart-rate-variability"
+        case .restingHeartRate: return "daily-resting-heart-rate"
+        case .respiratoryRate: return "daily-respiratory-rate"
+        case .oxygenSaturation: return "daily-oxygen-saturation"
+        case .skinTemperature: return "daily-sleep-temperature-derivations"
+        }
+    }
+
+    var googleFilterField: String { googleDataType.replacingOccurrences(of: "-", with: "_") }
+}
+
+/// Ergebnis von `GoogleHealthService.fetchDailyVitals`: pro erfolgreich geladener Metrik eine Zuordnung
+/// Kalendertag (Tagesbeginn) → Tageswert. Fehlt eine Metrik ganz, ist ihr Abruf fehlgeschlagen.
+struct GoogleDailyVitalsBatch {
+    let firstDay: Date
+    let lastDay: Date
+    var values: [DailyVital: [Date: Double]]
+
+    func covers(_ day: Date, calendar: Calendar = .current) -> Bool {
+        let start = calendar.startOfDay(for: day)
+        return start >= firstDay && start <= lastDay
+    }
 }
 
 struct GoogleProfile: Decodable {

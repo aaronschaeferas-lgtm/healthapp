@@ -111,6 +111,18 @@ final class TrainingAvatarStore: ObservableObject {
     /// Ändert nachträglich, ob eine bereits erfasste Einheit auf das Wochenziel angerechnet wird (Schalter
     /// "Zählt zum Wochenziel" aus `WorkoutDetailView`, nachträglich statt nur bei der Ersterfassung in
     /// `WorkoutEntryView`).
+    /// Bestätigt einen beim Abhaken automatisch übernommenen Satz (siehe `SetEntry.isEstimated`).
+    func confirmSet(_ setID: UUID, in sessionID: UUID) {
+        guard let sessionIndex = history.firstIndex(where: { $0.id == sessionID }) else { return }
+        for exerciseIndex in history[sessionIndex].exercises.indices {
+            if let setIndex = history[sessionIndex].exercises[exerciseIndex].sets.firstIndex(where: { $0.id == setID }) {
+                history[sessionIndex].exercises[exerciseIndex].sets[setIndex].isEstimated = false
+                persistHistory()
+                return
+            }
+        }
+    }
+
     func setCountsTowardGoal(_ counts: Bool, for sessionID: UUID) {
         guard let index = history.firstIndex(where: { $0.id == sessionID }) else { return }
         history[index].countsTowardGoal = counts

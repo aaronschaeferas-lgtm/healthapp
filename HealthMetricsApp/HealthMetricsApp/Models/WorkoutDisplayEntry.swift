@@ -33,9 +33,13 @@ struct WorkoutDisplayEntry: Identifiable {
         var rows: [WorkoutDisplayEntry] = []
 
         for pair in result.matched {
+            // Zeitpunkt und Dauer vom aufgezeichneten Workout (gemessen statt geschätzt/Speicherzeitpunkt),
+            // Titel/Art/Übungen/RPE von der manuellen Einheit – zusammen EINE Einheit.
+            let measuredMinutes = Int(pair.activity.endDate.timeIntervalSince(pair.activity.startDate) / 60)
             rows.append(WorkoutDisplayEntry(
-                id: "session-\(pair.session.id)", date: pair.session.date, type: pair.session.type,
-                title: pair.session.displayTitle, durationMinutes: pair.session.durationMinutes,
+                id: "session-\(pair.session.id)", date: pair.activity.startDate, type: pair.session.type,
+                title: pair.session.displayTitle,
+                durationMinutes: measuredMinutes > 0 ? measuredMinutes : pair.session.durationMinutes,
                 distanceKm: pair.session.distanceKm ?? pair.activity.totalDistance.map { $0 / 1000 },
                 avgHeartRate: pair.session.avgHeartRate ?? pair.activity.averageHeartRate,
                 rpe: pair.session.rpe, exerciseCount: pair.session.exercises.count,

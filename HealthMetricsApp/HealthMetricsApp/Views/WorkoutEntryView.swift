@@ -395,16 +395,22 @@ struct WorkoutEntryView: View {
     private func toggleSetDone(_ set: Binding<SetInput>) {
         let willDo = !set.wrappedValue.isDone
         set.wrappedValue.isDone = willDo
-        guard willDo else { return }
+        set.wrappedValue.completedAt = willDo ? Date() : nil
+        guard willDo else {
+            set.wrappedValue.isEstimated = false
+            return
+        }
 
         guard let exerciseName = exercises.first(where: { $0.sets.contains(where: { $0.id == set.wrappedValue.id }) })?.name else { return }
         let lastSnapshot = store.lastSnapshot(forExercise: exerciseName)
 
         if set.wrappedValue.kgText.isEmpty, let lastSnapshot, lastSnapshot.kg > 0 {
             set.wrappedValue.kgText = weightLabel(lastSnapshot.kg, includeUnit: false)
+            set.wrappedValue.isEstimated = true
         }
         if set.wrappedValue.repsText.isEmpty, let lastSnapshot {
             set.wrappedValue.repsText = String(lastSnapshot.reps)
+            set.wrappedValue.isEstimated = true
         }
 
         restTotal = Self.restSeconds
@@ -546,10 +552,25 @@ struct WorkoutEntryView: View {
 
     // MARK: - Speichern
 
-    private func buildExerciseEntries() -> [ExerciseEntry] {
+    /// Mindestspanne zwischen erstem und letztem abgehakten Satz, ab der die Einheit als live mitgeschrieben
+    /// gilt. Werden alle Sätze erst hinterher in einem Rutsch abgehakt, sagen die Zeitstempel nichts über das
+    /// Training aus und werden verworfen (sonst zeigte die Detailansicht falsche Puls-/Pausenwerte je Satz).
+    private static let liveLoggingMinimumSpan: TimeInterval = 5 * 60
+
+    private var liveSetTimes: (first: Date, last: Date)? {
+        let times = exercises.flatMap(\.sets).filter(\.isDone).compactMap(\.completedAt)
+        guard let first = times.min(), let last = times.max(), last.timeIntervalSince(first) >= Self.liveLoggingMinimumSpan else { return nil }
+        return (first, last)
+    }
+
+    private func buildExerciseEntries(keepTimestamps: Bool) -> [ExerciseEntry] {
         exercises.map { input in
             ExerciseEntry(name: input.name, sets: input.sets.map {
-                SetEntry(kg: Double($0.kgText.replacingOccurrences(of: ",", with: ".")), reps: Int($0.repsText), isDone: $0.isDone)
+                SetEntry(
+                    kg: Double($0.kgText.replacingOccurrences(of: ",", with: ".")), reps: Int($0.repsText), isDone: $0.isDone,
+                    completedAt: keepTimestamps && $0.isDone ? $0.completedAt : nil,
+                    isEstimated: $0.isDone && $0.isEstimated ? true : nil
+                )
             })
         }
     }
@@ -565,12 +586,19 @@ struct WorkoutEntryView: View {
     }
 
     private func save() {
+        // Live mitgeschrieben: Die Einheit beginnt kurz vor dem ersten Satz (Aufwärmen) statt zum
+        // Speicherzeitpunkt – wichtig für die Zuordnung zum Uhr-Workout (`WorkoutMatcher`) und den
+        // Pulsverlauf in der Detailansicht. Ohne eingetragene Dauer ergibt sie sich aus den Sätzen.
+        let live = type.isStrength ? liveSetTimes : nil
+        let startDate = live.map { $0.first.addingTimeInterval(-3 * 60) } ?? Date()
+        let derivedMinutes = live.map { Int(($0.last.timeIntervalSince(startDate) / 60).rounded()) + 2 }
         let entry = WorkoutSessionEntry(
             type: type,
+            date: startDate,
             name: name,
-            durationMinutes: Int(durationText) ?? 0,
+            durationMinutes: Int(durationText) ?? derivedMinutes ?? 0,
             rpe: rpe,
-            exercises: type.isStrength ? buildExerciseEntries() : [],
+            exercises: type.isStrength ? buildExerciseEntries(keepTimestamps: live != nil) : [],
             distanceKm: type.isCardio ? Double(distanceText.replacingOccurrences(of: ",", with: ".")) : nil,
             avgHeartRate: type.isCardio ? Double(avgHRText) : nil,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -587,6 +615,8 @@ private struct SetInput: Identifiable {
     var kgText: String = ""
     var repsText: String = ""
     var isDone: Bool = false
+    var completedAt: Date?
+    var isEstimated = false
 }
 
 private struct ExerciseInput: Identifiable {

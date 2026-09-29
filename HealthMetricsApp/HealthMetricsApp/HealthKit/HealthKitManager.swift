@@ -423,6 +423,58 @@ final class HealthKitManager: HealthDataProvider {
         }
     }
 
+    /// Details eines Lauf-/Geh-Workouts für die Detailansicht (`WorkoutDetailView`): Kilometer-Splits aus den
+    /// einzelnen Distanz-Samples (die Uhr schreibt während des Trainings laufend kurze Teilstrecken – der
+    /// Zeitpunkt, an dem die aufsummierte Strecke die nächste volle 1.000 m überschreitet, wird innerhalb
+    /// des jeweiligen Samples linear interpoliert), Schritte (→ Kadenz) und Höhenmeter aus den
+    /// Workout-Metadaten. Rein lokale HealthKit-Abfragen, erst beim Öffnen der Detailansicht ausgeführt.
+    func fetchRunDetails(from start: Date, to end: Date) async throws -> RunDetails {
+        guard let distanceType = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning) else {
+            return RunDetails(splits: [], steps: nil, elevationGainMeters: nil)
+        }
+        let window = predicate(from: start, to: end, strict: false)
+        let samples = try await runSampleQuery(type: distanceType, predicate: window)
+            .compactMap { $0 as? HKQuantitySample }
+            .filter { $0.startDate >= start.addingTimeInterval(-60) && $0.endDate <= end.addingTimeInterval(60) }
+
+        var splits: [RunSplit] = []
+        var cumulative: Double = 0
+        var splitStart = start
+        var splitStartDistance: Double = 0
+        for sample in samples {
+            let meters = sample.quantity.doubleValue(for: .meter())
+            guard meters > 0 else { continue }
+            let sampleDuration = sample.endDate.timeIntervalSince(sample.startDate)
+            var consumed: Double = 0
+            while cumulative + (meters - consumed) >= splitStartDistance + 1000 {
+                let needed = splitStartDistance + 1000 - cumulative
+                consumed += needed
+                cumulative += needed
+                let crossing = sample.startDate.addingTimeInterval(sampleDuration * consumed / meters)
+                splits.append(RunSplit(distanceMeters: 1000, start: splitStart, end: crossing))
+                splitStart = crossing
+                splitStartDistance = cumulative
+            }
+            cumulative += meters - consumed
+        }
+        let remainder = cumulative - splitStartDistance
+        if remainder >= 50, let lastEnd = samples.last?.endDate {
+            splits.append(RunSplit(distanceMeters: remainder, start: splitStart, end: min(lastEnd, end)))
+        }
+
+        var steps: Double?
+        if let stepType = HKObjectType.quantityType(forIdentifier: .stepCount) {
+            let stats = try await runStatisticsQuery(type: stepType, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+            steps = stats?.sumQuantity()?.doubleValue(for: .count())
+        }
+
+        let workouts = try await runSampleQuery(type: HKObjectType.workoutType(), predicate: window).compactMap { $0 as? HKWorkout }
+        let workout = workouts.min { abs($0.startDate.timeIntervalSince(start)) < abs($1.startDate.timeIntervalSince(start)) }
+        let elevation = (workout?.metadata?[HKMetadataKeyElevationAscended] as? HKQuantity)?.doubleValue(for: .meter())
+
+        return RunDetails(splits: splits, steps: steps, elevationGainMeters: elevation)
+    }
+
     // MARK: - VO2max
 
     func fetchVO2Max(from start: Date, to end: Date) async throws -> Double? {
@@ -431,6 +483,22 @@ final class HealthKitManager: HealthDataProvider {
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteAverage)
         return stats?.averageQuantity()?.doubleValue(for: unit)
     }
+}
+
+/// Ein Teilabschnitt eines Laufs (volle 1.000 m, der letzte ggf. kürzer).
+struct RunSplit: Hashable {
+    let distanceMeters: Double
+    let start: Date
+    let end: Date
+    var duration: TimeInterval { end.timeIntervalSince(start) }
+    /// Sekunden pro Kilometer.
+    var pace: Double { distanceMeters > 0 ? duration / distanceMeters * 1000 : 0 }
+}
+
+struct RunDetails {
+    let splits: [RunSplit]
+    let steps: Double?
+    let elevationGainMeters: Double?
 }
 
 /// Deutsche Anzeigenamen für `HKWorkoutActivityType` – Pendant zu `GoogleExerciseType+DisplayName.swift`.

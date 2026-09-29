@@ -9,6 +9,7 @@ struct WorkoutsView: View {
     @ObservedObject var goalsStore: FitnessGoalsStore
     let strainHistory: [StrainMetrics]
     let recoveryHistory: [RecoveryMetrics]
+    var maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()
 
     @Environment(\.dismiss) private var dismiss
     @State private var filter: FilterOption = .all
@@ -114,7 +115,10 @@ struct WorkoutsView: View {
             TrainingDevelopmentView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
         }
         .fullScreenCover(item: $detailEntry) { entry in
-            WorkoutDetailView(entry: entry, store: store)
+            WorkoutDetailView(
+                entry: entry, store: store, strainHistory: strainHistory, maxHeartRate: maxHeartRate,
+                restingHeartRate: recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate
+            )
         }
         .sheet(isPresented: $showingNewTemplate) {
             NewTemplateSheet { name, type, exercises in

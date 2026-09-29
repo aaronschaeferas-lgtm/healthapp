@@ -107,6 +107,15 @@ final class DashboardViewModel: ObservableObject {
 
             let maxHR = dataStore.userProfile.estimatedMaxHeartRate()
 
+            // HRV & Co. der letzten 30 Tage am Stück aus Google Health (siehe
+            // `GoogleHealthService.fetchDailyVitals`) – damit stammen heutiger Wert UND die 30-Tage-Baseline
+            // aus derselben Quelle, statt heute Google (RMSSD) mit einer Apple-Health-Historie zu vergleichen.
+            var googleVitals: GoogleDailyVitalsBatch?
+            if googleHealthAuth.isConnected,
+               let windowStart = calendar.date(byAdding: .day, value: -(Self.googleVitalsWindowDays - 1), to: today) {
+                googleVitals = await googleHealthService.fetchDailyVitals(fromDay: windowStart, throughDay: today, calendar: calendar)
+            }
+
             for offset in stride(from: historyDays - 1, through: 0, by: -1) {
                 guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
                 #if DEBUG
@@ -123,7 +132,7 @@ final class DashboardViewModel: ObservableObject {
                 let sleep = try await sleepTask
                 sleepResults.append(sleep)
 
-                let recovery = try await loadRecoveryMetrics(for: day, provider: dayProvider, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: recoveryResults)
+                let recovery = try await loadRecoveryMetrics(for: day, provider: dayProvider, googleVitals: googleVitals, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: recoveryResults)
                 recoveryResults.append(recovery)
 
                 let strain = try await strainTask
@@ -260,18 +269,40 @@ final class DashboardViewModel: ObservableObject {
         )
     }
 
-    private func loadRecoveryMetrics(for day: Date, provider: HealthDataProvider, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
+    /// Zeitraum, für den die täglichen Erholungs-Biomarker direkt (am Stück) aus Google Health kommen –
+    /// deckt genau das 30-Tage-Baseline-Fenster des Erholungs-Scores und der Vitalzeichen-Normalbereiche ab.
+    private static let googleVitalsWindowDays = 30
+
+    /// Liefert einen Erholungs-Biomarker für `day`: aus dem Google-Sammelabruf, sofern der Tag in dessen
+    /// Zeitraum liegt und die Metrik erfolgreich geladen wurde – auch wenn Google für diesen Tag keinen Wert
+    /// hat (dann `nil`, bewusst KEIN Rückfall auf Apple Health, um keine zweite Messmethode in die Baseline
+    /// zu mischen). Sonst (ältere Tage, keine Google-Verbindung, Abruf fehlgeschlagen) wie bisher über den
+    /// tagesabhängigen `provider`.
+    private func recoveryVital(_ vital: DailyVital, day: Date, interval: DateInterval, provider: HealthDataProvider, googleVitals: GoogleDailyVitalsBatch?) async throws -> Double? {
+        if let googleVitals, googleVitals.covers(day), let values = googleVitals.values[vital] {
+            return values[Calendar.current.startOfDay(for: day)]
+        }
+        switch vital {
+        case .heartRateVariability: return try await provider.fetchHeartRateVariability(from: interval.start, to: interval.end)
+        case .restingHeartRate: return try await provider.fetchRestingHeartRate(from: interval.start, to: interval.end)
+        case .respiratoryRate: return try await provider.fetchRespiratoryRate(from: interval.start, to: interval.end)
+        case .oxygenSaturation: return try await provider.fetchOxygenSaturation(from: interval.start, to: interval.end)
+        case .skinTemperature: return try await provider.fetchWristTemperature(from: interval.start, to: interval.end)
+        }
+    }
+
+    private func loadRecoveryMetrics(for day: Date, provider: HealthDataProvider, googleVitals: GoogleDailyVitalsBatch?, sleepPerformanceScore: Double, recoveryHistorySoFar: [RecoveryMetrics]) async throws -> RecoveryMetrics {
         // Breiteres Fenster (18:00 Vortag – 24:00 heute) statt reinem Kalendertag oder nur der Nacht:
         // RHR/Atemfrequenz/Hauttemperatur werden vom Wearable teils nachts, teils aber auch tagsüber
         // erfasst – ein zu enges Fenster verpasst sonst Werte.
         let interval = DateHelpers.recoveryWindow(for: day)
 
         // Wie in loadStrainMetrics: unabhängige Abfragen gleichzeitig statt nacheinander.
-        async let rhrTask = provider.fetchRestingHeartRate(from: interval.start, to: interval.end)
-        async let hrvTask = provider.fetchHeartRateVariability(from: interval.start, to: interval.end)
-        async let respiratoryRateTask = provider.fetchRespiratoryRate(from: interval.start, to: interval.end)
-        async let skinTempTask = provider.fetchWristTemperature(from: interval.start, to: interval.end)
-        async let spo2Task = provider.fetchOxygenSaturation(from: interval.start, to: interval.end)
+        async let rhrTask = recoveryVital(.restingHeartRate, day: day, interval: interval, provider: provider, googleVitals: googleVitals)
+        async let hrvTask = recoveryVital(.heartRateVariability, day: day, interval: interval, provider: provider, googleVitals: googleVitals)
+        async let respiratoryRateTask = recoveryVital(.respiratoryRate, day: day, interval: interval, provider: provider, googleVitals: googleVitals)
+        async let skinTempTask = recoveryVital(.skinTemperature, day: day, interval: interval, provider: provider, googleVitals: googleVitals)
+        async let spo2Task = recoveryVital(.oxygenSaturation, day: day, interval: interval, provider: provider, googleVitals: googleVitals)
         // Immer Apple Health statt des tagesabhängigen `provider` (wie bei `fetchDietaryEnergy` unten) –
         // manuell eingetragenes Gewicht (`saveWeight`) landet ausschließlich in Apple Health, nie in
         // Google Fit. Läse man an "heute"/"gestern" stattdessen über Google Health (siehe `provider(for:)`),
@@ -315,8 +346,8 @@ final class DashboardViewModel: ObservableObject {
         let tempBaseline = tempValues.count >= 5 ? Statistics.mean(tempValues) : nil
 
         let score = RecoveryScoreCalculator.recoveryScore(
-            rhr: rhr, rhrBaselineMean: rhrBaselineMean, rhrBaselineStdDev: rhrBaselineStdDev,
-            hrv: hrv, hrvBaselineMean: hrvBaselineMean, hrvBaselineStdDev: hrvBaselineStdDev,
+            rhr: rhr, rhrHistory: rhrValues,
+            hrv: hrv, hrvHistory: hrvValues,
             sleepPerformanceScore: sleepPerformanceScore,
             respiratoryRate: respiratoryRate, respiratoryRateBaseline: respBaseline,
             skinTemperature: skinTemp, skinTemperatureBaseline: tempBaseline,

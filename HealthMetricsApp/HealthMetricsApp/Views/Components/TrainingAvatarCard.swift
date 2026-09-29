@@ -11,6 +11,8 @@ struct TrainingAvatarCard: View {
     @ObservedObject var goalsStore: FitnessGoalsStore
     let strainHistory: [StrainMetrics]
     let recoveryHistory: [RecoveryMetrics]
+    /// Für die Herzfrequenzzonen in der Workout-Detailansicht (siehe `UserProfile.estimatedMaxHeartRate`).
+    var maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()
 
     @State private var showingWorkouts = false
     @State private var showingEntry = false
@@ -80,7 +82,7 @@ struct TrainingAvatarCard: View {
         }
         .playfulCard()
         .fullScreenCover(isPresented: $showingWorkouts) {
-            WorkoutsView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
+            WorkoutsView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory, maxHeartRate: maxHeartRate)
         }
         .fullScreenCover(isPresented: $showingEntry) {
             WorkoutEntryView(store: store, goalsStore: goalsStore)

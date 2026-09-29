@@ -92,9 +92,12 @@ struct StrainMetrics: Codable, Equatable {
     static let minimumReliableDietaryEnergyKcal: Double = 1000
 
     /// Ob `dietaryEnergyConsumed` für diesen Tag als vollständig genug erfasst gilt, um in Auswertungen
-    /// (Energiebilanz, Wochendurchschnitt) einzufließen.
+    /// (Energiebilanz, Wochendurchschnitt) einzufließen. Der LAUFENDE Tag gilt immer als zuverlässig: Die
+    /// 1.000-kcal-Schwelle greift erst, wenn der Tag vorbei ist – tagsüber ist ein Wert darunter normal
+    /// (Mahlzeiten folgen noch) und muss nachvollziehbar angezeigt werden.
     var isDietaryEnergyTrackedReliably: Bool {
         guard let dietaryEnergyConsumed else { return false }
+        if Calendar.current.isDateInToday(date) { return true }
         return dietaryEnergyConsumed >= Self.minimumReliableDietaryEnergyKcal
     }
 

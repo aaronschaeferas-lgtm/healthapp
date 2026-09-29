@@ -8,6 +8,14 @@ struct SetEntry: Identifiable, Codable {
     var kg: Double?
     var reps: Int?
     var isDone: Bool = false
+    /// Zeitpunkt, zu dem der Satz während des Trainings abgehakt wurde – nur gesetzt, wenn die Einheit
+    /// live in der App mitgeschrieben wurde (siehe `WorkoutEntryView.save`). Grundlage für "Puls max" und
+    /// "Pause" je Satz in der Detailansicht und für die eindeutige Zuordnung zum Uhr-Workout
+    /// (`WorkoutMatcher`). Optional, damit ältere gespeicherte Einheiten weiter dekodierbar bleiben.
+    var completedAt: Date?
+    /// Gewicht/Wiederholungen wurden beim Abhaken automatisch aus der letzten Einheit übernommen statt
+    /// eingetippt – die Detailansicht markiert solche Sätze zum Bestätigen ("Werte übernommen").
+    var isEstimated: Bool?
 }
 
 /// Eine Übung innerhalb einer Trainingseinheit, mit ihren einzelnen Sätzen.
