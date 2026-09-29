@@ -70,6 +70,10 @@ struct WorkoutDetailView: View {
         if let activity = entry.activity, activity.endDate > activity.startDate {
             return DateInterval(start: activity.startDate, end: activity.endDate)
         }
+        // Live aufgezeichnet: exakter Start/Ende.
+        if let session = entry.session, let endedAt = session.endedAt, endedAt > session.date {
+            return DateInterval(start: session.date, end: endedAt)
+        }
         let times = (entry.session?.exercises ?? []).flatMap(\.sets).filter(\.isDone).compactMap(\.completedAt)
         if let first = times.min(), let last = times.max(), last > first {
             return DateInterval(start: first.addingTimeInterval(-3 * 60), end: last.addingTimeInterval(2 * 60))
@@ -1017,6 +1021,21 @@ struct WorkoutDetailView: View {
                     .labelsHidden()
                     .tint(Tone.good)
                     .onChange(of: countsTowardGoal) { _, newValue in applyCountsTowardGoal(newValue) }
+            }
+
+            if let export = session?.healthExport {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: export == .exported ? "heart.text.square.fill" : export == .pending ? "hourglass" : "exclamationmark.circle")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(export == .exported ? Tone.good : export == .pending ? Tone.coral : Tone.muted)
+                    VStack(alignment: .leading, spacing: 3) {
+                        GlassLabel("Apple Health")
+                        Text(export.label)
+                            .font(.system(size: 12.5, design: .rounded))
+                            .foregroundStyle(Color(hex: "#D4D4DC"))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
 
             if let rpe = session?.rpe {

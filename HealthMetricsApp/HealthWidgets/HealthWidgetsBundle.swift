@@ -5,5 +5,6 @@ import SwiftUI
 struct HealthWidgetsBundle: WidgetBundle {
     var body: some Widget {
         RestTimerLiveActivity()
+        LiveWorkoutLiveActivity()
     }
 }

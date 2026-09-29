@@ -5,6 +5,13 @@ import SwiftUI
 /// Herzfrequenz, bei Krafttraining eine Übungsliste mit Sätzen (samt Pausentimer – siehe
 /// `RestTimerActivityController`, übernommen aus dem früheren `WorkoutSheetView`), RPE-Skala, Notiz und
 /// ein Schalter "Zählt zum Wochenziel".
+///
+/// Live-Modus (nur Krafttraining): "Training live starten" lässt die Trainingszeit mitlaufen, speichert zu
+/// jedem abgehakten Satz die Uhrzeit, zeigt Dauer + Pause auf Sperrbildschirm/Dynamic Island
+/// (`LiveWorkoutActivityController`) und sichert den Zwischenstand laufend (`LiveWorkoutDraft`), sodass
+/// das Formular minimiert oder die App beendet werden kann. Beim Beenden wird die Einheit lokal
+/// gespeichert und – sobald der Puls der Uhr vollständig vorliegt – als Krafttraining nach Apple Health
+/// übertragen (`DashboardViewModel.exportPendingLiveWorkouts`).
 struct WorkoutEntryView: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
@@ -15,7 +22,7 @@ struct WorkoutEntryView: View {
     @State private var type: WorkoutType = .kraft
     @State private var name: String = ""
     @State private var durationText: String = ""
-    @State private var exercises: [ExerciseInput] = []
+    @State private var exercises: [WorkoutExerciseInput] = []
     @State private var distanceText = ""
     @State private var avgHRText = ""
     @State private var rpe: Int = 5
@@ -23,6 +30,10 @@ struct WorkoutEntryView: View {
     @State private var countsTowardGoal = true
     @State private var appliedTemplateID: UUID?
     @State private var showingExercisePicker = false
+    /// Start des Live-Trainings, `nil` solange nicht live aufgezeichnet wird.
+    @State private var liveStartedAt: Date?
+    @State private var showingLiveExitDialog = false
+    private var isLive: Bool { liveStartedAt != nil }
 
     @State private var restEndDate: Date?
     @State private var restExerciseName = ""
@@ -56,8 +67,13 @@ struct WorkoutEntryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
-                    templateStarter
-                    typePicker
+                    if !isLive {
+                        templateStarter
+                        typePicker
+                        if type.isStrength {
+                            liveStartCard
+                        }
+                    }
                     detailsSection
                     if type.isStrength {
                         exercisesSection
@@ -73,7 +89,7 @@ struct WorkoutEntryView: View {
                     Button {
                         save()
                     } label: {
-                        Text("Workout sichern")
+                        Text(isLive ? "Training beenden & sichern" : "Workout sichern")
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(AppPalette.bgApp)
                             .frame(maxWidth: .infinity)
@@ -87,33 +103,155 @@ struct WorkoutEntryView: View {
             }
         }
         .onAppear {
-            if let initialTemplate { applyTemplate(initialTemplate) }
+            if let draft = store.liveDraft {
+                restoreLiveDraft(draft)
+            } else if let initialTemplate {
+                applyTemplate(initialTemplate)
+            }
         }
         .onReceive(restTicker) { _ in
             guard let restEndDate else { return }
             if restEndDate.timeIntervalSinceNow <= 0 {
                 self.restEndDate = nil
-                RestTimerActivityController.shared.end()
+                endRestActivity()
             } else {
                 tickTrigger += 1
             }
         }
         .onDisappear {
+            // Ein laufendes Live-Training läuft minimiert weiter (Aktivität bleibt, Entwurf ist gesichert).
+            if !isLive { RestTimerActivityController.shared.end() }
+        }
+        .onChange(of: exercises) { _, _ in persistLiveDraft() }
+        .onChange(of: name) { _, _ in persistLiveDraft() }
+        .onChange(of: rpe) { _, _ in persistLiveDraft() }
+        .onChange(of: note) { _, _ in persistLiveDraft() }
+        .onChange(of: countsTowardGoal) { _, _ in persistLiveDraft() }
+        .confirmationDialog("Live-Training läuft", isPresented: $showingLiveExitDialog, titleVisibility: .visible) {
+            Button("Im Hintergrund weiterlaufen lassen") { dismiss() }
+            Button("Training verwerfen", role: .destructive) {
+                store.clearLiveDraft()
+                LiveWorkoutActivityController.shared.endAll()
+                dismiss()
+            }
+            Button("Zurück", role: .cancel) {}
+        } message: {
+            Text("Du kannst das Training jederzeit über „Training fortsetzen“ auf der Startseite wieder öffnen.")
+        }
+    }
+
+    // MARK: - Live-Modus
+
+    private var liveStartCard: some View {
+        Button {
+            startLive()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "record.circle")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Training live starten")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Zeit läuft mit, Sätze bekommen ihre Uhrzeit, Dauer und Pause auf dem Sperrbildschirm. Danach wird es mit Puls in Apple Health gespeichert.")
+                        .font(.system(size: 12, design: .rounded))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .background(AppPalette.fillSuccess.opacity(0.1), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppPalette.fillSuccess.opacity(0.45), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
+    }
+
+    private func startLive() {
+        let now = Date()
+        type = .kraft
+        liveStartedAt = now
+        persistLiveDraft()
+        LiveWorkoutActivityController.shared.start(workoutName: trimmedName, startDate: now)
+    }
+
+    private func restoreLiveDraft(_ draft: LiveWorkoutDraft) {
+        type = .kraft
+        name = draft.name
+        exercises = draft.exercises
+        rpe = draft.rpe
+        note = draft.note
+        countsTowardGoal = draft.countsTowardGoal
+        appliedTemplateID = draft.templateID
+        liveStartedAt = draft.startedAt
+        LiveWorkoutActivityController.shared.start(workoutName: trimmedName, startDate: draft.startedAt)
+    }
+
+    private func persistLiveDraft() {
+        guard let liveStartedAt else { return }
+        store.saveLiveDraft(LiveWorkoutDraft(
+            startedAt: liveStartedAt, name: name, exercises: exercises, rpe: rpe, note: note,
+            countsTowardGoal: countsTowardGoal, templateID: appliedTemplateID
+        ))
+    }
+
+    private func startRestActivity(exerciseName: String, endDate: Date) {
+        if isLive {
+            LiveWorkoutActivityController.shared.updateRest(endDate: endDate, exerciseName: exerciseName)
+        } else {
+            RestTimerActivityController.shared.start(categoryLabel: trimmedName, exerciseName: exerciseName, endDate: endDate)
+        }
+    }
+
+    private func updateRestActivity(exerciseName: String, endDate: Date) {
+        if isLive {
+            LiveWorkoutActivityController.shared.updateRest(endDate: endDate, exerciseName: exerciseName)
+        } else {
+            RestTimerActivityController.shared.update(exerciseName: exerciseName, endDate: endDate)
+        }
+    }
+
+    private func endRestActivity() {
+        if isLive {
+            LiveWorkoutActivityController.shared.updateRest(endDate: nil, exerciseName: nil)
+        } else {
             RestTimerActivityController.shared.end()
         }
     }
 
+    private func elapsedLabel(since start: Date, now: Date) -> String {
+        let total = max(0, Int(now.timeIntervalSince(start)))
+        let h = total / 3600, m = (total % 3600) / 60, sec = total % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
+    }
+
     private var header: some View {
         HStack {
-            Button("Abbrechen") { dismiss() }
-                .font(.system(size: 16, design: .rounded))
-                .foregroundStyle(AppPalette.textSecondary)
+            Button(isLive ? "Schließen" : "Abbrechen") {
+                if isLive { showingLiveExitDialog = true } else { dismiss() }
+            }
+            .font(.system(size: 16, design: .rounded))
+            .foregroundStyle(AppPalette.textSecondary)
             Spacer()
-            Text("Workout hinzufügen")
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundStyle(AppPalette.textPrimary)
+            if let liveStartedAt {
+                TimelineView(.periodic(from: liveStartedAt, by: 1)) { context in
+                    HStack(spacing: 6) {
+                        Circle().fill(AppPalette.accentRed).frame(width: 8, height: 8)
+                        Text(elapsedLabel(since: liveStartedAt, now: context.date))
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(AppPalette.textPrimary)
+                    }
+                }
+            } else {
+                Text("Workout hinzufügen")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(AppPalette.textPrimary)
+            }
             Spacer()
-            Button("Sichern") { save() }
+            Button(isLive ? "Beenden" : "Sichern") { save() }
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .foregroundStyle(AppPalette.fillSuccess)
         }
@@ -165,7 +303,7 @@ struct WorkoutEntryView: View {
         exercises = template.exerciseNames.map { exerciseName in
             let lastSnapshot = store.lastSnapshot(forExercise: exerciseName)
             let setCount = lastSnapshot?.sets ?? 3
-            return ExerciseInput(name: exerciseName, sets: (0..<setCount).map { _ in SetInput() })
+            return WorkoutExerciseInput(name: exerciseName, sets: (0..<setCount).map { _ in WorkoutSetInput() })
         }
     }
 
@@ -202,12 +340,14 @@ struct WorkoutEntryView: View {
                     TextField(type.label, text: $name)
                         .multilineTextAlignment(.trailing)
                 }
-                Divider().overlay(Color.white.opacity(0.06))
-                fieldRow(label: "Dauer") {
-                    TextField("0", text: $durationText)
-                        .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
-                    Text("min").foregroundStyle(AppPalette.textMuted)
+                if !isLive {
+                    Divider().overlay(Color.white.opacity(0.06))
+                    fieldRow(label: "Dauer") {
+                        TextField("0", text: $durationText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                        Text("min").foregroundStyle(AppPalette.textMuted)
+                    }
                 }
             }
             .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -281,11 +421,11 @@ struct WorkoutEntryView: View {
     private func addExercise(_ name: String) {
         let lastSnapshot = store.lastSnapshot(forExercise: name)
         let setCount = lastSnapshot?.sets ?? 3
-        exercises.append(ExerciseInput(name: name, sets: (0..<setCount).map { _ in SetInput() }))
+        exercises.append(WorkoutExerciseInput(name: name, sets: (0..<setCount).map { _ in WorkoutSetInput() }))
     }
 
     @ViewBuilder
-    private func exerciseCard(_ exercise: Binding<ExerciseInput>) -> some View {
+    private func exerciseCard(_ exercise: Binding<WorkoutExerciseInput>) -> some View {
         let lastSnapshot = store.lastSnapshot(forExercise: exercise.wrappedValue.name)
 
         VStack(alignment: .leading, spacing: 0) {
@@ -330,7 +470,7 @@ struct WorkoutEntryView: View {
             }
 
             Button {
-                exercise.wrappedValue.sets.append(SetInput())
+                exercise.wrappedValue.sets.append(WorkoutSetInput())
             } label: {
                 Text("+ Satz")
                     .font(.system(size: 11.5, design: .rounded))
@@ -344,7 +484,7 @@ struct WorkoutEntryView: View {
     }
 
     @ViewBuilder
-    private func setRow(_ set: Binding<SetInput>, index: Int, lastSnapshot: ExerciseSnapshot?) -> some View {
+    private func setRow(_ set: Binding<WorkoutSetInput>, index: Int, lastSnapshot: ExerciseSnapshot?) -> some View {
         HStack(spacing: 8) {
             Text("\(index)")
                 .font(.system(size: 12, design: .rounded))
@@ -392,7 +532,7 @@ struct WorkoutEntryView: View {
         }
     }
 
-    private func toggleSetDone(_ set: Binding<SetInput>) {
+    private func toggleSetDone(_ set: Binding<WorkoutSetInput>) {
         let willDo = !set.wrappedValue.isDone
         set.wrappedValue.isDone = willDo
         set.wrappedValue.completedAt = willDo ? Date() : nil
@@ -417,7 +557,7 @@ struct WorkoutEntryView: View {
         restExerciseName = exerciseName
         let endDate = Date().addingTimeInterval(TimeInterval(Self.restSeconds))
         restEndDate = endDate
-        RestTimerActivityController.shared.start(categoryLabel: trimmedName, exerciseName: exerciseName, endDate: endDate)
+        startRestActivity(exerciseName: exerciseName, endDate: endDate)
     }
 
     private var restTimerBar: some View {
@@ -444,14 +584,14 @@ struct WorkoutEntryView: View {
                 let newEndDate = (restEndDate ?? Date()).addingTimeInterval(30)
                 restEndDate = newEndDate
                 restTotal += 30
-                RestTimerActivityController.shared.update(exerciseName: restExerciseName, endDate: newEndDate)
+                updateRestActivity(exerciseName: restExerciseName, endDate: newEndDate)
             }
             .font(.system(size: 11.5, design: .rounded))
             .foregroundStyle(AppPalette.accentBlue)
 
             Button("Skip") {
                 restEndDate = nil
-                RestTimerActivityController.shared.end()
+                endRestActivity()
             }
             .font(.system(size: 11.5, design: .rounded))
             .foregroundStyle(AppPalette.textMuted)
@@ -586,6 +726,10 @@ struct WorkoutEntryView: View {
     }
 
     private func save() {
+        if let liveStartedAt {
+            saveLive(startedAt: liveStartedAt)
+            return
+        }
         // Live mitgeschrieben: Die Einheit beginnt kurz vor dem ersten Satz (Aufwärmen) statt zum
         // Speicherzeitpunkt – wichtig für die Zuordnung zum Uhr-Workout (`WorkoutMatcher`) und den
         // Pulsverlauf in der Detailansicht. Ohne eingetragene Dauer ergibt sie sich aus den Sätzen.
@@ -608,21 +752,29 @@ struct WorkoutEntryView: View {
         RestTimerActivityController.shared.end()
         dismiss()
     }
-}
 
-private struct SetInput: Identifiable {
-    let id = UUID()
-    var kgText: String = ""
-    var repsText: String = ""
-    var isDone: Bool = false
-    var completedAt: Date?
-    var isEstimated = false
-}
-
-private struct ExerciseInput: Identifiable {
-    let id = UUID()
-    let name: String
-    var sets: [SetInput]
+    /// Beendet ein Live-Training: exakter Start/Ende, Satz-Zeitstempel bleiben immer erhalten, und die
+    /// Einheit wird für die Übertragung nach Apple Health vorgemerkt (sobald der Puls vollständig ist).
+    private func saveLive(startedAt: Date) {
+        let endedAt = Date()
+        var entry = WorkoutSessionEntry(
+            type: .kraft,
+            date: startedAt,
+            name: name,
+            durationMinutes: max(1, Int((endedAt.timeIntervalSince(startedAt) / 60).rounded())),
+            rpe: rpe,
+            exercises: buildExerciseEntries(keepTimestamps: true),
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            countsTowardGoal: countsTowardGoal
+        )
+        entry.endedAt = endedAt
+        entry.healthExport = .pending
+        store.logSession(entry, fromTemplate: appliedTemplateID)
+        store.clearLiveDraft()
+        LiveWorkoutActivityController.shared.endAll()
+        RestTimerActivityController.shared.end()
+        dismiss()
+    }
 }
 
 /// "+ Übung"-Auswahl: bekannte Übungen aus den Krafttraining-Vorlagen, gruppiert, plus freie Eingabe.

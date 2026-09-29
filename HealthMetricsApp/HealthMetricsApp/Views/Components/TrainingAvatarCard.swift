@@ -34,6 +34,12 @@ struct TrainingAvatarCard: View {
 
     private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
+    private static func elapsedLabel(since start: Date, now: Date) -> String {
+        let total = max(0, Int(now.timeIntervalSince(start)))
+        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
+    }
+
     /// Für jeden Wochentag (Mo–So) den Typ der ersten an diesem Tag auf das Ziel angerechneten Einheit
     /// (für die farbige Checkmark), ob der Tag "heute" ist, und ob er in der Zukunft liegt.
     private var weekDayStates: [(label: String, type: WorkoutType?, isToday: Bool, isFuture: Bool)] {
@@ -60,14 +66,26 @@ struct TrainingAvatarCard: View {
                 recentWorkoutsSection
             }
 
+            // Läuft gerade ein Live-Training (auch nach App-Neustart), führt der Button zurück hinein.
             Button {
                 showingEntry = true
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .bold))
-                    Text("Workout hinzufügen")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                    if let draft = store.liveDraft {
+                        Circle().fill(AppPalette.accentRed).frame(width: 9, height: 9)
+                        Text("Training fortsetzen")
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                        TimelineView(.periodic(from: draft.startedAt, by: 1)) { context in
+                            Text(Self.elapsedLabel(since: draft.startedAt, now: context.date))
+                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                        }
+                    } else {
+                        Image(systemName: "plus")
+                            .font(.system(size: 15, weight: .bold))
+                        Text("Workout hinzufügen")
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                    }
                 }
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)

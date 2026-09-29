@@ -22,13 +22,23 @@ enum TrainingRank {
 final class TrainingAvatarStore: ObservableObject {
     @Published private(set) var history: [WorkoutSessionEntry]
     @Published private(set) var templates: [WorkoutTemplate]
+    /// Das gerade laufende Live-Training, falls eines gestartet und noch nicht beendet wurde (siehe
+    /// `LiveWorkoutDraft`) – überlebt App-Neustarts.
+    @Published private(set) var liveDraft: LiveWorkoutDraft?
 
     private let defaults: UserDefaults
     private static let historyKey = "trainingAvatar.history"
     private static let templatesKey = "trainingAvatar.templates"
+    private static let liveDraftKey = "trainingAvatar.liveDraft"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+
+        if let draftData = defaults.data(forKey: Self.liveDraftKey) {
+            self.liveDraft = try? JSONDecoder().decode(LiveWorkoutDraft.self, from: draftData)
+        } else {
+            self.liveDraft = nil
+        }
 
         if let historyData = defaults.data(forKey: Self.historyKey),
            let decodedHistory = try? JSONDecoder().decode([WorkoutSessionEntry].self, from: historyData) {
@@ -108,9 +118,31 @@ final class TrainingAvatarStore: ObservableObject {
         persistHistory()
     }
 
-    /// Ändert nachträglich, ob eine bereits erfasste Einheit auf das Wochenziel angerechnet wird (Schalter
-    /// "Zählt zum Wochenziel" aus `WorkoutDetailView`, nachträglich statt nur bei der Ersterfassung in
-    /// `WorkoutEntryView`).
+    // MARK: - Live-Training
+
+    func saveLiveDraft(_ draft: LiveWorkoutDraft) {
+        liveDraft = draft
+        if let encoded = try? JSONEncoder().encode(draft) {
+            defaults.set(encoded, forKey: Self.liveDraftKey)
+        }
+    }
+
+    func clearLiveDraft() {
+        liveDraft = nil
+        defaults.removeObject(forKey: Self.liveDraftKey)
+    }
+
+    /// Live aufgezeichnete Einheiten, die noch auf die Übertragung nach Apple Health warten.
+    var pendingHealthExports: [WorkoutSessionEntry] {
+        history.filter { $0.healthExport == .pending && $0.endedAt != nil }
+    }
+
+    func setHealthExport(_ state: HealthExportState, for sessionID: UUID) {
+        guard let index = history.firstIndex(where: { $0.id == sessionID }) else { return }
+        history[index].healthExport = state
+        persistHistory()
+    }
+
     /// Bestätigt einen beim Abhaken automatisch übernommenen Satz (siehe `SetEntry.isEstimated`).
     func confirmSet(_ setID: UUID, in sessionID: UUID) {
         guard let sessionIndex = history.firstIndex(where: { $0.id == sessionID }) else { return }
@@ -123,6 +155,9 @@ final class TrainingAvatarStore: ObservableObject {
         }
     }
 
+    /// Ändert nachträglich, ob eine bereits erfasste Einheit auf das Wochenziel angerechnet wird (Schalter
+    /// "Zählt zum Wochenziel" aus `WorkoutDetailView`, nachträglich statt nur bei der Ersterfassung in
+    /// `WorkoutEntryView`).
     func setCountsTowardGoal(_ counts: Bool, for sessionID: UUID) {
         guard let index = history.firstIndex(where: { $0.id == sessionID }) else { return }
         history[index].countsTowardGoal = counts

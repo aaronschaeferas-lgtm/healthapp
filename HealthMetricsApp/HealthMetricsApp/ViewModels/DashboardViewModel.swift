@@ -64,6 +64,74 @@ final class DashboardViewModel: ObservableObject {
         await loadHistory()
     }
 
+    // MARK: - Live-Krafttraining nach Apple Health
+
+    /// Überträgt beendete Live-Krafttrainings nach Apple Health – aber nur VOLLSTÄNDIG: mit lückenlosem
+    /// Pulsverlauf vom Anfang bis zum Ende. Der Puls kommt von der Uhr und erreicht Google Health (bzw.
+    /// Apple Health) erst mit Verzögerung, daher wird bei jedem Laden/Öffnen der App erneut geprüft:
+    /// - Pulswerte liegen schon lückenlos in Apple Health → nur das Workout + kcal schreiben (Puls nicht doppelt).
+    /// - Sonst lückenlos in Google Health → Workout + kcal + diese Pulswerte schreiben.
+    /// - Noch unvollständig → später erneut versuchen; nach 72 Stunden aufgeben (`.incomplete`).
+    /// Gibt es für den Zeitraum schon ein Workout in Apple Health (z.B. von einer Uhr), wird nichts doppelt
+    /// geschrieben. Fehler (z.B. keine Berechtigung, kein Netz) lassen die Einheit einfach wartend.
+    func exportPendingLiveWorkouts(store: TrainingAvatarStore) async {
+        let pending = store.pendingHealthExports
+        guard !pending.isEmpty, healthKitManager.canWriteWorkouts else { return }
+        let now = Date()
+
+        for session in pending {
+            guard let end = session.endedAt else { continue }
+            let start = session.date
+            // Kurzer Vorlauf, damit die Uhr überhaupt synchronisieren konnte.
+            guard now.timeIntervalSince(end) >= 5 * 60 else { continue }
+
+            do {
+                if try await healthKitManager.hasExportedWorkout(sessionID: session.id) {
+                    store.setHealthExport(.exported, for: session.id)
+                    continue
+                }
+                if try await healthKitManager.hasWorkout(overlapping: start, end: end) {
+                    store.setHealthExport(.alreadyInHealth, for: session.id)
+                    continue
+                }
+
+                let window = (start: start.addingTimeInterval(-60), end: end.addingTimeInterval(60))
+                var heartRates: [HeartRateSample]?
+                var writeHeartRates = false
+                let appleSamples = try await healthKitManager.fetchHeartRateSamples(from: window.start, to: window.end)
+                if WorkoutEnergyCalculator.isComplete(appleSamples, start: start, end: end) {
+                    heartRates = appleSamples
+                } else if googleHealthAuth.isConnected,
+                          let googleSamples = try? await googleHealthService.fetchHeartRateSamples(from: window.start, to: window.end),
+                          WorkoutEnergyCalculator.isComplete(googleSamples, start: start, end: end) {
+                    heartRates = googleSamples
+                    writeHeartRates = true
+                }
+
+                guard let heartRates else {
+                    if now.timeIntervalSince(end) > 72 * 3600 {
+                        store.setHealthExport(.incomplete, for: session.id)
+                    }
+                    continue
+                }
+
+                let inWorkout = heartRates.filter { $0.date >= start && $0.date <= end }
+                let weight = dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
+                let kcal = WorkoutEnergyCalculator.activeEnergy(samples: inWorkout, start: start, end: end, profile: dataStore.userProfile, weightKg: weight)
+                try await healthKitManager.saveStrengthWorkout(
+                    sessionID: session.id, start: start, end: end,
+                    heartRates: inWorkout, writeHeartRates: writeHeartRates, activeEnergyKcal: kcal
+                )
+                store.setHealthExport(.exported, for: session.id)
+            } catch {
+                #if DEBUG
+                print("[LiveWorkout] Übertragung nach Health fehlgeschlagen: \(error.localizedDescription)")
+                #endif
+                continue
+            }
+        }
+    }
+
     private func applyGoogleProfileToUser() async {
         guard googleHealthAuth.isConnected, dataStore.userProfile.dateOfBirth == nil else { return }
         // Die Google Health API liefert nur das Alter in Jahren, kein Geburtsdatum – für die

@@ -17,6 +17,7 @@ struct DashboardView: View {
     @StateObject private var nutritionGoalStore = NutritionGoalStore()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showingAPIKeySettings = false
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
@@ -97,6 +98,7 @@ struct DashboardView: View {
                             }
                             Task {
                                 await viewModel.refresh()
+                                await viewModel.exportPendingLiveWorkouts(store: trainingStore)
                                 withAnimation(.default) {
                                     isRefreshing = false
                                 }
@@ -185,6 +187,13 @@ struct DashboardView: View {
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()
+            await viewModel.exportPendingLiveWorkouts(store: trainingStore)
+        }
+        // Live-Krafttrainings warten auf den Puls der Uhr (siehe `exportPendingLiveWorkouts`) – bei jedem
+        // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.exportPendingLiveWorkouts(store: trainingStore) }
         }
     }
 }

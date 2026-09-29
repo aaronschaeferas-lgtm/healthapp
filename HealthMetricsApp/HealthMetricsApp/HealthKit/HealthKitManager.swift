@@ -22,7 +22,7 @@ enum HealthKitError: LocalizedError {
 /// Historie komplett über die noch sehr junge Google Health API abzufragen sprengte deren
 /// Standard-Kontingent). Konform zu `HealthDataProvider`, damit `DashboardViewModel` beide Quellen
 /// austauschbar behandeln kann. Zusätzlich der einzige Schreibpfad der App: manuell eingetragenes
-/// Gewicht landet über `saveBodyWeight`, die berechnete Herzfrequenzvariabilität über
+/// Gewicht landet über `saveBodyWeight`, live aufgezeichnete Krafttrainings über `saveStrengthWorkout`, die berechnete Herzfrequenzvariabilität über
 /// `saveHeartRateVariabilityIfNeeded` und die Hauttemperatur über `saveWristTemperatureIfNeeded` auch in
 /// Apple Health (die Google Health API bleibt rein lesend angebunden). Klassische completion-basierte
 /// HK-APIs werden per `withCheckedThrowingContinuation` als async/await zugänglich gemacht.
@@ -45,9 +45,15 @@ final class HealthKitManager: HealthDataProvider {
     /// über `compactMap` statt per Force-Unwrap (`!`) auf: `HKObjectType.quantityType(forIdentifier:)`
     /// kann für einzelne Identifier auf manchen Geräten/OS-Ständen `nil` liefern – ein `!` würde dann bei
     /// JEDEM App-Start knallhart abstürzen, statt den einen Typ einfach wegzulassen.
+    ///
+    /// Seit dem Live-Krafttraining zusätzlich: Workouts, Herzfrequenz und Aktivenergie – für das
+    /// vollständige Krafttraining-Workout, das nach einem Live-Training geschrieben wird (siehe
+    /// `saveStrengthWorkout`). Alles Standard-Typen, die jede Trainings-App schreiben darf.
     private var shareTypes: Set<HKSampleType> {
-        let identifiers: [HKQuantityTypeIdentifier] = [.bodyMass, .heartRateVariabilitySDNN]
-        return Set(identifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
+        let identifiers: [HKQuantityTypeIdentifier] = [.bodyMass, .heartRateVariabilitySDNN, .heartRate, .activeEnergyBurned]
+        var types = Set<HKSampleType>(identifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
+        types.insert(HKObjectType.workoutType())
+        return types
     }
 
     private var readTypes: Set<HKObjectType> {
@@ -138,6 +144,77 @@ final class HealthKitManager: HealthDataProvider {
         let quantity = HKQuantity(unit: .degreeCelsius(), doubleValue: celsius)
         let sample = HKQuantitySample(type: type, quantity: quantity, start: date, end: date)
         try await healthStore.save(sample)
+    }
+
+    // MARK: - Live-Krafttraining nach Health schreiben
+
+    /// Ob der Nutzer der App erlaubt hat, Workouts zu schreiben.
+    var canWriteWorkouts: Bool {
+        healthStore.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized
+    }
+
+    /// Ob diese Einheit schon einmal als Workout gespeichert wurde (Kennung über `HKMetadataKeyExternalUUID`)
+    /// – schützt vor Doppelten, falls die App zwischen Speichern und Statusaktualisierung beendet wurde.
+    func hasExportedWorkout(sessionID: UUID) async throws -> Bool {
+        let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [sessionID.uuidString])
+        let found = try await runSampleQuery(type: HKObjectType.workoutType(), predicate: predicate)
+        return !found.isEmpty
+    }
+
+    /// Ob es für den Zeitraum bereits ein (fremdes) Workout in Apple Health gibt, z.B. von einer Uhr.
+    func hasWorkout(overlapping start: Date, end: Date) async throws -> Bool {
+        let found = try await runSampleQuery(type: HKObjectType.workoutType(), predicate: predicate(from: start, to: end, strict: false))
+        return !found.isEmpty
+    }
+
+    /// Speichert ein live aufgezeichnetes Krafttraining als vollständiges Workout ("Krafttraining") mit
+    /// Aktivenergie und – sofern die Pulswerte nicht ohnehin schon in Apple Health liegen – den Pulswerten
+    /// aus Google Health als eigene Herzfrequenz-Samples, die dem Workout zugeordnet werden.
+    func saveStrengthWorkout(sessionID: UUID, start: Date, end: Date, heartRates: [HeartRateSample], writeHeartRates: Bool, activeEnergyKcal: Double) async throws {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        configuration.locationType = .indoor
+        let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: configuration, device: .local())
+
+        try await performBuilderStep { builder.beginCollection(withStart: start, completion: $0) }
+
+        var samples: [HKSample] = []
+        if writeHeartRates, let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate) {
+            let unit = HKUnit.count().unitDivided(by: .minute())
+            samples += heartRates.map {
+                HKQuantitySample(type: heartRateType, quantity: HKQuantity(unit: unit, doubleValue: $0.bpm), start: $0.date, end: $0.date)
+            }
+        }
+        if activeEnergyKcal > 0, let energyType = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
+            samples.append(HKQuantitySample(type: energyType, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: activeEnergyKcal), start: start, end: end))
+        }
+        if !samples.isEmpty {
+            try await performBuilderStep { builder.add(samples, completion: $0) }
+        }
+        let metadata: [String: Any] = [HKMetadataKeyExternalUUID: sessionID.uuidString, HKMetadataKeyIndoorWorkout: true]
+        try await performBuilderStep { builder.addMetadata(metadata, completion: $0) }
+        try await performBuilderStep { builder.endCollection(withEnd: end, completion: $0) }
+
+        let _: Void = try await withCheckedThrowingContinuation { continuation in
+            builder.finishWorkout { _, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            }
+        }
+    }
+
+    /// Macht einen completion-basierten `HKWorkoutBuilder`-Schritt awaitbar.
+    private func performBuilderStep(_ step: (@escaping (Bool, Error?) -> Void) -> Void) async throws {
+        let _: Void = try await withCheckedThrowingContinuation { continuation in
+            step { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if !success {
+                    continuation.resume(throwing: HealthKitError.notAvailable)
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
     }
 
     /// Liefert Geburtsdatum/Geschlecht für die individuelle Maximalherzfrequenz-Schätzung. Fehlt der Nutzer diese

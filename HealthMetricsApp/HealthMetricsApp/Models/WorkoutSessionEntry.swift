@@ -47,6 +47,11 @@ struct WorkoutSessionEntry: Identifiable, Codable {
     var note: String
     /// Ob diese Einheit auf das Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) angerechnet wird.
     var countsTowardGoal: Bool
+    /// Nur bei live aufgezeichneten Einheiten ("Training live starten"): exaktes Trainingsende (`date` ist
+    /// dann der Start) – Grundlage für das Health-Workout und den Pulszeitraum.
+    var endedAt: Date?
+    /// Nur bei live aufgezeichneten Einheiten: Stand der Übertragung nach Apple Health.
+    var healthExport: HealthExportState?
 
     var displayTitle: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
