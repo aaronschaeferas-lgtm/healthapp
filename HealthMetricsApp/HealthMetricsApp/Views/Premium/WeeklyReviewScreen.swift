@@ -121,7 +121,13 @@ struct WeeklyReviewScreen: View {
 
     private var strainRecoveryCard: some View {
         let pairs = review.days.enumerated().map { index, day in
-            DualColumnChart.Pair(id: index, first: day.strain, second: day.recovery, label: PremiumFormat.weekdayShort(day.date), isHighlighted: true)
+            DualColumnChart.Pair(
+                id: index, first: day.strain, second: day.recovery,
+                label: PremiumFormat.weekdayShort(day.date), isHighlighted: true,
+                tooltipTitle: "\(PremiumFormat.weekdayLong(day.date)), \(PremiumFormat.dayMonth(day.date))",
+                firstText: "Belastung \(day.strain.map { PremiumFormat.fix($0) } ?? "–")",
+                secondText: "Erholung \(day.recovery.map { "\(Int($0.rounded())) %" } ?? "–")"
+            )
         }
         return VStack(alignment: .leading, spacing: 16) {
             CardHeader(title: "Belastung & Erholung")
@@ -320,6 +326,10 @@ private struct BedtimeDotsChart: View {
     let days: [WeeklyReview.Day]
     let median: Double
 
+    /// Antippen/Wischen (senkrecht über die Tage) zeigt die genaue Bettzeit der Zeile.
+    @State private var scrub: Double?
+    private var selected: Int? { scrubIndex(scrub, count: days.count) }
+
     private var axis: ClosedRange<Double> {
         let values = days.compactMap(\.bedtimeHours) + [median - 0.5, median + 0.5]
         let lower = ((values.min() ?? median) * 2).rounded(.down) / 2 - 0.25
@@ -353,6 +363,9 @@ private struct BedtimeDotsChart: View {
                 }
             }
             .frame(height: 28 * CGFloat(days.count))
+            .chartScrub($scrub, axis: .vertical)
+            .sensoryFeedback(.selection, trigger: selected)
+            .animation(.easeOut(duration: 0.18), value: selected)
 
             HStack {
                 Text(WeeklyReview.clockText(axis.lowerBound))
@@ -369,19 +382,40 @@ private struct BedtimeDotsChart: View {
 
     private func row(index: Int, rowHeight: CGFloat, width: CGFloat, labelWidth: CGFloat, window: ClosedRange<Double>, x: (Double) -> CGFloat) -> some View {
         let day = days[index]
+        let isSelected = selected == index
+        let isDimmed = selected != nil && !isSelected
         return ZStack(alignment: .leading) {
             Text(PremiumFormat.weekdayShort(day.date))
-                .font(AppPalette.font(12.5, .medium))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(AppPalette.font(12.5, isSelected ? .bold : .medium))
+                .foregroundStyle(isSelected ? AppPalette.textPrimary : AppPalette.textMuted)
             Rectangle()
                 .fill(Color.white.opacity(0.06))
                 .frame(width: width, height: 2)
                 .offset(x: labelWidth)
             if let hours = day.bedtimeHours {
+                let color = window.contains(hours) ? AppPalette.accentBlue : AppPalette.gold
                 Circle()
-                    .fill(window.contains(hours) ? AppPalette.accentBlue : AppPalette.gold)
-                    .frame(width: 14, height: 14)
-                    .offset(x: x(hours) - 7)
+                    .fill(color)
+                    .frame(width: isSelected ? 18 : 14, height: isSelected ? 18 : 14)
+                    .shadow(color: color.opacity(isSelected ? 0.6 : 0), radius: 8)
+                    .opacity(isDimmed ? 0.35 : 1)
+                    .offset(x: x(hours) - (isSelected ? 9 : 7))
+                if isSelected {
+                    Text(WeeklyReview.clockText(hours))
+                        .font(AppPalette.font(12.5, .bold))
+                        .foregroundStyle(color)
+                        .monospacedDigit()
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(AppPalette.surfaceAlt, in: Capsule())
+                        .fixedSize()
+                        .offset(x: x(hours) > labelWidth + width * 0.65 ? x(hours) - 62 : x(hours) + 14)
+                }
+            } else if isSelected {
+                Text("keine Daten")
+                    .font(AppPalette.font(12, .semibold))
+                    .foregroundStyle(AppPalette.textMuted)
+                    .offset(x: labelWidth + 8)
             }
         }
         .frame(height: rowHeight)

@@ -217,7 +217,7 @@ struct SleepDetailScreen: View {
         return VStack(alignment: .leading, spacing: 16) {
             CardHeader(title: "Herzfrequenz in der Nacht", trailing: lowest.map { "tiefster Wert \(Int($0.bpm.rounded())) bpm" })
             if points.count > 2, let lowest {
-                LineAreaChart(values: points.map(\.bpm))
+                LineAreaChart(values: points.map(\.bpm), labels: points.map { PremiumFormat.time($0.date) }, unit: "bpm")
                 Text(lowestPointSentence(lowest.date))
                     .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textSecondary)
@@ -252,7 +252,9 @@ struct SleepDetailScreen: View {
                 value: night.timeAsleep > 0 ? night.timeAsleep / 3600 : nil,
                 color: index == nights.count - 1 ? AppPalette.accentBlue : AppPalette.accentBlue.opacity(0.3),
                 label: PremiumFormat.weekdayShort(night.date),
-                isHighlighted: index == nights.count - 1
+                isHighlighted: index == nights.count - 1,
+                tooltipTitle: "\(PremiumFormat.weekdayLong(night.date)), \(PremiumFormat.dayMonth(night.date))",
+                tooltipValue: "\(PremiumFormat.duration(night.timeAsleep)) h · \(Int(night.sleepPerformanceScore.rounded())) %"
             )
         }
         let average = Statistics.mean(nights.map(\.timeAsleep).filter { $0 > 0 })

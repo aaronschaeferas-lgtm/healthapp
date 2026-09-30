@@ -274,7 +274,10 @@ struct StrainDetailScreen: View {
             return DualColumnChart.Pair(
                 id: index, first: day.strainScore, second: recovery,
                 label: PremiumFormat.weekdayShort(day.date),
-                isHighlighted: index == strainDays.count - 1
+                isHighlighted: index == strainDays.count - 1,
+                tooltipTitle: "\(PremiumFormat.weekdayLong(day.date)), \(PremiumFormat.dayMonth(day.date))",
+                firstText: "Belastung \(PremiumFormat.fix(day.strainScore))",
+                secondText: "Erholung danach \(recovery.map { "\(Int($0.rounded())) %" } ?? "–")"
             )
         }
         return VStack(alignment: .leading, spacing: 16) {

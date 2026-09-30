@@ -13,6 +13,8 @@ struct TrainingDevelopmentView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var period: Period = .fourWeeks
+    /// Antippen/Wischen im Diagramm "Einheiten pro Woche".
+    @State private var weeklyScrub: Double?
 
     enum Period: String, CaseIterable, Identifiable {
         case fourWeeks = "4w", threeMonths = "3m", sixMonths = "6m", oneYear = "1y"
@@ -481,9 +483,10 @@ struct TrainingDevelopmentView: View {
             }
 
             let scale = weeklyChartHeight / CGFloat(weeklyChartMaxValue)
+            let selectedWeek = scrubIndex(weeklyScrub, count: weeklyBuckets.count)
             VStack(spacing: 8) {
                 HStack(alignment: .bottom, spacing: 20) {
-                    ForEach(weeklyBuckets, id: \.label) { bucket in
+                    ForEach(Array(weeklyBuckets.enumerated()), id: \.element.label) { index, bucket in
                         VStack(spacing: 2) {
                             if bucket.mobility > 0 {
                                 Rectangle().fill(AppPalette.accentBlue).frame(height: max(CGFloat(bucket.mobility) * scale, 2))
@@ -496,9 +499,28 @@ struct TrainingDevelopmentView: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
+                        .opacity(selectedWeek == nil || selectedWeek == index ? 1 : 0.35)
                     }
                 }
                 .frame(height: weeklyChartHeight, alignment: .bottom)
+                .chartScrub($weeklyScrub)
+                .overlay {
+                    if let selectedWeek, weeklyBuckets.indices.contains(selectedWeek) {
+                        let bucket = weeklyBuckets[selectedWeek]
+                        TooltipLayer(
+                            anchor: (Double(selectedWeek) + 0.5) / Double(weeklyBuckets.count),
+                            title: "\(bucket.label) · \(bucket.total) Einheit\(bucket.total == 1 ? "" : "en")",
+                            lines: [
+                                TooltipLine(text: "Kraft \(bucket.kraft)", color: AppPalette.fillSuccess),
+                                TooltipLine(text: "Cardio \(bucket.cardio)", color: AppPalette.accentCoral),
+                                TooltipLine(text: "Mobility \(bucket.mobility)", color: AppPalette.accentBlue),
+                            ],
+                            yOffset: -10
+                        )
+                    }
+                }
+                .sensoryFeedback(.selection, trigger: selectedWeek)
+                .animation(.easeOut(duration: 0.18), value: selectedWeek)
                 .overlay(alignment: .top) {
                     Rectangle()
                         .stroke(style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
@@ -827,6 +849,13 @@ private struct TrainingLoadChartView: View {
     let points: [(acute: Double, chronic: Double)]
     private let height: CGFloat = 120
 
+    /// Antippen/Wischen zeigt akute und chronische Belastung am jeweiligen Stützpunkt (alle 4 Tage).
+    @State private var scrub: Double?
+    private var selected: Int? {
+        guard let scrub, points.count > 1 else { return nil }
+        return min(points.count - 1, max(0, Int((scrub * Double(points.count - 1)).rounded())))
+    }
+
     private var maxValue: Double {
         max(points.map(\.acute).max() ?? 0, points.map(\.chronic).max() ?? 0, 1)
     }
@@ -870,12 +899,39 @@ private struct TrainingLoadChartView: View {
                     .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 }
 
-                if let last = acutePoints.last {
+                if let selected, acutePoints.indices.contains(selected) {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.3))
+                        .frame(width: 1, height: height)
+                        .position(x: acutePoints[selected].x, y: height / 2)
+                    Circle().fill(Color.white.opacity(0.6)).frame(width: 8, height: 8).position(chronicPoints[selected])
+                    Circle()
+                        .fill(AppPalette.fillSuccess)
+                        .overlay(Circle().stroke(AppPalette.bgApp, lineWidth: 2))
+                        .frame(width: 12, height: 12)
+                        .position(acutePoints[selected])
+                } else if let last = acutePoints.last {
                     Circle().fill(AppPalette.fillSuccess).frame(width: 9, height: 9).position(last)
                 }
             }
         }
         .frame(height: height)
+        .chartScrub($scrub)
+        .overlay {
+            if let selected, points.count > 1 {
+                let daysAgo = (points.count - 1 - selected) * 4
+                TooltipLayer(
+                    anchor: Double(selected) / Double(points.count - 1),
+                    title: daysAgo == 0 ? "Heute" : "vor \(daysAgo) Tagen",
+                    lines: [
+                        TooltipLine(text: "Akut \(Int(points[selected].acute.rounded()))", color: AppPalette.fillSuccess),
+                        TooltipLine(text: "Chronisch \(Int(points[selected].chronic.rounded()))", color: AppPalette.textSecondary),
+                    ],
+                    yOffset: -30
+                )
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
     }
 }
 

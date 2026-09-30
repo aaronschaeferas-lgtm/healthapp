@@ -1007,6 +1007,7 @@ private struct VitalHistoryChartView: View {
                     tooltip(for: hoverIndex, size: size)
                 }
             }
+            .sensoryFeedback(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
@@ -1140,6 +1141,7 @@ private struct TrendChartView: View {
                     tooltip(for: hoverIndex, size: size)
                 }
             }
+            .sensoryFeedback(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
@@ -2094,6 +2096,7 @@ private struct GoalWeightChartView: View {
                     tooltip(for: hoverIndex, size: size)
                 }
             }
+            .sensoryFeedback(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
@@ -2209,6 +2212,7 @@ private struct WeeklyBarChartView: View {
                         tooltip(for: hoverIndex, size: size)
                     }
                 }
+                .sensoryFeedback(.selection, trigger: hoverIndex)
                 .contentShape(Rectangle())
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0)
@@ -2295,6 +2299,7 @@ private struct HourlyStepsChartView: View {
                         tooltip(for: hoverIndex, size: size)
                     }
                 }
+                .sensoryFeedback(.selection, trigger: hoverIndex)
                 .contentShape(Rectangle())
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0)

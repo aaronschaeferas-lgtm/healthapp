@@ -121,7 +121,7 @@ struct StressDetailScreen: View {
                     .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textSecondary)
             } else {
-                StackedBar(segments: StressLevel.allCases.map { (fraction: distribution[$0] ?? 0, color: $0.color) })
+                StackedBar(segments: StressLevel.allCases.map { (fraction: distribution[$0] ?? 0, color: $0.color) }, labels: StressLevel.allCases.map(\.label))
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], alignment: .leading, spacing: 12) {
                     ForEach(StressLevel.allCases) { level in
                         HStack(spacing: 8) {
@@ -152,7 +152,9 @@ struct StressDetailScreen: View {
                 value: day.average,
                 color: index == days.count - 1 ? AppPalette.lilac : AppPalette.lilac.opacity(0.45),
                 label: PremiumFormat.weekdayShort(day.date),
-                isHighlighted: index == days.count - 1
+                isHighlighted: index == days.count - 1,
+                tooltipTitle: "\(PremiumFormat.weekdayLong(day.date)), \(PremiumFormat.dayMonth(day.date))",
+                tooltipValue: day.average.map { "Ø \(PremiumFormat.fix($0)) · \(StressLevel(value: $0).label)" }
             )
         }
         return VStack(alignment: .leading, spacing: 16) {
@@ -205,9 +207,14 @@ struct StressTimelineChart: View {
     let day: StressDay
     let end: Date
 
+    @State private var scrub: Double?
+
+    private var buckets: [(start: Date, value: Double?)] { day.buckets(until: end) }
+
     var body: some View {
-        Canvas { context, size in
-            let buckets = day.buckets(until: end)
+        let buckets = self.buckets
+        let selected = scrubIndex(scrub, count: buckets.count)
+        return Canvas { context, size in
             guard let first = buckets.first?.start else { return }
             let axisHeight: CGFloat = 22
             let chartHeight = size.height - axisHeight
@@ -231,12 +238,18 @@ struct StressTimelineChart: View {
                 )
             }
 
+            if let selected {
+                let rect = CGRect(x: CGFloat(selected) * slot, y: 0, width: slot, height: chartHeight)
+                context.fill(Path(roundedRect: rect, cornerRadius: min(4, slot / 2)), with: .color(Color.white.opacity(0.08)))
+            }
+
             for (index, bucket) in buckets.enumerated() {
                 guard let value = bucket.value else { continue }
                 let height = max(4, chartHeight * 0.86 * CGFloat(value / 3))
                 let rect = CGRect(x: CGFloat(index) * slot + (slot - barWidth) / 2, y: chartHeight - height, width: barWidth, height: height)
                 let color = StressLevel(value: value).color
-                context.fill(Path(roundedRect: rect, cornerRadius: min(4, barWidth / 2)), with: .color(color.opacity(0.8)))
+                let opacity = selected == nil || selected == index ? 0.85 : 0.3
+                context.fill(Path(roundedRect: rect, cornerRadius: min(4, barWidth / 2)), with: .color(color.opacity(opacity)))
             }
 
             // Achse: volle gerade Stunden, am Ende "jetzt".
@@ -258,5 +271,25 @@ struct StressTimelineChart: View {
             )
         }
         .growY()
+        .chartScrub($scrub)
+        .overlay {
+            if let selected, buckets.indices.contains(selected) {
+                TooltipLayer(
+                    anchor: (Double(selected) + 0.5) / Double(buckets.count),
+                    title: "\(PremiumFormat.time(buckets[selected].start)) – \(PremiumFormat.time(buckets[selected].start.addingTimeInterval(StressDay.bucketSeconds)))",
+                    lines: [tooltipLine(for: buckets[selected])]
+                )
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    private func tooltipLine(for bucket: (start: Date, value: Double?)) -> TooltipLine {
+        if let value = bucket.value {
+            let level = StressLevel(value: value)
+            return TooltipLine(text: "\(PremiumFormat.fix(value)) · \(level.label)", color: level.color)
+        }
+        let inWorkout = day.workouts.contains { $0.start < bucket.start.addingTimeInterval(StressDay.bucketSeconds) && $0.end > bucket.start }
+        return TooltipLine(text: inWorkout ? "Workout – nicht gewertet" : "nicht gewertet", color: AppPalette.textMuted)
     }
 }

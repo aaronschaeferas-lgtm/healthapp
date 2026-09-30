@@ -218,7 +218,9 @@ struct RecoveryDetailScreen: View {
             ChartColumn(
                 id: index,
                 value: max(day.recoveryScore, 3),
-                color: PremiumInsights.recoveryZoneColor(day.recoveryScore).opacity(index == days.count - 1 ? 1 : 0.55)
+                color: PremiumInsights.recoveryZoneColor(day.recoveryScore).opacity(index == days.count - 1 ? 1 : 0.55),
+                tooltipTitle: "\(PremiumFormat.weekdayShort(day.date)), \(PremiumFormat.dayMonth(day.date))",
+                tooltipValue: "\(Int(day.recoveryScore.rounded())) % Erholung"
             )
         }
         let average = days.isEmpty ? nil : Statistics.mean(days.map(\.recoveryScore))

@@ -173,14 +173,23 @@ private struct GaugeTile: View {
 }
 
 /// Stress-Block der Tagesform-Karte: aktueller Wert + 16 Balken von 06:00 bis jetzt (lila, Deckkraft je
-/// nach Wert). Antippen öffnet die Stress-Seite.
+/// nach Wert). Antippen der Kopfzeile (bzw. der Fläche außerhalb der Balken) öffnet die Stress-Seite;
+/// Antippen/Wischen über den Balken zeigt den Wert des jeweiligen Abschnitts.
 struct StressSummaryBlock: View {
     let day: StressDay?
     let action: () -> Void
 
     private static let barCount = 16
 
-    private var slices: [Double?] {
+    @State private var scrub: Double?
+
+    private struct Slice {
+        let start: Date
+        let end: Date
+        let value: Double?
+    }
+
+    private var slices: [Slice] {
         let calendar = Calendar.current
         let now = Date()
         guard let start = calendar.date(bySettingHour: StressDay.dayStartHour, minute: 0, second: 0, of: now),
@@ -188,7 +197,8 @@ struct StressSummaryBlock: View {
         let length = now.timeIntervalSince(start) / Double(Self.barCount)
         return (0..<Self.barCount).map { index in
             let from = start.addingTimeInterval(Double(index) * length)
-            return day.average(from: from, to: from.addingTimeInterval(length))
+            let to = from.addingTimeInterval(length)
+            return Slice(start: from, end: to, value: day.average(from: from, to: to))
         }
     }
 
@@ -200,35 +210,55 @@ struct StressSummaryBlock: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                header
-                let values = slices
-                if values.isEmpty || values.allSatisfy({ $0 == nil }) {
-                    Text("Ab 06:00 erscheint hier dein Stressverlauf – aus deinem Puls in Ruhe.")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    bars(values)
-                    HStack {
-                        Text("06:00")
-                        Spacer()
-                        Text(middleLabel)
-                        Spacer()
-                        Text("jetzt")
-                    }
-                    .font(AppPalette.font(11))
-                    .foregroundStyle(AppPalette.textMuted)
-                }
+        let values = slices
+        let selected = scrubIndex(scrub, count: values.count)
+        return VStack(alignment: .leading, spacing: 12) {
+            Button(action: action) {
+                header.contentShape(Rectangle())
             }
-            .padding(16)
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            .accessibilityLabel("Stress heute – Details öffnen")
+
+            if values.isEmpty || values.allSatisfy({ $0.value == nil }) {
+                Text("Ab 06:00 erscheint hier dein Stressverlauf – aus deinem Puls in Ruhe.")
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                bars(values, selected: selected)
+                    .chartScrub($scrub)
+                    .overlay {
+                        if let selected, values.indices.contains(selected) {
+                            TooltipLayer(
+                                anchor: (Double(selected) + 0.5) / Double(values.count),
+                                title: "\(PremiumFormat.time(values[selected].start)) – \(PremiumFormat.time(values[selected].end))",
+                                lines: [tooltipLine(values[selected].value)],
+                                yOffset: -22
+                            )
+                        }
+                    }
+                    .sensoryFeedback(.selection, trigger: selected)
+                HStack {
+                    Text("06:00")
+                    Spacer()
+                    Text(middleLabel)
+                    Spacer()
+                    Text("jetzt")
+                }
+                .font(AppPalette.font(11))
+                .foregroundStyle(AppPalette.textMuted)
+            }
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
-        .accessibilityLabel("Stress heute – Details öffnen")
+        .padding(16)
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .animation(.easeOut(duration: 0.18), value: selected)
+    }
+
+    private func tooltipLine(_ value: Double?) -> TooltipLine {
+        guard let value else { return TooltipLine(text: "nicht gewertet", color: AppPalette.textMuted) }
+        let level = StressLevel(value: value)
+        return TooltipLine(text: "\(PremiumFormat.fix(value)) · \(level.label)", color: level.color)
     }
 
     private var header: some View {
@@ -254,12 +284,14 @@ struct StressSummaryBlock: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(AppPalette.textMuted)
         }
+        .frame(minHeight: 30)
     }
 
-    private func bars(_ values: [Double?]) -> some View {
+    private func bars(_ values: [Slice], selected: Int?) -> some View {
         HStack(alignment: .bottom, spacing: 5) {
             ForEach(values.indices, id: \.self) { index in
-                bar(values[index], index: index)
+                bar(values[index].value, index: index)
+                    .opacity(selected == nil || selected == index ? 1 : 0.35)
             }
         }
         .frame(height: 34, alignment: .bottom)

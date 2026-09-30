@@ -1194,6 +1194,9 @@ struct WorkoutHeartRateChart: View {
     let zoneColors: [Color]
     var setSpans: [Span] = []
 
+    /// Antippen/Wischen zeigt Uhrzeit und Puls an der Fingerposition.
+    @State private var scrub: Double?
+
     private let chartHeight: CGFloat = 150
     private var zoneBounds: [Double] { HeartRateZone.allCases.map { maxHeartRate * $0.lowerBoundPercent } }
     private var yTop: Double { max(maxHeartRate, (samples.map(\.bpm).max() ?? 0) + 5) }
@@ -1263,7 +1266,18 @@ struct WorkoutHeartRateChart: View {
                         .position(x: width - 8, y: y(zoneBounds[index]) - 7)
                 }
 
-                if let peak {
+                if let scrub, let sample = nearestSample(to: interval.start.addingTimeInterval(interval.duration * scrub)) {
+                    let point = CGPoint(x: x(sample.date, width: width), y: y(sample.bpm))
+                    Rectangle()
+                        .fill(Color.white.opacity(0.3))
+                        .frame(width: 1, height: chartHeight)
+                        .position(x: point.x, y: chartHeight / 2)
+                    Circle()
+                        .fill(AppPalette.textPrimary)
+                        .overlay(Circle().stroke(Color(hex: "#0A0A0D"), lineWidth: 2))
+                        .frame(width: 11, height: 11)
+                        .position(point)
+                } else if let peak {
                     let point = CGPoint(x: x(peak.date, width: width), y: y(peak.bpm))
                     Circle()
                         .fill(Color(hex: "#F59A8F"))
@@ -1279,5 +1293,27 @@ struct WorkoutHeartRateChart: View {
             }
         }
         .frame(height: chartHeight)
+        .chartScrub($scrub)
+        .overlay {
+            if let scrub, let sample = nearestSample(to: interval.start.addingTimeInterval(interval.duration * scrub)) {
+                TooltipLayer(
+                    anchor: Statistics.clamp(sample.date.timeIntervalSince(interval.start) / max(interval.duration, 1), 0, 1),
+                    title: PremiumFormat.time(sample.date),
+                    lines: [TooltipLine(text: "\(Int(sample.bpm.rounded())) bpm", color: zoneColor(for: sample.bpm))],
+                    yOffset: -22
+                )
+            }
+        }
+        .sensoryFeedback(.selection, trigger: scrub.flatMap { nearestSample(to: interval.start.addingTimeInterval(interval.duration * $0)) }?.id)
+    }
+
+    private func nearestSample(to date: Date) -> HeartRateSample? {
+        samples.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
+    }
+
+    private func zoneColor(for bpm: Double) -> Color {
+        guard let zone = HeartRateZoneCalculator.zone(forPercentOfMax: bpm / max(maxHeartRate, 1)),
+              zoneColors.indices.contains(zone.rawValue - 1) else { return AppPalette.textPrimary }
+        return zoneColors[zone.rawValue - 1]
     }
 }

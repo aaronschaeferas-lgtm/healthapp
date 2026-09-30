@@ -21,9 +21,13 @@ struct ChartColumn: Identifiable {
     let color: Color
     var label: String? = nil
     var isHighlighted: Bool = false
+    /// Tooltip beim Antippen/Wischen: Titel (z.B. Datum) und Wert (z.B. "7:24 h").
+    var tooltipTitle: String? = nil
+    var tooltipValue: String? = nil
 }
 
 /// Einfache Säulen mit optionaler Beschriftung darunter und gestrichelter Referenzlinie (z.B. Schlafbedarf).
+/// Antippen/Wischen zeigt den Wert der Säule unter dem Finger.
 struct ColumnChart: View {
     let columns: [ChartColumn]
     let maxValue: Double
@@ -34,7 +38,10 @@ struct ColumnChart: View {
     var referenceColor: Color = AppPalette.accentBlue.opacity(0.55)
     var staggerStep: Double = 0.03
 
+    @State private var scrub: Double?
+
     private var hasLabels: Bool { columns.contains { $0.label != nil } }
+    private var selected: Int? { scrubIndex(scrub, count: columns.count) }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -42,6 +49,7 @@ struct ColumnChart: View {
                 HStack(alignment: .bottom, spacing: spacing) {
                     ForEach(Array(columns.enumerated()), id: \.element.id) { index, column in
                         bar(column, index: index)
+                            .opacity(selected == nil || selected == index ? 1 : 0.35)
                     }
                 }
                 if let reference, maxValue > 0 {
@@ -52,19 +60,39 @@ struct ColumnChart: View {
                 }
             }
             .frame(height: height, alignment: .bottom)
+            .chartScrub($scrub)
+            .overlay { tooltip }
 
             if hasLabels {
                 HStack(spacing: spacing) {
-                    ForEach(columns) { column in
+                    ForEach(Array(columns.enumerated()), id: \.element.id) { index, column in
+                        let isActive = selected.map { $0 == index } ?? column.isHighlighted
                         Text(column.label ?? "")
-                            .font(AppPalette.font(12, column.isHighlighted ? .bold : .medium))
-                            .foregroundStyle(column.isHighlighted ? AppPalette.textPrimary : AppPalette.textMuted)
+                            .font(AppPalette.font(12, isActive ? .bold : .medium))
+                            .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
                     }
                 }
             }
+        }
+        .animation(.easeOut(duration: 0.18), value: selected)
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    @ViewBuilder
+    private var tooltip: some View {
+        if let selected, columns.indices.contains(selected) {
+            let column = columns[selected]
+            TooltipLayer(
+                anchor: (Double(selected) + 0.5) / Double(columns.count),
+                title: column.tooltipTitle ?? column.label ?? "",
+                lines: [TooltipLine(
+                    text: column.value == nil ? "Keine Daten" : (column.tooltipValue ?? PremiumFormat.fix(column.value ?? 0)),
+                    color: column.value == nil ? AppPalette.textMuted : AppPalette.textPrimary
+                )]
+            )
         }
     }
 
@@ -85,7 +113,7 @@ struct ColumnChart: View {
     }
 }
 
-/// Doppelsäulen je Tag (z.B. Belastung coral + Erholung grün).
+/// Doppelsäulen je Tag (z.B. Belastung coral + Erholung grün). Antippen/Wischen zeigt beide Werte.
 struct DualColumnChart: View {
     struct Pair: Identifiable {
         let id: Int
@@ -93,6 +121,10 @@ struct DualColumnChart: View {
         let second: Double?
         let label: String
         var isHighlighted: Bool = false
+        /// Tooltip: Titel und die beiden Werte als fertiger Text, z.B. "Belastung 12.8".
+        var tooltipTitle: String? = nil
+        var firstText: String? = nil
+        var secondText: String? = nil
     }
 
     let pairs: [Pair]
@@ -101,6 +133,9 @@ struct DualColumnChart: View {
     let firstColor: Color
     let secondColor: Color
     var height: CGFloat = 130
+
+    @State private var scrub: Double?
+    private var selected: Int? { scrubIndex(scrub, count: pairs.count) }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -111,18 +146,40 @@ struct DualColumnChart: View {
                         column(pair.second, max: secondMax, color: secondColor, highlighted: pair.isHighlighted, delay: Double(index) * 0.04 + 0.02)
                     }
                     .frame(maxWidth: .infinity)
+                    .opacity(selected == nil || selected == index ? 1 : 0.35)
                 }
             }
             .frame(height: height, alignment: .bottom)
+            .chartScrub($scrub)
+            .overlay { tooltip }
 
             HStack(spacing: 12) {
-                ForEach(pairs) { pair in
+                ForEach(Array(pairs.enumerated()), id: \.element.id) { index, pair in
+                    let isActive = selected.map { $0 == index } ?? pair.isHighlighted
                     Text(pair.label)
-                        .font(AppPalette.font(12, pair.isHighlighted ? .bold : .medium))
-                        .foregroundStyle(pair.isHighlighted ? AppPalette.textPrimary : AppPalette.textMuted)
+                        .font(AppPalette.font(12, isActive ? .bold : .medium))
+                        .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textMuted)
                         .frame(maxWidth: .infinity)
                 }
             }
+        }
+        .animation(.easeOut(duration: 0.18), value: selected)
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    @ViewBuilder
+    private var tooltip: some View {
+        if let selected, pairs.indices.contains(selected) {
+            let pair = pairs[selected]
+            TooltipLayer(
+                anchor: (Double(selected) + 0.5) / Double(pairs.count),
+                title: pair.tooltipTitle ?? pair.label,
+                lines: [
+                    TooltipLine(text: pair.firstText ?? pair.first.map { PremiumFormat.fix($0) } ?? "–", color: firstColor),
+                    TooltipLine(text: pair.secondText ?? pair.second.map { PremiumFormat.fix($0, 0) } ?? "–", color: secondColor),
+                ],
+                yOffset: -30
+            )
         }
     }
 
@@ -202,23 +259,59 @@ struct CenterBar: View {
 /// Gestapelter Balken (z.B. Stress-Verteilung), Anteile summieren sich zu 1.
 struct StackedBar: View {
     let segments: [(fraction: Double, color: Color)]
+    /// Namen der Segmente (gleiche Reihenfolge) für den Tooltip beim Antippen/Wischen.
+    var labels: [String] = []
     var height: CGFloat = 14
+
+    @State private var scrub: Double?
+
+    /// Segment unter dem Finger anhand der aufsummierten Anteile.
+    private var selected: Int? {
+        guard let scrub else { return nil }
+        var cumulative = 0.0
+        for (index, segment) in segments.enumerated() where segment.fraction > 0.001 {
+            cumulative += segment.fraction
+            if scrub < cumulative { return index }
+        }
+        return segments.lastIndex { $0.fraction > 0.001 }
+    }
+
+    private var selectedAnchor: Double {
+        guard let selected else { return 0.5 }
+        let before = segments.prefix(selected).reduce(0) { $0 + $1.fraction }
+        return before + segments[selected].fraction / 2
+    }
 
     var body: some View {
         GeometryReader { proxy in
-            let visible = segments.filter { $0.fraction > 0.001 }
-            let gaps = CGFloat(max(0, visible.count - 1)) * 3
+            let gaps = CGFloat(max(0, segments.filter { $0.fraction > 0.001 }.count - 1)) * 3
             let width = max(0, proxy.size.width - gaps)
             HStack(spacing: 3) {
-                ForEach(visible.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(visible[index].color.opacity(0.85))
-                        .frame(width: max(height, width * CGFloat(visible[index].fraction)))
+                ForEach(segments.indices, id: \.self) { index in
+                    if segments[index].fraction > 0.001 {
+                        Capsule()
+                            .fill(segments[index].color.opacity(0.85))
+                            .frame(width: max(height, width * CGFloat(segments[index].fraction)))
+                            .opacity(selected == nil || selected == index ? 1 : 0.35)
+                    }
                 }
             }
             .growX()
         }
         .frame(height: height)
+        .chartScrub($scrub)
+        .overlay {
+            if let selected {
+                TooltipLayer(
+                    anchor: selectedAnchor,
+                    title: labels.indices.contains(selected) ? labels[selected] : "",
+                    lines: [TooltipLine(text: "\(Int((segments[selected].fraction * 100).rounded())) %", color: segments[selected].color)],
+                    yOffset: -26
+                )
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: selected)
+        .sensoryFeedback(.selection, trigger: selected)
     }
 }
 
@@ -273,9 +366,18 @@ struct LineAreaChart: View {
     let values: [Double]
     var color: Color = AppPalette.accentRed
     var height: CGFloat = 120
+    /// Beschriftung je Punkt (z.B. Uhrzeit) und Einheit für den Tooltip.
+    var labels: [String] = []
+    var unit: String = ""
 
     @State private var reveal: CGFloat = 0
+    @State private var scrub: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var selected: Int? {
+        guard let scrub, values.count > 1 else { return nil }
+        return min(values.count - 1, max(0, Int((scrub * Double(values.count - 1)).rounded())))
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -300,7 +402,16 @@ struct LineAreaChart: View {
             ))
             context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
-            if let lowIndex = values.firstIndex(of: minValue) {
+            if let selected {
+                let point = points[selected]
+                var guide = Path()
+                guide.move(to: CGPoint(x: point.x, y: 0))
+                guide.addLine(to: CGPoint(x: point.x, y: size.height))
+                context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
+                let marker = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
+                context.fill(marker, with: .color(color))
+                context.stroke(marker, with: .color(AppPalette.bgApp), lineWidth: 2)
+            } else if let lowIndex = values.firstIndex(of: minValue) {
                 let point = points[lowIndex]
                 let marker = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
                 context.fill(marker, with: .color(AppPalette.bgApp))
@@ -311,6 +422,17 @@ struct LineAreaChart: View {
         .mask(alignment: .leading) {
             Rectangle().scaleEffect(x: max(reveal, 0.0001), y: 1, anchor: .leading)
         }
+        .chartScrub($scrub)
+        .overlay {
+            if let selected, values.count > 1 {
+                TooltipLayer(
+                    anchor: Double(selected) / Double(values.count - 1),
+                    title: labels.indices.contains(selected) ? labels[selected] : "",
+                    lines: [TooltipLine(text: "\(Int(values[selected].rounded())) \(unit)", color: color)]
+                )
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
         .onAppear {
             guard reveal == 0 else { return }
             if reduceMotion { reveal = 1 } else {
@@ -346,13 +468,34 @@ struct HypnogramBlocks: View {
         }
     }
 
+    @State private var scrub: Double?
+
+    private var relevant: [SleepStageSample] {
+        samples.filter { Self.lane(for: $0.stage) != nil }
+    }
+
+    /// Phase unter dem Finger (bei Lücken die zeitlich nächste).
+    private var selectedSample: SleepStageSample? {
+        guard let scrub else { return nil }
+        let time = start.addingTimeInterval(end.timeIntervalSince(start) * scrub)
+        let candidates = relevant
+        if let hit = candidates.last(where: { $0.startDate <= time && $0.endDate >= time }) { return hit }
+        return candidates.min { distance($0, to: time) < distance($1, to: time) }
+    }
+
+    private func distance(_ sample: SleepStageSample, to time: Date) -> TimeInterval {
+        min(abs(sample.startDate.timeIntervalSince(time)), abs(sample.endDate.timeIntervalSince(time)))
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        let selectedSample = self.selectedSample
+        return HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Self.lanes.indices, id: \.self) { index in
+                    let isActive = selectedSample.flatMap { Self.lane(for: $0.stage) } == index
                     Text(Self.lanes[index].label)
                         .font(AppPalette.font(11, .bold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .foregroundStyle(isActive ? Self.lanes[index].color : AppPalette.textMuted)
                         .frame(height: 27, alignment: .center)
                 }
             }
@@ -370,11 +513,35 @@ struct HypnogramBlocks: View {
                     let blockHeight = laneHeight - 9
                     let rect = CGRect(x: startX, y: CGFloat(lane) * laneHeight + 4.5, width: width, height: blockHeight)
                     let radius = min(6, width / 2)
-                    context.fill(Path(roundedRect: rect, cornerRadius: radius), with: .color(Self.lanes[lane].color.opacity(lane == 0 ? 0.7 : 0.9)))
+                    var opacity = lane == 0 ? 0.7 : 0.9
+                    if let selectedSample, selectedSample.id != sample.id { opacity *= 0.35 }
+                    context.fill(Path(roundedRect: rect, cornerRadius: radius), with: .color(Self.lanes[lane].color.opacity(opacity)))
+                }
+                if let scrub {
+                    var guide = Path()
+                    let x = size.width * CGFloat(scrub)
+                    guide.move(to: CGPoint(x: x, y: 0))
+                    guide.addLine(to: CGPoint(x: x, y: size.height))
+                    context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
                 }
             }
             .frame(height: 108)
+            .chartScrub($scrub)
+            .overlay {
+                if let scrub, let sample = selectedSample, let lane = Self.lane(for: sample.stage) {
+                    TooltipLayer(
+                        anchor: scrub,
+                        title: Self.lanes[lane].label,
+                        lines: [
+                            TooltipLine(text: "\(PremiumFormat.time(sample.startDate)) – \(PremiumFormat.time(sample.endDate))"),
+                            TooltipLine(text: "\(max(1, Int((sample.duration / 60).rounded()))) Min", color: Self.lanes[lane].color),
+                        ],
+                        yOffset: -30
+                    )
+                }
+            }
         }
+        .sensoryFeedback(.selection, trigger: selectedSample?.id)
     }
 }
 

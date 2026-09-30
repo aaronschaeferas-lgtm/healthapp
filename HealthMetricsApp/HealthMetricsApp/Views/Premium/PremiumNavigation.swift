@@ -53,36 +53,46 @@ struct DetailHero: View {
     let caption: String
     let sentence: String
 
+    /// Gauge 224 pt (Bogen r ≈ 99). Status + Wert sitzen leicht über der Mitte, die Zusatzzeile unten in
+    /// der offenen Lücke des Bogens – so bleibt überall Luft zwischen Schrift und Ring.
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 16) {
             ZStack {
                 ArcGauge(fraction: fraction, color: color, lineWidth: 10, band: band, glowRadius: 14, inset: 13)
-                    .frame(width: 210, height: 210)
-                VStack(spacing: 2) {
+                    .frame(width: 224, height: 224)
+                VStack(spacing: 0) {
                     HStack(spacing: 7) {
                         if showsPulse {
                             PulsingDot(color: statusColor ?? color)
                         }
-                        PremiumLabel(text: status, color: statusColor ?? color, size: 11)
+                        PremiumLabel(text: status, color: statusColor ?? color, size: 10)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         AnimatedNumber(value: value, decimals: decimals)
-                            .font(AppPalette.font(64, .ultraLight))
-                            .tracking(-2.5)
+                            .font(AppPalette.font(56, .ultraLight))
+                            .tracking(-2)
                             .foregroundStyle(AppPalette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         if let unit, value != nil {
                             Text(unit)
-                                .font(AppPalette.font(24, .light))
+                                .font(AppPalette.font(21, .light))
                                 .foregroundStyle(AppPalette.textSecondary)
                         }
                     }
-                    Text(caption)
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 }
-                .frame(width: 176)
+                .frame(width: 150)
+                .offset(y: -8)
+
+                Text(caption)
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 220)
+                    .offset(y: 92)
             }
             .frame(maxWidth: .infinity)
 
