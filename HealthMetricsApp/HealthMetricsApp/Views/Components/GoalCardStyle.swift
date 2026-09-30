@@ -107,22 +107,15 @@ struct AccentRingView: View {
     }
 }
 
-/// Schmaler Verlaufsbalken (Kapsel-Track + Kapsel-Füllung) für `GoalRow`.
+/// Schmaler, einfarbiger 4-pt-Balken (Premium-Update: kein Verlauf mehr) für `GoalRow` – wächst beim
+/// ersten Erscheinen von links.
 struct AccentProgressBar: View {
     let fraction: Double
     let accent: GoalCardPalette.Accent
-    var height: CGFloat = 6
+    var height: CGFloat = 4
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(GoalCardPalette.track)
-                Capsule()
-                    .fill(accent.gradient)
-                    .frame(width: proxy.size.width * Statistics.clamp(fraction, 0, 1))
-            }
-        }
-        .frame(height: height)
+        SolidBar(fraction: fraction, color: accent.bright, height: height)
     }
 }
 
@@ -141,13 +134,13 @@ struct GoalStatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(9.5, .semibold))
                 .tracking(0.6)
                 .foregroundStyle(GoalCardPalette.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(.system(size: 14.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(14.5, .bold))
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

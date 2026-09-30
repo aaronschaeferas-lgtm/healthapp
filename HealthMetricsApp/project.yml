@@ -37,6 +37,17 @@ targets:
         NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
         NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität sowie live aufgezeichnete Krafttrainings (mit Herzfrequenz und aktiven Kalorien) nach Apple Health."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
+        # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als
+        # Ressourcen im App-Bundle; ohne diese Liste kennt iOS die Schrift nicht und `Font.custom` fiele
+        # stillschweigend auf die Systemschrift zurück.
+        UIAppFonts:
+          - Manrope-ExtraLight.ttf
+          - Manrope-Light.ttf
+          - Manrope-Regular.ttf
+          - Manrope-Medium.ttf
+          - Manrope-SemiBold.ttf
+          - Manrope-Bold.ttf
+          - Manrope-ExtraBold.ttf
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
         # Redirect-Ziel für den Google-OAuth-Login (Google Health API), siehe GoogleHealthAuthManager.

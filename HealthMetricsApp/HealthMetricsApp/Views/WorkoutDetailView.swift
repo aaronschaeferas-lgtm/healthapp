@@ -394,7 +394,7 @@ struct WorkoutDetailView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Tone.text)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .glassPill()
             }
             .buttonStyle(PlayfulPressStyle())
@@ -402,7 +402,7 @@ struct WorkoutDetailView: View {
             VStack(spacing: 3) {
                 GlassLabel(Self.headerDateFormatter.string(from: entry.date))
                 Text(entry.title)
-                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(16, .heavy))
                     .foregroundStyle(Tone.text)
                     .lineLimit(1)
             }
@@ -437,7 +437,7 @@ struct WorkoutDetailView: View {
                 HStack(spacing: 6) {
                     Circle().fill(entry.isFromHealth ? Tone.good : Tone.muted).frame(width: 6, height: 6)
                     Text(entry.isFromHealth ? "Automatisch erkannt" : "Manuell erfasst")
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(10.5, .bold))
                         .foregroundStyle(entry.isFromHealth ? Tone.good : Tone.muted)
                 }
                 .padding(.horizontal, 10)
@@ -447,19 +447,19 @@ struct WorkoutDetailView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(hero.value)
-                    .font(.system(size: 52, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(52, .heavy))
                     .tracking(-1.5)
                     .foregroundStyle(Tone.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(hero.unit)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(16, .bold))
                     .foregroundStyle(Tone.muted)
             }
             .padding(.top, 14)
 
             Text(hero.sub)
-                .font(.system(size: 13, design: .rounded))
+                .font(AppPalette.font(13))
                 .foregroundStyle(Tone.muted)
                 .padding(.top, 8)
 
@@ -531,7 +531,7 @@ struct WorkoutDetailView: View {
                     CardTitle("Herzfrequenz")
                     Spacer(minLength: 10)
                     Text(heartRateHint)
-                        .font(.system(size: 11, design: .rounded))
+                        .font(AppPalette.font(11))
                         .foregroundStyle(Tone.muted)
                 }
                 .padding(.bottom, 12)
@@ -564,7 +564,7 @@ struct WorkoutDetailView: View {
                     Spacer()
                     Text(Self.time(interval.end))
                 }
-                .font(.system(size: 10, design: .rounded))
+                .font(AppPalette.font(10))
                 .foregroundStyle(Tone.faint)
                 .padding(.top, 8)
 
@@ -588,7 +588,7 @@ struct WorkoutDetailView: View {
                 CardTitle("Herzfrequenzzonen")
                 Spacer(minLength: 10)
                 Text("Max. HF \(Self.num(maxHeartRate)) bpm")
-                    .font(.system(size: 11, design: .rounded))
+                    .font(AppPalette.font(11))
                     .foregroundStyle(Tone.faint)
             }
             .padding(.bottom, 14)
@@ -600,14 +600,14 @@ struct WorkoutDetailView: View {
                     let upper = index == 4 ? Int(maxHeartRate.rounded()) : Int((maxHeartRate * zone.upperBoundPercent).rounded()) - 1
                     HStack(spacing: 10) {
                         Text("Z\(index + 1)")
-                            .font(.system(size: 11, weight: .heavy, design: .rounded))
+                            .font(AppPalette.font(11, .heavy))
                             .foregroundStyle(Self.zoneColors[index])
                             .frame(width: 30, alignment: .leading)
                         VStack(spacing: 5) {
                             HStack {
-                                Text(Self.zoneNames[index]).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Tone.text)
+                                Text(Self.zoneNames[index]).font(AppPalette.font(12, .semibold)).foregroundStyle(Tone.text)
                                 Spacer(minLength: 8)
-                                Text("\(lower)–\(upper) bpm").font(.system(size: 10.5, design: .rounded)).foregroundStyle(Tone.faint)
+                                Text("\(lower)–\(upper) bpm").font(AppPalette.font(10.5)).foregroundStyle(Tone.faint)
                             }
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
@@ -619,8 +619,8 @@ struct WorkoutDetailView: View {
                             .frame(height: 8)
                         }
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text(Self.clock(zoneDurations[index])).font(.system(size: 13, weight: .heavy, design: .rounded)).foregroundStyle(Tone.text)
-                            Text("\(Int((zoneDurations[index] / max(totalZoneTime, 1) * 100).rounded())) %").font(.system(size: 10, design: .rounded)).foregroundStyle(Tone.faint)
+                            Text(Self.clock(zoneDurations[index])).font(AppPalette.font(13, .heavy)).foregroundStyle(Tone.text)
+                            Text("\(Int((zoneDurations[index] / max(totalZoneTime, 1) * 100).rounded())) %").font(AppPalette.font(10)).foregroundStyle(Tone.faint)
                         }
                         .frame(width: 56, alignment: .trailing)
                     }
@@ -655,13 +655,13 @@ struct WorkoutDetailView: View {
                 CardTitle("Sätze & Gewichte")
                 Spacer(minLength: 10)
                 Text(flagCount > 0 ? "\(flagCount) Wert\(flagCount == 1 ? "" : "e") prüfen" : "Alle Werte bestätigt")
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(10.5, .bold))
                     .foregroundStyle(Tone.purple)
             }
             Text(setTimes.isEmpty
                 ? "Übungen, Sätze und Wiederholungen aus deinem Protokoll. Puls und Pause je Satz erscheinen, wenn du die Sätze während des Trainings abhakst."
                 : "Übungen, Sätze und Wiederholungen aus deinem Protokoll, der Puls je Satz aus der Aufzeichnung. Tippe auf eine Übung, um ihre Sätze im Pulsverlauf zu sehen.")
-                .font(.system(size: 12, design: .rounded))
+                .font(AppPalette.font(12))
                 .foregroundStyle(Tone.muted)
                 .lineSpacing(3)
                 .padding(.top, 6)
@@ -704,13 +704,13 @@ struct WorkoutDetailView: View {
                 HStack(spacing: 10) {
                     Circle().fill(color).frame(width: 9, height: 9)
                     Text(exercise.name)
-                        .font(.system(size: 14, weight: .heavy, design: .rounded))
+                        .font(AppPalette.font(14, .heavy))
                         .foregroundStyle(Tone.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let previous {
                         let delta: Double = bodyweight ? Double(reps - previous.reps * previous.sets) : top - previous.kg
                         Text(Self.deltaLabel(delta, bodyweight: bodyweight))
-                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .font(AppPalette.font(12, .heavy))
                             .foregroundStyle(Self.deltaColor(delta))
                     }
                 }
@@ -719,7 +719,7 @@ struct WorkoutDetailView: View {
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
 
             Text(exerciseMeta(setCount: sets.count, reps: reps, volume: volume, top: top, topReps: topReps, bodyweight: bodyweight))
-                .font(.system(size: 11, design: .rounded))
+                .font(AppPalette.font(11))
                 .foregroundStyle(Tone.faint)
                 .padding(.leading, 19)
                 .padding(.top, 5)
@@ -776,9 +776,9 @@ struct WorkoutDetailView: View {
 
         VStack(alignment: .leading, spacing: 0) {
             setColumns(setNumberBadge(number), loadCell(loadText, showsPR: showsPR), Text(pulseText)
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(AppPalette.font(12, .bold))
                 .foregroundStyle(pulseColor), Text(restText)
-                .font(.system(size: 11.5, design: .rounded))
+                .font(AppPalette.font(11.5))
                 .foregroundStyle(Tone.muted))
             if set.isEstimated == true, let sessionID = session?.id {
                 confirmButton(setID: set.id, sessionID: sessionID)
@@ -790,7 +790,7 @@ struct WorkoutDetailView: View {
 
     private func setNumberBadge(_ number: Int) -> some View {
         Text("\(number)")
-            .font(.system(size: 10, weight: .heavy, design: .rounded))
+            .font(AppPalette.font(10, .heavy))
             .foregroundStyle(Tone.text)
             .frame(width: 20, height: 20)
             .background(Color.white.opacity(0.08), in: Circle())
@@ -799,13 +799,13 @@ struct WorkoutDetailView: View {
     private func loadCell(_ text: String, showsPR: Bool) -> some View {
         HStack(spacing: 6) {
             Text(text)
-                .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(13.5, .bold))
                 .foregroundStyle(Tone.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if showsPR {
                 Text("PR")
-                    .font(.system(size: 9, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(9, .heavy))
                     .foregroundStyle(Tone.good)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -819,7 +819,7 @@ struct WorkoutDetailView: View {
             withAnimation(.playfulQuick) { store.confirmSet(setID, in: sessionID) }
         } label: {
             Text("Werte aus letzter Einheit übernommen · Tippen zum Bestätigen")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(AppPalette.font(11, .bold))
                 .foregroundStyle(Tone.coral)
                 .multilineTextAlignment(.leading)
         }
@@ -862,12 +862,12 @@ struct WorkoutDetailView: View {
                 let width = slowest > fastest ? 0.55 + 0.45 * (slowest - split.pace) / (slowest - fastest) : 1
                 HStack(spacing: 10) {
                     Text(split.distanceMeters >= 999 ? "\(index + 1)" : Self.num(split.distanceMeters / 1000, 1))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(12, .bold))
                         .foregroundStyle(Tone.muted)
                         .frame(width: 30, alignment: .leading)
                     GeometryReader { proxy in
                         Text(Self.clock(split.pace))
-                            .font(.system(size: 12, weight: .heavy, design: .rounded))
+                            .font(AppPalette.font(12, .heavy))
                             .foregroundStyle(isFastest ? Tone.background : Tone.text)
                             .padding(.horizontal, 10)
                             .frame(width: proxy.size.width * CGFloat(width), height: 24, alignment: .leading)
@@ -875,7 +875,7 @@ struct WorkoutDetailView: View {
                     }
                     .frame(height: 24)
                     Text(hr.isEmpty ? "–" : Self.num(Statistics.mean(hr)))
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(12, .bold))
                         .foregroundStyle(hr.isEmpty ? Tone.faint : Self.zoneColors[zoneIndex(for: Statistics.mean(hr))])
                         .frame(width: 52, alignment: .trailing)
                 }
@@ -924,10 +924,10 @@ struct WorkoutDetailView: View {
             ForEach(rows, id: \.label) { row in
                 VStack(spacing: 7) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(row.label).font(.system(size: 13, weight: .bold, design: .rounded)).foregroundStyle(Tone.text)
+                        Text(row.label).font(AppPalette.font(13, .bold)).foregroundStyle(Tone.text)
                         Spacer()
-                        (Text(Self.num(row.value, 1)).font(.system(size: 15, weight: .heavy, design: .rounded)).foregroundColor(Tone.text)
-                            + Text(" · \(Self.effectStatus(row.value))").font(.system(size: 12, design: .rounded)).foregroundColor(Tone.muted))
+                        (Text(Self.num(row.value, 1)).font(AppPalette.font(15, .heavy)).foregroundColor(Tone.text)
+                            + Text(" · \(Self.effectStatus(row.value))").font(AppPalette.font(12)).foregroundColor(Tone.muted))
                     }
                     HStack(spacing: 4) {
                         ForEach(0..<5, id: \.self) { segment in
@@ -994,7 +994,7 @@ struct WorkoutDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             GlassLabel("Einordnung", color: Tone.good)
             Text(insight)
-                .font(.system(size: 13, design: .rounded))
+                .font(AppPalette.font(13))
                 .foregroundStyle(Color(hex: "#D4D4DC"))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1010,10 +1010,10 @@ struct WorkoutDetailView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Zählt zum Wochenziel")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(15, .semibold))
                         .foregroundStyle(Tone.text)
                     Text(countsTowardGoal ? "Wird auf dein Wochenziel angerechnet." : "Wird nicht mitgezählt.")
-                        .font(.system(size: 12.5, design: .rounded))
+                        .font(AppPalette.font(12.5))
                         .foregroundStyle(Tone.muted)
                 }
                 Spacer()
@@ -1031,7 +1031,7 @@ struct WorkoutDetailView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         GlassLabel("Apple Health")
                         Text(export.label)
-                            .font(.system(size: 12.5, design: .rounded))
+                            .font(AppPalette.font(12.5))
                             .foregroundStyle(Color(hex: "#D4D4DC"))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1042,13 +1042,13 @@ struct WorkoutDetailView: View {
                 HStack {
                     GlassLabel("Intensität (RPE)")
                     Spacer()
-                    Text("\(rpe) / 10").font(.system(size: 14, weight: .heavy, design: .rounded)).foregroundStyle(Tone.text)
+                    Text("\(rpe) / 10").font(AppPalette.font(14, .heavy)).foregroundStyle(Tone.text)
                 }
             }
             if let note = session?.note, !note.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     GlassLabel("Notiz")
-                    Text(note).font(.system(size: 13, design: .rounded)).foregroundStyle(Color(hex: "#D4D4DC"))
+                    Text(note).font(AppPalette.font(13)).foregroundStyle(Color(hex: "#D4D4DC"))
                 }
             }
 
@@ -1057,7 +1057,7 @@ struct WorkoutDetailView: View {
                     showingDeleteConfirm = true
                 } label: {
                     Text("Workout löschen")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(15, .semibold))
                         .foregroundStyle(AppPalette.accentRed)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
@@ -1095,7 +1095,7 @@ private struct GlassLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: size, weight: .bold, design: .rounded))
+            .font(AppPalette.font(size, .bold))
             .tracking(size * 0.13)
             .foregroundStyle(color)
             .lineLimit(1)
@@ -1108,7 +1108,7 @@ private struct CardTitle: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 15, weight: .heavy, design: .rounded))
+            .font(AppPalette.font(15, .heavy))
             .foregroundStyle(WorkoutDetailView.Tone.text)
     }
 }
@@ -1125,7 +1125,7 @@ private struct CenterStatBox: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.system(size: valueSize, weight: .heavy, design: .rounded))
+                .font(AppPalette.font(valueSize, .heavy))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -1148,7 +1148,7 @@ private struct LeftStatBox: View {
         VStack(alignment: .leading, spacing: 5) {
             GlassLabel(label, size: 8.5)
             Text(value)
-                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .font(AppPalette.font(17, .heavy))
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -1258,7 +1258,7 @@ struct WorkoutHeartRateChart: View {
 
                 ForEach(0..<5, id: \.self) { index in
                     Text("Z\(index + 1)")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(9, .bold))
                         .foregroundStyle(zoneColors[index])
                         .position(x: width - 8, y: y(zoneBounds[index]) - 7)
                 }
@@ -1271,7 +1271,7 @@ struct WorkoutHeartRateChart: View {
                         .frame(width: 10, height: 10)
                         .position(point)
                     Text("\(Int(peak.bpm.rounded())) bpm")
-                        .font(.system(size: 10, weight: .heavy, design: .rounded))
+                        .font(AppPalette.font(10, .heavy))
                         .foregroundStyle(Color(hex: "#F59A8F"))
                         .fixedSize()
                         .position(x: Statistics.clamp(point.x, 28, width - 28), y: point.y - 14)

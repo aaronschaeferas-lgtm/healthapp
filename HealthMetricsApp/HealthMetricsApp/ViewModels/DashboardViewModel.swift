@@ -210,9 +210,27 @@ final class DashboardViewModel: ObservableObject {
             dataStore.sleepHistory = sleepResults
             dataStore.strainHistory = strainResults
             dataStore.recoveryHistory = recoveryResults
+            await loadStress(today: today, calendar: calendar)
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Stresswerte der letzten 28 Tage (Wochenansicht, Wochenrückblick samt Vorwoche, Wochentags-Muster).
+    /// Die Herzfrequenz liegt schon in `strainHistory`; zusätzlich werden nur die Schritte je Viertelstunde
+    /// in EINER Abfrage geholt, um Bewegung herauszurechnen (inkl. 14 Tage Vorlauf für die Baseline).
+    private func loadStress(today: Date, calendar: Calendar) async {
+        let days = 28
+        guard let start = calendar.date(byAdding: .day, value: -(days + StressCalculator.baselineDays), to: today) else { return }
+        let steps = (try? await healthKitManager.fetchStepBuckets(from: start, to: Date())) ?? [:]
+        dataStore.stressHistory = StressCalculator.history(
+            strainHistory: dataStore.strainHistory,
+            recoveryHistory: dataStore.recoveryHistory,
+            stepBuckets: steps,
+            days: days,
+            now: Date(),
+            calendar: calendar
+        )
     }
 
     private func loadSleepMetrics(for day: Date, provider: HealthDataProvider, history: [SleepMetrics], yesterdayStrain: Double?) async throws -> SleepMetrics {

@@ -425,6 +425,45 @@ final class HealthKitManager: HealthDataProvider {
         return results
     }
 
+    /// Schritte je Viertelstunde (Schlüssel: `StressCalculator.bucketKey`) über einen längeren Zeitraum in
+    /// EINER `HKStatisticsCollectionQuery` – Grundlage dafür, Bewegung aus dem Stresswert herauszurechnen.
+    /// Viertelstunden ohne Schritte fehlen im Ergebnis.
+    func fetchStepBuckets(from start: Date, to end: Date) async throws -> [Int: Double] {
+        let type = HKObjectType.quantityType(forIdentifier: .stepCount)!
+        var interval = DateComponents()
+        interval.minute = 15
+        let anchor = Calendar.current.startOfDay(for: start)
+        let samplePredicate = predicate(from: start, to: end)
+
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: type,
+                quantitySamplePredicate: samplePredicate,
+                options: .cumulativeSum,
+                anchorDate: anchor,
+                intervalComponents: interval
+            )
+            query.initialResultsHandler = { _, collection, error in
+                if let nsError = error as NSError? {
+                    if nsError.domain == HKErrorDomain, nsError.code == HKError.Code.errorNoData.rawValue {
+                        continuation.resume(returning: [:])
+                    } else {
+                        continuation.resume(throwing: nsError)
+                    }
+                    return
+                }
+                var result: [Int: Double] = [:]
+                collection?.enumerateStatistics(from: start, to: end) { statistics, _ in
+                    if let sum = statistics.sumQuantity()?.doubleValue(for: .count()), sum > 0 {
+                        result[StressCalculator.bucketKey(statistics.startDate)] = sum
+                    }
+                }
+                continuation.resume(returning: result)
+            }
+            healthStore.execute(query)
+        }
+    }
+
     // MARK: - Körpermaße
 
     /// Zuletzt in Apple Health erfasste Körpergröße in cm – ändert sich bei Erwachsenen praktisch nie,

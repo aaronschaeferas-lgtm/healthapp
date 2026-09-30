@@ -203,13 +203,11 @@ struct TrendCard: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Ziele")
-                    .font(.system(size: 19, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(19, .bold))
+                    .tracking(-0.2)
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
-                Text("HEUTE")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                    .tracking(0.6)
-                    .foregroundStyle(GoalCardPalette.textMuted)
+                PremiumLabel(text: "Heute")
             }
 
             VStack(spacing: 22) {
@@ -224,8 +222,8 @@ struct TrendCard: View {
 
                 GoalRow(
                     accent: .steps,
-                    currentText: todaySteps.map { "\(Int($0.rounded()))" } ?? "–",
-                    targetText: "/ \(goalsStore.targetSteps)",
+                    currentText: todaySteps.map { PremiumFormat.num($0) } ?? "–",
+                    targetText: "/ \(PremiumFormat.num(Double(goalsStore.targetSteps)))",
                     progress: ratioGoalProgress(current: todaySteps, target: Double(goalsStore.targetSteps))
                 )
                 .contentShape(Rectangle())
@@ -233,8 +231,8 @@ struct TrendCard: View {
 
                 GoalRow(
                     accent: .calories,
-                    currentText: todayCalories.map { "\(Int($0.rounded()))" } ?? "–",
-                    targetText: "/ \(Int(nutritionGoalStore.calorieGoal)) kcal",
+                    currentText: todayCalories.map { PremiumFormat.num($0) } ?? "–",
+                    targetText: "/ \(PremiumFormat.num(nutritionGoalStore.calorieGoal)) kcal",
                     progress: ratioGoalProgress(current: todayCalories, target: nutritionGoalStore.calorieGoal)
                 )
                 .contentShape(Rectangle())
@@ -356,13 +354,11 @@ struct VitalzeichenCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("LETZTE NACHT · PERSÖNLICHER NORMALBEREICH")
-                    .font(AppPalette.body(10.5, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(AppPalette.textMuted)
+            VStack(alignment: .leading, spacing: 4) {
+                PremiumLabel(text: "Letzte Nacht · Persönlicher Normalbereich")
                 Text("Vitalzeichen")
-                    .font(AppPalette.display(18, weight: .heavy))
+                    .font(AppPalette.font(19, .bold))
+                    .tracking(-0.2)
                     .foregroundStyle(AppPalette.textPrimary)
             }
 
@@ -473,19 +469,16 @@ private struct VitalTileView: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(key.label)
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                    .tracking(1.2)
-                    .textCase(.uppercase)
-                    .foregroundStyle(AppPalette.textSecondary)
+                PremiumLabel(text: key.label, size: 10)
                     .lineLimit(1)
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(today.map { trendFormat($0, decimals: key.decimals) } ?? "–")
-                        .font(.system(size: 24, weight: .heavy, design: .rounded))
+                        .font(AppPalette.font(24, .regular))
                         .foregroundStyle(AppPalette.textPrimary)
+                        .monospacedDigit()
                     Text(key.unit)
-                        .font(.system(size: 11, design: .rounded))
+                        .font(AppPalette.font(11))
                         .foregroundStyle(AppPalette.textMuted)
                 }
 
@@ -494,12 +487,12 @@ private struct VitalTileView: View {
                         Image(systemName: state.icon)
                             .font(.system(size: 10, weight: .heavy))
                         Text(state.label)
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(AppPalette.font(12, .bold))
                     }
                     .foregroundStyle(state.color(higherIsBetter: key.higherIsBetter))
                 } else {
                     Text("Noch keine Daten")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .font(AppPalette.font(12, .medium))
                         .foregroundStyle(AppPalette.textMuted)
                 }
             }
@@ -508,30 +501,32 @@ private struct VitalTileView: View {
             GeometryReader { proxy in
                 ZStack(alignment: .top) {
                     Capsule().fill(Color.white.opacity(0.07))
+                        .frame(width: 6)
                     if let band = baselineStatus?.band {
                         Capsule()
                             .fill(AppPalette.fillSuccess.opacity(0.32))
-                            .frame(height: max(proxy.size.height * abs(position(band.lowerBound) - position(band.upperBound)), 4))
+                            .frame(width: 6, height: max(proxy.size.height * abs(position(band.lowerBound) - position(band.upperBound)), 4))
                             .offset(y: proxy.size.height * min(position(band.lowerBound), position(band.upperBound)))
                     }
                     if let today {
                         let color = state?.color(higherIsBetter: key.higherIsBetter) ?? AppPalette.textMuted
                         Circle()
-                            .strokeBorder(color, lineWidth: 3.5)
+                            .strokeBorder(color, lineWidth: 3)
                             .background(Circle().fill(AppPalette.bgApp))
-                            .frame(width: 16, height: 16)
-                            .shadow(color: color.opacity(0.7), radius: 5)
-                            .offset(y: proxy.size.height * position(today) - 8)
+                            .frame(width: 14, height: 14)
+                            .shadow(color: color.opacity(0.53), radius: 5)
+                            .offset(y: proxy.size.height * position(today) - 7)
                     }
                 }
+                .frame(width: proxy.size.width)
             }
             .frame(maxHeight: .infinity)
             .frame(width: 14)
         }
         .padding(14)
         .frame(minHeight: 96, alignment: .leading)
-        .background(AppPalette.fillControl, in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
         .contentShape(Rectangle())
     }
 }
@@ -599,7 +594,7 @@ struct VitalDetailView: View {
 
     var body: some View {
         ZStack {
-            GoalCardPalette.background.ignoresSafeArea()
+            ScreenGlow(style: .home)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header
@@ -619,20 +614,15 @@ struct VitalDetailView: View {
         ZStack {
             VStack(spacing: 2) {
                 Text(Self.dateFormatter.string(from: Date()).uppercased())
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(11, .semibold))
                     .tracking(0.8)
                     .foregroundStyle(GoalCardPalette.textMuted)
                 Text(metric.label)
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .bold))
                     .foregroundStyle(GoalCardPalette.textPrimary)
             }
             HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(GoalCardPalette.textPrimary)
-                }
-                .buttonStyle(PlayfulPressStyle())
+                IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") { dismiss() }
                 Spacer()
             }
         }
@@ -644,7 +634,7 @@ struct VitalDetailView: View {
     private var lastNightCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("LETZTE NACHT")
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(10.5, .bold))
                 .tracking(0.6)
                 .foregroundStyle(GoalCardPalette.textMuted)
                 .padding(.bottom, 8)
@@ -652,10 +642,10 @@ struct VitalDetailView: View {
             if let todayValue {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(trendFormat(todayValue, decimals: metric.decimals))
-                        .font(.system(size: 36, weight: .heavy, design: .rounded))
+                        .font(AppPalette.font(36, .heavy))
                         .foregroundStyle(GoalCardPalette.textPrimary)
                     Text(metric.unit)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(14, .bold))
                         .foregroundStyle(GoalCardPalette.textMuted)
                 }
 
@@ -663,14 +653,14 @@ struct VitalDetailView: View {
                     HStack(spacing: 8) {
                         HStack(spacing: 4) {
                             Image(systemName: currentState.icon).font(.system(size: 12, weight: .heavy))
-                            Text(currentState.label).font(.system(size: 13.5, weight: .heavy, design: .rounded))
+                            Text(currentState.label).font(AppPalette.font(13.5, .heavy))
                         }
                         .foregroundStyle(currentState.color(higherIsBetter: metric.higherIsBetter))
 
                         if let yesterdayValue {
                             let delta = todayValue - yesterdayValue
                             Text("\(delta > 0 ? "+" : delta < 0 ? "−" : "±")\(trendFormat(abs(delta), decimals: metric.decimals)) \(metric.unit) zu gestern")
-                                .font(.system(size: 12, design: .rounded))
+                                .font(AppPalette.font(12))
                                 .foregroundStyle(GoalCardPalette.textMuted)
                         }
                     }
@@ -682,7 +672,7 @@ struct VitalDetailView: View {
                 }
             } else {
                 Text("Noch keine Daten für heute Nacht.")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(GoalCardPalette.textMuted)
             }
         }
@@ -726,11 +716,11 @@ struct VitalDetailView: View {
                     ZStack(alignment: .topLeading) {
                         if isRangeBarTouched {
                             Text(trendFormat(status.band.lowerBound, decimals: metric.decimals))
-                                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                                .font(AppPalette.font(10.5, .bold))
                                 .foregroundStyle(Color(hex: "#D4D4DC"))
                                 .position(x: proxy.size.width * bandLo, y: 8)
                             Text(trendFormat(status.band.upperBound, decimals: metric.decimals))
-                                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                                .font(AppPalette.font(10.5, .bold))
                                 .foregroundStyle(Color(hex: "#D4D4DC"))
                                 .position(x: proxy.size.width * bandHi, y: 8)
                         }
@@ -748,18 +738,18 @@ struct VitalDetailView: View {
 
             HStack {
                 Text("Niedriger")
-                    .font(.system(size: 11, design: .rounded))
+                    .font(AppPalette.font(11))
                     .foregroundStyle(GoalCardPalette.textFaint)
                 Spacer()
                 HStack(spacing: 6) {
                     Capsule().fill(AppPalette.fillSuccess.opacity(0.5)).frame(width: 12, height: 6)
                     Text("Dein Normalbereich")
-                        .font(.system(size: 11, design: .rounded))
+                        .font(AppPalette.font(11))
                 }
                 .foregroundStyle(Color(hex: "#B4B4C0"))
                 Spacer()
                 Text("Höher")
-                    .font(.system(size: 11, design: .rounded))
+                    .font(AppPalette.font(11))
                     .foregroundStyle(GoalCardPalette.textFaint)
             }
         }
@@ -770,14 +760,14 @@ struct VitalDetailView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Verlauf")
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(15, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 2) {
                     ForEach(DetailRange.allCases) { r in
                         Button { range = r } label: {
                             Text(r.label)
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .font(AppPalette.font(11, .bold))
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 6)
@@ -799,7 +789,7 @@ struct VitalDetailView: View {
                     Spacer()
                     Text("Heute")
                 }
-                .font(.system(size: 10, design: .rounded))
+                .font(AppPalette.font(10))
                 .foregroundStyle(GoalCardPalette.textMuted)
 
                 let values = rangePoints.map(\.value)
@@ -811,7 +801,7 @@ struct VitalDetailView: View {
                 }
             } else {
                 Text("Noch nicht genug Daten für diesen Zeitraum.")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .padding(.vertical, 20)
                     .frame(maxWidth: .infinity)
@@ -825,11 +815,11 @@ struct VitalDetailView: View {
         if let baselineStatus, let todayValue, let currentState {
             VStack(alignment: .leading, spacing: 8) {
                 Text("EINORDNUNG")
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(10.5, .bold))
                     .tracking(0.6)
                     .foregroundStyle(currentState.color(higherIsBetter: metric.higherIsBetter))
                 Text(einordnungText(status: baselineStatus, value: todayValue, state: currentState))
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(Color(hex: "#D4D4DC"))
                     .lineSpacing(4)
             }
@@ -870,7 +860,7 @@ struct VitalDetailView: View {
         if !nights.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Letzte Nächte")
-                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(15, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                     .padding(.bottom, 10)
 
@@ -880,17 +870,17 @@ struct VitalDetailView: View {
                         VStack(spacing: 0) {
                             HStack(spacing: 10) {
                                 Text(nightLabel(for: entry.date, index: index))
-                                    .font(.system(size: 12.5, design: .rounded))
+                                    .font(AppPalette.font(12.5))
                                     .foregroundStyle(GoalCardPalette.textMuted)
                                     .frame(width: 64, alignment: .leading)
                                 Text(trendFormat(value, decimals: metric.decimals) + " " + metric.unit)
-                                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                                    .font(AppPalette.font(14, .bold))
                                     .foregroundStyle(GoalCardPalette.textPrimary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if let state {
                                     HStack(spacing: 4) {
                                         Image(systemName: state.icon).font(.system(size: 10, weight: .heavy))
-                                        Text(state.label).font(.system(size: 12, weight: .bold, design: .rounded))
+                                        Text(state.label).font(AppPalette.font(12, .bold))
                                     }
                                     .foregroundStyle(state.color(higherIsBetter: metric.higherIsBetter))
                                 }
@@ -914,11 +904,11 @@ struct VitalDetailView: View {
     private var aboutCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("ÜBER DIESEN WERT")
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(10.5, .bold))
                 .tracking(0.6)
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text(metric.aboutText)
-                .font(.system(size: 13, design: .rounded))
+                .font(AppPalette.font(13))
                 .foregroundStyle(Color(hex: "#B4B4C0"))
                 .lineSpacing(4)
         }
@@ -1044,10 +1034,10 @@ private struct VitalHistoryChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text(Self.dateFormatter.string(from: entry.date))
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(9.5, .semibold))
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text(trendFormat(entry.value, decimals: decimals))
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(AppPalette.font(12, .bold))
                 .foregroundStyle(AppPalette.accentBlue)
         }
         .padding(.horizontal, 8)
@@ -1206,33 +1196,26 @@ private struct GoalRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(accent.tint)
-                        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
-                    Image(systemName: accent.icon)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(accent.bright)
-                }
-                .frame(width: 32, height: 32)
+            HStack(spacing: 12) {
+                Image(systemName: accent.icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accent.bright)
+                    .frame(width: 34, height: 34)
+                    .background(accent.bright.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                 Text(accent.title)
-                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(15, .semibold))
                     .foregroundStyle(GoalCardPalette.textPrimary)
 
                 Spacer()
 
                 Text(currentText)
-                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(16, .bold))
                     .foregroundStyle(accent.bright)
+                    .monospacedDigit()
                 Text(targetText)
-                    .font(.system(size: 13, design: .rounded))
-                    .foregroundStyle(GoalCardPalette.textMuted)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(GoalCardPalette.textFaint)
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textMuted)
             }
 
             AccentProgressBar(fraction: progress, accent: accent)
@@ -1365,7 +1348,7 @@ struct GoalDetailView: View {
 
     var body: some View {
         ZStack {
-            GoalCardPalette.background.ignoresSafeArea()
+            ScreenGlow(style: .home)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
@@ -1437,20 +1420,15 @@ struct GoalDetailView: View {
         ZStack {
             VStack(spacing: 2) {
                 Text(Self.dateFormatter.string(from: Date()).uppercased())
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(11, .semibold))
                     .tracking(0.8)
                     .foregroundStyle(GoalCardPalette.textMuted)
                 Text(accent.title)
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .bold))
                     .foregroundStyle(GoalCardPalette.textPrimary)
             }
             HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(GoalCardPalette.textPrimary)
-                }
-                .buttonStyle(PlayfulPressStyle())
+                IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") { dismiss() }
                 Spacer()
             }
         }
@@ -1469,7 +1447,7 @@ struct GoalDetailView: View {
 
         return VStack(alignment: .leading, spacing: 16) {
             Text("AKTUELL")
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(10.5, .semibold))
                 .tracking(0.7)
                 .foregroundStyle(GoalCardPalette.textMuted)
 
@@ -1477,15 +1455,15 @@ struct GoalDetailView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(currentWeightKg.map { trendFormat($0, decimals: 1) } ?? "–")
-                            .font(.system(size: 36, weight: .heavy, design: .rounded))
+                            .font(AppPalette.font(36, .heavy))
                             .foregroundStyle(GoalCardPalette.textPrimary)
                         Text("kg")
-                            .font(.system(size: 15, weight: .medium, design: .rounded))
+                            .font(AppPalette.font(15, .medium))
                             .foregroundStyle(GoalCardPalette.textMuted)
                     }
                     if let monthComputed, abs(monthComputed.delta) > 0.05 {
                         Text("\(monthComputed.delta > 0 ? "+" : "−")\(trendFormat(abs(monthComputed.delta), decimals: 1)) kg im letzten Monat")
-                            .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                            .font(AppPalette.font(12.5, .medium))
                             .foregroundStyle(accent.bright)
                     }
                 }
@@ -1494,10 +1472,10 @@ struct GoalDetailView: View {
                     .overlay {
                         VStack(spacing: 0) {
                             Text("\(Int((progress * 100).rounded()))%")
-                                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                                .font(AppPalette.font(15, .heavy))
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                             Text("ZUM ZIEL")
-                                .font(.system(size: 7.5, weight: .semibold, design: .rounded))
+                                .font(AppPalette.font(7.5, .semibold))
                                 .tracking(0.4)
                                 .foregroundStyle(GoalCardPalette.textMuted)
                         }
@@ -1522,7 +1500,7 @@ struct GoalDetailView: View {
                     }
                     Text(isSavingWeight ? "Speichert…" : "Gewicht eintragen")
                 }
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(AppPalette.font(15, .bold))
                 .foregroundStyle(GoalCardPalette.background)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
@@ -1540,14 +1518,14 @@ struct GoalDetailView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Verlauf")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(TrendRange.allCases) { r in
                         Button { range = r } label: {
                             Text(r.label)
-                                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                                .font(AppPalette.font(11.5, .medium))
                                 .foregroundStyle(r == range ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
@@ -1567,7 +1545,7 @@ struct GoalDetailView: View {
                 HStack {
                     ForEach(Array(computed.points.enumerated()), id: \.offset) { _, point in
                         Text(trendAxisLabel(for: point.date, range: range))
-                            .font(.system(size: 10, design: .rounded))
+                            .font(AppPalette.font(10))
                             .foregroundStyle(GoalCardPalette.textMuted)
                             .frame(maxWidth: .infinity)
                     }
@@ -1586,12 +1564,12 @@ struct GoalDetailView: View {
                 Text(abs(computed.delta) < 0.3
                     ? "Dein Gewicht ist in diesem Zeitraum stabil geblieben."
                     : "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(computed.delta), decimals: 1)) kg verändert.")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .lineSpacing(3)
             } else {
                 Text("Noch nicht genug Daten für diesen Zeitraum.")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .padding(.vertical, 20)
                     .frame(maxWidth: .infinity)
@@ -1616,7 +1594,7 @@ struct GoalDetailView: View {
             .frame(width: 32, height: 32)
 
             Text("Zielgewicht")
-                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .font(AppPalette.font(15, .bold))
                 .foregroundStyle(GoalCardPalette.textPrimary)
 
             Spacer()
@@ -1624,7 +1602,7 @@ struct GoalDetailView: View {
             Button { goalsStore.adjustTargetWeight(by: -0.5) } label: { stepperIcon("minus") }
                 .buttonStyle(PlayfulPressStyle())
             Text(trendFormat(goalsStore.targetWeightKg, decimals: 1) + " kg")
-                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(14.5, .semibold))
                 .foregroundStyle(GoalCardPalette.textPrimary)
                 .frame(minWidth: 66)
                 .multilineTextAlignment(.center)
@@ -1650,7 +1628,7 @@ struct GoalDetailView: View {
         if bodyFatPercent != nil || leanBodyMassKg != nil || bmi != nil {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Körperzusammensetzung")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
 
                 HStack(spacing: 10) {
@@ -1671,7 +1649,7 @@ struct GoalDetailView: View {
         if !measurements.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Messungen")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
 
                 VStack(spacing: 0) {
@@ -1681,15 +1659,15 @@ struct GoalDetailView: View {
 
                         HStack {
                             Text(Self.measurementDateFormatter.string(from: entry.date))
-                                .font(.system(size: 13.5, design: .rounded))
+                                .font(AppPalette.font(13.5))
                                 .foregroundStyle(GoalCardPalette.textMuted)
                             Spacer()
                             Text(trendFormat(entry.weight, decimals: 1) + " kg")
-                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .font(AppPalette.font(14, .semibold))
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                             if let delta, abs(delta) > 0.05 {
                                 Text("\(delta > 0 ? "+" : "−")\(trendFormat(abs(delta), decimals: 1))")
-                                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                                    .font(AppPalette.font(12, .medium))
                                     .foregroundStyle(GoalCardPalette.textMuted)
                                     .frame(minWidth: 44, alignment: .trailing)
                             }
@@ -1742,7 +1720,7 @@ struct GoalDetailView: View {
 
         VStack(alignment: .leading, spacing: 16) {
             Text(accent == .calories ? "AUFGENOMMEN" : "HEUTE")
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(10.5, .semibold))
                 .tracking(0.7)
                 .foregroundStyle(GoalCardPalette.textMuted)
 
@@ -1750,17 +1728,17 @@ struct GoalDetailView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(trendFormat(today, decimals: decimals))
-                            .font(.system(size: 36, weight: .heavy, design: .rounded))
+                            .font(AppPalette.font(36, .heavy))
                             .foregroundStyle(GoalCardPalette.textPrimary)
                         if !unit.isEmpty {
                             Text(unit)
-                                .font(.system(size: 15, weight: .medium, design: .rounded))
+                                .font(AppPalette.font(15, .medium))
                                 .foregroundStyle(GoalCardPalette.textMuted)
                         }
                     }
                     if goal != nil {
                         Text(subtitle)
-                            .font(.system(size: 12.5, design: .rounded))
+                            .font(AppPalette.font(12.5))
                             .foregroundStyle(GoalCardPalette.textMuted)
                     }
                 }
@@ -1769,7 +1747,7 @@ struct GoalDetailView: View {
                     AccentRingView(progress: progress, accent: accent, diameter: 78, lineWidth: 9)
                         .overlay {
                             Text("\(Int((progress * 100).rounded()))%")
-                                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                                .font(AppPalette.font(15, .heavy))
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                         }
                 }
@@ -1788,7 +1766,7 @@ struct GoalDetailView: View {
 
         VStack(alignment: .leading, spacing: 16) {
             Text("Letzte 7 Tage")
-                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .font(AppPalette.font(17, .heavy))
                 .foregroundStyle(GoalCardPalette.textPrimary)
 
             WeeklyBarChartView(points: points, goal: goal, accent: accent, decimals: decimals)
@@ -1802,7 +1780,7 @@ struct GoalDetailView: View {
 
             if !note.isEmpty {
                 Text(note)
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .lineSpacing(3)
             }
@@ -1820,14 +1798,14 @@ struct GoalDetailView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Aktivität")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(ActivityMode.allCases) { mode in
                         Button { activityMode = mode } label: {
                             Text(mode.rawValue)
-                                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                                .font(AppPalette.font(11.5, .medium))
                                 .foregroundStyle(mode == activityMode ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
@@ -1847,7 +1825,7 @@ struct GoalDetailView: View {
                         .frame(height: 130)
                 } else {
                     Text("Noch keine stündlichen Schrittdaten für heute.")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(AppPalette.font(13))
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .padding(.vertical, 20)
                         .frame(maxWidth: .infinity)
@@ -1858,7 +1836,7 @@ struct GoalDetailView: View {
             case .month:
                 if monthlyStepBuckets.isEmpty {
                     Text("Noch nicht genug Daten für diesen Zeitraum.")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(AppPalette.font(13))
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .padding(.vertical, 20)
                         .frame(maxWidth: .infinity)
@@ -1887,10 +1865,10 @@ struct GoalDetailView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(currentStreak == 1 ? "1 Tag in Folge" : "\(currentStreak) Tage in Folge")
-                    .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(15.5, .bold))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Text("Tagesziel von \(goalsStore.targetSteps) Schritten erreicht")
-                    .font(.system(size: 12.5, design: .rounded))
+                    .font(AppPalette.font(12.5))
                     .foregroundStyle(GoalCardPalette.textMuted)
             }
             Spacer()
@@ -1927,7 +1905,7 @@ struct GoalDetailView: View {
 
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Energiebilanz")
-                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .font(AppPalette.font(17, .heavy))
                         .foregroundStyle(GoalCardPalette.textPrimary)
 
                     HStack(spacing: 10) {
@@ -1939,7 +1917,7 @@ struct GoalDetailView: View {
                     Text(balance > 0
                         ? "Überschuss von \(Int(balance.rounded())) kcal heute."
                         : "Defizit von \(Int(abs(balance).rounded())) kcal heute.")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(AppPalette.font(13))
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .lineSpacing(3)
                 }
@@ -1949,10 +1927,10 @@ struct GoalDetailView: View {
                 // riesiges, aber falsches Defizit zeigen.
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Energiebilanz")
-                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .font(AppPalette.font(17, .heavy))
                         .foregroundStyle(GoalCardPalette.textPrimary)
                     Text("Für heute liegen noch keine Kalorien-Daten vor.")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(AppPalette.font(13))
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .lineSpacing(3)
                 }
@@ -1961,10 +1939,10 @@ struct GoalDetailView: View {
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Energiebilanz")
-                    .font(.system(size: 17, weight: .heavy, design: .rounded))
+                    .font(AppPalette.font(17, .heavy))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Text("Für die Energiebilanz fehlen Angaben in Apple Health (Körpergröße und/oder Geburtsdatum).")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .lineSpacing(3)
             }
@@ -1977,7 +1955,7 @@ struct GoalDetailView: View {
     private var macrosCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Makros")
-                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .font(AppPalette.font(17, .heavy))
                 .foregroundStyle(GoalCardPalette.textPrimary)
 
             VStack(spacing: 14) {
@@ -1993,11 +1971,11 @@ struct GoalDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(label)
-                    .font(.system(size: 13.5, weight: .medium, design: .rounded))
+                    .font(AppPalette.font(13.5, .medium))
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 Text("\(Int((current ?? 0).rounded()))g / \(Int(target.rounded()))g")
-                    .font(.system(size: 12.5, design: .rounded))
+                    .font(AppPalette.font(12.5))
                     .foregroundStyle(GoalCardPalette.textMuted)
             }
             GeometryReader { proxy in
@@ -2143,10 +2121,10 @@ private struct GoalWeightChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text(Self.dateFormatter.string(from: entry.date))
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(9.5, .semibold))
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text(trendFormat(entry.value, decimals: 1) + " kg")
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(AppPalette.font(12, .bold))
                 .foregroundStyle(accent.bright)
         }
         .padding(.horizontal, 8)
@@ -2216,7 +2194,7 @@ private struct WeeklyBarChartView: View {
                             let isHighlighted = hoverIndex.map { $0 == index } ?? (index == points.count - 1)
                             VStack(spacing: 4) {
                                 Text(point.value > 0 ? trendFormat(point.value, decimals: decimals) : "")
-                                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                                    .font(AppPalette.font(9, .medium))
                                     .foregroundStyle(GoalCardPalette.textMuted)
                                     .fixedSize()
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -2253,7 +2231,7 @@ private struct WeeklyBarChartView: View {
             HStack(spacing: 10) {
                 ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                     Text(labelFormatter?(point.date) ?? Self.dayFormatter.string(from: point.date))
-                        .font(.system(size: 10, weight: hoverIndex == index ? .bold : .regular, design: .rounded))
+                        .font(AppPalette.font(10, hoverIndex == index ? .bold : .regular))
                         .foregroundStyle(hoverIndex == index ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                         .frame(maxWidth: .infinity)
                 }
@@ -2269,10 +2247,10 @@ private struct WeeklyBarChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text(labelFormatter == nil ? Self.tooltipDateFormatter.string(from: entry.date) : Self.dayFormatter.string(from: entry.date))
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(9.5, .semibold))
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text(trendFormat(entry.value, decimals: decimals))
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(AppPalette.font(12, .bold))
                 .foregroundStyle(accent.bright)
         }
         .padding(.horizontal, 8)
@@ -2338,7 +2316,7 @@ private struct HourlyStepsChartView: View {
             HStack {
                 ForEach([0, 6, 12, 18], id: \.self) { hour in
                     Text("\(hour) Uhr")
-                        .font(.system(size: 10, design: .rounded))
+                        .font(AppPalette.font(10))
                         .foregroundStyle(GoalCardPalette.textMuted)
                     if hour != 18 { Spacer() }
                 }
@@ -2354,10 +2332,10 @@ private struct HourlyStepsChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text("\(entry.hour):00 Uhr")
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(9.5, .semibold))
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text("\(Int(entry.steps.rounded())) Schritte")
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .font(AppPalette.font(12, .bold))
                 .foregroundStyle(accent.bright)
         }
         .padding(.horizontal, 8)

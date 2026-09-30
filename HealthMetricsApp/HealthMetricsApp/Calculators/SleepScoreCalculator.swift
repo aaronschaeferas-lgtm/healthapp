@@ -16,9 +16,18 @@ enum SleepScoreCalculator {
 
     /// Individueller Schlafbedarf = Basisbedarf + aufgelaufenes Schlafdefizit (gedeckelt) + Mehrbedarf durch gestrige Belastung.
     static func sleepNeed(baseline: TimeInterval, trailingSleepDebt: TimeInterval, yesterdayStrain: Double?) -> TimeInterval {
-        let cappedDebtCarry = Statistics.clamp(trailingSleepDebt, 0, 90 * 60)
-        let strainBonus: TimeInterval = (yesterdayStrain.map { ($0 / 21.0) * 45 * 60 }) ?? 0
-        return baseline + cappedDebtCarry + strainBonus
+        baseline + debtCarry(trailingSleepDebt: trailingSleepDebt) + strainBonus(strain: yesterdayStrain)
+    }
+
+    /// Anteil des Schlafdefizits, der in den Bedarf der nächsten Nacht einfließt (max. 90 Min.). Einzeln
+    /// abrufbar für die Aufschlüsselung "Dein Schlafbedarf heute Nacht" (siehe `SleepPlan`).
+    static func debtCarry(trailingSleepDebt: TimeInterval) -> TimeInterval {
+        Statistics.clamp(trailingSleepDebt, 0, 90 * 60)
+    }
+
+    /// Mehrbedarf durch Belastung: bis zu 45 Min. bei Belastung 21.
+    static func strainBonus(strain: Double?) -> TimeInterval {
+        (strain.map { (Statistics.clamp($0, 0, 21) / 21.0) * 45 * 60 }) ?? 0
     }
 
     /// Durchschnittliches Schlafdefizit der letzten `days` Nächte (Ist-Schlaf vs. jeweiligem Sleep Need dieser Nacht).

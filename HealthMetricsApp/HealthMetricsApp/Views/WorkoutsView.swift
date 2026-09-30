@@ -71,12 +71,12 @@ struct WorkoutsView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            ScreenGlow(style: .home)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
                     Text("Workouts")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(32, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
 
                     weekGoalCard
@@ -90,7 +90,7 @@ struct WorkoutsView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 15, weight: .bold))
-                            Text("Workout hinzufügen").font(.system(size: 16, weight: .bold, design: .rounded))
+                            Text("Workout hinzufügen").font(AppPalette.font(16, .bold))
                         }
                         .foregroundStyle(AppPalette.bgApp)
                         .frame(maxWidth: .infinity)
@@ -138,14 +138,7 @@ struct WorkoutsView: View {
 
     private var header: some View {
         HStack {
-            Button { dismiss() } label: {
-                HStack(spacing: 2) {
-                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold))
-                    Text("Übersicht").font(.system(size: 16, weight: .medium, design: .rounded))
-                }
-                .foregroundStyle(AppPalette.fillSuccess)
-            }
-            .buttonStyle(PlayfulPressStyle())
+            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zur Übersicht") { dismiss() }
             Spacer()
             Button {
                 entryContext = .blank
@@ -153,7 +146,7 @@ struct WorkoutsView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(AppPalette.bgApp)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(AppPalette.fillSuccess, in: Circle())
             }
             .buttonStyle(PlayfulPressStyle())
@@ -170,25 +163,25 @@ struct WorkoutsView: View {
                         .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Text("\(doneCount)/\(goal)")
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(17, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 .frame(width: 66, height: 66)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("WOCHENZIEL")
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(10.5, .bold))
                         .tracking(1.2)
                         .foregroundStyle(AppPalette.textMuted)
                     Text("\(doneCount) von \(goal) Einheiten")
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(17, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                     if streak > 0 {
                         HStack(spacing: 5) {
                             Image(systemName: "flame.fill").font(.system(size: 12))
                             Text("Serie: \(streak) aktive Woche\(streak == 1 ? "" : "n")")
                         }
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(12.5, .semibold))
                         .foregroundStyle(AppPalette.accentCoral)
                     }
                 }
@@ -218,8 +211,8 @@ struct WorkoutsView: View {
                 }
                 .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Trainingsentwicklung").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                    Text("Trends, Belastung und Bestleistungen").font(.system(size: 12.5, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                    Text("Trainingsentwicklung").font(AppPalette.font(15, .semibold)).foregroundStyle(AppPalette.textPrimary)
+                    Text("Trends, Belastung und Bestleistungen").font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(AppPalette.textMuted)
@@ -234,7 +227,7 @@ struct WorkoutsView: View {
     private var templatesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Meine Vorlagen")
-                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .font(AppPalette.font(19, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -248,12 +241,12 @@ struct WorkoutsView: View {
                                 }
                                 .frame(width: 36, height: 36)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(template.name).font(.system(size: 15.5, weight: .semibold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
+                                    Text(template.name).font(AppPalette.font(15.5, .semibold)).foregroundStyle(AppPalette.textPrimary)
                                     Text(template.type.isStrength ? "\(template.exerciseNames.count) Übungen" : template.type.label)
-                                        .font(.system(size: 11.5, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                                        .font(AppPalette.font(11.5)).foregroundStyle(AppPalette.textSecondary)
                                 }
                                 Text(template.lastUsedAt.map { "Zuletzt: \(relativeDayLabel($0))" } ?? "Noch nicht genutzt")
-                                    .font(.system(size: 11, design: .rounded)).foregroundStyle(AppPalette.textMuted)
+                                    .font(AppPalette.font(11)).foregroundStyle(AppPalette.textMuted)
                             }
                             .padding(14)
                             .frame(width: 148, alignment: .leading)
@@ -266,7 +259,7 @@ struct WorkoutsView: View {
                     Button { showingNewTemplate = true } label: {
                         VStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 20, weight: .medium))
-                            Text("Neue Vorlage").font(.system(size: 13, weight: .semibold, design: .rounded))
+                            Text("Neue Vorlage").font(AppPalette.font(13, .semibold))
                         }
                         .foregroundStyle(AppPalette.textSecondary)
                         .frame(width: 148, height: 116)
@@ -306,7 +299,7 @@ struct WorkoutsView: View {
     private var historySection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Verlauf")
-                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .font(AppPalette.font(19, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -314,7 +307,7 @@ struct WorkoutsView: View {
                     ForEach(FilterOption.allCases) { option in
                         Button { filter = option } label: {
                             Text(option.label)
-                                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                                .font(AppPalette.font(13.5, .semibold))
                                 .foregroundStyle(option == filter ? AppPalette.bgApp : AppPalette.textPrimary)
                                 .padding(.horizontal, 15)
                                 .padding(.vertical, 8)
@@ -328,7 +321,7 @@ struct WorkoutsView: View {
 
             if weekGroups.isEmpty {
                 Text("Noch keine Workouts in dieser Ansicht.")
-                    .font(.system(size: 13.5, design: .rounded))
+                    .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity)
@@ -353,7 +346,7 @@ struct WorkoutsView: View {
                         } label: {
                             HStack {
                                 Text(group.label)
-                                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                                    .font(AppPalette.font(11.5, .bold))
                                     .tracking(1)
                                     .foregroundStyle(AppPalette.textMuted)
                                 if isCollapsible {
@@ -364,7 +357,7 @@ struct WorkoutsView: View {
                                 }
                                 Spacer()
                                 Text("\(group.rows.count) · \(durationLabel(minutes))")
-                                    .font(.system(size: 12.5, design: .rounded))
+                                    .font(AppPalette.font(12.5))
                                     .foregroundStyle(AppPalette.textSecondary)
                             }
                             .contentShape(Rectangle())
@@ -442,7 +435,7 @@ private struct WeekdayDotsRow: View {
 
                 VStack(spacing: 6) {
                     Text(Self.symbols[offset])
-                        .font(.system(size: 11, design: .rounded))
+                        .font(AppPalette.font(11))
                         .foregroundStyle(isToday ? AppPalette.textPrimary : AppPalette.textMuted)
                     if let type {
                         Circle().fill(type.color).frame(width: 30, height: 30)
@@ -492,12 +485,12 @@ private struct WorkoutHistoryRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(entry.title)
-                        .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(15.5, .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                     if entry.isFromHealth {
                         Text("Health")
-                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .font(AppPalette.font(10.5, .semibold))
                             .foregroundStyle(AppPalette.textSecondary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -505,13 +498,13 @@ private struct WorkoutHistoryRow: View {
                     }
                 }
                 Text(subtitle)
-                    .font(.system(size: 12.5, design: .rounded))
+                    .font(AppPalette.font(12.5))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
             Text("\(entry.durationMinutes) min")
-                .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(14.5, .semibold))
                 .foregroundStyle(AppPalette.textPrimary)
         }
         .padding(.vertical, 12)
@@ -552,7 +545,7 @@ private struct NewTemplateSheet: View {
                     ForEach(WorkoutType.allCases) { t in
                         Button { type = t } label: {
                             Text(t.shortLabel)
-                                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                                .font(AppPalette.font(13.5, .semibold))
                                 .foregroundStyle(t == type ? AppPalette.bgApp : AppPalette.textPrimary)
                                 .padding(.horizontal, 14).padding(.vertical, 8)
                                 .background(t == type ? AnyShapeStyle(t.color) : AnyShapeStyle(AppPalette.surfaceAlt), in: Capsule())
@@ -585,7 +578,7 @@ private struct NewTemplateSheet: View {
                 dismiss()
             } label: {
                 Text("Vorlage speichern")
-                    .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(15.5, .bold))
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)

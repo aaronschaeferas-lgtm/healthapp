@@ -371,12 +371,12 @@ struct TrainingDevelopmentView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            ScreenGlow(style: .home)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
                     Text("Trainingsentwicklung")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(32, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
 
                     periodPicker
@@ -397,14 +397,7 @@ struct TrainingDevelopmentView: View {
 
     private var header: some View {
         HStack {
-            Button { dismiss() } label: {
-                HStack(spacing: 2) {
-                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .semibold))
-                    Text("Übersicht").font(.system(size: 16, weight: .medium, design: .rounded))
-                }
-                .foregroundStyle(AppPalette.fillSuccess)
-            }
-            .buttonStyle(PlayfulPressStyle())
+            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zur Übersicht") { dismiss() }
             Spacer()
         }
     }
@@ -414,7 +407,7 @@ struct TrainingDevelopmentView: View {
             ForEach(Period.allCases) { p in
                 Button { period = p } label: {
                     Text(p.label)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(14, .semibold))
                         .foregroundStyle(p == period ? AppPalette.textPrimary : AppPalette.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -432,15 +425,15 @@ struct TrainingDevelopmentView: View {
             HStack(spacing: 8) {
                 Circle().fill(AppPalette.fillSuccess).frame(width: 8, height: 8)
                 Text("EINORDNUNG")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(13, .bold))
                     .tracking(1.5)
                     .foregroundStyle(AppPalette.fillSuccess)
             }
             Text(einordnungHeadline)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(AppPalette.font(22, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
             Text(einordnungBody)
-                .font(.system(size: 15, design: .rounded))
+                .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textSecondary)
         }
         .padding(20)
@@ -483,8 +476,8 @@ struct TrainingDevelopmentView: View {
     private var weeklySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Einheiten pro Woche").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                Text("Nach Art, gestrichelt: dein Wochenziel").font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                Text("Einheiten pro Woche").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text("Nach Art, gestrichelt: dein Wochenziel").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
             }
 
             let scale = weeklyChartHeight / CGFloat(weeklyChartMaxValue)
@@ -517,8 +510,8 @@ struct TrainingDevelopmentView: View {
                 HStack(spacing: 20) {
                     ForEach(weeklyBuckets, id: \.label) { bucket in
                         VStack(spacing: 2) {
-                            Text("\(bucket.total)").font(.system(size: 12.5, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                            Text(bucket.label).font(.system(size: 11.5, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                            Text("\(bucket.total)").font(AppPalette.font(12.5, .bold)).foregroundStyle(AppPalette.textPrimary)
+                            Text(bucket.label).font(AppPalette.font(11.5)).foregroundStyle(AppPalette.textSecondary)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -538,7 +531,7 @@ struct TrainingDevelopmentView: View {
     private func legendDot(color: Color, label: String) -> some View {
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 10, height: 10)
-            Text(label).font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+            Text(label).font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
         }
     }
 
@@ -546,12 +539,12 @@ struct TrainingDevelopmentView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Trainingsbelastung").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                    Text("Dauer × Intensität (RPE)").font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                    Text("Trainingsbelastung").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
+                    Text("Dauer × Intensität (RPE)").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
                 }
                 Spacer()
                 Text(loadBadge.label)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(13, .bold))
                     .foregroundStyle(loadBadge.color)
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(loadBadge.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -566,7 +559,7 @@ struct TrainingDevelopmentView: View {
             }
 
             Text("Grüner Bereich = 0,8–1,3 × deiner gewohnten Belastung. Darüber steigt das Überlastungsrisiko, darunter baust du eher ab.")
-                .font(.system(size: 13, design: .rounded))
+                .font(AppPalette.font(13))
                 .foregroundStyle(AppPalette.textSecondary)
         }
         .padding(20)
@@ -575,8 +568,8 @@ struct TrainingDevelopmentView: View {
 
     private func loadStatChip(label: String, value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 12, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
-            Text(value).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(color)
+            Text(label).font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+            Text(value).font(AppPalette.font(18, .bold)).foregroundStyle(color)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -586,8 +579,8 @@ struct TrainingDevelopmentView: View {
     private var trendsSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Trends").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                Text("Aktueller Zeitraum vs. Vorperiode").font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                Text("Trends").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text("Aktueller Zeitraum vs. Vorperiode").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
             }
             .padding(.bottom, 8)
 
@@ -605,8 +598,8 @@ struct TrainingDevelopmentView: View {
     private var heartRateZonesSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Herzfrequenzzonen").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                Text("Zeit je Zone, alle Workouts mit Puls").font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                Text("Herzfrequenzzonen").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text("Zeit je Zone, alle Workouts mit Puls").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
             }
 
             if totalZoneDuration > 0 {
@@ -628,15 +621,15 @@ struct TrainingDevelopmentView: View {
                         let duration = zoneDurationsInPeriod[zone] ?? 0
                         HStack(spacing: 10) {
                             Circle().fill(zoneColor(zone)).frame(width: 10, height: 10)
-                            Text(zoneLabel(zone)).font(.system(size: 14, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
+                            Text(zoneLabel(zone)).font(AppPalette.font(14)).foregroundStyle(AppPalette.textPrimary)
                             Spacer()
-                            Text(durationLabel(duration)).font(.system(size: 13.5, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                            Text(durationLabel(duration)).font(AppPalette.font(13.5)).foregroundStyle(AppPalette.textSecondary)
                         }
                     }
                 }
             } else {
                 Text("Noch keine Herzfrequenzdaten in diesem Zeitraum.")
-                    .font(.system(size: 13.5, design: .rounded))
+                    .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textMuted)
             }
         }
@@ -646,19 +639,19 @@ struct TrainingDevelopmentView: View {
 
     private var typeDistributionSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Verteilung nach Art").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
+            Text("Verteilung nach Art").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
 
             if typeDistribution.isEmpty {
                 Text("Noch keine Workouts in diesem Zeitraum.")
-                    .font(.system(size: 13.5, design: .rounded))
+                    .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textMuted)
             } else {
                 ForEach(typeDistribution, id: \.type) { entry in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text(entry.type.label).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
+                            Text(entry.type.label).font(AppPalette.font(14, .semibold)).foregroundStyle(AppPalette.textPrimary)
                             Spacer()
-                            Text("\(entry.count) × · \(durationLabel(entry.minutes))").font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                            Text("\(entry.count) × · \(durationLabel(entry.minutes))").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
@@ -679,8 +672,8 @@ struct TrainingDevelopmentView: View {
     private var consistencySection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Konsistenz").font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                Text("Trainingstage, heller = höhere Belastung").font(.system(size: 13, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                Text("Konsistenz").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text("Trainingstage, heller = höhere Belastung").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
             }
 
             VStack(spacing: 6) {
@@ -688,7 +681,7 @@ struct TrainingDevelopmentView: View {
                     Text("").frame(width: 40)
                     ForEach(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], id: \.self) { symbol in
                         Text(symbol)
-                            .font(.system(size: 12, design: .rounded))
+                            .font(AppPalette.font(12))
                             .foregroundStyle(AppPalette.textMuted)
                             .frame(maxWidth: .infinity)
                     }
@@ -696,7 +689,7 @@ struct TrainingDevelopmentView: View {
                 ForEach(consistencyWeeks, id: \.label) { week in
                     HStack(spacing: 6) {
                         Text(week.label)
-                            .font(.system(size: 12, design: .rounded))
+                            .font(AppPalette.font(12))
                             .foregroundStyle(AppPalette.textMuted)
                             .frame(width: 40, alignment: .leading)
                         ForEach(Array(week.levels.enumerated()), id: \.offset) { _, level in
@@ -711,15 +704,15 @@ struct TrainingDevelopmentView: View {
 
             HStack {
                 Text(mostFrequentWeekday.map { "Häufigster Trainingstag: \($0)" } ?? "Noch kein klares Muster")
-                    .font(.system(size: 13, design: .rounded))
+                    .font(AppPalette.font(13))
                     .foregroundStyle(AppPalette.textSecondary)
                 Spacer()
                 HStack(spacing: 4) {
-                    Text("weniger").font(.system(size: 12, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                    Text("weniger").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
                     RoundedRectangle(cornerRadius: 3, style: .continuous).fill(heatColor(1)).frame(width: 12, height: 12)
                     RoundedRectangle(cornerRadius: 3, style: .continuous).fill(heatColor(2)).frame(width: 12, height: 12)
                     RoundedRectangle(cornerRadius: 3, style: .continuous).fill(heatColor(3)).frame(width: 12, height: 12)
-                    Text("mehr").font(.system(size: 12, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                    Text("mehr").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
                 }
             }
         }
@@ -764,20 +757,20 @@ private struct DevStatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.system(size: 13, design: .rounded))
+                .font(AppPalette.font(13))
                 .foregroundStyle(AppPalette.textSecondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(24, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 if let valueUnit {
                     Text(valueUnit)
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .font(AppPalette.font(14, .medium))
                         .foregroundStyle(AppPalette.textSecondary)
                 }
             }
             Text(caption)
-                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(12.5, .semibold))
                 .foregroundStyle(captionColor)
         }
         .padding(16)
@@ -818,11 +811,11 @@ private struct TrendRow: View {
             }
             .frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.title).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
-                Text(model.previousLabel).font(.system(size: 12.5, design: .rounded)).foregroundStyle(AppPalette.textSecondary)
+                Text(model.title).font(AppPalette.font(15, .semibold)).foregroundStyle(AppPalette.textPrimary)
+                Text(model.previousLabel).font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary)
             }
             Spacer()
-            Text(model.valueLabel).font(.system(size: 15.5, weight: .bold, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
+            Text(model.valueLabel).font(AppPalette.font(15.5, .bold)).foregroundStyle(AppPalette.textPrimary)
         }
         .padding(.vertical, 10)
     }

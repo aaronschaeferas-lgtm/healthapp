@@ -14,22 +14,21 @@ extension Color {
     }
 }
 
-/// Zentrale Design-Token-Sammlung – EIN einziges, festes dunkles Glas-Design (kein Theme-Umschalter
-/// mehr: das frühere helle "Verspielt"-Design wurde komplett entfernt). 1:1 nach der vom Nutzer
-/// bereitgestellten Referenzvorlage für die "Ziele"-Karte umgesetzt (fast schwarzer Grund, blurrige
-/// Glas-Karten, dünne helle Konturen, weiche Schatten, SF Pro Rounded, sattere Akzentfarben mit
-/// hell/dunkel-Verlaufspaaren für Ringe/Balken/Buttons).
+/// Zentrale Design-Token-Sammlung – EIN einziges, festes dunkles Design. Seit dem Premium-Update
+/// (siehe `CLAUDE_CODE_BRIEFING.md` im Handoff-Paket) mit den dort festgelegten Tokens: fast schwarzer
+/// Grund (#08080B), leicht aufgehellte Glas-Karten statt Material-Blur, Manrope als Schrift, große
+/// Zahlen dünn statt fett und genau EINE Farbe pro Kennzahl (Erholung grün, Schlaf blau, Belastung
+/// coral, Stress lila).
 ///
 /// Lebt bewusst hier (statt z.B. in `Models/`), weil diese Datei als einzige der Design-Tokens in BEIDE
-/// Xcode-Targets eingebunden ist (App + `HealthWidgets`, siehe project.yml) – die Pausentimer-
-/// Live-Aktivität (`RestTimerLiveActivity`, läuft im `HealthWidgets`-Prozess) zeichnet sich ebenfalls mit
-/// diesen Farben. Da es nur noch EIN Design gibt, sind alle Werte feste Konstanten statt eines
-/// theme-abhängigen `switch` – keine Synchronisierung zwischen App und Widget-Extension mehr nötig
-/// (früher über eine App-Group-UserDefaults, siehe Git-Historie).
+/// Xcode-Targets eingebunden ist (App + `HealthWidgets`, siehe project.yml) – die Live-Aktivitäten
+/// (laufen im `HealthWidgets`-Prozess) zeichnen sich ebenfalls mit diesen Farben. Die Manrope-Dateien
+/// liegen nur im App-Bundle; im Widget-Prozess fällt `Font.custom` automatisch auf die Systemschrift
+/// zurück (Widgets/Live Activity sind laut Briefing nicht Teil des Updates).
 enum AppPalette {
     // MARK: - Flächen
 
-    static let bgApp = Color(hex: "#0A0A0D")
+    static let bgApp = Color(hex: "#08080B")
     static let surface = Color(hex: "#14141C")
     static let surfaceAlt = Color(hex: "#1C1C26")
     static let surfaceAltHover = Color(hex: "#24242F")
@@ -40,41 +39,51 @@ enum AppPalette {
     /// Nur noch die Rolle "Umrandung/Flächen-Tönung" (ein dünner, halbtransparenter weißer Überzug) –
     /// Text hat mit `textPrimary` eine eigene, unabhängige Farbe.
     static let ink = Color.white.opacity(0.14)
-    static let textPrimary = Color(hex: "#F2F2F5")
-    static let textSecondary = Color(hex: "#A7A7B4")
-    static let textMuted = Color(hex: "#7A7A88")
+    static let textPrimary = Color(hex: "#F4F4F6")
+    /// Sekundärtext, Labels.
+    static let textSecondary = Color(hex: "#A9A9B6")
+    /// Achsen, Einheiten – bewusst nicht dunkler (Kontrast ≥ 4.5:1 auf dem App-Hintergrund).
+    static let textMuted = Color(hex: "#8A8A98")
 
     /// Weiche Umrandung für sekundäre/inaktive Elemente (Inputs, inaktive Chips).
     static let border = Color.white.opacity(0.10)
     static let borderAccent = border
     /// Farbe für gestrichelte Trennlinien innerhalb von Listen.
     static let dashedDivider = Color.white.opacity(0.08)
+    /// Kartenrand (`--line`) und leichte Flächen-Tönung (`--fill`) aus dem Premium-Briefing.
+    static let line = Color.white.opacity(0.075)
+    static let fill = Color.white.opacity(0.06)
 
     // MARK: - Funktional & Akzent
-    // Die drei Haupt-Akzentfarben (Grün/Blau/Orange) jeweils als hell/dunkel-Paar für Verlaufsfüllungen
-    // (Ringe, Balken, primäre Buttons, siehe `.gradient`/`.buttonGradient` unten) – exakt dieselben Töne,
-    // mit denen die Referenzvorlage auch Recovery/Sleep/Strain sowie Gewicht/Schritte/Kalorien einfärbt.
+    // Die drei Haupt-Akzentfarben (Grün/Blau/Orange) jeweils als hell/dunkel-Paar. Seit dem Premium-Update
+    // sind Balken einfarbig (kein Verlauf mehr) – die dunklen Töne bleiben für bestehende Stellen erhalten.
 
     static let fillControl = Color.white.opacity(0.08)
 
+    /// Erholung, positiv, Primär-CTA.
     static let fillSuccess = Color(hex: "#5CF0C0")
     static let fillSuccessDark = Color(hex: "#1F9C74")
 
+    /// Schlaf, "über Normal (gut)".
     static let accentBlue = Color(hex: "#8FD4FF")
     static let accentBlueDark = Color(hex: "#4A87C4")
 
+    /// Belastung.
     static let accentCoral = Color(hex: "#FDB27E")
     static let accentCoralDark = Color(hex: "#D9702E")
 
-    /// Eigenständig von `accentCoral`/`danger` (das bleibt für Budget/Warn-Kontexte unverändert) – ein
-    /// echtes Rot speziell für die Vitalzeichen-Statusanzeige (`VitalStatusState`): rot, wenn ein Wert in
-    /// die für diese Metrik schlechtere Richtung vom persönlichen Normalbereich abweicht.
-    static let accentRed = Color(hex: "#FF6B6B")
+    /// Warnung, Zone 5, "über Normal (schlecht)" – eigenständig von `accentCoral`/`danger`.
+    static let accentRed = Color(hex: "#FF7A7A")
     static let accentRedDark = Color(hex: "#D64545")
 
+    /// Stress (neu mit dem Premium-Update), außerdem REM-Schlaf.
+    static let lilac = Color(hex: "#B79CF0")
+
+    /// Neutral-negativ, mittlere Zone.
     static let gold = Color(hex: "#E8B84B")
     static let yellow = Color(hex: "#F5C84C")
-    static let purple = Color(hex: "#A778E8")
+    /// Früher ein eigenes Violett – jetzt identisch mit `lilac`, damit REM/Stress überall gleich aussehen.
+    static var purple: Color { lilac }
 
     static var danger: Color { accentCoral }
     static var blue: Color { accentBlue }
@@ -82,6 +91,12 @@ enum AppPalette {
     static var coral: Color { accentCoral }
     static var success: Color { fillSuccess }
     static var warning: Color { gold }
+
+    // Feste Kennzahl-Farben (Farbregel aus dem Briefing: jede Kennzahl hat genau eine Farbe).
+    static var recovery: Color { fillSuccess }
+    static var sleep: Color { accentBlue }
+    static var strain: Color { accentCoral }
+    static var stress: Color { lilac }
 
     /// Verlauf dunkel → hell, für Balken/Ringe (Fortschritt wächst "heller").
     static func gradient(_ bright: Color, _ dark: Color) -> LinearGradient {
@@ -96,9 +111,7 @@ enum AppPalette {
     static var accentBlueGradient: LinearGradient { gradient(accentBlue, accentBlueDark) }
     static var accentCoralGradient: LinearGradient { gradient(accentCoral, accentCoralDark) }
 
-    // MARK: - Pastell-Tints (Badges, Blobs, Gruppen-Hintergründe)
-    // Statt heller Pastelltöne (die auf fast schwarzem Grund grell wirken würden) dieselben
-    // Akzentfarben stark abgedunkelt/transparent – liest sich als "getönte Glasfläche".
+    // MARK: - Pastell-Tints (Badges, Gruppen-Hintergründe)
 
     static var tintBlue: Color { accentBlue.opacity(0.16) }
     static var tintGreen: Color { fillSuccess.opacity(0.16) }
@@ -107,17 +120,16 @@ enum AppPalette {
     static var tintPurple: Color { purple.opacity(0.16) }
     static let tintCream = Color.white.opacity(0.06)
 
-    // Nested "Detail aufgeklappt"-Panels (Schlaf/Erholung/Belastung).
     static var detailSleepBg: Color { accentBlue.opacity(0.08) }
     static var detailRecoveryBg: Color { fillSuccess.opacity(0.08) }
     static var detailStrainBg: Color { accentCoral.opacity(0.08) }
 
     // MARK: - Form
-    // Radius/Schatten 1:1 aus der Referenzvorlage (siehe `PlayfulCardStyle` unten) – gilt jetzt für
-    // jede Karte in der App, nicht mehr nur für die Ziele-Karte.
 
-    static let radiusCard: CGFloat = 30
+    static let radiusCard: CGFloat = 28
     static let radiusInner: CGFloat = 20
+    /// Innere Kacheln/Zeilen (`.subTile()`).
+    static let radiusSub: CGFloat = 18
     static let radiusItem: CGFloat = 16
     static let radiusPill: CGFloat = 999
 
@@ -126,64 +138,93 @@ enum AppPalette {
     static let borderWidthThin: CGFloat = 0.75
 
     // MARK: - Typografie
-    // SF Pro Rounded (System-Font, `design: .rounded`) – keine zusätzlichen Font-Dateien nötig.
+    // Manrope (Resources/Fonts, per UIAppFonts registriert) in sieben festen Schnitten. `fixedSize`,
+    // damit sich die Größen wie bisher mit `.system(size:)` NICHT mit der dynamischen Schriftgröße
+    // verändern (das Layout ist auf feste Größen ausgelegt).
+
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(manropeName(for: weight), fixedSize: size)
+    }
 
     static func display(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        font(size, weight)
     }
     static func body(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        font(size, weight)
+    }
+
+    /// `.heavy`/`.black` werden bewusst eine Stufe leichter abgebildet: große Zahlen dünn statt fett.
+    private static func manropeName(for weight: Font.Weight) -> String {
+        switch weight {
+        case .ultraLight, .thin: return "Manrope-ExtraLight"
+        case .light: return "Manrope-Light"
+        case .medium: return "Manrope-Medium"
+        case .semibold: return "Manrope-SemiBold"
+        case .bold, .heavy: return "Manrope-Bold"
+        case .black: return "Manrope-ExtraBold"
+        default: return "Manrope-Regular"
+        }
     }
 }
 
-/// Der zentrale Karten-Baustein des Designs: `.ultraThinMaterial` (echter System-Blur) unter einer
-/// dunklen Tönung, oben ein heller angelaufener Rand (wirkt wie ein Lichtreflex an der oberen Kante,
-/// asymmetrisch: oben heller als an den Seiten/unten – 1:1 aus der Referenzvorlage), weicher schwarzer
-/// Schatten für schwebende Tiefe.
+/// Der zentrale Karten-Baustein (`.card` aus dem Briefing): Radius 28, leicht aufgehellte Fläche
+/// (Verlauf weiß 6 % → 2,2 %), 1-pt-Rand mit etwas hellerer Oberkante (statt der früheren harten,
+/// hellen Kante) und ein weicher, nach unten versetzter Schatten.
 struct PlayfulCardStyle: ViewModifier {
-    var padding: CGFloat = 22
+    var padding: CGFloat = 20
     var cornerRadius: CGFloat = AppPalette.radiusCard
     var shadowOffset: CGFloat = 6
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .padding(padding)
             .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
+                shape
+                    .fill(AppPalette.bgApp.opacity(0.55))
                     .overlay(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(AppPalette.surface.opacity(0.55))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.1), Color.white.opacity(0.02)],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing
-                                )
+                        shape.fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.06), Color.white.opacity(0.022)],
+                                startPoint: .top, endPoint: .bottom
                             )
+                        )
                     )
+                    .shadow(color: .black.opacity(0.55), radius: 20, x: 0, y: 18)
             }
             .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.32), Color.white.opacity(0.14)],
-                            startPoint: .top, endPoint: .bottom
-                        ),
-                        lineWidth: AppPalette.borderWidthCard
-                    )
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.14), AppPalette.line, AppPalette.line],
+                        startPoint: .top, endPoint: .bottom
+                    ),
+                    lineWidth: AppPalette.borderWidthCard
+                )
             )
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.45), radius: 17, x: 0, y: 12)
+    }
+}
+
+/// Innere Kachel/Zeile (`.sub` aus dem Briefing): Radius 18, weiß 3,5 %, Rand weiß 6 %.
+struct SubTileStyle: ViewModifier {
+    var padding: CGFloat = 14
+    var cornerRadius: CGFloat = AppPalette.radiusSub
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .padding(padding)
+            .background(Color.white.opacity(0.035), in: shape)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 }
 
 extension View {
-    func playfulCard(padding: CGFloat = 22, cornerRadius: CGFloat = AppPalette.radiusCard, shadowOffset: CGFloat = 6) -> some View {
+    func playfulCard(padding: CGFloat = 20, cornerRadius: CGFloat = AppPalette.radiusCard, shadowOffset: CGFloat = 6) -> some View {
         modifier(PlayfulCardStyle(padding: padding, cornerRadius: cornerRadius, shadowOffset: shadowOffset))
+    }
+
+    func subTile(padding: CGFloat = 14, cornerRadius: CGFloat = AppPalette.radiusSub) -> some View {
+        modifier(SubTileStyle(padding: padding, cornerRadius: cornerRadius))
     }
 
     /// Kleiner, weicher Schwebe-Schatten für Buttons/Chips außerhalb von `playfulCard` (z.B. die drei
@@ -202,22 +243,24 @@ extension Animation {
     static var playful: Animation { .timingCurve(0.22, 1, 0.36, 1, duration: 0.5) }
     /// Für kleinere, schnellere Wechsel (Checkmarks, Chips, Ring-Fortschritt).
     static var playfulQuick: Animation { .timingCurve(0.22, 1, 0.36, 1, duration: 0.32) }
+    /// `--ease` aus dem Premium-Briefing: `cubic-bezier(.16,1,.3,1)`.
+    static func premium(_ duration: Double) -> Animation { .timingCurve(0.16, 1, 0.3, 1, duration: duration) }
 }
 
 /// Button-Stil mit spürbarem Druckgefühl: beim Antippen minimal schrumpfen, dann sanft zurückgleiten –
 /// ersetzt `.buttonStyle(.plain)` praktisch überall in der App.
 struct PlayfulPressStyle: ButtonStyle {
-    var scale: CGFloat = 0.94
+    var scale: CGFloat = 0.97
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.3), value: configuration.isPressed)
+            .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.25), value: configuration.isPressed)
     }
 }
 
 extension View {
-    func playfulPress(scale: CGFloat = 0.94) -> some View {
+    func playfulPress(scale: CGFloat = 0.97) -> some View {
         buttonStyle(PlayfulPressStyle(scale: scale))
     }
 }

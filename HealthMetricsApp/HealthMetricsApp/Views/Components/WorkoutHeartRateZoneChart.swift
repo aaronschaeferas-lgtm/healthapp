@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Herzfrequenz-über-Zeit-Linie für ein einzelnes Workout, eingefärbt nach HF-Zone – gleiche Technik
-/// wie `SleepHypnogramView` (Canvas, kein GeometryReader), nur nach %HRmax-Zone statt Schlafphase
+/// wie `HypnogramBlocks` (Canvas, kein GeometryReader), nur nach %HRmax-Zone statt Schlafphase
 /// eingefärbt.
 struct WorkoutHeartRateZoneChart: View {
     let samples: [HeartRateSample]

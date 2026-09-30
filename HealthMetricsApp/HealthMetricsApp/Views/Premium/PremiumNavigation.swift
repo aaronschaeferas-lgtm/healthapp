@@ -1,0 +1,166 @@
+import SwiftUI
+
+/// Die neuen Unterseiten des Premium-Updates. Sie öffnen sich als eigene Ebene über der Startseite
+/// (die dahinter auf 96 % schrumpft und abdunkelt – iOS-Sheet-Gefühl), siehe `DashboardView`.
+enum PremiumScreen: String, Identifiable {
+    case sleep, recovery, strain, stress, review, checkIn
+    var id: String { rawValue }
+}
+
+/// Gemeinsames Gerüst einer Unterseite: Leucht-Hintergrund, scrollender Inhalt mit 16-pt-Rand, Wischen
+/// vom linken Rand schließt die Seite.
+struct PremiumScreenScaffold<Content: View>: View {
+    let glow: ScreenGlowStyle
+    let onClose: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ZStack {
+            ScreenGlow(style: glow)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    content()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 48)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20, coordinateSpace: .global)
+                .onEnded { value in
+                    if value.startLocation.x < 30, value.translation.width > 80, abs(value.translation.height) < 90 {
+                        onClose()
+                    }
+                }
+        )
+    }
+}
+
+/// Hero der Detailseiten (Briefing 6.0): 210-pt-Gauge, darin Status-Label, Wert 64/200 und Zusatzzeile,
+/// darunter ein Satz Einordnung.
+struct DetailHero: View {
+    let fraction: Double?
+    let color: Color
+    var band: ClosedRange<Double>? = nil
+    let status: String
+    var statusColor: Color? = nil
+    var showsPulse = false
+    let value: Double?
+    var decimals: Int = 0
+    var unit: String? = nil
+    let caption: String
+    let sentence: String
+
+    var body: some View {
+        VStack(spacing: 22) {
+            ZStack {
+                ArcGauge(fraction: fraction, color: color, lineWidth: 10, band: band, glowRadius: 14, inset: 13)
+                    .frame(width: 210, height: 210)
+                VStack(spacing: 2) {
+                    HStack(spacing: 7) {
+                        if showsPulse {
+                            PulsingDot(color: statusColor ?? color)
+                        }
+                        PremiumLabel(text: status, color: statusColor ?? color, size: 11)
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        AnimatedNumber(value: value, decimals: decimals)
+                            .font(AppPalette.font(64, .ultraLight))
+                            .tracking(-2.5)
+                            .foregroundStyle(AppPalette.textPrimary)
+                        if let unit, value != nil {
+                            Text(unit)
+                                .font(AppPalette.font(24, .light))
+                                .foregroundStyle(AppPalette.textSecondary)
+                        }
+                    }
+                    Text(caption)
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .frame(width: 176)
+            }
+            .frame(maxWidth: .infinity)
+
+            Text(sentence)
+                .font(AppPalette.font(14))
+                .foregroundStyle(AppPalette.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .frame(maxWidth: 300)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.top, 6)
+    }
+}
+
+/// 2 × 2-Raster aus Kennzahl-Kacheln.
+struct TileGrid: View {
+    let tiles: [MetricTile]
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(tiles.indices, id: \.self) { index in
+                tiles[index]
+            }
+        }
+    }
+}
+
+/// Bewertungen, die mehrere Seiten gemeinsam nutzen (Hero-Texte, Zielbereich der Belastung).
+enum PremiumInsights {
+    /// Zielbereich der Belastung abhängig von der Erholung (Briefing 6.3).
+    static func strainTarget(forRecovery recovery: Double?) -> ClosedRange<Double> {
+        guard let recovery else { return 8...12 }
+        if recovery >= 67 { return 12...15 }
+        if recovery >= 34 { return 8...12 }
+        return 0...8
+    }
+
+    /// Headline der Tagesform-Karte.
+    static func dayHeadline(recovery: Double?) -> String {
+        guard let recovery else { return "Deine Werte werden geladen." }
+        if recovery >= 67 { return "Bereit für eine intensive Einheit." }
+        if recovery >= 34 { return "Moderat trainieren – Technik vor Tempo." }
+        return "Heute zählt Erholung."
+    }
+
+    static func recoveryStatus(_ value: Double?) -> String {
+        guard let value else { return "Keine Daten" }
+        if value >= 67 { return "Gut erholt" }
+        if value >= 34 { return "Mittel" }
+        return "Niedrig"
+    }
+
+    static func recoveryZoneColor(_ value: Double) -> Color {
+        if value >= 67 { return AppPalette.fillSuccess }
+        if value >= 34 { return AppPalette.gold }
+        return AppPalette.accentRed
+    }
+
+    static func strainStatus(_ value: Double?) -> String {
+        guard let value else { return "Keine Daten" }
+        if value >= 15 { return "Hoch" }
+        if value >= 9 { return "Mittel" }
+        return "Niedrig"
+    }
+
+    static func sleepStatus(_ value: Double?) -> String {
+        guard let value else { return "Keine Daten" }
+        if value >= 85 { return "Sehr gut" }
+        if value >= 70 { return "Schlafleistung" }
+        if value >= 50 { return "Ausbaufähig" }
+        return "Zu wenig"
+    }
+
+    /// Mittelwert der letzten `days` Werte (Wochenansicht "Ø 7 Tage").
+    static func average(_ values: [Double], days: Int = 7) -> Double? {
+        let recent = Array(values.suffix(days))
+        return recent.isEmpty ? nil : Statistics.mean(recent)
+    }
+}

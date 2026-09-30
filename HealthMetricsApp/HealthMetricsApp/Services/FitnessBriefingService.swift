@@ -32,7 +32,7 @@ enum FitnessBriefingError: LocalizedError {
 /// Passt sich der Tageszeit an: Abends interessiert eher der bisherige HEUTIGE Tag (Empfehlung für den
 /// Feierabend/die kommende Nacht), morgens/tagsüber eher der letzte VOLLSTÄNDIGE Tag von gestern
 /// (Empfehlung für den heutigen Tag) – siehe `reviewStrain`/`isEvening`, die der Aufrufer anhand der
-/// Uhrzeit befüllt (`FitnessBriefingCard`).
+/// Uhrzeit befüllt (`FitnessBriefingRow`).
 enum FitnessBriefingService {
     // "gemini-flash-latest" ist ein von Google gepflegter Alias auf das jeweils aktuelle Flash-Modell –
     // so bleibt der Coach automatisch auf dem neuesten kostenlosen Modell, ohne dass hier eine konkrete
@@ -47,16 +47,21 @@ enum FitnessBriefingService {
         isEvening: Bool,
         recentRecovery: [RecoveryMetrics],
         recentStrain: [StrainMetrics],
-        apiKey: String
+        apiKey: String,
+        checkIn: String? = nil
     ) async throws -> String {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
         guard sleep != nil || recovery != nil || reviewStrain != nil else { throw FitnessBriefingError.noData }
 
-        let summary = dataSummary(
+        var summary = dataSummary(
             sleep: sleep, recovery: recovery, reviewStrain: reviewStrain, isEvening: isEvening,
             recentRecovery: recentRecovery, recentStrain: recentStrain
         )
+        // Morgen-Check-in (subjektives Empfinden) – der Coach soll es aufgreifen, z.B. Muskelkater.
+        if let checkIn, !checkIn.isEmpty {
+            summary += "\n\nMorgen-Check-in des Nutzers (eigenes Empfinden, bitte berücksichtigen): \(checkIn)"
+        }
 
         let prompt: String
         if isEvening {

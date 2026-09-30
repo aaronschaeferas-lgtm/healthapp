@@ -47,7 +47,10 @@ enum DateHelpers {
     static func minutesFromNoonReference(_ date: Date, calendar: Calendar = .current) -> Double {
         let comps = calendar.dateComponents([.hour, .minute], from: date)
         let minutesSinceMidnight = Double((comps.hour ?? 0) * 60 + (comps.minute ?? 0))
+        // 12:00 → 0, 23:00 → 660, 01:00 → 780, 11:59 → 1439: durchgehend ohne Sprung über Mitternacht.
+        // (Vorher wurde nur bei < −720 umgerechnet – das trat nie ein, sodass 23:00 bei +660 und 01:00 bei
+        // −660 landete und Bettzeiten rund um Mitternacht die Konsistenz künstlich verschlechterten.)
         let minutesFromNoon = minutesSinceMidnight - 12 * 60
-        return minutesFromNoon < -12 * 60 ? minutesFromNoon + 24 * 60 : minutesFromNoon
+        return minutesFromNoon < 0 ? minutesFromNoon + 24 * 60 : minutesFromNoon
     }
 }

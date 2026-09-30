@@ -63,7 +63,7 @@ struct WorkoutEntryView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            ScreenGlow(style: .home)
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
@@ -90,7 +90,7 @@ struct WorkoutEntryView: View {
                         save()
                     } label: {
                         Text(isLive ? "Training beenden & sichern" : "Workout sichern")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(AppPalette.font(16, .bold))
                             .foregroundStyle(AppPalette.bgApp)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 15)
@@ -152,10 +152,10 @@ struct WorkoutEntryView: View {
                     .foregroundStyle(AppPalette.fillSuccess)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Training live starten")
-                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(16, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                     Text("Zeit läuft mit, Sätze bekommen ihre Uhrzeit, Dauer und Pause auf dem Sperrbildschirm. Danach wird es mit Puls in Apple Health gespeichert.")
-                        .font(.system(size: 12, design: .rounded))
+                        .font(AppPalette.font(12))
                         .foregroundStyle(AppPalette.textSecondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -232,7 +232,7 @@ struct WorkoutEntryView: View {
             Button(isLive ? "Schließen" : "Abbrechen") {
                 if isLive { showingLiveExitDialog = true } else { dismiss() }
             }
-            .font(.system(size: 16, design: .rounded))
+            .font(AppPalette.font(16))
             .foregroundStyle(AppPalette.textSecondary)
             Spacer()
             if let liveStartedAt {
@@ -240,19 +240,19 @@ struct WorkoutEntryView: View {
                     HStack(spacing: 6) {
                         Circle().fill(AppPalette.accentRed).frame(width: 8, height: 8)
                         Text(elapsedLabel(since: liveStartedAt, now: context.date))
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                            .font(AppPalette.font(17, .bold))
                             .monospacedDigit()
                             .foregroundStyle(AppPalette.textPrimary)
                     }
                 }
             } else {
                 Text("Workout hinzufügen")
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
             }
             Spacer()
             Button(isLive ? "Beenden" : "Sichern") { save() }
-                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .font(AppPalette.font(16, .bold))
                 .foregroundStyle(AppPalette.fillSuccess)
         }
     }
@@ -260,7 +260,7 @@ struct WorkoutEntryView: View {
     private var templateStarter: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("AUS VORLAGE STARTEN")
-                .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(11.5, .bold))
                 .tracking(1)
                 .foregroundStyle(AppPalette.textMuted)
 
@@ -269,7 +269,7 @@ struct WorkoutEntryView: View {
                     ForEach(store.templates) { template in
                         Button { applyTemplate(template) } label: {
                             Text(template.name)
-                                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                                .font(AppPalette.font(13.5, .semibold))
                                 .foregroundStyle(appliedTemplateID == template.id ? AppPalette.fillSuccess : AppPalette.textPrimary)
                                 .padding(.horizontal, 15)
                                 .padding(.vertical, 9)
@@ -284,7 +284,7 @@ struct WorkoutEntryView: View {
                         name = ""
                     } label: {
                         Text("Leer")
-                            .font(.system(size: 13.5, weight: .medium, design: .rounded))
+                            .font(AppPalette.font(13.5, .medium))
                             .foregroundStyle(AppPalette.textSecondary)
                             .padding(.horizontal, 15)
                             .padding(.vertical, 9)
@@ -310,7 +310,7 @@ struct WorkoutEntryView: View {
     private var typePicker: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("ART")
-                .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(11.5, .bold))
                 .tracking(1)
                 .foregroundStyle(AppPalette.textMuted)
 
@@ -319,7 +319,7 @@ struct WorkoutEntryView: View {
                     Button { type = t } label: {
                         VStack(spacing: 6) {
                             Image(systemName: t.systemImage).font(.system(size: 19, weight: .medium))
-                            Text(t.shortLabel).font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                            Text(t.shortLabel).font(AppPalette.font(11.5, .semibold))
                         }
                         .foregroundStyle(t == type ? t.color : AppPalette.textPrimary)
                         .frame(maxWidth: .infinity)
@@ -374,10 +374,10 @@ struct WorkoutEntryView: View {
     @ViewBuilder
     private func fieldRow<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 12) {
-            Text(label).font(.system(size: 15, design: .rounded)).foregroundStyle(AppPalette.textPrimary)
+            Text(label).font(AppPalette.font(15)).foregroundStyle(AppPalette.textPrimary)
             Spacer()
             content()
-                .font(.system(size: 15, design: .rounded))
+                .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textPrimary)
         }
         .padding(.horizontal, 16)
@@ -390,12 +390,12 @@ struct WorkoutEntryView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("ÜBUNGEN")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(11.5, .bold))
                     .tracking(1)
                     .foregroundStyle(AppPalette.textMuted)
                 Spacer()
                 Button("+ Übung") { showingExercisePicker = true }
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(13.5, .semibold))
                     .foregroundStyle(AppPalette.fillSuccess)
             }
 
@@ -405,7 +405,7 @@ struct WorkoutEntryView: View {
                 }
                 if exercises.isEmpty {
                     Text("Noch keine Übungen – über \"+ Übung\" hinzufügen oder oben eine Vorlage wählen.")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(AppPalette.font(13))
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(.vertical, 8)
                 }
@@ -432,10 +432,10 @@ struct WorkoutEntryView: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(exercise.wrappedValue.name)
-                        .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(14.5, .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                     Text(lastSnapshot.map { "Letztes Mal: \($0.sets) × \($0.reps) · \(weightLabel($0.kg))" } ?? "Noch keine Referenz")
-                        .font(.system(size: 11.5, design: .rounded))
+                        .font(AppPalette.font(11.5))
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 Spacer()
@@ -458,7 +458,7 @@ struct WorkoutEntryView: View {
                 Text("WDH.").frame(width: 56, alignment: .center)
                 Text("OK").frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.system(size: 9.5, design: .rounded))
+            .font(AppPalette.font(9.5))
             .tracking(0.4)
             .foregroundStyle(AppPalette.textMuted)
             .padding(.bottom, 6)
@@ -473,7 +473,7 @@ struct WorkoutEntryView: View {
                 exercise.wrappedValue.sets.append(WorkoutSetInput())
             } label: {
                 Text("+ Satz")
-                    .font(.system(size: 11.5, design: .rounded))
+                    .font(AppPalette.font(11.5))
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.top, 9)
             }
@@ -487,14 +487,14 @@ struct WorkoutEntryView: View {
     private func setRow(_ set: Binding<WorkoutSetInput>, index: Int, lastSnapshot: ExerciseSnapshot?) -> some View {
         HStack(spacing: 8) {
             Text("\(index)")
-                .font(.system(size: 12, design: .rounded))
+                .font(AppPalette.font(12))
                 .foregroundStyle(AppPalette.textMuted)
                 .frame(width: 18, alignment: .leading)
 
             TextField(lastSnapshot.map { weightPlaceholder($0.kg) } ?? "KG", text: set.kgText)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 14, design: .rounded))
+                .font(AppPalette.font(14))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 56)
                 .padding(.vertical, 7)
@@ -504,7 +504,7 @@ struct WorkoutEntryView: View {
             TextField(lastSnapshot.map { "\($0.reps)" } ?? "Wdh.", text: set.repsText)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 14, design: .rounded))
+                .font(AppPalette.font(14))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 56)
                 .padding(.vertical, 7)
@@ -563,14 +563,14 @@ struct WorkoutEntryView: View {
     private var restTimerBar: some View {
         HStack(spacing: 12) {
             Text(String(format: "%d:%02d", restRemaining / 60, restRemaining % 60))
-                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(12.5, .semibold))
                 .foregroundStyle(AppPalette.fillSuccess)
                 .frame(width: 38, height: 38)
                 .overlay(Circle().stroke(AppPalette.fillSuccess, lineWidth: 2))
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Pause bis zum nächsten Satz")
-                    .font(.system(size: 12, design: .rounded))
+                    .font(AppPalette.font(12))
                     .foregroundStyle(AppPalette.textSecondary)
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.08))
@@ -586,14 +586,14 @@ struct WorkoutEntryView: View {
                 restTotal += 30
                 updateRestActivity(exerciseName: restExerciseName, endDate: newEndDate)
             }
-            .font(.system(size: 11.5, design: .rounded))
+            .font(AppPalette.font(11.5))
             .foregroundStyle(AppPalette.accentBlue)
 
             Button("Skip") {
                 restEndDate = nil
                 endRestActivity()
             }
-            .font(.system(size: 11.5, design: .rounded))
+            .font(AppPalette.font(11.5))
             .foregroundStyle(AppPalette.textMuted)
         }
         .padding(.horizontal, 12)
@@ -609,12 +609,12 @@ struct WorkoutEntryView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("INTENSITÄT (RPE)")
-                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                    .font(AppPalette.font(11.5, .bold))
                     .tracking(1)
                     .foregroundStyle(AppPalette.textMuted)
                 Spacer()
                 Text("\(rpe) · \(Self.rpeLabels[rpe - 1])")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(13, .semibold))
                     .foregroundStyle(AppPalette.fillSuccess)
             }
 
@@ -622,7 +622,7 @@ struct WorkoutEntryView: View {
                 ForEach(1...10, id: \.self) { n in
                     Button { rpe = n } label: {
                         Text("\(n)")
-                            .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                            .font(AppPalette.font(13.5, .bold))
                             .foregroundStyle(n <= rpe ? AppPalette.bgApp : AppPalette.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 40)
@@ -637,7 +637,7 @@ struct WorkoutEntryView: View {
                 Spacer()
                 Text("Maximal")
             }
-            .font(.system(size: 11.5, design: .rounded))
+            .font(AppPalette.font(11.5))
             .foregroundStyle(AppPalette.textMuted)
         }
     }
@@ -645,11 +645,11 @@ struct WorkoutEntryView: View {
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("NOTIZ")
-                .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                .font(AppPalette.font(11.5, .bold))
                 .tracking(1)
                 .foregroundStyle(AppPalette.textMuted)
             TextEditor(text: $note)
-                .font(.system(size: 14.5, design: .rounded))
+                .font(AppPalette.font(14.5))
                 .foregroundStyle(AppPalette.textPrimary)
                 .scrollContentBackground(.hidden)
                 .frame(height: 80)
@@ -659,7 +659,7 @@ struct WorkoutEntryView: View {
                     Group {
                         if note.isEmpty {
                             Text("Wie hat sich das Training angefühlt?")
-                                .font(.system(size: 14.5, design: .rounded))
+                                .font(AppPalette.font(14.5))
                                 .foregroundStyle(AppPalette.textMuted)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 18)
@@ -675,10 +675,10 @@ struct WorkoutEntryView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Zählt zum Wochenziel")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(15, .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Text(countsTowardGoal ? "Danach \(min(doneCount + 1, goal)) von \(goal) Einheiten" : "Wird nicht mitgezählt")
-                    .font(.system(size: 12.5, design: .rounded))
+                    .font(AppPalette.font(12.5))
                     .foregroundStyle(AppPalette.textSecondary)
             }
             Spacer()

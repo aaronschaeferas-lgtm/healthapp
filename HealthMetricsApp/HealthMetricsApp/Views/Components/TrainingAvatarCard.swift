@@ -74,27 +74,26 @@ struct TrainingAvatarCard: View {
                     if let draft = store.liveDraft {
                         Circle().fill(AppPalette.accentRed).frame(width: 9, height: 9)
                         Text("Training fortsetzen")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(AppPalette.font(16, .bold))
                         TimelineView(.periodic(from: draft.startedAt, by: 1)) { context in
                             Text(Self.elapsedLabel(since: draft.startedAt, now: context.date))
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
+                                .font(AppPalette.font(16, .bold))
                                 .monospacedDigit()
                         }
                     } else {
                         Image(systemName: "plus")
                             .font(.system(size: 15, weight: .bold))
                         Text("Workout hinzufügen")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(AppPalette.font(16, .bold))
                     }
                 }
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
+                .frame(height: 54)
                 .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
 
-            DashedDivider()
 
             developmentTeaser
         }
@@ -114,10 +113,7 @@ struct TrainingAvatarCard: View {
         HStack(spacing: 16) {
             WeekRing(progress: goal > 0 ? Double(doneCount) / Double(goal) : 0, doneCount: doneCount, total: goal)
             VStack(alignment: .leading, spacing: 3) {
-                Text("DIESE WOCHE")
-                    .font(AppPalette.body(10.5, weight: .bold))
-                    .tracking(1.3)
-                    .foregroundStyle(AppPalette.textMuted)
+                PremiumLabel(text: "Diese Woche")
                 Text(openCount == 0 ? "Alle Einheiten fertig!" : "\(openCount) Einheit\(openCount == 1 ? "" : "en") noch offen")
                     .font(AppPalette.display(19, weight: .bold))
                     .foregroundStyle(AppPalette.textPrimary)
@@ -137,7 +133,7 @@ struct TrainingAvatarCard: View {
             ForEach(weekDayStates, id: \.label) { day in
                 VStack(spacing: 6) {
                     Text(day.label)
-                        .font(.system(size: 11.5, weight: day.isToday ? .bold : .regular, design: .rounded))
+                        .font(AppPalette.font(11.5, day.isToday ? .bold : .regular))
                         .foregroundStyle(day.isToday ? AppPalette.textPrimary : AppPalette.textMuted)
 
                     if let type = day.type {
@@ -147,15 +143,15 @@ struct TrainingAvatarCard: View {
                                 .font(.system(size: 11, weight: .black))
                                 .foregroundStyle(AppPalette.bgApp)
                         }
-                        .frame(width: 30, height: 30)
+                        .frame(width: 32, height: 32)
                     } else if day.isToday {
                         Circle()
                             .strokeBorder(AppPalette.fillSuccess, lineWidth: 2)
-                            .frame(width: 26, height: 26)
+                            .frame(width: 32, height: 32)
                     } else {
                         Circle()
                             .fill(Color.white.opacity(0.06))
-                            .frame(width: 30, height: 30)
+                            .frame(width: 32, height: 32)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -174,10 +170,10 @@ struct TrainingAvatarCard: View {
             .frame(width: 52, height: 52)
 
             Text("Noch nichts erfasst")
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .font(AppPalette.font(16, .semibold))
                 .foregroundStyle(AppPalette.textPrimary)
             Text("Füge dein erstes Workout hinzu – manuell, aus einer Vorlage oder automatisch aus Apple Health.")
-                .font(.system(size: 13.5, design: .rounded))
+                .font(AppPalette.font(13.5))
                 .foregroundStyle(AppPalette.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
@@ -192,11 +188,11 @@ struct TrainingAvatarCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Diese Woche erfasst")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(15, .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button("Alle Workouts") { showingWorkouts = true }
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(13.5, .semibold))
                     .foregroundStyle(AppPalette.fillSuccess)
                     .buttonStyle(PlayfulPressStyle())
             }
@@ -219,13 +215,13 @@ struct TrainingAvatarCard: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Letzte 4 Wochen")
-                        .font(.system(size: 13, design: .rounded))
+                        .font(AppPalette.font(13))
                         .foregroundStyle(AppPalette.textSecondary)
                     Text("Trainingsentwicklung")
-                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .font(AppPalette.font(19, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                     Text(hasData ? "\(totalSessions) Einheiten" : "Erscheint nach deinen ersten Workouts")
-                        .font(.system(size: 12.5, weight: hasData ? .semibold : .regular, design: .rounded))
+                        .font(AppPalette.font(12.5, hasData ? .semibold : .regular))
                         .foregroundStyle(hasData ? AppPalette.fillSuccess : AppPalette.textSecondary)
                 }
                 Spacer()
@@ -237,9 +233,9 @@ struct TrainingAvatarCard: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(AppPalette.textMuted)
             }
-            .padding(14)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .padding(16)
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -277,23 +273,23 @@ private struct WorkoutMiniRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
-                        .font(.system(size: 15.5, weight: .semibold, design: .rounded))
+                        .font(AppPalette.font(15.5, .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(.system(size: 12.5, design: .rounded))
+                        .font(AppPalette.font(12.5))
                         .foregroundStyle(AppPalette.textSecondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text("\(entry.durationMinutes) min")
-                    .font(.system(size: 14.5, weight: .semibold, design: .rounded))
+                    .font(AppPalette.font(14.5, .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
             }
-            .padding(.vertical, 11)
+            .padding(.vertical, 12)
             .padding(.horizontal, 12)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
