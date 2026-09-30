@@ -17,6 +17,8 @@ struct TrainingAvatarCard: View {
     @State private var showingWorkouts = false
     @State private var showingEntry = false
     @State private var showingDevelopment = false
+    /// Direkt aus der Übersicht angetippte Einheit – öffnet sofort deren Detailseite.
+    @State private var detailEntry: WorkoutDisplayEntry?
 
     private var goal: Int { goalsStore.targetWeeklyWorkouts }
     private var doneCount: Int { store.doneCount() }
@@ -103,6 +105,12 @@ struct TrainingAvatarCard: View {
         }
         .fullScreenCover(isPresented: $showingEntry) {
             WorkoutEntryView(store: store, goalsStore: goalsStore)
+        }
+        .fullScreenCover(item: $detailEntry) { entry in
+            WorkoutDetailView(
+                entry: entry, store: store, strainHistory: strainHistory, maxHeartRate: maxHeartRate,
+                restingHeartRate: recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate
+            )
         }
         .fullScreenCover(isPresented: $showingDevelopment) {
             TrainingDevelopmentView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
@@ -199,7 +207,7 @@ struct TrainingAvatarCard: View {
 
             VStack(spacing: 9) {
                 ForEach(weekRows.prefix(2)) { row in
-                    WorkoutMiniRow(entry: row) { showingWorkouts = true }
+                    WorkoutMiniRow(entry: row) { detailEntry = row }
                 }
             }
         }

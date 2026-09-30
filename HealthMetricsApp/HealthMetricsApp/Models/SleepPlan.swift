@@ -4,7 +4,7 @@ import Foundation
 /// Berechnung für Abend-Karte, Schlaf-Seite ("Dein Schlafbedarf heute Nacht") und Empfehlungssatz, damit
 /// überall dieselben Werte stehen. Der Bedarf nutzt dieselben Bausteine wie der Schlafbedarf der
 /// Schlafleistung (`SleepScoreCalculator`): Grundbedarf aus dem Profil + Belastungszuschlag + Anteil der
-/// Schlafschuld. Die Weckzeit ist die typische Aufwachzeit der letzten 7 Nächte (Median, auf 5 Min.
+/// Schlafschuld (Hälfte, max. 45 Min.). Die Weckzeit ist die typische Aufwachzeit der letzten 7 Nächte (Median, auf 5 Min.
 /// gerundet; ohne Daten 07:00).
 struct SleepPlan: Equatable {
     static let windDownMinutes: Double = 30
@@ -34,7 +34,7 @@ struct SleepPlan: Equatable {
         calendar: Calendar = .current
     ) -> SleepPlan {
         let reference = strainReference(strainHistory: strainHistory, now: now, calendar: calendar)
-        let debt = SleepScoreCalculator.debtCarry(trailingSleepDebt: SleepScoreCalculator.trailingSleepDebt(from: sleepHistory))
+        let debt = SleepScoreCalculator.debtCarry(trailingSleepDebt: SleepScoreCalculator.trailingSleepDebt(from: sleepHistory, baseline: profile.baselineSleepNeed))
         return SleepPlan(
             baseNeed: roundedToFiveMinutes(profile.baselineSleepNeed),
             strainExtra: roundedToFiveMinutes(SleepScoreCalculator.strainBonus(strain: reference)),

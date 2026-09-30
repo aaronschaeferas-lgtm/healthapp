@@ -254,7 +254,7 @@ final class DashboardViewModel: ObservableObject {
         // Fallback greift dann automatisch, genau wie bei Apple-Health-Quellen ohne solche Samples.
         let effectiveTimeInBed = max(timeInBed, timeAsleep + awakeDuration)
 
-        let trailingDebt = SleepScoreCalculator.trailingSleepDebt(from: history)
+        let trailingDebt = SleepScoreCalculator.trailingSleepDebt(from: history, baseline: dataStore.userProfile.baselineSleepNeed)
         let sleepNeed = SleepScoreCalculator.sleepNeed(
             baseline: dataStore.userProfile.baselineSleepNeed,
             trailingSleepDebt: trailingDebt,

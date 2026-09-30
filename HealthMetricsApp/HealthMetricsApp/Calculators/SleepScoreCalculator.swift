@@ -19,22 +19,26 @@ enum SleepScoreCalculator {
         baseline + debtCarry(trailingSleepDebt: trailingSleepDebt) + strainBonus(strain: yesterdayStrain)
     }
 
-    /// Anteil des Schlafdefizits, der in den Bedarf der nächsten Nacht einfließt (max. 90 Min.). Einzeln
-    /// abrufbar für die Aufschlüsselung "Dein Schlafbedarf heute Nacht" (siehe `SleepPlan`).
+    /// Anteil des Schlafdefizits, der in den Bedarf der nächsten Nacht einfließt: die Hälfte, höchstens
+    /// 45 Min. (vorher das volle Defizit bis 90 Min. – ergab zusammen mit dem Belastungszuschlag
+    /// unrealistische Bedarfe von 10 h und mehr). Einzeln abrufbar für die Aufschlüsselung "Dein
+    /// Schlafbedarf heute Nacht" (siehe `SleepPlan`).
     static func debtCarry(trailingSleepDebt: TimeInterval) -> TimeInterval {
-        Statistics.clamp(trailingSleepDebt, 0, 90 * 60)
+        Statistics.clamp(trailingSleepDebt * 0.5, 0, 45 * 60)
     }
 
-    /// Mehrbedarf durch Belastung: bis zu 45 Min. bei Belastung 21.
+    /// Mehrbedarf durch Belastung: bis zu 30 Min. bei Belastung 21.
     static func strainBonus(strain: Double?) -> TimeInterval {
-        (strain.map { (Statistics.clamp($0, 0, 21) / 21.0) * 45 * 60 }) ?? 0
+        (strain.map { (Statistics.clamp($0, 0, 21) / 21.0) * 30 * 60 }) ?? 0
     }
 
-    /// Durchschnittliches Schlafdefizit der letzten `days` Nächte (Ist-Schlaf vs. jeweiligem Sleep Need dieser Nacht).
-    static func trailingSleepDebt(from history: [SleepMetrics], days: Int = 3) -> TimeInterval {
+    /// Durchschnittliches Schlafdefizit der letzten `days` Nächte. Mit `baseline` gegen den GRUNDbedarf
+    /// gemessen statt gegen den (schon erhöhten) Bedarf der jeweiligen Nacht – sonst schaukelt sich der
+    /// Bedarf selbst hoch: hoher Bedarf → großes Defizit → noch höherer Bedarf.
+    static func trailingSleepDebt(from history: [SleepMetrics], baseline: TimeInterval? = nil, days: Int = 3) -> TimeInterval {
         let recent = history.suffix(days)
         guard !recent.isEmpty else { return 0 }
-        let deficits = recent.map { max(0, $0.sleepNeed - $0.timeAsleep) }
+        let deficits = recent.map { max(0, (baseline ?? $0.sleepNeed) - $0.timeAsleep) }
         return Statistics.mean(deficits)
     }
 
