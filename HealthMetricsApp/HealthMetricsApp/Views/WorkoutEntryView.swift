@@ -427,6 +427,9 @@ struct WorkoutEntryView: View {
     @ViewBuilder
     private func exerciseCard(_ exercise: Binding<WorkoutExerciseInput>) -> some View {
         let lastSnapshot = store.lastSnapshot(forExercise: exercise.wrappedValue.name)
+        // Gemerktes Ziel aus der Trainingsentwicklung hat Vorrang vor der letzten Einheit.
+        let referenceSnapshot = store.referenceSnapshot(forExercise: exercise.wrappedValue.name)
+        let target = store.exerciseTargets[exercise.wrappedValue.name]
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 8) {
@@ -434,6 +437,11 @@ struct WorkoutEntryView: View {
                     Text(exercise.wrappedValue.name)
                         .font(AppPalette.font(14.5, .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
+                    if let target {
+                        Text("Ziel: \(target.text)")
+                            .font(AppPalette.font(11.5, .bold))
+                            .foregroundStyle(AppPalette.age)
+                    }
                     Text(lastSnapshot.map { "Letztes Mal: \($0.sets) × \($0.reps) · \(weightLabel($0.kg))" } ?? "Noch keine Referenz")
                         .font(AppPalette.font(11.5))
                         .foregroundStyle(AppPalette.textMuted)
@@ -465,7 +473,7 @@ struct WorkoutEntryView: View {
 
             VStack(spacing: 6) {
                 ForEach(exercise.sets) { $set in
-                    setRow($set, index: (exercise.wrappedValue.sets.firstIndex(where: { $0.id == set.id }) ?? 0) + 1, lastSnapshot: lastSnapshot)
+                    setRow($set, index: (exercise.wrappedValue.sets.firstIndex(where: { $0.id == set.id }) ?? 0) + 1, lastSnapshot: referenceSnapshot)
                 }
             }
 
@@ -542,7 +550,7 @@ struct WorkoutEntryView: View {
         }
 
         guard let exerciseName = exercises.first(where: { $0.sets.contains(where: { $0.id == set.wrappedValue.id }) })?.name else { return }
-        let lastSnapshot = store.lastSnapshot(forExercise: exerciseName)
+        let lastSnapshot = store.referenceSnapshot(forExercise: exerciseName)
 
         if set.wrappedValue.kgText.isEmpty, let lastSnapshot, lastSnapshot.kg > 0 {
             set.wrappedValue.kgText = weightLabel(lastSnapshot.kg, includeUnit: false)

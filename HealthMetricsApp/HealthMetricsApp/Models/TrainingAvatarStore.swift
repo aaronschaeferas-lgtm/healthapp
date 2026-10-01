@@ -25,14 +25,23 @@ final class TrainingAvatarStore: ObservableObject {
     /// Das gerade laufende Live-Training, falls eines gestartet und noch nicht beendet wurde (siehe
     /// `LiveWorkoutDraft`) – überlebt App-Neustarts.
     @Published private(set) var liveDraft: LiveWorkoutDraft?
+    /// Ziele für die nächste Einheit je Übung (aus der Trainingsentwicklung "In Vorlage übernehmen").
+    @Published private(set) var exerciseTargets: [String: ExerciseTarget]
+    /// Freitext-Notiz je Übung ("Bank auf Stufe 3 …").
+    @Published private(set) var exerciseNotes: [String: String]
 
     private let defaults: UserDefaults
     private static let historyKey = "trainingAvatar.history"
     private static let templatesKey = "trainingAvatar.templates"
     private static let liveDraftKey = "trainingAvatar.liveDraft"
+    private static let targetsKey = "trainingAvatar.exerciseTargets"
+    private static let notesKey = "trainingAvatar.exerciseNotes"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.exerciseTargets = defaults.data(forKey: Self.targetsKey)
+            .flatMap { try? JSONDecoder().decode([String: ExerciseTarget].self, from: $0) } ?? [:]
+        self.exerciseNotes = (defaults.dictionary(forKey: Self.notesKey) as? [String: String]) ?? [:]
 
         if let draftData = defaults.data(forKey: Self.liveDraftKey) {
             self.liveDraft = try? JSONDecoder().decode(LiveWorkoutDraft.self, from: draftData)
@@ -106,6 +115,12 @@ final class TrainingAvatarStore: ObservableObject {
     func logSession(_ entry: WorkoutSessionEntry, fromTemplate templateID: UUID? = nil) -> WorkoutSessionEntry {
         history.insert(entry, at: 0)
         persistHistory()
+        // Gemerkte Ziele gelten nur bis zur nächsten Einheit der Übung.
+        let trained = Set(entry.exercises.filter { $0.sets.contains(where: \.isDone) }.map(\.name))
+        if !trained.isEmpty, exerciseTargets.keys.contains(where: trained.contains) {
+            exerciseTargets = exerciseTargets.filter { !trained.contains($0.key) }
+            persistTargets()
+        }
         if let templateID, let index = templates.firstIndex(where: { $0.id == templateID }) {
             templates[index].lastUsedAt = entry.date
             persistTemplates()
@@ -206,6 +221,38 @@ final class TrainingAvatarStore: ObservableObject {
             }
         }
         return nil
+    }
+
+    // MARK: - Ziele & Notizen je Übung
+
+    /// Merkt das Ziel für die nächste Einheit und nimmt die Übung in die Vorlage auf, falls sie dort fehlt.
+    func setTarget(_ target: ExerciseTarget, forExercise name: String, template templateName: String?) {
+        exerciseTargets[name] = target
+        persistTargets()
+        if let templateName, let index = templates.firstIndex(where: { $0.name == templateName }),
+           !templates[index].exerciseNames.contains(name) {
+            templates[index].exerciseNames.append(name)
+            persistTemplates()
+        }
+    }
+
+    func setNote(_ note: String, forExercise name: String) {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { exerciseNotes.removeValue(forKey: name) } else { exerciseNotes[name] = note }
+        defaults.set(exerciseNotes, forKey: Self.notesKey)
+    }
+
+    /// Referenz zum Vorbefüllen beim Eintragen: das gemerkte Ziel (falls vorhanden), sonst die letzte Einheit.
+    func referenceSnapshot(forExercise name: String, excluding: UUID? = nil) -> ExerciseSnapshot? {
+        let last = lastSnapshot(forExercise: name, excluding: excluding)
+        guard let target = exerciseTargets[name] else { return last }
+        return ExerciseSnapshot(sets: last?.sets ?? 3, reps: target.repsLow, kg: target.kg ?? last?.kg ?? 0)
+    }
+
+    private func persistTargets() {
+        if let encoded = try? JSONEncoder().encode(exerciseTargets) {
+            defaults.set(encoded, forKey: Self.targetsKey)
+        }
     }
 
     // MARK: - Vorlagen

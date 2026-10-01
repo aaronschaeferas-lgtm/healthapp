@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Vollbild-Unterseite "Trainingsentwicklung" (1:1 nach Referenzvorlage): Zeitraum-Auswahl, textuelle
-/// Einordnung, vier Kennzahlen-Kacheln, wöchentliche Einheiten nach Trainingsart, Trainingsbelastung
-/// (akut/chronisch, ACR), Trends ggü. der Vorperiode, Herzfrequenzzonen, Verteilung nach Art und eine
-/// Konsistenz-Heatmap – alles aus echten Werten (`TrainingAvatarStore.history`, `strainHistory`,
-/// `recoveryHistory`) berechnet, nichts hartkodiert.
+/// Vollbild-Unterseite "Trainingsentwicklung" (Overhaul nach Vorlage): Zeitraum 4 W / 3 M / 6 M / 1 J,
+/// Trends ggü. der Vorperiode (Einheiten, Trainingszeit, Kraftzuwachs, Ø Dauer mit Sparklines), Einheiten
+/// pro Woche nach Art mit Ziel-Linie und Einordnung, Kraft-Fortschritt pro Übung (Bestwerte, steigend,
+/// stagniert, Filter nach Vorlage, ausgewählte Übung mit e1RM-Verlauf und Empfehlung fürs nächste Mal,
+/// Übungsliste mit Sparklines), neue Bestwerte und Herzfrequenzzonen. Antippen von "Details" oder eines
+/// Bestwerts öffnet die Übungs-Detailseite (`ExerciseDetailView`). Alles aus echten Werten berechnet.
 struct TrainingDevelopmentView: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
@@ -15,6 +16,12 @@ struct TrainingDevelopmentView: View {
     @State private var period: Period = .fourWeeks
     /// Antippen/Wischen im Diagramm "Einheiten pro Woche".
     @State private var weeklyScrub: Double?
+    /// Vorlagen-Filter der Übungsliste (`nil` = Alle).
+    @State private var groupFilter: String?
+    @State private var selectedExercise: String?
+    @State private var cardMetric: ProgressMetric = .e1rm
+    /// Geöffnete Übungs-Detailseite.
+    @State private var detailExercise: String?
 
     enum Period: String, CaseIterable, Identifiable {
         case fourWeeks = "4w", threeMonths = "3m", sixMonths = "6m", oneYear = "1y"
@@ -30,9 +37,25 @@ struct TrainingDevelopmentView: View {
         var days: Int {
             switch self {
             case .fourWeeks: return 28
-            case .threeMonths: return 90
+            case .threeMonths: return 91
             case .sixMonths: return 182
             case .oneYear: return 365
+            }
+        }
+        var caption: String {
+            switch self {
+            case .fourWeeks: return "Letzte 4 Wochen"
+            case .threeMonths: return "Letzte 3 Monate"
+            case .sixMonths: return "Letzte 6 Monate"
+            case .oneYear: return "Letztes Jahr"
+            }
+        }
+        var within: String {
+            switch self {
+            case .fourWeeks: return "in 4 Wochen"
+            case .threeMonths: return "in 3 Monaten"
+            case .sixMonths: return "in 6 Monaten"
+            case .oneYear: return "in 12 Monaten"
             }
         }
     }
@@ -42,91 +65,170 @@ struct TrainingDevelopmentView: View {
     private var periodStart: Date { calendar.date(byAdding: .day, value: -period.days, to: periodEnd) ?? periodEnd }
     private var previousPeriodStart: Date { calendar.date(byAdding: .day, value: -period.days, to: periodStart) ?? periodStart }
 
-    /// ALLE Aktivitäten im Zeitraum – manuell erfasste Einheiten UND automatisch aus Apple Health erkannte
-    /// Workouts zusammengeführt (siehe `WorkoutDisplayEntry`), nicht nur `store.history` (rein manuell).
-    /// Sonst zeigt die Trainingsentwicklung z.B. "0 Einheiten", obwohl über Apple Health längst Workouts
-    /// erkannt wurden, nur eben nie manuell in der App eingetragen.
+    /// Manuell erfasste Einheiten UND automatisch aus Apple Health erkannte Workouts (siehe
+    /// `WorkoutDisplayEntry`), damit z.B. Läufe der Uhr mitzählen.
     private var allEntries: [WorkoutDisplayEntry] {
         WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
     }
 
-    private var sessionsInPeriod: [WorkoutDisplayEntry] {
-        allEntries.filter { $0.date >= periodStart && $0.date <= periodEnd }
-    }
-    private var sessionsInPreviousPeriod: [WorkoutDisplayEntry] {
-        allEntries.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
-    }
+    var body: some View {
+        ZStack {
+            ScreenGlow(style: .home)
 
-    private var unitCount: Int { sessionsInPeriod.count }
-    private var previousUnitCount: Int { sessionsInPreviousPeriod.count }
-    private var unitDelta: Int { unitCount - previousUnitCount }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    content(proxy: proxy)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 48)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .scaleEffect(detailExercise == nil ? 1 : 0.96)
+            .opacity(detailExercise == nil ? 1 : 0.6)
 
-    private var totalMinutes: Int { sessionsInPeriod.reduce(0) { $0 + $1.durationMinutes } }
-    private var previousTotalMinutes: Int { sessionsInPreviousPeriod.reduce(0) { $0 + $1.durationMinutes } }
-    private var minutesDeltaPercent: Int? {
-        guard previousTotalMinutes > 0 else { return nil }
-        return Int(((Double(totalMinutes) - Double(previousTotalMinutes)) / Double(previousTotalMinutes) * 100).rounded())
-    }
-
-    private var weeksInPeriod: Int { max(1, Int((Double(period.days) / 7).rounded(.up))) }
-    private var goalTarget: Int { goalsStore.targetWeeklyWorkouts }
-
-    private var periodWeekStarts: [Date] {
-        guard let firstWeekStart = calendar.dateInterval(of: .weekOfYear, for: periodStart)?.start else { return [] }
-        var starts: [Date] = []
-        var cursor = firstWeekStart
-        var guardCount = 0
-        while cursor <= periodEnd, guardCount < 600 {
-            starts.append(cursor)
-            guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: cursor) else { break }
-            cursor = next
-            guardCount += 1
+            if let name = detailExercise, let progress = exerciseProgress.first(where: { $0.name == name }) {
+                ExerciseDetailView(progress: progress, store: store) {
+                    withAnimation(PremiumMotion.pop) { detailExercise = nil }
+                }
+                .transition(.move(edge: .trailing))
+                .zIndex(2)
+            }
         }
-        return starts
+        .background(AppPalette.bgApp.ignoresSafeArea())
     }
 
-    private var goalAchievement: (done: Int, target: Int, percent: Int) {
-        let weeks = periodWeekStarts
-        let done = weeks.reduce(0) { $0 + store.doneCount(inWeekOf: $1) }
-        let target = goalTarget * weeks.count
-        let percent = target > 0 ? Int((Double(done) / Double(target) * 100).rounded()) : 0
-        return (done, target, percent)
-    }
+    @ViewBuilder
+    private func content(proxy: ScrollViewProxy) -> some View {
+        let entries = allEntries
+        let current = entries.filter { $0.date >= periodStart && $0.date <= periodEnd }
+        let previous = entries.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
+        let progressList = exerciseProgress
 
-    private var avgDuration: Int { sessionsInPeriod.isEmpty ? 0 : totalMinutes / sessionsInPeriod.count }
-    private var avgDurationPrevious: Int { sessionsInPreviousPeriod.isEmpty ? 0 : previousTotalMinutes / sessionsInPreviousPeriod.count }
-    private var avgDurationCaption: (text: String, color: Color) {
-        guard !sessionsInPreviousPeriod.isEmpty else { return ("unverändert", AppPalette.textSecondary) }
-        let diff = avgDuration - avgDurationPrevious
-        if abs(diff) < 3 { return ("unverändert", AppPalette.textSecondary) }
-        return (diff > 0 ? "+\(diff) min ggü. Vorperiode" : "\(diff) min ggü. Vorperiode", diff > 0 ? AppPalette.fillSuccess : AppPalette.accentCoral)
-    }
+        VStack(alignment: .leading, spacing: 16) {
+            DetailHeader(title: "Trainingsentwicklung", dateText: period.caption) { dismiss() }
+                .fadeUp(0)
 
-    private var einordnungHeadline: String {
-        guard !sessionsInPeriod.isEmpty else { return "Noch keine Workouts in diesem Zeitraum." }
-        if let pct = minutesDeltaPercent, pct > 5 { return "Mehr Trainingszeit, Belastung steigt kontrolliert." }
-        if let pct = minutesDeltaPercent, pct < -5 { return "Weniger Trainingszeit als in der Vorperiode." }
-        return "Deine Trainingszeit bleibt stabil."
-    }
+            FullWidthSegmented(options: Period.allCases.map { (value: $0, label: $0.label) }, selection: $period)
+                .fadeUp(1)
 
-    private var einordnungBody: String {
-        guard !sessionsInPeriod.isEmpty else { return "Trage Workouts ein, um hier deine Entwicklung zu sehen." }
-        var parts: [String] = []
-        if let pct = minutesDeltaPercent {
-            parts.append("Deine Trainingszeit liegt \(abs(pct)) % \(pct >= 0 ? "über" : "unter") der Vorperiode.")
+            trendsSection(current: current, previous: previous, progressList: progressList)
+                .fadeUp(2)
+
+            weeklyCard(entries: entries, current: current, previous: previous)
+                .fadeUp(3)
+
+            strengthSection(progressList: progressList, proxy: proxy)
+                .fadeUp(4)
+
+            heartRateZonesCard
+                .fadeUp(5)
         }
-        let weeks = periodWeekStarts
-        if !weeks.isEmpty {
-            let metWeeks = weeks.filter { store.doneCount(inWeekOf: $0) >= goalTarget }.count
-            let suffix = metWeeks < weeks.count ? " – eine zusätzliche kurze Einheit pro Woche würde reichen." : "."
-            parts.append("Das Wochenziel hast du in \(metWeeks) von \(weeks.count) Wochen erreicht\(suffix)")
-        }
-        return parts.joined(separator: " ")
     }
 
-    // MARK: - Wöchentliche Einheiten nach Art (feste letzte 4 Kalenderwochen, wie in der Referenz)
+    // MARK: - Trends
 
-    private struct WeekBucket {
+    private func trendsSection(current: [WorkoutDisplayEntry], previous: [WorkoutDisplayEntry], progressList: [ExerciseProgress]) -> some View {
+        let buckets = trendBuckets(current)
+        let minutes = current.reduce(0) { $0 + $1.durationMinutes }
+        let previousMinutes = previous.reduce(0) { $0 + $1.durationMinutes }
+        let unitDelta = current.count - previous.count
+        let minutesPercent: Int? = previousMinutes > 0
+            ? Int(((Double(minutes) - Double(previousMinutes)) / Double(previousMinutes) * 100).rounded()) : nil
+        let average = current.isEmpty ? 0 : minutes / current.count
+        let previousAverage = previous.isEmpty ? 0 : previousMinutes / previous.count
+        let strength = strengthGain(progressList)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Trends")
+                    .font(AppPalette.font(22, .bold))
+                    .tracking(-0.4)
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text("\(period.caption) im Vergleich zur Vorperiode")
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 8)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                TrendTile(
+                    label: "Einheiten", value: "\(current.count)", unit: nil,
+                    values: buckets.map { Double($0.count) }, color: AppPalette.fillSuccess,
+                    caption: previous.isEmpty && current.isEmpty ? "–" : (unitDelta == 0 ? "wie Vorperiode" : "\(unitDelta > 0 ? "+" : "−")\(abs(unitDelta)) ggü. Vorperiode"),
+                    captionColor: deltaColor(Double(unitDelta))
+                )
+                TrendTile(
+                    label: "Trainingszeit", value: DevFormat.hoursMinutes(minutes), unit: "h",
+                    values: buckets.map { Double($0.minutes) }, color: AppPalette.accentBlue,
+                    caption: minutesPercent.map { DevFormat.signedPercent(Double($0)) } ?? "–",
+                    captionColor: deltaColor(Double(minutesPercent ?? 0))
+                )
+                TrendTile(
+                    label: "Kraftzuwachs",
+                    value: strength.map { ($0.percent >= 0 ? "+" : "−") + "\(Int(abs($0.percent).rounded()))" } ?? "–",
+                    unit: strength == nil ? nil : "%",
+                    values: strength?.curve ?? [], color: AppPalette.age,
+                    caption: strength == nil ? "Noch keine Kraftdaten" : "Ø e1RM aller Übungen",
+                    captionColor: strength == nil ? AppPalette.textMuted : AppPalette.fillSuccess
+                )
+                TrendTile(
+                    label: "Ø Dauer", value: current.isEmpty ? "–" : "\(average)", unit: current.isEmpty ? nil : "min",
+                    values: buckets.compactMap { $0.count > 0 ? Double($0.minutes) / Double($0.count) : nil },
+                    color: AppPalette.accentCoral,
+                    caption: previous.isEmpty || current.isEmpty ? "–" : (average == previousAverage ? "±0 min" : "\(average > previousAverage ? "+" : "−")\(abs(average - previousAverage)) min"),
+                    captionColor: deltaColor(Double(average - previousAverage))
+                )
+            }
+        }
+    }
+
+    private func deltaColor(_ delta: Double) -> Color {
+        if delta > 0 { return AppPalette.fillSuccess }
+        if delta < 0 { return AppPalette.accentCoral }
+        return AppPalette.textSecondary
+    }
+
+    /// Acht gleich lange Abschnitte des Zeitraums (Grundlage der Sparklines).
+    private func trendBuckets(_ entries: [WorkoutDisplayEntry]) -> [(count: Int, minutes: Int)] {
+        let span = periodEnd.timeIntervalSince(periodStart) / 8
+        return (0..<8).map { index -> (count: Int, minutes: Int) in
+            let start = periodStart.addingTimeInterval(span * Double(index))
+            let end = start.addingTimeInterval(span)
+            let inBucket = entries.filter { $0.date >= start && ($0.date < end || (index == 7 && $0.date <= end)) }
+            return (inBucket.count, inBucket.reduce(0) { $0 + $1.durationMinutes })
+        }
+    }
+
+    /// Ø Veränderung des e1RM aller Übungen mit mindestens zwei Einheiten im Zeitraum (erste → letzte),
+    /// dazu der Verlauf (je Abschnitt Ø relativer Stand aller Übungen) für die Sparkline.
+    private func strengthGain(_ list: [ExerciseProgress]) -> (percent: Double, curve: [Double])? {
+        let weighted = list.compactMap { progress -> [ExerciseSessionStat]? in
+            let inPeriod = progress.sessions.filter { $0.date >= periodStart && !$0.isBodyweight && $0.e1RM > 0 }
+            return inPeriod.count >= 2 ? inPeriod : nil
+        }
+        guard !weighted.isEmpty else { return nil }
+        let changes = weighted.map { ($0.last!.e1RM - $0.first!.e1RM) / $0.first!.e1RM * 100 }
+        let percent = changes.reduce(0, +) / Double(changes.count)
+        let span = periodEnd.timeIntervalSince(periodStart) / 8
+        let curve: [Double] = (0..<8).map { index -> Double in
+            let end = periodStart.addingTimeInterval(span * Double(index + 1))
+            let ratios = weighted.map { sessions -> Double in
+                let base = sessions.first!.e1RM
+                let latest = sessions.last { $0.date <= end } ?? sessions.first!
+                return latest.e1RM / base
+            }
+            return ratios.reduce(0, +) / Double(ratios.count)
+        }
+        return (percent, curve)
+    }
+
+    // MARK: - Einheiten pro Woche
+
+    private struct BarBucket: Identifiable {
+        let id: Int
+        let start: Date
         let label: String
         let kraft: Int
         let cardio: Int
@@ -134,807 +236,682 @@ struct TrainingDevelopmentView: View {
         var total: Int { kraft + cardio + mobility }
     }
 
-    private var weeklyBuckets: [WeekBucket] {
-        guard let thisWeekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return [] }
-        return (0..<4).reversed().map { weeksAgo in
-            let weekStart = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: thisWeekStart) ?? thisWeekStart
-            let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
-            let sessions = allEntries.filter { $0.date >= weekStart && $0.date < weekEnd }
-            let kraft = sessions.filter { $0.type.group == .kraft }.count
-            let cardio = sessions.filter { $0.type.group == .cardio }.count
-            let mobility = sessions.filter { $0.type.group == .mobility }.count
-            let weekNum = calendar.component(.weekOfYear, from: weekStart)
-            return WeekBucket(label: "KW \(weekNum)", kraft: kraft, cardio: cardio, mobility: mobility)
+    /// 4 W: 4 Wochen, 3 M: 13 Wochen, 6 M: 26 Wochen, 1 J: 12 Monate.
+    private func barBuckets(_ entries: [WorkoutDisplayEntry]) -> [BarBucket] {
+        let byMonth = period == .oneYear
+        let count: Int
+        switch period {
+        case .fourWeeks: count = 4
+        case .threeMonths: count = 13
+        case .sixMonths: count = 26
+        case .oneYear: count = 12
+        }
+        let component: Calendar.Component = byMonth ? .month : .weekOfYear
+        guard let currentStart = calendar.dateInterval(of: component, for: Date())?.start else { return [] }
+        return (0..<count).compactMap { index -> BarBucket? in
+            let offset = index - (count - 1)
+            guard let start = calendar.date(byAdding: component, value: offset, to: currentStart),
+                  let end = calendar.date(byAdding: component, value: 1, to: start) else { return nil }
+            let inBucket = entries.filter { $0.date >= start && $0.date < end }
+            let label = byMonth ? Self.monthFormatter.string(from: start).replacingOccurrences(of: ".", with: "") : DevFormat.shortDate(start)
+            return BarBucket(
+                id: index, start: start, label: label,
+                kraft: inBucket.filter { $0.type.group == .kraft }.count,
+                cardio: inBucket.filter { $0.type.group == .cardio }.count,
+                mobility: inBucket.filter { $0.type.group == .mobility }.count
+            )
         }
     }
 
-    private var weeklyChartMaxValue: Int { max(weeklyBuckets.map(\.total).max() ?? 0, goalTarget, 1) }
-    private let weeklyChartHeight: CGFloat = 120
+    private static let monthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "MMM"
+        return formatter
+    }()
 
-    // MARK: - Trainingsbelastung (ACR)
+    private func weeklyCard(entries: [WorkoutDisplayEntry], current: [WorkoutDisplayEntry], previous: [WorkoutDisplayEntry]) -> some View {
+        let buckets = barBuckets(entries)
+        let goal = period == .oneYear ? Double(goalsStore.targetWeeklyWorkouts) * 4.35 : Double(goalsStore.targetWeeklyWorkouts)
+        let maxValue = max(Double(buckets.map(\.total).max() ?? 0), goal, 1) * 1.1
+        let chartHeight: CGFloat = 150
+        let selected = scrubIndex(weeklyScrub, count: buckets.count)
+        let compact = buckets.count <= 6
 
-    private func dailyLoad(on day: Date) -> Double {
-        allEntries
-            .filter { calendar.isDate($0.date, inSameDayAs: day) }
-            .reduce(0.0) { $0 + Double($1.durationMinutes) * Double($1.rpe ?? 5) }
-    }
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(period == .oneYear ? "Einheiten pro Monat" : "Einheiten pro Woche")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Text("gestrichelt: Ziel")
+                    .font(AppPalette.font(11.5))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
 
-    private func acuteLoad(asOf day: Date) -> Double {
-        (0..<7).reduce(0.0) { sum, offset in
-            sum + dailyLoad(on: calendar.date(byAdding: .day, value: -offset, to: day) ?? day)
-        }
-    }
+            GeometryReader { geo in
+                let spacing: CGFloat = compact ? 18 : (buckets.count > 20 ? 4 : 8)
+                let barWidth = max(4, (geo.size.width - 12 - spacing * CGFloat(max(buckets.count - 1, 0))) / CGFloat(max(buckets.count, 1)))
+                let radius = min(8, barWidth / 2)
+                let unit = chartHeight / CGFloat(maxValue)
+                ZStack(alignment: .bottomLeading) {
+                    HStack(alignment: .bottom, spacing: spacing) {
+                        ForEach(buckets) { bucket in
+                            VStack(spacing: 3) {
+                                segment(bucket.mobility, color: AppPalette.accentBlue, unit: unit, radius: radius)
+                                segment(bucket.cardio, color: AppPalette.accentCoral, unit: unit, radius: radius)
+                                segment(bucket.kraft, color: AppPalette.fillSuccess.opacity(0.85), unit: unit, radius: radius)
+                            }
+                            .frame(width: barWidth)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .growY()
+                            .opacity(selected == nil || selected == bucket.id ? 1 : 0.35)
+                        }
+                    }
+                    .padding(.horizontal, 6)
 
-    private func chronicLoad(asOf day: Date) -> Double {
-        let sum = (0..<28).reduce(0.0) { sum, offset in
-            sum + dailyLoad(on: calendar.date(byAdding: .day, value: -offset, to: day) ?? day)
-        }
-        return sum / 4
-    }
+                    Rectangle()
+                        .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .foregroundStyle(Color.white.opacity(0.35))
+                        .frame(height: 1)
+                        .offset(y: -CGFloat(goal) * unit)
+                }
+            }
+            .frame(height: chartHeight)
+            .chartScrub($weeklyScrub)
+            .overlay {
+                if let selected, buckets.indices.contains(selected) {
+                    let bucket = buckets[selected]
+                    TooltipLayer(
+                        anchor: (Double(selected) + 0.5) / Double(buckets.count),
+                        title: (period == .oneYear ? bucket.label : "Woche ab \(bucket.label)") + " · \(bucket.total)",
+                        lines: [
+                            TooltipLine(text: "Kraft \(bucket.kraft)", color: AppPalette.fillSuccess),
+                            TooltipLine(text: "Cardio \(bucket.cardio)", color: AppPalette.accentCoral),
+                            TooltipLine(text: "Mobility \(bucket.mobility)", color: AppPalette.accentBlue),
+                        ],
+                        yOffset: -10
+                    )
+                }
+            }
+            .sensoryFeedback(.selection, trigger: selected)
+            .animation(.easeOut(duration: 0.18), value: selected)
 
-    private var acuteLoadToday: Double { acuteLoad(asOf: Date()) }
-    private var chronicLoadToday: Double { chronicLoad(asOf: Date()) }
-    private var loadRatio: Double {
-        chronicLoadToday > 0 ? acuteLoadToday / chronicLoadToday : (acuteLoadToday > 0 ? 2 : 1)
-    }
-    private var loadBadge: (label: String, color: Color) {
-        switch loadRatio {
-        case ..<0.8: return ("Reduziert", AppPalette.accentBlue)
-        case 0.8...1.3: return ("Optimal", AppPalette.fillSuccess)
-        default: return ("Erhöht", AppPalette.accentCoral)
-        }
-    }
-
-    private var acrSamplePoints: [(acute: Double, chronic: Double)] {
-        let today = calendar.startOfDay(for: Date())
-        return (0..<8).map { i in
-            let daysAgo = (7 - i) * 4
-            let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
-            return (acuteLoad(asOf: day), chronicLoad(asOf: day))
-        }
-    }
-
-    // MARK: - Trends
-
-    private func recoveryAverage(_ path: KeyPath<RecoveryMetrics, Double?>, _ start: Date, _ end: Date) -> Double? {
-        let values = recoveryHistory.filter { $0.date >= start && $0.date < end }.compactMap { $0[keyPath: path] }
-        guard !values.isEmpty else { return nil }
-        return values.reduce(0, +) / Double(values.count)
-    }
-
-    fileprivate struct TrendRowModel {
-        enum Direction { case up, down, stable }
-        let title: String
-        let previousLabel: String
-        let valueLabel: String
-        let direction: Direction
-        let isFavorable: Bool
-    }
-
-    private func trendRow(title: String, current: Double?, previous: Double?, higherIsBetter: Bool, unit: (Double) -> String) -> TrendRowModel? {
-        guard let current else { return nil }
-        var direction: TrendRowModel.Direction = .stable
-        var isFavorable = false
-        if let previous {
-            let delta = current - previous
-            let threshold = max(abs(previous), abs(current), 1) * 0.02
-            if abs(delta) < threshold {
-                direction = .stable
-            } else if delta > 0 {
-                direction = .up
-                isFavorable = higherIsBetter
+            if compact {
+                HStack(spacing: 18) {
+                    ForEach(buckets) { bucket in
+                        VStack(spacing: 2) {
+                            Text("\(bucket.total)")
+                                .font(AppPalette.font(13, .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                            Text(bucket.label)
+                                .font(AppPalette.font(11))
+                                .foregroundStyle(AppPalette.textMuted)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.horizontal, 6)
+                .monospacedDigit()
             } else {
-                direction = .down
-                isFavorable = !higherIsBetter
+                let picks = [0, buckets.count / 3, 2 * buckets.count / 3, buckets.count - 1]
+                HStack {
+                    ForEach(Array(picks.enumerated()), id: \.offset) { position, index in
+                        if buckets.indices.contains(index) {
+                            Text(buckets[index].label)
+                                .frame(maxWidth: .infinity, alignment: position == 0 ? .leading : (position == picks.count - 1 ? .trailing : .center))
+                        }
+                    }
+                }
+                .font(AppPalette.font(11))
+                .foregroundStyle(AppPalette.textMuted)
+            }
+
+            HStack(spacing: 16) {
+                legend(AppPalette.fillSuccess, "Kraft")
+                legend(AppPalette.accentCoral, "Cardio")
+                legend(AppPalette.accentBlue, "Mobility")
+            }
+
+            InsightBox(text: weeklyInsight(current: current, previous: previous))
+        }
+        .playfulCard()
+    }
+
+    @ViewBuilder
+    private func segment(_ count: Int, color: Color, unit: CGFloat, radius: CGFloat) -> some View {
+        if count > 0 {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(color)
+                .frame(height: max(CGFloat(count) * unit - 3, 6))
+        }
+    }
+
+    private func legend(_ color: Color, _ label: String) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 8, height: 8)
+            Text(label).font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+        }
+    }
+
+    private func weeklyInsight(current: [WorkoutDisplayEntry], previous: [WorkoutDisplayEntry]) -> String {
+        guard !current.isEmpty else { return "In diesem Zeitraum gibt es noch keine Einheiten – trag dein nächstes Workout ein." }
+        let minutes = current.reduce(0) { $0 + $1.durationMinutes }
+        let previousMinutes = previous.reduce(0) { $0 + $1.durationMinutes }
+        var parts: [String] = []
+        if previousMinutes > 0 {
+            let change = Double(minutes - previousMinutes) / Double(previousMinutes)
+            if change > 0.05 { parts.append("Mehr Trainingszeit als in der Vorperiode.") }
+            else if change < -0.05 { parts.append("Weniger Trainingszeit als in der Vorperiode.") }
+            else { parts.append("Trainingszeit stabil zur Vorperiode.") }
+        }
+        let goal = goalsStore.targetWeeklyWorkouts
+        guard let firstWeek = calendar.dateInterval(of: .weekOfYear, for: periodStart)?.start else { return parts.joined(separator: " ") }
+        var weeks: [Date] = []
+        var cursor = firstWeek
+        while cursor <= periodEnd, weeks.count < 60 {
+            weeks.append(cursor)
+            guard let next = calendar.date(byAdding: .weekOfYear, value: 1, to: cursor) else { break }
+            cursor = next
+        }
+        // Die laufende Woche zählt erst, wenn sie das Ziel schon erreicht hat.
+        let completed = weeks.filter { week in
+            (calendar.dateInterval(of: .weekOfYear, for: week)?.end ?? week) <= Date() || store.doneCount(inWeekOf: week) >= goal
+        }
+        let met = completed.filter { store.doneCount(inWeekOf: $0) >= goal }.count
+        if !completed.isEmpty, goal > 0 {
+            if met == completed.count {
+                parts.append("Das Wochenziel hast du in allen \(completed.count) Wochen erreicht – stark.")
+            } else {
+                parts.append("Das Wochenziel hast du in \(met) von \(completed.count) Wochen erreicht – eine kurze Zusatzeinheit pro Woche würde reichen.")
             }
         }
-        let previousLabel = previous.map { "vorher \(unit($0))" } ?? "keine Vorperiode"
-        return TrendRowModel(title: title, previousLabel: previousLabel, valueLabel: unit(current), direction: direction, isFavorable: isFavorable)
+        return parts.joined(separator: " ")
     }
 
-    private var trendRows: [TrendRowModel] {
-        var rows: [TrendRowModel] = []
+    // MARK: - Kraft · Fortschritt pro Übung
 
-        let currentWeeklyMinutes = Double(totalMinutes) / Double(weeksInPeriod)
-        let previousWeeklyMinutes = Double(previousTotalMinutes) / Double(weeksInPeriod)
-        if let row = trendRow(
-            title: "Trainingszeit / Woche",
-            current: currentWeeklyMinutes,
-            previous: previousWeeklyMinutes,
-            higherIsBetter: true,
-            unit: { hoursMinutesLongLabel(Int($0.rounded())) }
-        ) { rows.append(row) }
+    private var exerciseProgress: [ExerciseProgress] {
+        ExerciseProgress.build(history: store.history, templates: store.templates)
+    }
 
-        if let row = trendRow(
-            title: "VO₂max",
-            current: recoveryAverage(\.vo2Max, periodStart, periodEnd),
-            previous: recoveryAverage(\.vo2Max, previousPeriodStart, periodStart),
-            higherIsBetter: true,
-            unit: { String(format: "%.1f", $0) }
-        ) { rows.append(row) }
+    /// Übungen mit mindestens einer Einheit im Zeitraum.
+    private func activeExercises(_ list: [ExerciseProgress]) -> [ExerciseProgress] {
+        list.filter { ($0.last?.date ?? .distantPast) >= periodStart }
+    }
 
-        if let row = trendRow(
-            title: "Ruhepuls",
-            current: recoveryAverage(\.restingHeartRate, periodStart, periodEnd),
-            previous: recoveryAverage(\.restingHeartRate, previousPeriodStart, periodStart),
-            higherIsBetter: false,
-            unit: { "\(Int($0.rounded())) bpm" }
-        ) { rows.append(row) }
+    private func groupName(_ progress: ExerciseProgress) -> String { progress.group ?? "Weitere" }
 
-        if let row = trendRow(
-            title: "HRV",
-            current: recoveryAverage(\.heartRateVariability, periodStart, periodEnd),
-            previous: recoveryAverage(\.heartRateVariability, previousPeriodStart, periodStart),
-            higherIsBetter: true,
-            unit: { "\(Int($0.rounded())) ms" }
-        ) { rows.append(row) }
+    @ViewBuilder
+    private func strengthSection(progressList: [ExerciseProgress], proxy: ScrollViewProxy) -> some View {
+        let active = activeExercises(progressList)
+        let groups = active.reduce(into: [String]()) { result, progress in
+            let name = groupName(progress)
+            if !result.contains(name) { result.append(name) }
+        }
+        let filtered = active.filter { groupFilter == nil || groupName($0) == groupFilter }
+        let selected = filtered.first { $0.name == selectedExercise } ?? filtered.first
 
-        return rows
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Kraft · Fortschritt pro Übung")
+                    .font(AppPalette.font(22, .bold))
+                    .tracking(-0.4)
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 12)
+
+            if active.isEmpty {
+                Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
+                    .font(AppPalette.font(14))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .subTile(padding: 16)
+            } else {
+                summaryTiles(active)
+
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        chip("Alle", isActive: groupFilter == nil) { groupFilter = nil }
+                        ForEach(groups, id: \.self) { group in
+                            chip(group, isActive: groupFilter == group) { groupFilter = group }
+                        }
+                    }
+                    .padding(.horizontal, 1)
+                }
+                .scrollIndicators(.hidden)
+
+                if let selected {
+                    selectedCard(selected)
+                        .id("exerciseCard")
+                }
+
+                ForEach(groups.filter { groupFilter == nil || $0 == groupFilter }, id: \.self) { group in
+                    VStack(alignment: .leading, spacing: 10) {
+                        PremiumLabel(text: group)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 6)
+                        GroupList {
+                            let rows = filtered.filter { groupName($0) == group }
+                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, progress in
+                                if index > 0 { GroupDivider(inset: 18) }
+                                exerciseRow(progress, isSelected: progress.name == selected?.name) {
+                                    withAnimation(.premium(0.35)) { selectedExercise = progress.name }
+                                    withAnimation(PremiumMotion.ease(0.6)) { proxy.scrollTo("exerciseCard", anchor: .top) }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                newBestsSection(active)
+            }
+        }
+        .animation(.premium(0.35), value: groupFilter)
+    }
+
+    private func summaryTiles(_ list: [ExerciseProgress]) -> some View {
+        let bests = list.reduce(0) { $0 + $1.prCount(since: periodStart) }
+        let comparable = list.filter { $0.sessions.count >= 2 }
+        let rising = comparable.filter { $0.status == .best || $0.status == .rising }.count
+        let stagnant = comparable.filter { $0.status == .stagnant }
+        return HStack(spacing: 8) {
+            summaryTile(label: "Bestwerte", value: "\(bests)", suffix: nil, color: AppPalette.fillSuccess, caption: period.within)
+            summaryTile(label: "Steigend", value: "\(rising)", suffix: " / \(comparable.count)", color: AppPalette.textPrimary, caption: "Übungen")
+            summaryTile(label: "Stagniert", value: "\(stagnant.count)", suffix: nil, color: AppPalette.age,
+                        caption: stagnant.first.map { $0.name } ?? "keine")
+        }
+    }
+
+    private func summaryTile(label: String, value: String, suffix: String?, color: Color, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            PremiumLabel(text: label, size: 9.5)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(value)
+                    .font(AppPalette.font(26, .light))
+                    .foregroundStyle(color)
+                if let suffix {
+                    Text(suffix)
+                        .font(AppPalette.font(13, .medium))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+            }
+            .monospacedDigit()
+            Text(caption)
+                .font(AppPalette.font(11.5))
+                .foregroundStyle(AppPalette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .subTile(padding: 14)
+    }
+
+    private func chip(_ title: String, isActive: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppPalette.font(14, .bold))
+                .foregroundStyle(isActive ? AppPalette.fillSuccess : AppPalette.textPrimary)
+                .padding(.horizontal, 18)
+                .frame(height: 40)
+                .background(isActive ? AppPalette.fillSuccess.opacity(0.12) : Color.white.opacity(0.05), in: Capsule())
+                .overlay(Capsule().strokeBorder(isActive ? AppPalette.fillSuccess.opacity(0.45) : Color.white.opacity(0.08), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
+        .sensoryFeedback(.selection, trigger: isActive)
+    }
+
+    // MARK: Ausgewählte Übung
+
+    private func selectedCard(_ progress: ExerciseProgress) -> some View {
+        let metrics: [ProgressMetric] = progress.isBodyweight ? [.reps, .volume] : [.e1rm, .topSet, .volume]
+        let metric = metrics.contains(cardMetric) ? cardMetric : metrics[0]
+        let recent = progress.recent
+        let values = recent.map { metric.value($0) }
+        let first = values.first ?? 0, last = values.last ?? 0
+        let delta = last - first
+        let percent = first > 0 ? delta / first * 100 : 0
+
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(progress.name)
+                        .font(AppPalette.font(20, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    if !progress.subtitle.isEmpty {
+                        Text(progress.subtitle)
+                            .font(AppPalette.font(12.5))
+                            .foregroundStyle(AppPalette.textSecondary)
+                    }
+                }
+                Spacer()
+                Button {
+                    withAnimation(PremiumMotion.push) { detailExercise = progress.name }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Details").font(AppPalette.font(14, .bold))
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+
+            FullWidthSegmented(
+                options: metrics.map { (value: $0, label: $0.label) },
+                selection: Binding(get: { metric }, set: { cardMetric = $0 })
+            )
+
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(metric.format(last, bodyweight: progress.isBodyweight))
+                    .font(AppPalette.font(56, .ultraLight))
+                    .tracking(-2.5)
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .contentTransition(.numericText())
+                Text(metric.unit(bodyweight: progress.isBodyweight))
+                    .font(AppPalette.font(15, .medium))
+                    .foregroundStyle(AppPalette.textSecondary)
+                Spacer(minLength: 4)
+                if values.count >= 2 {
+                    Text("\(delta >= 0 ? "+" : "−")\(metric.format(abs(delta), bodyweight: progress.isBodyweight))\(progress.isBodyweight || metric == .reps ? "" : " kg") · \(DevFormat.signedPercent(percent))")
+                        .font(AppPalette.font(13, .bold))
+                        .foregroundStyle(delta > 0 ? AppPalette.fillSuccess : (delta < 0 ? AppPalette.accentCoral : AppPalette.age))
+                        .monospacedDigit()
+                }
+            }
+
+            ProgressLineChart(
+                values: values,
+                dates: recent.map(\.date),
+                prFlags: recent.map(\.isPR),
+                height: 150,
+                format: { metric.format($0, bodyweight: progress.isBodyweight) },
+                unit: metric.unit(bodyweight: progress.isBodyweight)
+            )
+            .id("\(progress.name)-\(metric.rawValue)")
+
+            HStack(spacing: 6) {
+                Circle().fill(AppPalette.fillSuccess).frame(width: 8, height: 8)
+                Text("Bestwert erreicht").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+            }
+
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 10) {
+                    PremiumLabel(text: "Bester Satz", size: 9.5)
+                    if let best = progress.heaviestSet {
+                        Text("\(best.set.longText) · \(DevFormat.shortDate(best.date))")
+                            .font(AppPalette.font(14.5, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .subTile(padding: 14)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    PremiumLabel(text: "Letzte Einheit", size: 9.5)
+                    FlowLayout(spacing: 6, lineSpacing: 6) {
+                        ForEach(Array((progress.last?.sets ?? []).enumerated()), id: \.offset) { _, set in
+                            Text(set.shortText)
+                                .font(AppPalette.font(12.5, .semibold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                                .padding(.horizontal, 8)
+                                .frame(height: 26)
+                                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .subTile(padding: 14)
+            }
+
+            if let suggestion = progress.suggestion {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(AppPalette.age)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 5) {
+                        PremiumLabel(text: "Nächstes Mal", color: AppPalette.age, size: 10)
+                        Text(suggestion.short)
+                            .font(AppPalette.font(14.5))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(16)
+                .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
+            }
+        }
+        .playfulCard()
+        .animation(.premium(0.35), value: progress.name)
+    }
+
+    // MARK: Übungsliste
+
+    private func exerciseRow(_ progress: ExerciseProgress, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        let status = progress.status
+        let statusColor: Color = status == .stagnant ? AppPalette.age : (status == .falling ? AppPalette.accentCoral : AppPalette.fillSuccess)
+        let percent = progress.change?.percent ?? 0
+        let subtitle = progress.last.map { "\($0.topSet.longText) · \(PremiumFormat.weekdayShort($0.date))" } ?? ""
+
+        return Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(progress.name)
+                            .font(AppPalette.font(15.5, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .lineLimit(1)
+                        if let badge = status.badge {
+                            StatusBadge(text: badge, color: statusColor)
+                        }
+                    }
+                    Text(subtitle)
+                        .font(AppPalette.font(12.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                Sparkline(values: progress.recent.map(\.primaryValue), color: statusColor)
+                    .frame(width: 76, height: 24)
+                Text(progress.sessions.count >= 2 ? DevFormat.signedPercent(percent) : "neu")
+                    .font(AppPalette.font(14, .bold))
+                    .foregroundStyle(progress.sessions.count >= 2 ? statusColor : AppPalette.textMuted)
+                    .monospacedDigit()
+                    .frame(minWidth: 52, alignment: .trailing)
+            }
+            .padding(.horizontal, 18)
+            .frame(minHeight: 66)
+            .contentShape(Rectangle())
+            .overlay(alignment: .leading) {
+                if isSelected {
+                    Capsule()
+                        .fill(AppPalette.fillSuccess)
+                        .frame(width: 3)
+                        .padding(.vertical, 12)
+                        .transition(.opacity)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Neue Bestwerte
+
+    @ViewBuilder
+    private func newBestsSection(_ list: [ExerciseProgress]) -> some View {
+        let all: [(String, ExerciseSessionStat)] = list.flatMap { progress -> [(String, ExerciseSessionStat)] in
+            progress.sessions.filter { $0.isPR && $0.date >= periodStart }.map { (progress.name, $0) }
+        }
+        let bests = Array(all.sorted { $0.1.date > $1.1.date }.prefix(5))
+        if !bests.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                PremiumLabel(text: "Neue Bestwerte")
+                    .padding(.horizontal, 4)
+                    .padding(.top, 6)
+                GroupList {
+                    ForEach(Array(bests.enumerated()), id: \.offset) { index, entry in
+                        if index > 0 { GroupDivider(inset: 18) }
+                        Button {
+                            withAnimation(PremiumMotion.push) { detailExercise = entry.0 }
+                        } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "arrow.up")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(AppPalette.fillSuccess)
+                                    .frame(width: 34, height: 34)
+                                    .background(AppPalette.fillSuccess.opacity(0.12), in: Circle())
+                                Text(entry.0)
+                                    .font(AppPalette.font(15, .semibold))
+                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .lineLimit(1)
+                                Spacer(minLength: 6)
+                                Text(entry.1.topSet.longText)
+                                    .font(AppPalette.font(14, .bold))
+                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .monospacedDigit()
+                                Text(DevFormat.weekdayDate(entry.1.date))
+                                    .font(AppPalette.font(12.5))
+                                    .foregroundStyle(AppPalette.textMuted)
+                                    .frame(minWidth: 62, alignment: .trailing)
+                            }
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 62)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - Herzfrequenzzonen
 
-    private var zoneDurationsInPeriod: [HeartRateZone: TimeInterval] {
-        var totals: [HeartRateZone: TimeInterval] = [:]
-        for day in strainHistory where day.date >= periodStart && day.date <= periodEnd {
-            for zd in day.zoneDurations {
-                totals[zd.zone, default: 0] += zd.duration
-            }
-        }
-        return totals
-    }
-    private var totalZoneDuration: TimeInterval { zoneDurationsInPeriod.values.reduce(0, +) }
-
-    private func zoneLabel(_ zone: HeartRateZone) -> String {
+    private static func zoneLabel(_ zone: HeartRateZone) -> String {
         switch zone {
         case .zone1: return "Zone 1 · Regeneration"
         case .zone2: return "Zone 2 · Grundlage"
-        case .zone3: return "Zone 3 · Tempo"
+        case .zone3: return "Zone 3 · Aerob"
         case .zone4: return "Zone 4 · Schwelle"
         case .zone5: return "Zone 5 · Maximal"
         }
     }
-    private func zoneColor(_ zone: HeartRateZone) -> Color {
+
+    private static func zoneColor(_ zone: HeartRateZone) -> Color {
         switch zone {
-        case .zone1: return Color(hex: "#5B6B8C")
+        case .zone1: return Color(hex: "#8FA6F0")
         case .zone2: return AppPalette.accentBlue
         case .zone3: return AppPalette.fillSuccess
         case .zone4: return AppPalette.accentCoral
-        case .zone5: return AppPalette.accentRed
+        case .zone5: return Color(hex: "#F59A8F")
         }
     }
 
-    // MARK: - Verteilung nach Art
-
-    private struct TypeDistributionEntry {
-        let type: WorkoutType
-        let count: Int
-        let minutes: Int
-    }
-    private var typeDistribution: [TypeDistributionEntry] {
-        Dictionary(grouping: sessionsInPeriod, by: \.type)
-            .map { TypeDistributionEntry(type: $0.key, count: $0.value.count, minutes: $0.value.reduce(0) { $0 + $1.durationMinutes }) }
-            .sorted { $0.minutes > $1.minutes }
-    }
-    private var typeDistributionMax: Int { max(typeDistribution.map(\.minutes).max() ?? 0, 1) }
-
-    // MARK: - Konsistenz
-
-    private struct ConsistencyWeek {
-        let label: String
-        let levels: [Int]
-    }
-    private var consistencyWeeks: [ConsistencyWeek] {
-        guard let thisWeekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return [] }
-        var weekStarts: [Date] = []
-        var dayLoads: [Date: Double] = [:]
-        for weeksAgo in (0..<4).reversed() {
-            let weekStart = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: thisWeekStart) ?? thisWeekStart
-            weekStarts.append(weekStart)
-            for offset in 0..<7 {
-                let day = calendar.date(byAdding: .day, value: offset, to: weekStart) ?? weekStart
-                dayLoads[calendar.startOfDay(for: day)] = dailyLoad(on: day)
-            }
+    private var heartRateZonesCard: some View {
+        var totals: [HeartRateZone: TimeInterval] = [:]
+        for day in strainHistory where day.date >= periodStart && day.date <= periodEnd {
+            for duration in day.zoneDurations { totals[duration.zone, default: 0] += duration.duration }
         }
-        let maxLoad = dayLoads.values.max() ?? 0
-        return weekStarts.map { weekStart in
-            let weekNum = calendar.component(.weekOfYear, from: weekStart)
-            let levels = (0..<7).map { offset -> Int in
-                let day = calendar.date(byAdding: .day, value: offset, to: weekStart) ?? weekStart
-                let load = dayLoads[calendar.startOfDay(for: day)] ?? 0
-                guard load > 0, maxLoad > 0 else { return 0 }
-                let ratio = load / maxLoad
-                return ratio > 0.66 ? 3 : (ratio > 0.33 ? 2 : 1)
-            }
-            return ConsistencyWeek(label: "KW \(weekNum)", levels: levels)
-        }
-    }
-    private func heatColor(_ level: Int) -> Color {
-        switch level {
-        case 3: return AppPalette.fillSuccess
-        case 2: return Color(hex: "#4AA384")
-        case 1: return Color(hex: "#2F5A4B")
-        default: return Color.white.opacity(0.06)
-        }
-    }
-    private var mostFrequentWeekday: String? {
-        let symbols = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
-        var counts: [Int: Int] = [:]
-        for session in sessionsInPeriod {
-            let raw = calendar.component(.weekday, from: session.date)
-            let idx = (raw + 5) % 7
-            counts[idx, default: 0] += 1
-        }
-        guard let best = counts.max(by: { $0.value < $1.value })?.key else { return nil }
-        return symbols[best]
-    }
+        let total = totals.values.reduce(0, +)
 
-    // MARK: - Body
-
-    var body: some View {
-        ZStack {
-            ScreenGlow(style: .home)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    Text("Trainingsentwicklung")
-                        .font(AppPalette.font(32, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-
-                    periodPicker
-                    einordnungCard
-                    statGrid
-                    weeklySection
-                    loadSection
-                    if !trendRows.isEmpty { trendsSection }
-                    heartRateZonesSection
-                    typeDistributionSection
-                    consistencySection
-                }
-                .padding(16)
-                .padding(.bottom, 24)
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack {
-            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zur Übersicht") { dismiss() }
-            Spacer()
-        }
-    }
-
-    private var periodPicker: some View {
-        HStack(spacing: 4) {
-            ForEach(Period.allCases) { p in
-                Button { period = p } label: {
-                    Text(p.label)
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(p == period ? AppPalette.textPrimary : AppPalette.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(p == period ? AnyShapeStyle(Color.white.opacity(0.12)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                }
-                .buttonStyle(PlayfulPressStyle())
-            }
-        }
-        .padding(4)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    private var einordnungCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Circle().fill(AppPalette.fillSuccess).frame(width: 8, height: 8)
-                Text("EINORDNUNG")
-                    .font(AppPalette.font(13, .bold))
-                    .tracking(1.5)
-                    .foregroundStyle(AppPalette.fillSuccess)
-            }
-            Text(einordnungHeadline)
-                .font(AppPalette.font(22, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            Text(einordnungBody)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textSecondary)
-        }
-        .padding(20)
-        .playfulCard()
-    }
-
-    private var statGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            DevStatTile(
-                label: "Einheiten",
-                value: "\(unitCount)",
-                valueUnit: nil,
-                caption: unitDelta == 0 ? "unverändert" : "\(unitDelta > 0 ? "+" : "")\(unitDelta) ggü. Vorperiode",
-                captionColor: unitDelta > 0 ? AppPalette.fillSuccess : (unitDelta < 0 ? AppPalette.accentCoral : AppPalette.textSecondary)
-            )
-            DevStatTile(
-                label: "Trainingszeit",
-                value: hoursMinutesLabel(totalMinutes),
-                valueUnit: "h",
-                caption: minutesDeltaPercent.map { "\($0 > 0 ? "+" : "")\($0) %" } ?? "unverändert",
-                captionColor: (minutesDeltaPercent ?? 0) > 0 ? AppPalette.fillSuccess : ((minutesDeltaPercent ?? 0) < 0 ? AppPalette.accentCoral : AppPalette.textSecondary)
-            )
-            DevStatTile(
-                label: "Zielerreichung",
-                value: "\(goalAchievement.percent)",
-                valueUnit: "%",
-                caption: "\(goalAchievement.done) von \(goalAchievement.target) Einheiten",
-                captionColor: AppPalette.textSecondary
-            )
-            DevStatTile(
-                label: "Ø Dauer",
-                value: "\(avgDuration)",
-                valueUnit: "min",
-                caption: avgDurationCaption.text,
-                captionColor: avgDurationCaption.color
-            )
-        }
-    }
-
-    private var weeklySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Einheiten pro Woche").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
-                Text("Nach Art, gestrichelt: dein Wochenziel").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-            }
-
-            let scale = weeklyChartHeight / CGFloat(weeklyChartMaxValue)
-            let selectedWeek = scrubIndex(weeklyScrub, count: weeklyBuckets.count)
-            VStack(spacing: 8) {
-                HStack(alignment: .bottom, spacing: 20) {
-                    ForEach(Array(weeklyBuckets.enumerated()), id: \.element.label) { index, bucket in
-                        VStack(spacing: 2) {
-                            if bucket.mobility > 0 {
-                                Rectangle().fill(AppPalette.accentBlue).frame(height: max(CGFloat(bucket.mobility) * scale, 2))
-                            }
-                            if bucket.cardio > 0 {
-                                Rectangle().fill(AppPalette.accentCoral).frame(height: max(CGFloat(bucket.cardio) * scale, 2))
-                            }
-                            if bucket.kraft > 0 {
-                                Rectangle().fill(AppPalette.fillSuccess).frame(height: max(CGFloat(bucket.kraft) * scale, 2))
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .opacity(selectedWeek == nil || selectedWeek == index ? 1 : 0.35)
-                    }
-                }
-                .frame(height: weeklyChartHeight, alignment: .bottom)
-                .chartScrub($weeklyScrub)
-                .overlay {
-                    if let selectedWeek, weeklyBuckets.indices.contains(selectedWeek) {
-                        let bucket = weeklyBuckets[selectedWeek]
-                        TooltipLayer(
-                            anchor: (Double(selectedWeek) + 0.5) / Double(weeklyBuckets.count),
-                            title: "\(bucket.label) · \(bucket.total) Einheit\(bucket.total == 1 ? "" : "en")",
-                            lines: [
-                                TooltipLine(text: "Kraft \(bucket.kraft)", color: AppPalette.fillSuccess),
-                                TooltipLine(text: "Cardio \(bucket.cardio)", color: AppPalette.accentCoral),
-                                TooltipLine(text: "Mobility \(bucket.mobility)", color: AppPalette.accentBlue),
-                            ],
-                            yOffset: -10
-                        )
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: selectedWeek)
-                .animation(.easeOut(duration: 0.18), value: selectedWeek)
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .stroke(style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                        .foregroundStyle(Color.white.opacity(0.4))
-                        .frame(height: 1.5)
-                        .offset(y: max(0, weeklyChartHeight - CGFloat(goalTarget) * scale))
-                }
-
-                HStack(spacing: 20) {
-                    ForEach(weeklyBuckets, id: \.label) { bucket in
-                        VStack(spacing: 2) {
-                            Text("\(bucket.total)").font(AppPalette.font(12.5, .bold)).foregroundStyle(AppPalette.textPrimary)
-                            Text(bucket.label).font(AppPalette.font(11.5)).foregroundStyle(AppPalette.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                }
-            }
-
-            HStack(spacing: 16) {
-                legendDot(color: AppPalette.fillSuccess, label: "Kraft")
-                legendDot(color: AppPalette.accentCoral, label: "Cardio")
-                legendDot(color: AppPalette.accentBlue, label: "Mobility")
-            }
-        }
-        .padding(20)
-        .playfulCard()
-    }
-
-    private func legendDot(color: Color, label: String) -> some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 10, height: 10)
-            Text(label).font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-        }
-    }
-
-    private var loadSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Trainingsbelastung").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
-                    Text("Dauer × Intensität (RPE)").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-                }
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Herzfrequenzzonen")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
-                Text(loadBadge.label)
-                    .font(AppPalette.font(13, .bold))
-                    .foregroundStyle(loadBadge.color)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(loadBadge.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text("alle Workouts mit Puls")
+                    .font(AppPalette.font(11.5))
+                    .foregroundStyle(AppPalette.textMuted)
             }
-
-            TrainingLoadChartView(points: acrSamplePoints)
-
-            HStack(spacing: 8) {
-                loadStatChip(label: "Akut (7 T.)", value: "\(Int(acuteLoadToday.rounded()))", color: AppPalette.fillSuccess)
-                loadStatChip(label: "Chronisch (28 T.)", value: "\(Int(chronicLoadToday.rounded()))", color: AppPalette.textPrimary)
-                loadStatChip(label: "Verhältnis", value: String(format: "%.2f", loadRatio), color: AppPalette.textPrimary)
-            }
-
-            Text("Grüner Bereich = 0,8–1,3 × deiner gewohnten Belastung. Darüber steigt das Überlastungsrisiko, darunter baust du eher ab.")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
-        }
-        .padding(20)
-        .playfulCard()
-    }
-
-    private func loadStatChip(label: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
-            Text(value).font(AppPalette.font(18, .bold)).foregroundStyle(color)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private var trendsSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Trends").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
-                Text("Aktueller Zeitraum vs. Vorperiode").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-            }
-            .padding(.bottom, 8)
-
-            ForEach(Array(trendRows.enumerated()), id: \.offset) { index, row in
-                TrendRow(model: row)
-                if index < trendRows.count - 1 {
-                    DashedDivider()
-                }
-            }
-        }
-        .padding(20)
-        .playfulCard()
-    }
-
-    private var heartRateZonesSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Herzfrequenzzonen").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
-                Text("Zeit je Zone, alle Workouts mit Puls").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-            }
-
-            if totalZoneDuration > 0 {
+            if total > 0 {
                 GeometryReader { geo in
-                    HStack(spacing: 2) {
-                        ForEach(HeartRateZone.allCases, id: \.self) { zone in
-                            let duration = zoneDurationsInPeriod[zone] ?? 0
-                            if duration > 0 {
-                                Rectangle().fill(zoneColor(zone)).frame(width: geo.size.width * CGFloat(duration / totalZoneDuration))
-                            }
+                    let zones = HeartRateZone.allCases.filter { (totals[$0] ?? 0) > 0 }
+                    let available = geo.size.width - 3 * CGFloat(max(zones.count - 1, 0))
+                    HStack(spacing: 3) {
+                        ForEach(zones, id: \.self) { zone in
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .fill(Self.zoneColor(zone))
+                                .frame(width: max(4, available * CGFloat((totals[zone] ?? 0) / total)))
                         }
                     }
+                    .growX()
                 }
                 .frame(height: 14)
                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(spacing: 0) {
                     ForEach(HeartRateZone.allCases, id: \.self) { zone in
-                        let duration = zoneDurationsInPeriod[zone] ?? 0
                         HStack(spacing: 10) {
-                            Circle().fill(zoneColor(zone)).frame(width: 10, height: 10)
-                            Text(zoneLabel(zone)).font(AppPalette.font(14)).foregroundStyle(AppPalette.textPrimary)
+                            Circle().fill(Self.zoneColor(zone)).frame(width: 8, height: 8)
+                            Text(Self.zoneLabel(zone))
+                                .font(AppPalette.font(13.5))
+                                .foregroundStyle(AppPalette.textPrimary)
                             Spacer()
-                            Text(durationLabel(duration)).font(AppPalette.font(13.5)).foregroundStyle(AppPalette.textSecondary)
+                            Text(DevFormat.longDuration(totals[zone] ?? 0))
+                                .font(AppPalette.font(13))
+                                .foregroundStyle(AppPalette.textSecondary)
+                                .monospacedDigit()
                         }
+                        .frame(minHeight: 32)
                     }
                 }
             } else {
-                Text("Noch keine Herzfrequenzdaten in diesem Zeitraum.")
+                Text("Noch keine Workouts mit Puls in diesem Zeitraum.")
                     .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-        }
-        .padding(20)
-        .playfulCard()
-    }
-
-    private var typeDistributionSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Verteilung nach Art").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
-
-            if typeDistribution.isEmpty {
-                Text("Noch keine Workouts in diesem Zeitraum.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textMuted)
-            } else {
-                ForEach(typeDistribution, id: \.type) { entry in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(entry.type.label).font(AppPalette.font(14, .semibold)).foregroundStyle(AppPalette.textPrimary)
-                            Spacer()
-                            Text("\(entry.count) × · \(durationLabel(entry.minutes))").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-                        }
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.06))
-                                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(entry.type.color)
-                                    .frame(width: geo.size.width * CGFloat(entry.minutes) / CGFloat(typeDistributionMax))
-                            }
-                        }
-                        .frame(height: 8)
-                    }
-                }
-            }
-        }
-        .padding(20)
-        .playfulCard()
-    }
-
-    private var consistencySection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Konsistenz").font(AppPalette.font(18, .bold)).foregroundStyle(AppPalette.textPrimary)
-                Text("Trainingstage, heller = höhere Belastung").font(AppPalette.font(13)).foregroundStyle(AppPalette.textSecondary)
-            }
-
-            VStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("").frame(width: 40)
-                    ForEach(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], id: \.self) { symbol in
-                        Text(symbol)
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textMuted)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                ForEach(consistencyWeeks, id: \.label) { week in
-                    HStack(spacing: 6) {
-                        Text(week.label)
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textMuted)
-                            .frame(width: 40, alignment: .leading)
-                        ForEach(Array(week.levels.enumerated()), id: \.offset) { _, level in
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(heatColor(level))
-                                .frame(height: 32)
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                }
-            }
-
-            HStack {
-                Text(mostFrequentWeekday.map { "Häufigster Trainingstag: \($0)" } ?? "Noch kein klares Muster")
-                    .font(AppPalette.font(13))
                     .foregroundStyle(AppPalette.textSecondary)
-                Spacer()
-                HStack(spacing: 4) {
-                    Text("weniger").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(heatColor(1)).frame(width: 12, height: 12)
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(heatColor(2)).frame(width: 12, height: 12)
-                    RoundedRectangle(cornerRadius: 3, style: .continuous).fill(heatColor(3)).frame(width: 12, height: 12)
-                    Text("mehr").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
-                }
             }
         }
-        .padding(20)
         .playfulCard()
     }
 }
 
-// MARK: - Hilfsfunktionen
+// MARK: - Trend-Kachel
 
-private func hoursMinutesLabel(_ minutes: Int) -> String {
-    let h = minutes / 60
-    let m = minutes % 60
-    return String(format: "%d:%02d", h, m)
-}
-
-private func hoursMinutesLongLabel(_ minutes: Int) -> String {
-    let h = minutes / 60
-    let m = minutes % 60
-    if h == 0 { return "\(m) min" }
-    return m == 0 ? "\(h) h" : "\(h) h \(m) min"
-}
-
-private func durationLabel(_ interval: TimeInterval) -> String {
-    let totalMinutes = Int((interval / 60).rounded())
-    return hoursMinutesLongLabel(totalMinutes)
-}
-
-private func durationLabel(_ minutes: Int) -> String {
-    hoursMinutesLongLabel(minutes)
-}
-
-// MARK: - Kleine Bausteine
-
-private struct DevStatTile: View {
+/// Kennzahl mit Sparkline: Label, Wert (dünn) + Einheit, Linie, farbige Veränderung.
+private struct TrendTile: View {
     let label: String
     let value: String
-    let valueUnit: String?
+    let unit: String?
+    let values: [Double]
+    let color: Color
     let caption: String
-    var captionColor: Color = AppPalette.textSecondary
+    let captionColor: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label)
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
+            PremiumLabel(text: label, size: 9.5)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(AppPalette.font(24, .bold))
+                    .font(AppPalette.font(28, .light))
+                    .tracking(-0.8)
                     .foregroundStyle(AppPalette.textPrimary)
-                if let valueUnit {
-                    Text(valueUnit)
-                        .font(AppPalette.font(14, .medium))
+                    .monospacedDigit()
+                if let unit {
+                    Text(unit)
+                        .font(AppPalette.font(13, .medium))
                         .foregroundStyle(AppPalette.textSecondary)
                 }
             }
+            Sparkline(values: values, color: color)
+                .frame(height: 34)
             Text(caption)
-                .font(AppPalette.font(12.5, .semibold))
+                .font(AppPalette.font(12, .bold))
                 .foregroundStyle(captionColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .subTile(padding: 14)
     }
-}
-
-private struct TrendRow: View {
-    let model: TrainingDevelopmentView.TrendRowModel
-
-    private var iconName: String {
-        switch model.direction {
-        case .up: return "arrow.up"
-        case .down: return "arrow.down"
-        case .stable: return "arrow.right"
-        }
-    }
-    private var iconColor: Color {
-        switch model.direction {
-        case .stable: return AppPalette.textSecondary
-        default: return model.isFavorable ? AppPalette.fillSuccess : AppPalette.accentRed
-        }
-    }
-    private var iconBackground: Color {
-        switch model.direction {
-        case .stable: return Color.white.opacity(0.06)
-        default: return model.isFavorable ? AppPalette.fillSuccess.opacity(0.14) : AppPalette.accentRed.opacity(0.14)
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle().fill(iconBackground)
-                Image(systemName: iconName).font(.system(size: 15, weight: .bold)).foregroundStyle(iconColor)
-            }
-            .frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.title).font(AppPalette.font(15, .semibold)).foregroundStyle(AppPalette.textPrimary)
-                Text(model.previousLabel).font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary)
-            }
-            Spacer()
-            Text(model.valueLabel).font(AppPalette.font(15.5, .bold)).foregroundStyle(AppPalette.textPrimary)
-        }
-        .padding(.vertical, 10)
-    }
-}
-
-/// Einfacher Flächen-/Linien-Chart für die Trainingsbelastung (akut vs. chronisch, 8 Stützpunkte über
-/// die letzten 4 Wochen).
-private struct TrainingLoadChartView: View {
-    let points: [(acute: Double, chronic: Double)]
-    private let height: CGFloat = 120
-
-    /// Antippen/Wischen zeigt akute und chronische Belastung am jeweiligen Stützpunkt (alle 4 Tage).
-    @State private var scrub: Double?
-    private var selected: Int? {
-        guard let scrub, points.count > 1 else { return nil }
-        return min(points.count - 1, max(0, Int((scrub * Double(points.count - 1)).rounded())))
-    }
-
-    private var maxValue: Double {
-        max(points.map(\.acute).max() ?? 0, points.map(\.chronic).max() ?? 0, 1)
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let stepX = points.count > 1 ? width / CGFloat(points.count - 1) : width
-            let acutePoints = points.enumerated().map { index, point in
-                CGPoint(x: CGFloat(index) * stepX, y: height - CGFloat(point.acute / maxValue) * height)
-            }
-            let chronicPoints = points.enumerated().map { index, point in
-                CGPoint(x: CGFloat(index) * stepX, y: height - CGFloat(point.chronic / maxValue) * height)
-            }
-
-            ZStack {
-                if let first = acutePoints.first {
-                    Path { path in
-                        path.move(to: CGPoint(x: first.x, y: height))
-                        for point in acutePoints { path.addLine(to: point) }
-                        if let last = acutePoints.last { path.addLine(to: CGPoint(x: last.x, y: height)) }
-                        path.closeSubpath()
-                    }
-                    .fill(AppPalette.fillSuccess.opacity(0.1))
-                }
-
-                if let first = chronicPoints.first {
-                    Path { path in
-                        path.move(to: first)
-                        for point in chronicPoints.dropFirst() { path.addLine(to: point) }
-                    }
-                    .stroke(style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                    .foregroundStyle(Color.white.opacity(0.35))
-                }
-
-                if let first = acutePoints.first {
-                    Path { path in
-                        path.move(to: first)
-                        for point in acutePoints.dropFirst() { path.addLine(to: point) }
-                    }
-                    .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                }
-
-                if let selected, acutePoints.indices.contains(selected) {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.3))
-                        .frame(width: 1, height: height)
-                        .position(x: acutePoints[selected].x, y: height / 2)
-                    Circle().fill(Color.white.opacity(0.6)).frame(width: 8, height: 8).position(chronicPoints[selected])
-                    Circle()
-                        .fill(AppPalette.fillSuccess)
-                        .overlay(Circle().stroke(AppPalette.bgApp, lineWidth: 2))
-                        .frame(width: 12, height: 12)
-                        .position(acutePoints[selected])
-                } else if let last = acutePoints.last {
-                    Circle().fill(AppPalette.fillSuccess).frame(width: 9, height: 9).position(last)
-                }
-            }
-        }
-        .frame(height: height)
-        .chartScrub($scrub)
-        .overlay {
-            if let selected, points.count > 1 {
-                let daysAgo = (points.count - 1 - selected) * 4
-                TooltipLayer(
-                    anchor: Double(selected) / Double(points.count - 1),
-                    title: daysAgo == 0 ? "Heute" : "vor \(daysAgo) Tagen",
-                    lines: [
-                        TooltipLine(text: "Akut \(Int(points[selected].acute.rounded()))", color: AppPalette.fillSuccess),
-                        TooltipLine(text: "Chronisch \(Int(points[selected].chronic.rounded()))", color: AppPalette.textSecondary),
-                    ],
-                    yOffset: -30
-                )
-            }
-        }
-        .sensoryFeedback(.selection, trigger: selected)
-    }
-}
-
-#Preview {
-    TrainingDevelopmentView(store: TrainingAvatarStore(), goalsStore: FitnessGoalsStore(), strainHistory: [], recoveryHistory: [])
 }
