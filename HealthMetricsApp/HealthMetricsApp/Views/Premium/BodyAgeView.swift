@@ -266,7 +266,9 @@ private struct BirthDateSheet: View {
 // MARK: - Inhalt
 
 /// Liefert die AyriAge-Bereiche für den Fokus-Modus. Bewusst keine eigene View: `BodyAgeView` beobachtet
-/// `preferences` und baut die Bereiche bei Änderungen neu.
+/// `preferences` und baut die Bereiche bei Änderungen neu. `@MainActor`, weil `preferences` (wie jede
+/// View) auf dem Main Actor lebt – als Nicht-View erbt die Struktur das sonst nicht.
+@MainActor
 private struct BodyAgeContent {
     let result: BodyAgeCalculator.Result
     let history: [BodyAgeCalculator.HistoryPoint]
