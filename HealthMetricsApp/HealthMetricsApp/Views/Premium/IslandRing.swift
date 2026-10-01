@@ -137,15 +137,17 @@ struct IslandRing: View {
         )
     }
 
-    /// ir-pop: 0.7s, bei 40 % scale(1.07, 1.12), Kurve cubic-bezier(.34,1.56,.64,1) je Abschnitt.
+    /// ir-pop: Insel wächst in 0,28 s auf scale(1.07, 1.12) (federnde Kurve cubic-bezier(.34,1.56,.64,1))
+    /// und schrumpft danach in 0,62 s weich und ohne Unterschwingen wieder exakt auf ihre normale Größe
+    /// (ease-in-out) – sie wird also nicht kurz kleiner als normal, sondern gleitet zurück.
     private static func pop(at t: TimeInterval) -> CGSize {
-        let duration = 0.7, peak = duration * 0.4
-        if t < peak {
-            let e = overshoot.solve(t / peak)
+        let grow = 0.28, shrink = 0.62
+        if t < grow {
+            let e = overshoot.solve(t / grow)
             return CGSize(width: 1 + 0.07 * e, height: 1 + 0.12 * e)
         }
-        if t < duration {
-            let e = overshoot.solve((t - peak) / (duration - peak))
+        if t < grow + shrink {
+            let e = shrinkBack.solve((t - grow) / shrink)
             return CGSize(width: 1.07 - 0.07 * e, height: 1.12 - 0.12 * e)
         }
         return CGSize(width: 1, height: 1)
@@ -153,6 +155,7 @@ struct IslandRing: View {
 
     private static let expoOut = UnitBezier(0.16, 1, 0.3, 1)
     private static let overshoot = UnitBezier(0.34, 1.56, 0.64, 1)
+    private static let shrinkBack = UnitBezier(0.45, 0, 0.25, 1)
 
     /// Oberkante der Insel: Geräte mit Dynamic Island haben einen oberen Safe-Area-Abstand ≥ 51 pt
     /// (59 bzw. 62), die Insel sitzt dann 11 pt (bzw. 14 pt bei 62) unter der Displaykante.
@@ -194,7 +197,8 @@ struct IslandRing: View {
 }
 
 /// CSS-`cubic-bezier(x1,y1,x2,y2)` als Zeitkurve: `solve(x)` liefert den Fortschritt y zum Zeitanteil x.
-private struct UnitBezier {
+/// Auch vom Tages-Intro (`DailyIntroView`) genutzt.
+struct UnitBezier {
     private let cx, bx, ax, cy, by, ay: Double
 
     init(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {

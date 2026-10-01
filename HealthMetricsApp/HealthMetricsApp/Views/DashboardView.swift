@@ -44,11 +44,34 @@ struct DashboardView: View {
 
     private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
+    /// Tages-Intro (`DailyIntroView`): beim ersten Öffnen eines Tages zuerst der dunkle Hintergrund mit
+    /// Lade-Ring (`waiting`), erst nach erfolgreich geladenen Werten das eigentliche Intro (`playing`).
+    private enum IntroPhase: Equatable {
+        case off
+        case waiting
+        case playing(start: Date)
+
+        var start: Date? {
+            if case .playing(let start) = self { return start }
+            return nil
+        }
+    }
+    private static let introDayKey = "hm.introDay"
+    @State private var intro: IntroPhase
+    /// Startseite sichtbar – während des Intros erst ab dessen Ende, damit ihre Einblend-Animationen
+    /// danach laufen.
+    @State private var homeRevealed: Bool
+    /// Zählt hoch, damit geplante Intro-Schritte nach Überspringen/Abbruch verfallen.
+    @State private var introToken = 0
+
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
     init(viewModel: DashboardViewModel? = nil, googleHealthAuth: GoogleHealthAuthManager? = nil) {
         let auth = googleHealthAuth ?? GoogleHealthAuthManager()
         _googleHealthAuth = StateObject(wrappedValue: auth)
+        let introPending = UserDefaults.standard.string(forKey: Self.introDayKey) != CheckInDay.key(Date())
+        _intro = State(initialValue: introPending ? .waiting : .off)
+        _homeRevealed = State(initialValue: !introPending)
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
     }
 
@@ -127,10 +150,12 @@ struct DashboardView: View {
             ScreenGlow(style: glowStyle)
                 .animation(.easeInOut(duration: 0.3), value: tab)
 
-            rootScreens
-                .scaleEffect(screen == nil ? 1 : 0.96)
-                .opacity(screen == nil ? 1 : 0.6)
-                .allowsHitTesting(screen == nil)
+            if homeRevealed {
+                rootScreens
+                    .scaleEffect(screen == nil ? 1 : 0.96)
+                    .opacity(screen == nil ? 1 : 0.6)
+                    .allowsHitTesting(screen == nil)
+            }
 
             VStack {
                 Spacer()
@@ -140,6 +165,8 @@ struct DashboardView: View {
                     .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil)
             }
             .ignoresSafeArea(.keyboard)
+            .opacity(homeRevealed ? 1 : 0)
+            .animation(PremiumMotion.ease(0.8).delay(0.3), value: homeRevealed)
             .zIndex(1)
 
 
@@ -151,6 +178,19 @@ struct DashboardView: View {
 
             ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
+
+            if intro != .off {
+                DailyIntroView(
+                    start: intro.start,
+                    dateText: dateText,
+                    greeting: greeting,
+                    score: dayFormScore,
+                    headline: PremiumInsights.dayHeadline(recovery: dataStore.todayRecovery?.recoveryScore),
+                    onSkip: skipIntro
+                )
+                .transition(.opacity)
+                .zIndex(3.5)
+            }
 
             // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
             IslandRing(isLoading: viewModel.isLoading)
@@ -185,7 +225,22 @@ struct DashboardView: View {
         }
         .onAppear {
             visitedTabs.insert(tab)
+            if intro == .waiting { armIntroTimeout() }
             promptCheckInIfNeeded()
+        }
+        // Tages-Intro: erst abspielen, wenn die Werte erfolgreich geladen wurden.
+        .onChange(of: viewModel.isLoading) { _, loading in
+            guard !loading, intro == .waiting else { return }
+            if viewModel.errorMessage != nil {
+                endIntro(markPlayed: false)
+            } else if dataStore.today != nil || dataStore.todayRecovery != nil {
+                startIntro()
+            } else {
+                endIntro(markPlayed: true)
+            }
+        }
+        .onChange(of: viewModel.errorMessage) { _, message in
+            if message != nil, intro == .waiting { endIntro(markPlayed: false) }
         }
         .onReceive(minuteTimer) { date in
             now = date
@@ -197,6 +252,14 @@ struct DashboardView: View {
             guard phase == .active else { return }
             now = Date()
             fitnessBriefingStore.expireIfStale()
+            // App lief über Nacht im Hintergrund weiter: erstes Öffnen des neuen Tages → Intro + Neuladen.
+            if intro == .off, UserDefaults.standard.string(forKey: Self.introDayKey) != CheckInDay.key(now) {
+                screen = nil
+                homeRevealed = false
+                intro = .waiting
+                armIntroTimeout()
+                Task { await viewModel.refresh() }
+            }
             promptCheckInIfNeeded()
             Task { await viewModel.exportPendingLiveWorkouts(store: trainingStore) }
             // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
@@ -452,11 +515,66 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: - Tages-Intro
+
+    /// Mittelwert aus Schlaf und Erholung (wie in der Tagesform-Karte).
+    private var dayFormScore: Int? {
+        let values = [dataStore.today?.sleepPerformanceScore, dataStore.todayRecovery?.recoveryScore].compactMap { $0 }
+        guard !values.isEmpty else { return nil }
+        return Int((values.reduce(0, +) / Double(values.count)).rounded())
+    }
+
+    private func startIntro() {
+        introToken += 1
+        let token = introToken
+        // Kurz nach dem Aufleuchten des Lade-Rings starten.
+        let start = Date().addingTimeInterval(0.35)
+        intro = .playing(start: start)
+        UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.introDayKey)
+        let reveal = 0.35 + DailyIntroView.revealTime
+        DispatchQueue.main.asyncAfter(deadline: .now() + reveal) {
+            guard token == introToken else { return }
+            homeRevealed = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35 + DailyIntroView.totalDuration) {
+            guard token == introToken else { return }
+            intro = .off
+            promptCheckInIfNeeded()
+        }
+    }
+
+    /// Tippen: Intro sofort beenden (während des Ladens ebenso – der Ring oben läuft dann weiter).
+    private func skipIntro() {
+        endIntro(markPlayed: true)
+    }
+
+    private func endIntro(markPlayed: Bool) {
+        guard intro != .off else { return }
+        introToken += 1
+        if markPlayed {
+            UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.introDayKey)
+        }
+        homeRevealed = true
+        withAnimation(.easeOut(duration: 0.4)) { intro = .off }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { promptCheckInIfNeeded() }
+    }
+
+    /// Sicherheitsnetz: Dauert das Laden ungewöhnlich lange, nach 25 s ohne Intro zur Startseite.
+    private func armIntroTimeout() {
+        let token = introToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
+            guard token == introToken, intro == .waiting else { return }
+            endIntro(markPlayed: false)
+        }
+    }
+
     // MARK: - Check-in, Erinnerung, Wochenziel
 
     /// Beim ersten Öffnen pro Kalendertag zwischen 04:00 und 12:00 startet der Check-in automatisch
     /// (600 ms nach dem Start). Danach bleibt bis 12:00 nur das Banner.
     private func promptCheckInIfNeeded() {
+        // Während des Tages-Intros nicht – es fragt nach dessen Ende erneut.
+        guard intro == .off else { return }
         guard checkInStore.shouldAutoPrompt(now: Date()) else { return }
         checkInStore.markPrompted(now: Date())
         Task {
