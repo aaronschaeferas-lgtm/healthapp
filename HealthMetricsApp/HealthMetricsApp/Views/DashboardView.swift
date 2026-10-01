@@ -142,11 +142,10 @@ struct DashboardView: View {
             .ignoresSafeArea(.keyboard)
             .zIndex(1)
 
-            if viewModel.isLoading && dataStore.today == nil {
-                ProgressView("Lade Health-Daten…")
-                    .tint(AppPalette.textPrimary)
-                    .foregroundStyle(AppPalette.textPrimary)
-            }
+            // Lade-Pille oben: klappt beim Laden auf und nach dem Laden wieder zu.
+            LoadingPill(isLoading: viewModel.isLoading, hasError: viewModel.errorMessage != nil)
+                .opacity(screen == nil ? 1 : 0)
+                .zIndex(1.5)
 
             if let screen {
                 premiumScreen(screen)
