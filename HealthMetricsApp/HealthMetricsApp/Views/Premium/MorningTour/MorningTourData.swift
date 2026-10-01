@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Inhalte der Morgen-Tour (Teil 7) – alles aus denselben Quellen wie Startseite und Detailseiten
 /// (Schlaf/Erholung/Vitalzeichen aus `HealthKitDataStore`, Bettzeit aus `SleepPlan`, Tag aus Kalender,
-/// Wetter und Planer). Wird beim Öffnen der Tour einmal berechnet.
+/// Wetter und Planer). Wird beim Öffnen der Tour einmal berechnet. `@MainActor`, weil Planer-Store und
+/// Vitalzeichen-Konfiguration auf dem Haupt-Thread leben.
+@MainActor
 struct MorningTourData {
     struct Sleep {
         let hours: Int
@@ -85,7 +87,6 @@ struct MorningTourData {
 
     // MARK: - Aufbau
 
-    @MainActor
     static func make(
         name: String,
         dataStore: HealthKitDataStore,
