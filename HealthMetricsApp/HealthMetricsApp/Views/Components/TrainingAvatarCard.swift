@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Übersichtskarte für den Home-Screen – 1:1 nach Referenzvorlage ("Workout-Bereich Redesign"):
-/// Fortschritts-Ring gegen das Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`), Wochentags-Punkte,
-/// die zuletzt erfassten Workouts, ein "Workout hinzufügen"-Button sowie eine Trainingsentwicklung-
+/// Übersichtskarte für den Home-Screen – nach dem Teil-3-Redesign (Main): große Zahl "2/4" gegen das
+/// Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) mit Rang-Pille, sieben Tageskacheln, die Einheiten
+/// dieser Woche als gruppierte Liste, ein "Workout hinzufügen"-Button sowie eine Trainingsentwicklung-
 /// Teaserzeile. Ersetzt das frühere feste 4-Slot-System (Push/Pull/Beine+Bauch/Cardio) durch die freie
 /// Workout-Erfassung (`WorkoutEntryView`). Drei Vollbild-Unterseiten (`WorkoutsView`, `WorkoutEntryView`,
 /// `TrainingDevelopmentView`) hängen als `.fullScreenCover` daran, analog zu `GoalDetailView`.
@@ -59,6 +59,7 @@ struct TrainingAvatarCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            titleRow
             header
             weekDots
 
@@ -93,6 +94,7 @@ struct TrainingAvatarCard: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
                 .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: AppPalette.fillSuccess.opacity(0.35), radius: 16, y: 8)
             }
             .buttonStyle(PlayfulPressStyle())
 
@@ -117,53 +119,89 @@ struct TrainingAvatarCard: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 16) {
-            WeekRing(progress: goal > 0 ? Double(doneCount) / Double(goal) : 0, doneCount: doneCount, total: goal)
-            VStack(alignment: .leading, spacing: 3) {
-                PremiumLabel(text: "Diese Woche")
-                Text(openCount == 0 ? "Alle Einheiten fertig!" : "\(openCount) Einheit\(openCount == 1 ? "" : "en") noch offen")
-                    .font(AppPalette.display(19, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("Ziel: \(goal) pro Woche")
-                    .font(AppPalette.body(13))
-                    .foregroundStyle(AppPalette.textSecondary)
-            }
+    /// "TRAINING · DIESE WOCHE" + Link "Alle Workouts ›".
+    private var titleRow: some View {
+        HStack {
+            PremiumLabel(text: "Training · Diese Woche")
             Spacer()
-            Text(TrainingRank.name(doneCount: doneCount))
-                .font(AppPalette.body(12.5, weight: .bold))
+            Button { showingWorkouts = true } label: {
+                HStack(spacing: 4) {
+                    Text("Alle Workouts").font(AppPalette.font(13.5, .bold))
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                }
                 .foregroundStyle(AppPalette.fillSuccess)
+                .frame(minHeight: 32)
+            }
+            .buttonStyle(PlayfulPressStyle())
         }
     }
 
+    /// Große Zahl "2/4" (dünn), darunter "2 Einheiten noch offen", rechts die Rang-Pille.
+    private var header: some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    AnimatedNumber(value: Double(doneCount))
+                        .font(AppPalette.font(56, .ultraLight))
+                        .tracking(-2.8)
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("/\(goal)")
+                        .font(AppPalette.font(26, .light))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                Text(openCount == 0 ? "Wochenziel erreicht" : "\(openCount) Einheit\(openCount == 1 ? "" : "en") noch offen")
+                    .font(AppPalette.font(14, .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+            }
+            Spacer()
+            HStack(spacing: 6) {
+                Image(systemName: "drop").font(.system(size: 12, weight: .bold))
+                Text(TrainingRank.name(doneCount: doneCount)).font(AppPalette.font(12, .bold))
+            }
+            .foregroundStyle(AppPalette.fillSuccess)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(AppPalette.fillSuccess.opacity(0.1), in: Capsule())
+            .overlay(Capsule().strokeBorder(AppPalette.fillSuccess.opacity(0.22), lineWidth: 1))
+        }
+    }
+
+    /// Sieben Tageskacheln (52 pt hoch): erledigte Tage in der Farbe der Trainingsart mit Icon und Schein,
+    /// heute gestrichelt mit pulsierendem Punkt, übrige Tage leer.
     private var weekDots: some View {
         HStack(spacing: 6) {
             ForEach(weekDayStates, id: \.label) { day in
-                VStack(spacing: 6) {
+                VStack(spacing: 7) {
                     Text(day.label)
-                        .font(AppPalette.font(11.5, day.isToday ? .bold : .regular))
+                        .font(AppPalette.font(11, day.isToday ? .heavy : .semibold))
                         .foregroundStyle(day.isToday ? AppPalette.textPrimary : AppPalette.textMuted)
-
-                    if let type = day.type {
-                        ZStack {
-                            Circle().fill(type.color)
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .black))
-                                .foregroundStyle(AppPalette.bgApp)
-                        }
-                        .frame(width: 32, height: 32)
-                    } else if day.isToday {
-                        Circle()
-                            .strokeBorder(AppPalette.fillSuccess, lineWidth: 2)
-                            .frame(width: 32, height: 32)
-                    } else {
-                        Circle()
-                            .fill(Color.white.opacity(0.06))
-                            .frame(width: 32, height: 32)
-                    }
+                    dayTile(day)
+                        .frame(height: 52)
                 }
                 .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func dayTile(_ day: (label: String, type: WorkoutType?, isToday: Bool, isFuture: Bool)) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        if let type = day.type {
+            Image(systemName: type.systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(type.color)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(type.color.opacity(0.14), in: shape)
+                .overlay(shape.strokeBorder(type.color.opacity(0.4), lineWidth: 1))
+                .shadow(color: type.color.opacity(0.14), radius: 7)
+        } else if day.isToday {
+            PulsingDot(color: AppPalette.fillSuccess, size: 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(shape.strokeBorder(AppPalette.fillSuccess.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+        } else {
+            shape
+                .fill(Color.white.opacity(0.035))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
         }
     }
 
@@ -192,25 +230,19 @@ struct TrainingAvatarCard: View {
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(Color.white.opacity(0.14)))
     }
 
+    /// Die Einheiten dieser Woche als gruppierte Liste (Antippen öffnet direkt die Detailseite).
     private var recentWorkoutsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Diese Woche erfasst")
-                    .font(AppPalette.font(15, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Button("Alle Workouts") { showingWorkouts = true }
-                    .font(AppPalette.font(13.5, .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
-                    .buttonStyle(PlayfulPressStyle())
-            }
-
-            VStack(spacing: 9) {
-                ForEach(weekRows.prefix(2)) { row in
-                    WorkoutMiniRow(entry: row) { detailEntry = row }
+        let rows = Array(weekRows.prefix(3))
+        return VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                if index > 0 {
+                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 66)
                 }
+                WorkoutMiniRow(entry: row) { detailEntry = row }
             }
         }
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 
     @ViewBuilder
@@ -220,32 +252,37 @@ struct TrainingAvatarCard: View {
         let hasData = totalSessions > 0
 
         Button { showingDevelopment = true } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Letzte 4 Wochen")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+            HStack(spacing: 14) {
+                Image(systemName: "chart.bar")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .frame(width: 40, height: 40)
+                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
+                VStack(alignment: .leading, spacing: 3) {
                     Text("Trainingsentwicklung")
-                        .font(AppPalette.font(19, .bold))
+                        .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
-                    Text(hasData ? "\(totalSessions) Einheiten" : "Erscheint nach deinen ersten Workouts")
-                        .font(AppPalette.font(12.5, hasData ? .semibold : .regular))
-                        .foregroundStyle(hasData ? AppPalette.fillSuccess : AppPalette.textSecondary)
+                    Text(hasData ? "\(totalSessions) Einheiten · letzte 4 Wochen" : "Erscheint nach deinen ersten Workouts")
+                        .font(AppPalette.font(12.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
+                Spacer(minLength: 6)
                 if hasData {
                     MiniWeekBars(counts: last4Weeks)
-                        .frame(width: 60, height: 34)
+                        .frame(width: 44, height: 30)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppPalette.textMuted)
             }
-            .padding(16)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .padding(14)
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
 }
 
@@ -270,18 +307,17 @@ private struct WorkoutMiniRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(entry.type.color.opacity(0.14))
-                    Image(systemName: entry.type.systemImage)
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(entry.type.color)
-                }
-                .frame(width: 44, height: 44)
+            HStack(spacing: 12) {
+                Image(systemName: entry.type.systemImage)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(entry.type.color)
+                    .frame(width: 40, height: 40)
+                    .background(entry.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(entry.type.color.opacity(0.2), lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
-                        .font(AppPalette.font(15.5, .semibold))
+                        .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                     Text(subtitle)
@@ -293,11 +329,11 @@ private struct WorkoutMiniRow: View {
                 Text("\(entry.durationMinutes) min")
                     .font(AppPalette.font(14.5, .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
+                    .monospacedDigit()
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 12)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 64)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
@@ -312,46 +348,11 @@ private struct MiniWeekBars: View {
         HStack(alignment: .bottom, spacing: 4) {
             ForEach(Array(counts.enumerated()), id: \.offset) { index, count in
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(index == counts.count - 1 ? AppPalette.fillSuccess : Color.white.opacity(0.14))
-                    .frame(height: max(4, CGFloat(count) / CGFloat(maxCount) * 34))
-                    .frame(maxWidth: .infinity)
+                    .fill(index == counts.count - 1 ? AppPalette.fillSuccess : Color.white.opacity(0.16))
+                    .frame(width: 8, height: max(4, CGFloat(count) / CGFloat(maxCount) * 30))
             }
         }
-        .frame(height: 34, alignment: .bottom)
-    }
-}
-
-/// Fortschritts-Ring für die Kopfzeile, gleiche `.trim()`-Animationstechnik wie andere Ringe in der App.
-private struct WeekRing: View {
-    let progress: Double
-    let doneCount: Int
-    let total: Int
-
-    @State private var animatedProgress: Double = 0
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Color.white.opacity(0.1), lineWidth: 6)
-            Circle()
-                .trim(from: 0, to: animatedProgress)
-                .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Text("\(doneCount)/\(total)")
-                .font(AppPalette.display(15, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(width: 60, height: 60)
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.9)) {
-                animatedProgress = Statistics.clamp(progress, 0, 1)
-            }
-        }
-        .onChange(of: progress) { _, newValue in
-            withAnimation(.easeOut(duration: 0.7)) {
-                animatedProgress = Statistics.clamp(newValue, 0, 1)
-            }
-        }
+        .frame(height: 30, alignment: .bottom)
     }
 }
 
