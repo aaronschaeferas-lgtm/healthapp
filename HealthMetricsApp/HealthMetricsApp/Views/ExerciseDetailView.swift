@@ -99,7 +99,7 @@ struct ExerciseDetailView: View {
         return VStack(alignment: .leading, spacing: 18) {
             FullWidthSegmented(
                 options: metrics.map { (value: $0, label: $0.label) },
-                selection: Binding(get: { activeMetric }, set: { metric = $0 })
+                selection: Binding(get: { activeMetric }, set: { self.metric = $0 })
             )
             ProgressLineChart(
                 values: recent.map { metric.value($0) },
