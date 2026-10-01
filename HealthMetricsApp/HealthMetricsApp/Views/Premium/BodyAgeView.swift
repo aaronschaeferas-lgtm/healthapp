@@ -8,7 +8,18 @@ struct BodyAgeView: View {
     @ObservedObject var preferences: PremiumPreferences
     let strengthDates: [Date]
     let scrollToTopToken: Int
+    /// Bereich gerade sichtbar (für die Enthüllung beim ersten Öffnen am Tag).
+    var isActive = true
+    /// Enthüllung läuft (Navigationsleiste blendet erst danach ein).
+    var onRevealChange: (Bool) -> Void = { _ in }
     let onToast: (String) -> Void
+
+    /// Tag ("yyyy-MM-dd") der letzten AyriAge-Enthüllung.
+    @AppStorage("hm.ageRevealDate") private var ageRevealDate = ""
+    @State private var revealStart: Date?
+    /// Kopf, Karten und Info – während der Enthüllung erst ab 3,6 s.
+    @State private var showRest = true
+    @State private var revealToken = 0
 
     /// Manuell eingetragenes Geburtsdatum (Sekunden seit 1970, 0 = keins) – hat Vorrang vor Apple Health.
     @AppStorage("hm.birthDate") private var storedBirthDate: Double = 0
@@ -33,6 +44,9 @@ struct BodyAgeView: View {
                     }
                     .id("top")
                     .fadeUp(0)
+                    .opacity(showRest ? 1 : 0)
+                    .offset(y: showRest ? 0 : 14)
+                    .animation(PremiumMotion.ease(0.9), value: showRest)
 
                     if let birthDate, available >= BodyAgeCalculator.minimumDays {
                         BodyAgeContent(
@@ -48,6 +62,8 @@ struct BodyAgeView: View {
                             ),
                             sex: sex,
                             preferences: preferences,
+                            reveal: revealStart,
+                            showRest: showRest,
                             onToast: onToast
                         )
                     } else {
@@ -55,19 +71,59 @@ struct BodyAgeView: View {
                             .fadeUp(1)
                     }
 
-                    infoCard
-                        .id("info")
-                        .fadeUp(8)
+                    if showRest {
+                        infoCard
+                            .id("info")
+                            .fadeUp(8)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 120)
+                .contentShape(Rectangle())
+                // Antippen während der Enthüllung springt zum Endzustand.
+                .simultaneousGesture(TapGesture().onEnded { if !showRest { skipReveal() } })
             }
             .scrollIndicators(.hidden)
+            .scrollDisabled(!showRest)
             .onChange(of: scrollToTopToken) { _, _ in
                 withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
             }
         }
         .sheet(isPresented: $showingBirthDatePicker) { birthDateSheet }
+        .onAppear { startRevealIfNeeded() }
+        .onChange(of: isActive) { _, _ in startRevealIfNeeded() }
+    }
+
+    // MARK: - Enthüllung (Teil 7)
+
+    private var canShowValue: Bool {
+        birthDate != nil && BodyAgeCalculator.availableDays(
+            sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: BodyAgeCalculator.cutoff()
+        ) >= BodyAgeCalculator.minimumDays
+    }
+
+    /// Einmal pro Tag beim ersten Öffnen des Bereichs.
+    private func startRevealIfNeeded() {
+        let today = CheckInDay.key(Date())
+        guard isActive, ageRevealDate != today, canShowValue else { return }
+        ageRevealDate = today
+        revealToken += 1
+        let token = revealToken
+        revealStart = Date()
+        showRest = false
+        onRevealChange(true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
+            guard token == revealToken else { return }
+            showRest = true
+            onRevealChange(false)
+        }
+    }
+
+    private func skipReveal() {
+        revealToken += 1
+        revealStart = Date().addingTimeInterval(-10)
+        showRest = true
+        onRevealChange(false)
     }
 
     // MARK: - Leerzustand
@@ -204,29 +260,45 @@ private struct BodyAgeContent: View {
     let history: [BodyAgeCalculator.HistoryPoint]
     let sex: UserProfile.BiologicalSex
     @ObservedObject var preferences: PremiumPreferences
+    /// Beginn der Enthüllung (Teil 7) – dann zeigt der Kopfbereich die animierte Variante.
+    var reveal: Date? = nil
+    var showRest = true
     let onToast: (String) -> Void
 
+    /// Veränderung zur Vorwoche, nur montags (neuer Wochenwert).
+    private var weekDelta: Double? {
+        guard Calendar.current.component(.weekday, from: Date()) == 2, history.count >= 2 else { return nil }
+        return history[history.count - 1].bodyAge - history[history.count - 2].bodyAge
+    }
+
     var body: some View {
-        hero.fadeUp(1)
-        tempoCard.fadeUp(2)
-        BodyAgeHistoryCard(history: history).fadeUp(3)
-        VStack(alignment: .leading, spacing: 3) {
-            Text("Was dein Alter bestimmt")
-                .font(AppPalette.font(20, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+        if let reveal {
+            AyriAgeRevealHero(bodyAge: result.bodyAge, calendarAge: result.calendarAge, weekDelta: weekDelta, start: reveal)
+                .padding(.top, 16)
+        } else {
+            hero.fadeUp(1)
         }
-        .padding(.top, 8)
-        .fadeUp(4)
-        ForEach(BodyAgeCalculator.Group.allCases) { group in
-            groupCard(group).fadeUp(5)
+        if showRest {
+            tempoCard.fadeUp(2)
+            BodyAgeHistoryCard(history: history).fadeUp(3)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Was dein Alter bestimmt")
+                    .font(AppPalette.font(20, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+            .padding(.top, 8)
+            .fadeUp(4)
+            ForEach(BodyAgeCalculator.Group.allCases) { group in
+                groupCard(group).fadeUp(5)
+            }
+            if let lever {
+                leverCard(lever).fadeUp(6)
+            }
+            BodyAgeSimulator(result: result, sex: sex).fadeUp(7)
         }
-        if let lever {
-            leverCard(lever).fadeUp(6)
-        }
-        BodyAgeSimulator(result: result, sex: sex).fadeUp(7)
     }
 
     // MARK: Hero

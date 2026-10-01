@@ -63,6 +63,8 @@ struct DashboardView: View {
     /// Check-in wurde aus der Tour heraus geöffnet (Tour ist so lange ausgeblendet).
     @State private var tourCheckInActive = false
     @State private var tourCheckInReturn = 0
+    /// AyriAge-Enthüllung läuft (Navigationsleiste blendet erst danach ein).
+    @State private var ageRevealActive = false
     @AppStorage("hm.tourDate") private var tourDate = ""
     @AppStorage("hm.userName") private var userName = ""
 
@@ -166,7 +168,7 @@ struct DashboardView: View {
                     .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil)
             }
             .ignoresSafeArea(.keyboard)
-            .opacity(homeRevealed ? 1 : 0)
+            .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
             .animation(PremiumMotion.ease(0.8).delay(0.3), value: homeRevealed)
             .zIndex(1)
 
@@ -297,6 +299,8 @@ struct DashboardView: View {
                     preferences: preferences,
                     strengthDates: workoutRows.filter { $0.type == .kraft }.map(\.date),
                     scrollToTopToken: scrollTokens[.age] ?? 0,
+                    isActive: tab == .age && homeRevealed,
+                    onRevealChange: { ageRevealActive = $0 },
                     onToast: { toast.show($0) }
                 )
                 .modifier(RootVisibility(isActive: tab == .age))
