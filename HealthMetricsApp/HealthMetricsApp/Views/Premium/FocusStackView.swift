@@ -35,6 +35,12 @@ struct FocusStackView: View {
     /// Verschiebung innerhalb einer Karte, die höher als der nutzbare Bereich ist (0 = oben ausgerichtet).
     @State private var inner: CGFloat = 0
     @State private var railActive = false
+    /// Finger liegt auf und die Wischgeste ist erkannt (setzt sich auch bei Abbruch zuverlässig zurück).
+    @GestureState private var touching = false
+    /// Während und kurz nach einer Wischgeste reagieren die Karten nicht auf Tippen – sonst öffnet das
+    /// Loslassen über einem Button versehentlich eine Unterseite.
+    @State private var tapsBlocked = false
+    @State private var unblockGeneration = 0
 
     private static let spacing: CGFloat = 16
     private static let threshold: CGFloat = 36
@@ -76,7 +82,10 @@ struct FocusStackView: View {
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12)
+                    .updating($touching) { _, state, _ in state = true }
                     .onChanged { value in
+                        // Jede erkannte Bewegung (ab 12 pt, egal in welche Richtung) sperrt das Tippen.
+                        if !tapsBlocked { tapsBlocked = true }
                         guard !railActive, abs(value.translation.height) > abs(value.translation.width) || isDragging else { return }
                         if !isDragging {
                             isDragging = true
@@ -95,6 +104,9 @@ struct FocusStackView: View {
         }
         .sensoryFeedback(.selection, trigger: focus)
         .onChange(of: resetToken) { _, _ in go(to: 0) }
+        .onChange(of: touching) { _, active in
+            if !active { unblockTaps() }
+        }
     }
 
     // MARK: Karten
@@ -106,7 +118,8 @@ struct FocusStackView: View {
                     Color.clear.preference(key: FocusHeightKey.self, value: [section.id: proxy.size.height])
                 }
             )
-            .allowsHitTesting(section.id == focus)
+            .allowsHitTesting(section.id == focus && !tapsBlocked)
+            .disabled(tapsBlocked)
             .scaleEffect(0.955 + 0.045 * emphasis)
             .opacity(0.34 + 0.66 * emphasis)
             .overlay {
@@ -115,11 +128,30 @@ struct FocusStackView: View {
                     Color.clear
                         .contentShape(Rectangle())
                         .onTapGesture { go(to: section.id) }
+                        .allowsHitTesting(!tapsBlocked)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(section.title)
             .accessibilityAction(named: "In den Fokus holen") { go(to: section.id) }
+    }
+
+    /// Tippen erst 0,3 s nach dem Loslassen wieder freigeben (der Finger hebt über einem Button ab).
+    /// Wurde die Geste vom System abgebrochen (kein `onEnded`), federt die Spur hier zurück.
+    private func unblockTaps() {
+        unblockGeneration += 1
+        let generation = unblockGeneration
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard generation == unblockGeneration, !touching else { return }
+            tapsBlocked = false
+            if isDragging {
+                withAnimation(trackAnimation) {
+                    isDragging = false
+                    drag = 0
+                }
+            }
+        }
     }
 
     private func emphasis(of index: Int, position: Double) -> Double {
