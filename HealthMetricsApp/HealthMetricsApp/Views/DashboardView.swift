@@ -41,6 +41,8 @@ struct DashboardView: View {
     @State private var visitedTabs: Set<RootTab> = []
     /// Erneutes Tippen auf den aktiven Bereich scrollt nach oben.
     @State private var scrollTokens: [RootTab: Int] = [:]
+    /// Bereich im Fokus auf der Startseite (bleibt beim Öffnen von Unterseiten erhalten).
+    @State private var homeFocus = 0
 
     private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
@@ -376,108 +378,20 @@ struct DashboardView: View {
 
     // MARK: - Startseite
 
+    /// Startseite im Fokus-Modus (Teil 9): Kopfzeile fest oben, darunter vier Bereiche, von denen immer
+    /// einer im Fokus ist (`FocusStackView`).
     private var homeScroll: some View {
-        ScrollViewReader { proxy in
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-                    .id("top")
-                    .fadeUp(0)
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+                .fadeUp(0)
 
-                // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
-                if tourDate != CheckInDay.key(now) && launch == .idle {
-                    TourHintRow(action: startTourManually)
-                        .fadeUp(1)
-                }
-
-                if showsEveningBox {
-                    RoutineBox(
-                        kind: .evening,
-                        done: eveningRoutineProgress.done,
-                        total: eveningRoutineProgress.total,
-                        time: sleepPlan.bedtime,
-                        now: now,
-                        action: { openPlanner(morning: false) }
-                    )
-                    .fadeUp(1)
-                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
-                }
-
-                if showsMorningBox {
-                    let morning = morningRoutineProgress
-                    RoutineBox(
-                        kind: .morning,
-                        done: morning.done,
-                        total: morning.total,
-                        time: morning.departure,
-                        now: now,
-                        action: { openPlanner(morning: true) }
-                    )
-                    .fadeUp(1)
-                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
-                }
-
-                if showsReviewHint {
-                    WeeklyReviewHintCard(
-                        weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now)),
-                        subtitle: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-                        action: { openScreen(.review) }
-                    )
-                    .fadeUp(1)
-                }
-
-                if !isEvening && checkInStore.showsBanner(now: now) && screen != .checkIn {
-                    CheckInBanner { openScreen(.checkIn) }
-                        .fadeUp(1)
-                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                }
-
-                MetricSummaryCard(
-                    sleepMetrics: dataStore.today,
-                    recoveryMetrics: dataStore.todayRecovery,
-                    strainMetrics: dataStore.todayStrain,
-                    yesterdaySleep: dataStore.sleepHistory.dropLast().last,
-                    yesterdayRecovery: dataStore.recoveryHistory.dropLast().last,
-                    yesterdayStrain: dataStore.strainHistory.dropLast().last,
-                    stressToday: dataStore.todayStress,
-                    briefingRecentRecovery: Array(dataStore.recoveryHistory.suffix(7)),
-                    briefingRecentStrain: Array(dataStore.strainHistory.suffix(7)),
-                    checkIn: checkInStore.todayEntry,
-                    briefingStore: fitnessBriefingStore,
-                    apiKeySettings: apiKeySettings,
-                    onOpen: openScreen
-                )
-                .fadeUp(2)
-
-                TrendCard(
-                    recoveryHistory: dataStore.recoveryHistory,
-                    strainHistory: dataStore.strainHistory,
-                    userProfile: dataStore.userProfile,
-                    goalsStore: fitnessGoalsStore,
-                    nutritionGoalStore: nutritionGoalStore,
-                    onSaveWeight: { kg in await viewModel.saveWeight(kg) }
-                )
-                .fadeUp(3)
-
-                VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
-                    .fadeUp(4)
-
-                TrainingAvatarCard(
-                    store: trainingStore,
-                    goalsStore: fitnessGoalsStore,
-                    strainHistory: dataStore.strainHistory,
-                    recoveryHistory: dataStore.recoveryHistory,
-                    maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
-                )
-                .fadeUp(5)
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
+            FocusStackView(sections: homeSections, focus: $homeFocus)
         }
-        // Rein optisch: der Scroll-Indikator am rechten Rand wurde als störend empfunden.
-        .scrollIndicators(.hidden)
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
-            withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
+            // Tab "Heute" erneut tippen → Bereich 1.
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.75)) { homeFocus = 0 }
         }
         .onPreferenceChange(EveningMoonAnchorKey.self) { frame in
             if frame != .zero { eveningMoonTarget = frame }
@@ -490,6 +404,97 @@ struct DashboardView: View {
         }
         .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
         .animation(.easeInOut(duration: 0.4), value: showsMorningBox)
+    }
+
+    private var homeSections: [FocusSection] {
+        [
+            FocusSection(id: 0, title: "Tagesform", color: AppPalette.fillSuccess, content: AnyView(dayFormSection)),
+            FocusSection(id: 1, title: "Ziele", color: AppPalette.accentCoral, content: AnyView(
+                TrendCard(
+                    recoveryHistory: dataStore.recoveryHistory,
+                    strainHistory: dataStore.strainHistory,
+                    userProfile: dataStore.userProfile,
+                    goalsStore: fitnessGoalsStore,
+                    nutritionGoalStore: nutritionGoalStore,
+                    onSaveWeight: { kg in await viewModel.saveWeight(kg) }
+                )
+            )),
+            FocusSection(id: 2, title: "Vitalzeichen", color: AppPalette.accentBlue, content: AnyView(
+                VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
+            )),
+            FocusSection(id: 3, title: "Training", color: AppPalette.age, content: AnyView(
+                TrainingAvatarCard(
+                    store: trainingStore,
+                    goalsStore: fitnessGoalsStore,
+                    strainHistory: dataStore.strainHistory,
+                    recoveryHistory: dataStore.recoveryHistory,
+                    maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
+                )
+            )),
+        ]
+    }
+
+    /// Bereich 1: Tagesform samt der Kästen darüber (Tour-Zeile, Routine, Wochenrückblick, Check-in).
+    private var dayFormSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
+            if tourDate != CheckInDay.key(now) && launch == .idle {
+                TourHintRow(action: startTourManually)
+            }
+
+            if showsEveningBox {
+                RoutineBox(
+                    kind: .evening,
+                    done: eveningRoutineProgress.done,
+                    total: eveningRoutineProgress.total,
+                    time: sleepPlan.bedtime,
+                    now: now,
+                    action: { openPlanner(morning: false) }
+                )
+                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
+            }
+
+            if showsMorningBox {
+                let morning = morningRoutineProgress
+                RoutineBox(
+                    kind: .morning,
+                    done: morning.done,
+                    total: morning.total,
+                    time: morning.departure,
+                    now: now,
+                    action: { openPlanner(morning: true) }
+                )
+                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
+            }
+
+            if showsReviewHint {
+                WeeklyReviewHintCard(
+                    weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now)),
+                    subtitle: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+                    action: { openScreen(.review) }
+                )
+            }
+
+            if !isEvening && checkInStore.showsBanner(now: now) && screen != .checkIn {
+                CheckInBanner { openScreen(.checkIn) }
+                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            }
+
+            MetricSummaryCard(
+                sleepMetrics: dataStore.today,
+                recoveryMetrics: dataStore.todayRecovery,
+                strainMetrics: dataStore.todayStrain,
+                yesterdaySleep: dataStore.sleepHistory.dropLast().last,
+                yesterdayRecovery: dataStore.recoveryHistory.dropLast().last,
+                yesterdayStrain: dataStore.strainHistory.dropLast().last,
+                stressToday: dataStore.todayStress,
+                briefingRecentRecovery: Array(dataStore.recoveryHistory.suffix(7)),
+                briefingRecentStrain: Array(dataStore.strainHistory.suffix(7)),
+                checkIn: checkInStore.todayEntry,
+                briefingStore: fitnessBriefingStore,
+                apiKeySettings: apiKeySettings,
+                onOpen: openScreen
+            )
         }
     }
 
@@ -662,6 +667,7 @@ struct DashboardView: View {
 
     private func chooseEvening(_ choice: EveningIntroView.Choice) {
         eveningDate = CheckInDay.key(Self.eveningDay(now))
+        homeFocus = 0
         switch choice {
         case .planner:
             plannerStore.setMode(morning: false)
@@ -775,6 +781,7 @@ struct DashboardView: View {
 
     private func finishTour(_ completed: Bool) {
         if completed { tourDate = CheckInDay.key(Date()) }
+        homeFocus = 0
         tourCheckInActive = false
         homeRevealed = true
         launch = .idle
