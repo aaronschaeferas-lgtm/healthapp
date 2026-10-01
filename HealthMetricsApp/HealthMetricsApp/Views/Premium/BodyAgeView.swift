@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Bereich "Körperalter" (Teil 3, Abschnitt 2): geschätztes biologisches Alter aus neun Faktoren,
+/// Bereich "AyriAge" (früher Körperalter) (Teil 3, Abschnitt 2): geschätztes biologisches Alter aus neun Faktoren,
 /// Alterungstempo, Verlauf, Einflussfaktoren, größter Hebel und ein Simulator. Alles aus echten Daten
 /// (`BodyAgeCalculator`); ohne Geburtsdatum bzw. mit weniger als 4 Wochen Daten ein Leerzustand.
 struct BodyAgeView: View {
@@ -26,7 +26,7 @@ struct BodyAgeView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "Körperalter") {
+                    RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
                         IconCircleButton(systemImage: "info.circle", accessibilityLabel: "So entsteht der Wert") {
                             withAnimation(.premium(0.6)) { proxy.scrollTo("info", anchor: .top) }
                         }
@@ -80,7 +80,7 @@ struct BodyAgeView: View {
                 .frame(width: 72, height: 72)
                 .background(AppPalette.age.opacity(0.1), in: Circle())
             if hasBirthDate {
-                Text("Dein Körperalter berechnen wir, sobald 4 Wochen Daten vorliegen")
+                Text("Dein AyriAge berechnen wir, sobald 4 Wochen Daten vorliegen")
                     .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .multilineTextAlignment(.center)
@@ -89,7 +89,7 @@ struct BodyAgeView: View {
                     .font(AppPalette.font(13))
                     .foregroundStyle(AppPalette.textSecondary)
             } else {
-                Text("Für dein Körperalter fehlt noch dein Geburtsdatum")
+                Text("Für dein AyriAge fehlt noch dein Geburtsdatum")
                     .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .multilineTextAlignment(.center)
@@ -111,7 +111,7 @@ struct BodyAgeView: View {
     private var infoCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "So entsteht der Wert")
-            Text("Das Körperalter vergleicht neun Werte aus Schlaf, Fitness und Herz mit Durchschnittswerten verschiedener Altersgruppen. Grundlage sind deine letzten 6 Monate, aktualisiert jeden Montag. Für den ersten Wert braucht die App mindestens 4 Wochen Daten.")
+            Text("AyriAge vergleicht neun Werte aus Schlaf, Fitness und Herz mit Durchschnittswerten verschiedener Altersgruppen. Grundlage sind deine letzten 6 Monate, aktualisiert jeden Montag. Für den ersten Wert braucht die App mindestens 4 Wochen Daten.")
                 .font(AppPalette.font(14))
                 .foregroundStyle(AppPalette.textSecondary)
                 .lineSpacing(4)
@@ -235,7 +235,7 @@ private struct BodyAgeContent: View {
 
     private var hero: some View {
         VStack(spacing: 14) {
-            PremiumLabel(text: "Dein Körperalter", color: AppPalette.age, size: 11)
+            PremiumLabel(text: "Dein AyriAge", color: AppPalette.age, size: 11)
             AnimatedNumber(value: result.bodyAge, decimals: 1)
                 .font(AppPalette.font(96, .ultraLight))
                 .tracking(-5.5)
@@ -510,7 +510,7 @@ private struct AgeScale: View {
                     .frame(width: 20, height: 20)
                     .shadow(color: AppPalette.age.opacity(0.6), radius: 10)
                     .offset(x: x(bodyAge) - 10, y: -1)
-                label(PremiumFormat.fix(bodyAge), caption: "Körper", color: AppPalette.age)
+                label(PremiumFormat.fix(bodyAge), caption: "AyriAge", color: AppPalette.age)
                     .frame(width: 70)
                     .offset(x: x(bodyAge) - 35 - (bodyAge < calendarAge ? 14 : -14), y: 26)
                 label(PremiumFormat.fix(calendarAge), caption: "Kalender", color: AppPalette.textPrimary)
@@ -575,7 +575,7 @@ private struct BodyAgeHistoryCard: View {
                 HStack(spacing: 16) {
                     HStack(spacing: 6) {
                         Capsule().fill(AppPalette.age).frame(width: 16, height: 3)
-                        Text("Körperalter")
+                        Text("AyriAge")
                     }
                     HStack(spacing: 6) {
                         Text("- - -").foregroundStyle(AppPalette.textMuted)
@@ -728,7 +728,7 @@ private struct BodyAgeSimulator: View {
             }
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 4) {
-                    PremiumLabel(text: "Neues Körperalter", size: 10)
+                    PremiumLabel(text: "Neues AyriAge", size: 10)
                     AnimatedNumber(value: simulatedAge, decimals: 1)
                         .font(AppPalette.font(36, .light))
                         .foregroundStyle(AppPalette.age)

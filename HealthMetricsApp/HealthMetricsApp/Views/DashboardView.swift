@@ -34,7 +34,7 @@ struct DashboardView: View {
     @State private var screen: PremiumScreen?
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
     @State private var now = Date()
-    /// Aktiver Bereich (Heute / Körperalter / Planer), zuletzt gewählter bleibt gemerkt.
+    /// Aktiver Bereich (Heute / AyriAge / Planer), zuletzt gewählter bleibt gemerkt.
     @AppStorage("hm.tab") private var tabRaw = RootTab.today.rawValue
     /// Bereiche, die schon einmal geöffnet wurden – erst dann werden sie aufgebaut (sonst fragte z.B. der
     /// Planer schon beim App-Start nach Kalender und Standort).

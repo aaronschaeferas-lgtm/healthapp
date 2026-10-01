@@ -12,7 +12,7 @@ enum RootTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .today: return "Heute"
-        case .age: return "Körperalter"
+        case .age: return "AyriAge"
         case .plan: return "Planer"
         }
     }
@@ -314,7 +314,7 @@ struct PillSegmented<Value: Hashable>: View {
     }
 }
 
-/// Kopf der Bereiche Körperalter/Planer im Startseiten-Stil: kleine Zeile, großer Titel, rechts Inhalt.
+/// Kopf der Bereiche AyriAge/Planer im Startseiten-Stil: kleine Zeile, großer Titel, rechts Inhalt.
 struct RootHeader<Trailing: View>: View {
     let caption: String
     let title: String
