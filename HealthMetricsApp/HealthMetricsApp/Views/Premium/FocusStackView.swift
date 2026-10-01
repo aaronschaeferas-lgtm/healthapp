@@ -10,19 +10,27 @@ struct FocusSection: Identifiable {
 
 /// Startseite im Fokus-Modus (Teil 9): Die Bereiche liegen untereinander auf einer "Spur", genau einer ist
 /// im Fokus und rastet mittig im nutzbaren Bereich ein; die übrigen sind abgedunkelt (Deckkraft .34,
-/// Skalierung .955, entsättigt). Eine Wischgeste wechselt genau einen Bereich (ab 36 pt oder 300 pt/s),
+/// Skalierung .955). Eine Wischgeste wechselt genau einen Bereich (ab 36 pt oder 300 pt/s),
 /// an den Enden federt ein Gummiband zurück. Höhere Karten richten sich oben aus und lassen sich innerhalb
 /// verschieben, bevor zum nächsten Bereich gewechselt wird. Rechts eine Leiste zum Springen und Scrubben.
+///
+/// Performance: Der Fokus ist bewusst eigener State – ein Bereichswechsel rendert nur diese Ansicht neu,
+/// nicht das ganze Dashboard. Pro Frame ändern sich nur Versatz, Skalierung und Deckkraft (keine Filter
+/// oder Schatten, die jedes Frame neu gerechnet werden müssten).
 struct FocusStackView: View {
     let sections: [FocusSection]
-    @Binding var focus: Int
+    /// Erhöhen → zurück zum ersten Bereich (Tab erneut getippt, nach Tour/Abend-Intro).
+    var resetToken: Int = 0
     /// Platz unten für die Navigationsleiste (+ 8 pt Luft).
     var bottomReserve: CGFloat = 82
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var focus = 0
     @State private var heights: [Int: CGFloat] = [:]
     @State private var drag: CGFloat = 0
+    /// Weg bis zum Erkennen der Geste (`minimumDistance`) – wird abgezogen, damit die Spur nicht springt.
+    @State private var dragStart: CGFloat = 0
     @State private var isDragging = false
     /// Verschiebung innerhalb einer Karte, die höher als der nutzbare Bereich ist (0 = oben ausgerichtet).
     @State private var inner: CGFloat = 0
@@ -70,27 +78,29 @@ struct FocusStackView: View {
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
                         guard !railActive, abs(value.translation.height) > abs(value.translation.width) || isDragging else { return }
-                        isDragging = true
-                        drag = value.translation.height
+                        if !isDragging {
+                            isDragging = true
+                            dragStart = value.translation.height
+                        }
+                        drag = value.translation.height - dragStart
                     }
                     .onEnded { value in
                         guard isDragging else { return }
-                        isDragging = false
-                        finishDrag(translation: value.translation.height, velocity: value.velocity.height, usable: usable)
+                        finishDrag(translation: value.translation.height - dragStart, velocity: value.velocity.height, usable: usable)
                     }
             )
             .onPreferenceChange(FocusHeightKey.self) { newHeights in
-                heights = newHeights
+                if newHeights != heights { heights = newHeights }
             }
         }
         .sensoryFeedback(.selection, trigger: focus)
+        .onChange(of: resetToken) { _, _ in go(to: 0) }
     }
 
     // MARK: Karten
 
     private func card(_ section: FocusSection, emphasis: Double) -> some View {
-        let isFocused = section.id == focus && !isDragging
-        return section.content
+        section.content
             .background(
                 GeometryReader { proxy in
                     Color.clear.preference(key: FocusHeightKey.self, value: [section.id: proxy.size.height])
@@ -99,9 +109,6 @@ struct FocusStackView: View {
             .allowsHitTesting(section.id == focus)
             .scaleEffect(0.955 + 0.045 * emphasis)
             .opacity(0.34 + 0.66 * emphasis)
-            .saturation(0.55 + 0.45 * emphasis)
-            .brightness(-0.12 * (1 - emphasis))
-            .shadow(color: .black.opacity(0.9 * emphasis), radius: 30 * emphasis, y: 30 * emphasis)
             .overlay {
                 if section.id != focus {
                     // Tippen auf eine abgedunkelte Karte holt sie in den Fokus.
@@ -110,7 +117,6 @@ struct FocusStackView: View {
                         .onTapGesture { go(to: section.id) }
                 }
             }
-            .animation(reduceMotion ? .easeOut(duration: 0.15) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.55), value: isFocused)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(section.title)
             .accessibilityAction(named: "In den Fokus holen") { go(to: section.id) }
@@ -183,6 +189,7 @@ struct FocusStackView: View {
             go(to: index - 1)
         } else {
             withAnimation(trackAnimation) {
+                isDragging = false
                 drag = 0
                 if tall { inner = min(0, max(lower, innerNow + velocity * 0.12)) }
             }
@@ -193,6 +200,7 @@ struct FocusStackView: View {
         guard sections.indices.contains(index) else { return }
         let coming = index < focus
         withAnimation(trackAnimation) {
+            isDragging = false
             drag = 0
             // Hohe Karte von unten erreicht → unten ausrichten (wird auf die Kartengrenze geklemmt), sonst oben.
             inner = coming ? -10_000 : 0

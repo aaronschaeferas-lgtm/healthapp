@@ -42,7 +42,8 @@ struct DashboardView: View {
     /// Erneutes Tippen auf den aktiven Bereich scrollt nach oben.
     @State private var scrollTokens: [RootTab: Int] = [:]
     /// Bereich im Fokus auf der Startseite (bleibt beim Öffnen von Unterseiten erhalten).
-    @State private var homeFocus = 0
+    /// Erhöhen → Startseite zurück auf den ersten Bereich (Fokus selbst lebt in `FocusStackView`).
+    @State private var homeResetToken = 0
 
     private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
@@ -387,11 +388,11 @@ struct DashboardView: View {
                 .padding(.bottom, 10)
                 .fadeUp(0)
 
-            FocusStackView(sections: homeSections, focus: $homeFocus)
+            FocusStackView(sections: homeSections, resetToken: homeResetToken)
         }
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
             // Tab "Heute" erneut tippen → Bereich 1.
-            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.75)) { homeFocus = 0 }
+            homeResetToken += 1
         }
         .onPreferenceChange(EveningMoonAnchorKey.self) { frame in
             if frame != .zero { eveningMoonTarget = frame }
@@ -667,7 +668,7 @@ struct DashboardView: View {
 
     private func chooseEvening(_ choice: EveningIntroView.Choice) {
         eveningDate = CheckInDay.key(Self.eveningDay(now))
-        homeFocus = 0
+        homeResetToken += 1
         switch choice {
         case .planner:
             plannerStore.setMode(morning: false)
@@ -781,7 +782,7 @@ struct DashboardView: View {
 
     private func finishTour(_ completed: Bool) {
         if completed { tourDate = CheckInDay.key(Date()) }
-        homeFocus = 0
+        homeResetToken += 1
         tourCheckInActive = false
         homeRevealed = true
         launch = .idle
