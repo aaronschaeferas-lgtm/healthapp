@@ -280,12 +280,14 @@ struct EveningIntroView: View {
         let bedX = position(content.bedtime)
         let windX = position(content.windDown)
         let grow = Self.expoOut.solve(Self.p(m, 2.6, 1.4))
-        let points: [(x: CGFloat, color: Color, delay: Double)] = [
+        let allPoints: [(x: CGFloat, color: Color, delay: Double)] = [
             (0, AppPalette.textPrimary, 2.7),
             (windX, Self.lilac, 2.85),
             (bedX, AppPalette.accentBlue, 3.0),
             (1, Self.gold, 3.15),
-        ].filter { $0.x > 0.001 || $0.color == AppPalette.textPrimary }
+        ]
+        // Bereits vorbei (z.B. Runterfahren) → Punkt entfällt; "jetzt" bleibt immer.
+        let points = allPoints.enumerated().filter { $0.offset == 0 || $0.element.x > 0.001 }.map(\.element)
 
         return VStack(spacing: 10) {
             GeometryReader { proxy in
