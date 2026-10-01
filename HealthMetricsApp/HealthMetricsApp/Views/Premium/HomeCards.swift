@@ -318,3 +318,28 @@ struct WeeklyReviewHintCard: View {
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
 }
+
+/// "Deine Tagesübersicht ansehen ›" – startet die Morgen-Tour manuell, wenn sie heute noch nicht lief.
+struct TourHintRow: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                AuroraOrb(size: 28, showsHalo: false)
+                Text("Deine Tagesübersicht ansehen")
+                    .font(AppPalette.font(14.5, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 56)
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+}

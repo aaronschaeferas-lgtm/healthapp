@@ -216,3 +216,35 @@ enum FitnessBriefingService {
         return lines.isEmpty ? "Keine ausreichenden Daten vorhanden." : lines.joined(separator: "\n")
     }
 }
+
+extension FitnessBriefingService {
+    /// Ab 17 Uhr gilt ein Abruf als "abends" – dann ist der heutige Tag die Basis, davor der gestrige.
+    static func isEveningRequest(_ date: Date = Date()) -> Bool {
+        Calendar.current.component(.hour, from: date) >= 17
+    }
+
+    /// Dieselbe Anfrage wie "Neu erstellen" im Fitness-Briefing der Startseite – genutzt vom Briefing selbst
+    /// und von AyriAI in der Morgen-Tour (kein eigener Endpunkt).
+    static func generateForNow(
+        sleep: SleepMetrics?,
+        recovery: RecoveryMetrics?,
+        todayStrain: StrainMetrics?,
+        yesterdayStrain: StrainMetrics?,
+        recentRecovery: [RecoveryMetrics],
+        recentStrain: [StrainMetrics],
+        checkIn: CheckInEntry?,
+        apiKey: String
+    ) async throws -> String {
+        let evening = isEveningRequest()
+        return try await generateBriefing(
+            sleep: sleep,
+            recovery: recovery,
+            reviewStrain: evening ? todayStrain : (yesterdayStrain ?? todayStrain),
+            isEvening: evening,
+            recentRecovery: recentRecovery,
+            recentStrain: recentStrain,
+            apiKey: apiKey,
+            checkIn: checkIn.map { CheckInText.promptSummary(for: $0) }
+        )
+    }
+}

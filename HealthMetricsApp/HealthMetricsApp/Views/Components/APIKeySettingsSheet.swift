@@ -12,6 +12,8 @@ struct APIKeySettingsSheet: View {
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
     @Environment(\.dismiss) private var dismiss
     @State private var geminiDraft: String = ""
+    /// Vorname für die Begrüßung der Morgen-Tour ("Guten Morgen, …").
+    @AppStorage("hm.userName") private var userName = ""
 
     var body: some View {
         ScrollView {
@@ -28,6 +30,10 @@ struct APIKeySettingsSheet: View {
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
+
+                profileSection
+
+                DashedDivider()
 
                 goalsSection
 
@@ -49,6 +55,30 @@ struct APIKeySettingsSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .animation(.premium(0.35), value: settings.hasGeminiKey)
+    }
+
+    private var profileSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("PROFIL")
+                .font(AppPalette.body(11, weight: .semibold))
+                .tracking(0.3)
+                .foregroundStyle(AppPalette.textMuted)
+            HStack(spacing: 10) {
+                Image(systemName: "person")
+                    .font(AppPalette.body(14, weight: .semibold))
+                    .foregroundStyle(AppPalette.lilac)
+                    .frame(width: 22)
+                TextField("Dein Vorname (für die Begrüßung)", text: $userName)
+                    .font(AppPalette.body(14))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+            }
+            .padding(12)
+            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+        }
     }
 
     private var goalsSection: some View {

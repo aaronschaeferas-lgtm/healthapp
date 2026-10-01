@@ -30,16 +30,6 @@ struct FitnessBriefingRow: View {
         return formatter
     }()
 
-    /// Ab 17 Uhr gilt ein Abruf als "abends" – dann interessiert eher der bisherige heutige Tag als
-    /// Basis (samt Empfehlung für den Feierabend), davor der gestrige, vollständig abgeschlossene Tag.
-    private var isEvening: Bool {
-        Calendar.current.component(.hour, from: Date()) >= 17
-    }
-
-    private var reviewStrain: StrainMetrics? {
-        isEvening ? todayStrain : (yesterdayStrain ?? todayStrain)
-    }
-
     private var timeLabel: String? {
         guard let generatedAt = store.generatedAt else { return nil }
         if Calendar.current.isDateInToday(generatedAt) { return PremiumFormat.time(generatedAt) }
@@ -108,7 +98,9 @@ struct FitnessBriefingRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     if let generatedAt = store.generatedAt {
-                        Text("Erstellt am \(Self.longFormatter.string(from: generatedAt))")
+                        Text(Calendar.current.isDateInToday(generatedAt)
+                             ? "Erstellt \(PremiumFormat.time(generatedAt)) von AyriAI"
+                             : "Erstellt am \(Self.longFormatter.string(from: generatedAt)) von AyriAI")
                             .font(AppPalette.font(11.5))
                             .foregroundStyle(AppPalette.textMuted)
                     }
@@ -154,15 +146,15 @@ struct FitnessBriefingRow: View {
         errorMessage = nil
         Task {
             do {
-                let text = try await FitnessBriefingService.generateBriefing(
+                let text = try await FitnessBriefingService.generateForNow(
                     sleep: sleep,
                     recovery: recovery,
-                    reviewStrain: reviewStrain,
-                    isEvening: isEvening,
+                    todayStrain: todayStrain,
+                    yesterdayStrain: yesterdayStrain,
                     recentRecovery: recentRecovery,
                     recentStrain: recentStrain,
-                    apiKey: apiKeySettings.geminiApiKey,
-                    checkIn: checkIn.map { CheckInText.promptSummary(for: $0) }
+                    checkIn: checkIn,
+                    apiKey: apiKeySettings.geminiApiKey
                 )
                 store.save(text)
                 withAnimation(.premium(0.45)) {

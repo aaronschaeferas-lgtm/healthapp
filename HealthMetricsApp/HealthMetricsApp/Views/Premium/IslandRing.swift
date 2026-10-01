@@ -197,7 +197,7 @@ struct IslandRing: View {
 }
 
 /// CSS-`cubic-bezier(x1,y1,x2,y2)` als Zeitkurve: `solve(x)` liefert den Fortschritt y zum Zeitanteil x.
-/// Auch vom Tages-Intro (`DailyIntroView`) genutzt.
+/// Auch von Start-Animation und Morgen-Tour genutzt.
 struct UnitBezier {
     private let cx, bx, ax, cy, by, ay: Double
 

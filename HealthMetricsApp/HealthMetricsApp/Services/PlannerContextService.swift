@@ -46,6 +46,12 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// Lädt nur, wenn der Zugriff schon erteilt ist – ohne nachzufragen (Morgen-Tour beim App-Start).
+    func refreshIfAuthorized(trainingNames: [String] = []) async {
+        guard Self.currentAccess() == .granted else { return }
+        await refresh(trainingNames: trainingNames)
+    }
+
     /// Fragt beim ersten Mal nach dem Kalenderzugriff und lädt heute + morgen.
     func refresh(trainingNames: [String] = []) async {
         if access == .unknown {
@@ -163,6 +169,12 @@ final class WeatherService: NSObject, ObservableObject {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
+    }
+
+    /// Wie `refresh`, fragt aber nicht nach der Standortfreigabe (Morgen-Tour beim App-Start).
+    func refreshIfAuthorized() async {
+        guard manager.authorizationStatus != .notDetermined else { return }
+        await refresh()
     }
 
     /// Höchstens alle 30 Minuten neu laden.

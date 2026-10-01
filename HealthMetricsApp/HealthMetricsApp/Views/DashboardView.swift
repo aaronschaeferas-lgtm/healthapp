@@ -44,34 +44,35 @@ struct DashboardView: View {
 
     private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
-    /// Tages-Intro (`DailyIntroView`): beim ersten Öffnen eines Tages zuerst der dunkle Hintergrund mit
-    /// Lade-Ring (`waiting`), erst nach erfolgreich geladenen Werten das eigentliche Intro (`playing`).
-    private enum IntroPhase: Equatable {
-        case off
-        case waiting
-        case playing(start: Date)
-
-        var start: Date? {
-            if case .playing(let start) = self { return start }
-            return nil
-        }
-    }
-    private static let introDayKey = "hm.introDay"
-    @State private var intro: IntroPhase
-    /// Startseite sichtbar – während des Intros erst ab dessen Ende, damit ihre Einblend-Animationen
-    /// danach laufen.
+    /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
+    /// Hintergrund läuft der Splash (`StartSplashView`), bis die Daten da sind; am ersten Start des Tages
+    /// vor 14 Uhr stattdessen die Morgen-Tour (`MorningTourView`).
+    private enum Launch: Equatable { case none, splash, tour }
+    private static let tourDayKey = "hm.tourDate"
+    @State private var launch: Launch
+    @State private var splashSince = Date()
+    @State private var splashReadyAt: Date?
+    @State private var splashExitAt: Date?
+    /// Startseite sichtbar – während Splash/Tour erst ab deren Ende, damit ihre Einblendungen danach laufen.
     @State private var homeRevealed: Bool
-    /// Zählt hoch, damit geplante Intro-Schritte nach Überspringen/Abbruch verfallen.
-    @State private var introToken = 0
+    /// Zählt hoch, damit geplante Splash-Schritte nach einem Neustart des Ablaufs verfallen.
+    @State private var launchToken = 0
+    /// Daten seit dem letzten Start/Neuladen fertig geladen (Tour-Schritt 1 wartet darauf).
+    @State private var dataLoaded = false
+    @State private var backgroundedAt: Date?
+    /// Check-in wurde aus der Tour heraus geöffnet (Tour ist so lange ausgeblendet).
+    @State private var tourCheckInActive = false
+    @State private var tourCheckInReturn = 0
+    @AppStorage("hm.tourDate") private var tourDate = ""
+    @AppStorage("hm.userName") private var userName = ""
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
     init(viewModel: DashboardViewModel? = nil, googleHealthAuth: GoogleHealthAuthManager? = nil) {
         let auth = googleHealthAuth ?? GoogleHealthAuthManager()
         _googleHealthAuth = StateObject(wrappedValue: auth)
-        let introPending = UserDefaults.standard.string(forKey: Self.introDayKey) != CheckInDay.key(Date())
-        _intro = State(initialValue: introPending ? .waiting : .off)
-        _homeRevealed = State(initialValue: !introPending)
+        _launch = State(initialValue: Self.tourDue(UserDefaults.standard.string(forKey: Self.tourDayKey)) ? .tour : .splash)
+        _homeRevealed = State(initialValue: false)
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
     }
 
@@ -179,21 +180,36 @@ struct DashboardView: View {
             ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
 
-            if intro != .off {
-                DailyIntroView(
-                    start: intro.start,
-                    dateText: dateText,
-                    greeting: greeting,
-                    score: dayFormScore,
-                    headline: PremiumInsights.dayHeadline(recovery: dataStore.todayRecovery?.recoveryScore),
-                    onSkip: skipIntro
+            if launch == .splash {
+                StartSplashView(loadingSince: splashSince, readyAt: splashReadyAt, exitAt: splashExitAt)
+                    .zIndex(3.5)
+            }
+
+            if launch == .tour {
+                MorningTourView(
+                    data: tourData,
+                    dataReady: dataLoaded,
+                    canCheckIn: checkInStore.todayEntry == nil,
+                    isHidden: tourCheckInActive,
+                    checkInReturnToken: tourCheckInReturn,
+                    generate: generateAyriBriefing,
+                    onCheckIn: {
+                        tourCheckInActive = true
+                        openScreen(.checkIn)
+                    },
+                    onCloseStart: {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
+                    },
+                    onFinished: finishTour
                 )
                 .transition(.opacity)
-                .zIndex(3.5)
+                .zIndex(3.6)
             }
 
             // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
-            IslandRing(isLoading: viewModel.isLoading)
+            // Beim Kaltstart läuft nur die Start-Animation; der Ring übernimmt danach (Aktualisieren,
+            // Briefing, Weiterladen nach Zeitüberschreitung des Splashs).
+            IslandRing(isLoading: viewModel.isLoading && launch == .none)
                 .zIndex(4)
         }
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
@@ -225,22 +241,20 @@ struct DashboardView: View {
         }
         .onAppear {
             visitedTabs.insert(tab)
-            if intro == .waiting { armIntroTimeout() }
-            promptCheckInIfNeeded()
+            if launch == .splash { armSplashTimeout() }
+            if launch == .tour { refreshTourContext() }
         }
-        // Tages-Intro: erst abspielen, wenn die Werte erfolgreich geladen wurden.
         .onChange(of: viewModel.isLoading) { _, loading in
-            guard !loading, intro == .waiting else { return }
-            if viewModel.errorMessage != nil {
-                endIntro(markPlayed: false)
-            } else if dataStore.today != nil || dataStore.todayRecovery != nil {
-                startIntro()
-            } else {
-                endIntro(markPlayed: true)
-            }
+            guard !loading else { return }
+            dataLoaded = true
+            if launch == .splash { splashReady() }
+            // Tour ohne Werte ergibt keinen Sinn – dann direkt zur Startseite (Tour später über die Zeile).
+            if launch == .tour, dataStore.today == nil, dataStore.todayRecovery == nil { abortTour() }
         }
         .onChange(of: viewModel.errorMessage) { _, message in
-            if message != nil, intro == .waiting { endIntro(markPlayed: false) }
+            guard message != nil else { return }
+            if launch == .splash { splashReady() }
+            if launch == .tour { abortTour() }
         }
         .onReceive(minuteTimer) { date in
             now = date
@@ -249,18 +263,16 @@ struct DashboardView: View {
         // Live-Krafttrainings warten auf den Puls der Uhr (siehe `exportPendingLiveWorkouts`) – bei jedem
         // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { backgroundedAt = Date() }
             guard phase == .active else { return }
             now = Date()
             fitnessBriefingStore.expireIfStale()
-            // App lief über Nacht im Hintergrund weiter: erstes Öffnen des neuen Tages → Intro + Neuladen.
-            if intro == .off, UserDefaults.standard.string(forKey: Self.introDayKey) != CheckInDay.key(now) {
-                screen = nil
-                homeRevealed = false
-                intro = .waiting
-                armIntroTimeout()
+            // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
+            if launch == .none, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
+                beginLaunch(tour: Self.tourDue(tourDate, now: now))
                 Task { await viewModel.refresh() }
             }
-            promptCheckInIfNeeded()
+            backgroundedAt = nil
             Task { await viewModel.exportPendingLiveWorkouts(store: trainingStore) }
             // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
             if visitedTabs.contains(.plan) {
@@ -339,6 +351,12 @@ struct DashboardView: View {
                 header
                     .id("top")
                     .fadeUp(0)
+
+                // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
+                if tourDate != CheckInDay.key(now) && launch == .none {
+                    TourHintRow(action: startTourManually)
+                        .fadeUp(1)
+                }
 
                 if isEvening {
                     EveningCard(
@@ -470,6 +488,11 @@ struct DashboardView: View {
 
     private func close() {
         withAnimation(PremiumMotion.pop) { screen = nil }
+        // Check-in aus der Tour heraus beendet → zurück in die Tour, Einschätzung startet automatisch.
+        if tourCheckInActive {
+            tourCheckInActive = false
+            tourCheckInReturn += 1
+        }
     }
 
     @ViewBuilder
@@ -497,7 +520,14 @@ struct DashboardView: View {
                 sleep: dataStore.today,
                 onClose: close,
                 onOpenRecovery: { withAnimation(PremiumMotion.push) { screen = .recovery } },
-                onPlanDay: { openPlanner(morning: true) }
+                onPlanDay: {
+                    if tourCheckInActive {
+                        tourCheckInActive = false
+                        finishTour(true)
+                        homeRevealed = true
+                    }
+                    openPlanner(morning: true)
+                }
             )
         case .journal:
             JournalScreen(
@@ -515,74 +545,117 @@ struct DashboardView: View {
         }
     }
 
-    // MARK: - Tages-Intro
+    // MARK: - Start-Animation & Morgen-Tour
 
-    /// Mittelwert aus Schlaf und Erholung (wie in der Tagesform-Karte).
-    private var dayFormScore: Int? {
-        let values = [dataStore.today?.sleepPerformanceScore, dataStore.todayRecovery?.recoveryScore].compactMap { $0 }
-        guard !values.isEmpty else { return nil }
-        return Int((values.reduce(0, +) / Double(values.count)).rounded())
+    /// Tour fällig: heute noch nicht gesehen und vor 14 Uhr (Startargument `-forceTour` erzwingt sie).
+    private static func tourDue(_ stored: String?, now: Date = Date()) -> Bool {
+        if ProcessInfo.processInfo.arguments.contains("-forceTour") { return true }
+        return stored != CheckInDay.key(now) && Calendar.current.component(.hour, from: now) < 14
     }
 
-    private func startIntro() {
-        introToken += 1
-        let token = introToken
-        // Kurz nach dem Aufleuchten des Lade-Rings starten.
-        let start = Date().addingTimeInterval(0.35)
-        intro = .playing(start: start)
-        UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.introDayKey)
-        let reveal = 0.35 + DailyIntroView.revealTime
-        DispatchQueue.main.asyncAfter(deadline: .now() + reveal) {
-            guard token == introToken else { return }
-            homeRevealed = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35 + DailyIntroView.totalDuration) {
-            guard token == introToken else { return }
-            intro = .off
-            promptCheckInIfNeeded()
+    /// Splash bzw. Tour neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).
+    private func beginLaunch(tour: Bool) {
+        launchToken += 1
+        screen = nil
+        homeRevealed = false
+        dataLoaded = false
+        splashSince = Date()
+        splashReadyAt = nil
+        splashExitAt = nil
+        launch = tour ? .tour : .splash
+        if tour { refreshTourContext() } else { armSplashTimeout() }
+    }
+
+    /// Nach 8 s ohne Daten trotzdem zur Startseite; der Island-Ring übernimmt das Weiterladen.
+    private func armSplashTimeout() {
+        let token = launchToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
+            splashReady()
         }
     }
 
-    /// Tippen: Intro sofort beenden (während des Ladens ebenso – der Ring oben läuft dann weiter).
-    private func skipIntro() {
-        endIntro(markPlayed: true)
+    /// Daten da: mindestens 700 ms Ladeanimation, dann Bögen schließen (ready), 450 ms später Ausflug (exit).
+    private func splashReady() {
+        guard launch == .splash, splashReadyAt == nil else { return }
+        let token = launchToken
+        let wait = max(0, 0.7 - Date().timeIntervalSince(splashSince))
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+            guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
+            splashReadyAt = Date()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                guard token == launchToken else { return }
+                splashExitAt = Date()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    guard token == launchToken else { return }
+                    homeRevealed = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                    guard token == launchToken else { return }
+                    launch = .none
+                }
+            }
+        }
     }
 
-    private func endIntro(markPlayed: Bool) {
-        guard intro != .off else { return }
-        introToken += 1
-        if markPlayed {
-            UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.introDayKey)
+    /// Kalender und Wetter für "Dein Tag" laden – nur, wenn die Freigaben schon erteilt sind.
+    private func refreshTourContext() {
+        Task {
+            await calendarService.refreshIfAuthorized(trainingNames: trainingStore.templates.map(\.name))
+            await weatherService.refreshIfAuthorized()
         }
+    }
+
+    private var tourData: MorningTourData {
+        MorningTourData.make(
+            name: userName,
+            dataStore: dataStore,
+            sleepPlan: sleepPlan,
+            events: calendarService.today,
+            calendarGranted: calendarService.access == .granted,
+            weather: weatherService.today,
+            planner: plannerStore,
+            now: now
+        )
+    }
+
+    /// Tour manuell starten ("Deine Tagesübersicht ansehen").
+    private func startTourManually() {
+        dataLoaded = true
+        refreshTourContext()
+        withAnimation(.easeOut(duration: 0.3)) { launch = .tour }
+    }
+
+    private func finishTour(_ completed: Bool) {
+        if completed { tourDate = CheckInDay.key(Date()) }
+        tourCheckInActive = false
         homeRevealed = true
-        withAnimation(.easeOut(duration: 0.4)) { intro = .off }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { promptCheckInIfNeeded() }
+        launch = .none
     }
 
-    /// Sicherheitsnetz: Dauert das Laden ungewöhnlich lange, nach 25 s ohne Intro zur Startseite.
-    private func armIntroTimeout() {
-        let token = introToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + 25) {
-            guard token == introToken, intro == .waiting else { return }
-            endIntro(markPlayed: false)
-        }
+    /// Ohne Daten (Fehler oder leer) direkt zur Startseite – die Tour bleibt für heute offen.
+    private func abortTour() {
+        homeRevealed = true
+        withAnimation(.easeOut(duration: 0.4)) { launch = .none }
+    }
+
+    /// AyriAI: dieselbe Anfrage wie "Neu erstellen" im Fitness-Briefing; das Ergebnis wird heutiges Briefing.
+    private func generateAyriBriefing() async throws -> String {
+        let text = try await FitnessBriefingService.generateForNow(
+            sleep: dataStore.today,
+            recovery: dataStore.todayRecovery,
+            todayStrain: dataStore.todayStrain,
+            yesterdayStrain: dataStore.strainHistory.dropLast().last,
+            recentRecovery: Array(dataStore.recoveryHistory.suffix(7)),
+            recentStrain: Array(dataStore.strainHistory.suffix(7)),
+            checkIn: checkInStore.todayEntry,
+            apiKey: apiKeySettings.geminiApiKey
+        )
+        fitnessBriefingStore.save(text)
+        return text
     }
 
     // MARK: - Check-in, Erinnerung, Wochenziel
-
-    /// Beim ersten Öffnen pro Kalendertag zwischen 04:00 und 12:00 startet der Check-in automatisch
-    /// (600 ms nach dem Start). Danach bleibt bis 12:00 nur das Banner.
-    private func promptCheckInIfNeeded() {
-        // Während des Tages-Intros nicht – es fragt nach dessen Ende erneut.
-        guard intro == .off else { return }
-        guard checkInStore.shouldAutoPrompt(now: Date()) else { return }
-        checkInStore.markPrompted(now: Date())
-        Task {
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            guard screen == nil else { return }
-            openScreen(.checkIn)
-        }
-    }
 
     private func setReminder(_ isOn: Bool) {
         preferences.windDownReminder = isOn
