@@ -28,6 +28,10 @@ targets:
     info:
       path: HealthMetricsApp/Info.plist
       properties:
+        # Name unter dem Icon auf dem Home-Bildschirm (Projekt/Target/Bundle-ID bleiben bewusst
+        # "HealthMetricsApp" – eine neue Bundle-ID wäre für iOS eine andere App: Health-Berechtigungen,
+        # gespeicherte Daten und Schlüssel gingen verloren).
+        CFBundleDisplayName: Vela Health
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -98,7 +102,7 @@ targets:
     info:
       path: HealthWidgets/Info.plist
       properties:
-        CFBundleDisplayName: HealthWidgets
+        CFBundleDisplayName: Vela Health
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
