@@ -37,7 +37,7 @@ struct BodyAgeView: View {
         let result = ageResult(cutoff: cutoff, available: available)
         VStack(spacing: 0) {
             RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
-                InfoButton(info: .ayriAge, values: infoValues(result), size: 44)
+                InfoButton(info: .ayriAge, values: infoValues(result), size: 44, extra: infoExtra(result))
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 10)
@@ -102,7 +102,6 @@ struct BodyAgeView: View {
                 FocusSection("AyriAge", color: color) {
                     emptyState(available: available, hasBirthDate: self.birthDate != nil).fadeUp(1)
                 },
-                FocusSection("Geburtsdatum", color: color) { birthDateCard.fadeUp(8) },
             ]
         }
         let content = BodyAgeContent(
@@ -117,11 +116,7 @@ struct BodyAgeView: View {
             reveal: revealStart,
             onToast: onToast
         )
-        var list = content.sections(showRest: showRest)
-        if showRest {
-            list.append(FocusSection("Geburtsdatum", color: color) { birthDateCard.fadeUp(8) })
-        }
-        return list
+        return content.sections(showRest: showRest)
     }
 
     // MARK: - Leerzustand
@@ -182,33 +177,20 @@ struct BodyAgeView: View {
         ]
     }
 
-    /// Geburtsdatum – die Erklärung des Werts steckt im ⓘ oben rechts.
-    private var birthDateCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                showingBirthDatePicker = true
-            } label: {
-                HStack {
-                    Text("Geburtsdatum")
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Spacer()
-                    Text(birthDate.map { Self.birthFormatter.string(from: $0) } ?? "eintragen")
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.age)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+    /// Im ⓘ unter "Deine Werte": der Was-wäre-wenn-Rechner und das Geburtsdatum (beides bewusst nicht
+    /// mehr in der normalen Ansicht).
+    private func infoExtra(_ result: BodyAgeCalculator.Result?) -> AnyView {
+        AnyView(
+            VStack(alignment: .leading, spacing: 22) {
+                if let result {
+                    BodyAgeSimulator(result: result, sex: sex)
                 }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                BirthDateRow(fallback: dataStore.userProfile.dateOfBirth)
             }
-            .buttonStyle(.plain)
-        }
-        .playfulCard()
+        )
     }
 
-    private static let birthFormatter: DateFormatter = {
+    static let birthFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
         formatter.dateFormat = "d. MMMM yyyy"
@@ -220,6 +202,51 @@ struct BodyAgeView: View {
             storedBirthDate = date.timeIntervalSince1970
         }
         .presentationDetents([.medium])
+    }
+}
+
+/// Geburtsdatum (manuell eingetragen hat Vorrang vor Apple Health) – öffnet die Auswahl als Sheet.
+private struct BirthDateRow: View {
+    let fallback: Date?
+
+    @AppStorage("hm.birthDate") private var storedBirthDate: Double = 0
+    @State private var showingPicker = false
+
+    private var birthDate: Date? {
+        storedBirthDate > 0 ? Date(timeIntervalSince1970: storedBirthDate) : fallback
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                showingPicker = true
+            } label: {
+                HStack {
+                    Text("Geburtsdatum")
+                        .font(AppPalette.font(14, .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer()
+                    Text(birthDate.map { BodyAgeView.birthFormatter.string(from: $0) } ?? "eintragen")
+                        .font(AppPalette.font(14, .bold))
+                        .foregroundStyle(AppPalette.age)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 14)
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .sheet(isPresented: $showingPicker) {
+            BirthDateSheet(initial: birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()) { date in
+                storedBirthDate = date.timeIntervalSince1970
+            }
+            .presentationDetents([.medium])
+        }
     }
 }
 
@@ -304,7 +331,6 @@ private struct BodyAgeContent {
         if let lever {
             list.append(FocusSection("Hebel", color: color) { leverCard(lever).fadeUp(6) })
         }
-        list.append(FocusSection("Simulator", color: color) { BodyAgeSimulator(result: result, sex: sex).fadeUp(7) })
         return list
     }
 

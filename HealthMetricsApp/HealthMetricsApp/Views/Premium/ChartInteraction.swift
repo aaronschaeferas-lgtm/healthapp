@@ -18,30 +18,89 @@ private struct ChartScrubModifier: ViewModifier {
             GeometryReader { proxy in
                 Color.clear
                     .contentShape(Rectangle())
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                hideTask?.cancel()
-                                let length = axis == .horizontal ? proxy.size.width : proxy.size.height
-                                let coordinate = axis == .horizontal ? value.location.x : value.location.y
-                                let fraction = Statistics.clamp(Double(coordinate / max(length, 1)), 0, 0.9999)
-                                if position == nil {
-                                    withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) { position = fraction }
-                                } else {
-                                    withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.86)) { position = fraction }
-                                }
-                            }
-                            .onEnded { _ in
-                                hideTask?.cancel()
-                                hideTask = Task { @MainActor in
-                                    try? await Task.sleep(nanoseconds: 1_600_000_000)
-                                    guard !Task.isCancelled else { return }
-                                    withAnimation(.easeOut(duration: 0.3)) { position = nil }
-                                }
-                            }
-                    )
+                    .scrubGesture(tapSelects: true) { location in
+                        hideTask?.cancel()
+                        let length = axis == .horizontal ? proxy.size.width : proxy.size.height
+                        let coordinate = axis == .horizontal ? location.x : location.y
+                        let fraction = Statistics.clamp(Double(coordinate / max(length, 1)), 0, 0.9999)
+                        if position == nil {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) { position = fraction }
+                        } else {
+                            withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.86)) { position = fraction }
+                        }
+                    } onEnd: {
+                        hideTask?.cancel()
+                        guard position != nil else { return }
+                        hideTask = Task { @MainActor in
+                            try? await Task.sleep(nanoseconds: 1_600_000_000)
+                            guard !Task.isCancelled else { return }
+                            withAnimation(.easeOut(duration: 0.3)) { position = nil }
+                        }
+                    }
             }
         }
+    }
+}
+
+/// Scrub-Geste für alle Diagramme, die beim Scrollen nicht stört: Die Richtung wird zu Beginn
+/// entschieden. Waagerechte Bewegung (oder Finger kurz ruhig halten) zeigt die Werte, eine senkrechte
+/// Bewegung gilt als Scrollen und zeigt bis zum Loslassen gar nichts an. Kurzes Antippen wählt nur mit
+/// `tapSelects` aus (sonst würde der Wert nur aufblitzen).
+private struct ScrubGestureModifier: ViewModifier {
+    let tapSelects: Bool
+    let onChange: (CGPoint) -> Void
+    let onEnd: () -> Void
+
+    private enum Mode { case undecided, scrubbing, scrolling }
+    @State private var mode: Mode = .undecided
+    /// Startpunkt der aktuellen Berührung – ändert er sich, beginnt eine neue (auch nach einem Abbruch).
+    @State private var start: CGPoint?
+    @State private var location: CGPoint = .zero
+
+    private static let decisionDistance: CGFloat = 6
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    if value.startLocation != start {
+                        start = value.startLocation
+                        mode = .undecided
+                        let begin = value.startLocation
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(250))
+                            // Finger ruht auf dem Diagramm → Wert zeigen (Halten zum Ablesen).
+                            guard start == begin, mode == .undecided else { return }
+                            mode = .scrubbing
+                            onChange(location)
+                        }
+                    }
+                    location = value.location
+                    switch mode {
+                    case .scrolling:
+                        break
+                    case .scrubbing:
+                        onChange(value.location)
+                    case .undecided:
+                        let dx = abs(value.translation.width)
+                        let dy = abs(value.translation.height)
+                        if dy > Self.decisionDistance, dy >= dx {
+                            mode = .scrolling
+                        } else if dx > Self.decisionDistance {
+                            mode = .scrubbing
+                            onChange(value.location)
+                        }
+                    }
+                }
+                .onEnded { value in
+                    if mode == .undecided, tapSelects {
+                        onChange(value.location)
+                    }
+                    start = nil
+                    mode = .undecided
+                    onEnd()
+                }
+        )
     }
 }
 
@@ -49,6 +108,11 @@ extension View {
     /// Tipp-/Wisch-Auswahl für Diagramme, siehe `ChartScrubModifier`.
     func chartScrub(_ position: Binding<Double?>, axis: Axis = .horizontal) -> some View {
         modifier(ChartScrubModifier(position: position, axis: axis))
+    }
+
+    /// Scrollfreundliche Scrub-Geste, siehe `ScrubGestureModifier`.
+    func scrubGesture(tapSelects: Bool = false, onChange: @escaping (CGPoint) -> Void, onEnd: @escaping () -> Void) -> some View {
+        modifier(ScrubGestureModifier(tapSelects: tapSelects, onChange: onChange, onEnd: onEnd))
     }
 }
 

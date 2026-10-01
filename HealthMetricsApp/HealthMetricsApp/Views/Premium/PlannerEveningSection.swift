@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Planer am Abend: Abendroutine mit Bettzeit aus dem `SleepPlan`, Tagesrückblick (Stimmung + drei
-/// Fragen), Kopf leeren, Vorschau auf morgen, Tagesbilanz und "Tag abschließen".
+/// Fragen) mit "Tag abschließen", Kopf leeren (solange leer) und Vorschau auf morgen.
 struct PlannerEveningSection: View {
     @ObservedObject var planner: PlannerStore
     @ObservedObject var calendar: CalendarService
@@ -15,6 +15,7 @@ struct PlannerEveningSection: View {
     var resetToken: Int = 0
 
     @State private var newThought = ""
+    @FocusState private var thoughtFocused: Bool
     @State private var confirmingClose = false
 
     /// Der Abend gehört bis 03:59 noch zum Vortag.
@@ -37,30 +38,30 @@ struct PlannerEveningSection: View {
         let plan = self.plan
         let tomorrow = tomorrowContext
         let color = AppPalette.accentBlue
-        FocusStackView(sections: [
+        FocusStackView(resetToken: resetToken) {
             FocusSection("Abendroutine", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
                     routineCard(plan).fadeUp(1)
                     routineList(plan, tomorrow: tomorrow).fadeUp(2)
                 }
-            },
-            // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar.
+            }
+            // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar. "Tag abschließen" sitzt
+            // direkt darunter (die Tagesbilanz-Karte ist entfallen).
             FocusSection("Rückblick", color: color) {
-                if state.closed {
-                    closedRow.fadeUp(3)
-                } else {
-                    reviewCard.fadeUp(3)
-                }
-            },
-            FocusSection("Kopf leeren", color: color) { thoughtsCard.fadeUp(4) },
-            FocusSection("Morgen", color: color) { tomorrowCard(tomorrow).fadeUp(5) },
-            FocusSection("Bilanz", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
-                    balanceCard.fadeUp(6)
-                    closeButton(plan).fadeUp(7)
+                    if state.closed {
+                        closedRow.fadeUp(3)
+                    } else {
+                        reviewCard.fadeUp(3)
+                    }
+                    closeButton(plan).fadeUp(4)
                 }
-            },
-        ], resetToken: resetToken)
+            }
+            if showsThoughts {
+                FocusSection("Kopf leeren", color: color) { thoughtsCard.fadeUp(4) }
+            }
+            FocusSection("Morgen", color: color) { tomorrowCard(tomorrow).fadeUp(5) }
+        }
     }
 
     // MARK: Abendroutine
@@ -310,6 +311,12 @@ struct PlannerEveningSection: View {
 
     // MARK: Kopf leeren
 
+    /// "Kopf leeren" nur, solange für den Tag noch nichts eingetragen ist – beim Eintippen bleibt die Karte
+    /// offen (mehrere Gedanken hintereinander), nach dem Schließen der Tastatur verschwindet sie.
+    private var showsThoughts: Bool {
+        !state.closed && (state.thoughts.isEmpty || thoughtFocused)
+    }
+
     private var thoughtsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Kopf leeren")
@@ -356,6 +363,7 @@ struct PlannerEveningSection: View {
                 .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textPrimary)
                 .submitLabel(.done)
+                .focused($thoughtFocused)
                 .onSubmit(addThought)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 56)
@@ -372,6 +380,8 @@ struct PlannerEveningSection: View {
             planner.update(day) { $0.thoughts.append(PlannerThought(text: text)) }
             newThought = ""
         }
+        // Tastatur offen lassen, damit weitere Gedanken folgen können.
+        thoughtFocused = true
     }
 
     // MARK: Morgen
@@ -439,26 +449,7 @@ struct PlannerEveningSection: View {
         }
     }
 
-    // MARK: Tagesbilanz & Abschluss
-
-    private var balanceCard: some View {
-        let calendarRef = Calendar.current
-        let recovery = dataStore.recoveryHistory.last { calendarRef.isDate($0.date, inSameDayAs: day) }?.recoveryScore
-        let strainDay = dataStore.strainHistory.last { calendarRef.isDate($0.date, inSameDayAs: day) }
-        let tasks = state.top3
-        return VStack(alignment: .leading, spacing: 14) {
-            Text("Tagesbilanz")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            HStack(spacing: 8) {
-                MetricTile(label: "Erholung", value: recovery.map { "\(Int($0.rounded())) %" } ?? "–", valueColor: AppPalette.fillSuccess)
-                MetricTile(label: "Belastung", value: strainDay.map { PremiumFormat.fix($0.strainScore) } ?? "–", valueColor: AppPalette.accentCoral)
-                MetricTile(label: "Schritte", value: strainDay?.steps.map { PremiumFormat.num($0) } ?? "–", valueColor: AppPalette.accentBlue)
-                MetricTile(label: "Top 3", value: tasks.isEmpty ? "–" : "\(tasks.filter(\.done).count)/\(tasks.count)", valueColor: AppPalette.age)
-            }
-        }
-        .playfulCard()
-    }
+    // MARK: Abschluss
 
     private func closeButton(_ plan: SleepPlan) -> some View {
         Button {

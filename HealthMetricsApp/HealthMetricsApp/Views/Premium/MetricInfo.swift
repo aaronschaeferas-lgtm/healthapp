@@ -246,6 +246,8 @@ struct InfoButton: View {
     let info: MetricInfo
     var values: [InfoValue] = []
     var size: CGFloat = 32
+    /// Zusätzlicher Inhalt im Sheet unter "Deine Werte" (z.B. AyriAge: Was-wäre-wenn + Geburtsdatum).
+    var extra: AnyView? = nil
 
     @State private var showing = false
 
@@ -262,7 +264,7 @@ struct InfoButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel("So entsteht der Wert: \(info.title)")
         .sheet(isPresented: $showing) {
-            MetricInfoSheet(info: info, values: values)
+            MetricInfoSheet(info: info, values: values, extra: extra)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .preferredColorScheme(.dark)
@@ -274,6 +276,7 @@ struct InfoButton: View {
 struct MetricInfoSheet: View {
     let info: MetricInfo
     let values: [InfoValue]
+    var extra: AnyView? = nil
 
     var body: some View {
         ScrollView {
@@ -314,6 +317,10 @@ struct MetricInfoSheet: View {
                         .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                     }
+                }
+
+                if let extra {
+                    extra
                 }
 
                 ForEach(Array(info.sections.enumerated()), id: \.offset) { _, section in

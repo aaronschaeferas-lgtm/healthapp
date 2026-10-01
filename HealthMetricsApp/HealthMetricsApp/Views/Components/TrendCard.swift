@@ -739,11 +739,11 @@ struct VitalDetailView: View {
                 .animation(.playfulQuick, value: isRangeBarTouched)
             }
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in isRangeBarTouched = true }
-                    .onEnded { _ in isRangeBarTouched = false }
-            )
+            .scrubGesture { _ in
+                isRangeBarTouched = true
+            } onEnd: {
+                isRangeBarTouched = false
+            }
 
             HStack {
                 Text("Niedriger")
@@ -1004,22 +1004,18 @@ private struct VitalHistoryChartView: View {
             }
             .sensoryFeedback(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        guard values.count >= 2, size.width > 0 else { return }
-                        let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
-                        let index = Int((fraction * Double(values.count - 1)).rounded())
-                        if hoverIndex != index {
-                            hoverIndex = index
-                        }
-                    }
-                    .onEnded { _ in
-                        withAnimation(.playfulQuick) {
-                            hoverIndex = nil
-                        }
-                    }
-            )
+            .scrubGesture { location in
+                guard values.count >= 2, size.width > 0 else { return }
+                let fraction = Statistics.clamp(Double(location.x / size.width), 0, 1)
+                let index = Int((fraction * Double(values.count - 1)).rounded())
+                if hoverIndex != index {
+                    hoverIndex = index
+                }
+            } onEnd: {
+                withAnimation(.playfulQuick) {
+                    hoverIndex = nil
+                }
+            }
         }
     }
 
@@ -1138,22 +1134,18 @@ private struct TrendChartView: View {
             }
             .sensoryFeedback(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        guard values.count >= 2, size.width > 0 else { return }
-                        let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
-                        let index = Int((fraction * Double(values.count - 1)).rounded())
-                        if hoverIndex != index {
-                            hoverIndex = index
-                        }
-                    }
-                    .onEnded { _ in
-                        withAnimation(.playfulQuick) {
-                            hoverIndex = nil
-                        }
-                    }
-            )
+            .scrubGesture { location in
+                guard values.count >= 2, size.width > 0 else { return }
+                let fraction = Statistics.clamp(Double(location.x / size.width), 0, 1)
+                let index = Int((fraction * Double(values.count - 1)).rounded())
+                if hoverIndex != index {
+                    hoverIndex = index
+                }
+            } onEnd: {
+                withAnimation(.playfulQuick) {
+                    hoverIndex = nil
+                }
+            }
         }
     }
 
@@ -2069,22 +2061,18 @@ private struct GoalWeightChartView: View {
             }
             .sensoryFeedback(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        guard values.count >= 2, size.width > 0 else { return }
-                        let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
-                        let index = Int((fraction * Double(values.count - 1)).rounded())
-                        if hoverIndex != index {
-                            hoverIndex = index
-                        }
-                    }
-                    .onEnded { _ in
-                        withAnimation(.playfulQuick) {
-                            hoverIndex = nil
-                        }
-                    }
-            )
+            .scrubGesture { location in
+                guard values.count >= 2, size.width > 0 else { return }
+                let fraction = Statistics.clamp(Double(location.x / size.width), 0, 1)
+                let index = Int((fraction * Double(values.count - 1)).rounded())
+                if hoverIndex != index {
+                    hoverIndex = index
+                }
+            } onEnd: {
+                withAnimation(.playfulQuick) {
+                    hoverIndex = nil
+                }
+            }
         }
     }
 
@@ -2185,22 +2173,18 @@ private struct WeeklyBarChartView: View {
                 }
                 .sensoryFeedback(.selection, trigger: hoverIndex)
                 .contentShape(Rectangle())
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            guard !points.isEmpty, size.width > 0 else { return }
-                            let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
-                            let index = min(points.count - 1, Int(fraction * Double(points.count)))
-                            if hoverIndex != index {
-                                hoverIndex = index
-                            }
-                        }
-                        .onEnded { _ in
-                            withAnimation(.playfulQuick) {
-                                hoverIndex = nil
-                            }
-                        }
-                )
+                .scrubGesture { location in
+                    guard !points.isEmpty, size.width > 0 else { return }
+                    let fraction = Statistics.clamp(Double(location.x / size.width), 0, 1)
+                    let index = min(points.count - 1, Int(fraction * Double(points.count)))
+                    if hoverIndex != index {
+                        hoverIndex = index
+                    }
+                } onEnd: {
+                    withAnimation(.playfulQuick) {
+                        hoverIndex = nil
+                    }
+                }
             }
 
             HStack(spacing: 10) {
@@ -2272,22 +2256,18 @@ private struct HourlyStepsChartView: View {
                 }
                 .sensoryFeedback(.selection, trigger: hoverIndex)
                 .contentShape(Rectangle())
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            guard !points.isEmpty, size.width > 0 else { return }
-                            let fraction = Statistics.clamp(Double(drag.location.x / size.width), 0, 1)
-                            let index = min(points.count - 1, Int(fraction * Double(points.count)))
-                            if hoverIndex != index {
-                                hoverIndex = index
-                            }
-                        }
-                        .onEnded { _ in
-                            withAnimation(.playfulQuick) {
-                                hoverIndex = nil
-                            }
-                        }
-                )
+                .scrubGesture { location in
+                    guard !points.isEmpty, size.width > 0 else { return }
+                    let fraction = Statistics.clamp(Double(location.x / size.width), 0, 1)
+                    let index = min(points.count - 1, Int(fraction * Double(points.count)))
+                    if hoverIndex != index {
+                        hoverIndex = index
+                    }
+                } onEnd: {
+                    withAnimation(.playfulQuick) {
+                        hoverIndex = nil
+                    }
+                }
             }
             HStack {
                 ForEach([0, 6, 12, 18], id: \.self) { hour in
