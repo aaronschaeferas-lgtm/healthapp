@@ -15,12 +15,31 @@ struct RecoveryDetailScreen: View {
 
     var body: some View {
         PremiumScreenScaffold(glow: .recovery, onClose: onClose) {
-            DetailHeader(title: "Erholung", range: $range, onBack: onClose)
+            DetailHeader(title: "Erholung", range: $range, info: .recovery, infoValues: infoValues, onBack: onClose)
             hero.fadeUp(0)
             factorsCard.fadeUp(1)
             last30Card.fadeUp(2)
             influenceCard.fadeUp(3)
         }
+    }
+
+    /// Eigene Werte für die Erklärung (ⓘ).
+    private var infoValues: [InfoValue] {
+        guard let recovery else { return [] }
+        var values = [InfoValue(label: "Erholung", value: "\(Int(recovery.recoveryScore.rounded())) %")]
+        if let hrv = recovery.heartRateVariability {
+            values.append(InfoValue(label: "HRV · Basis", value: "\(Int(hrv.rounded())) · \(recovery.heartRateVariabilityBaseline.map { "\(Int($0.rounded()))" } ?? "–") ms"))
+        }
+        if let rhr = recovery.restingHeartRate {
+            values.append(InfoValue(label: "Ruhepuls · Basis", value: "\(Int(rhr.rounded())) · \(recovery.rhrBaselineMean.map { "\(Int($0.rounded()))" } ?? "–") bpm"))
+        }
+        if let sleep = recovery.sleepPerformanceScore {
+            values.append(InfoValue(label: "Schlafleistung", value: "\(Int(sleep.rounded())) %"))
+        }
+        if let rate = recovery.respiratoryRate {
+            values.append(InfoValue(label: "Atemfrequenz · Basis", value: "\(PremiumFormat.fix(rate)) · \(recovery.respiratoryRateBaseline.map { PremiumFormat.fix($0) } ?? "–") /min"))
+        }
+        return values
     }
 
     // MARK: - Hero

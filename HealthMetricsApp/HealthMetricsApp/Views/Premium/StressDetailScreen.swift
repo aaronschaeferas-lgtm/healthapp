@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Unterseite "Stress" (Briefing 6.4, neu): aktueller Wert auf der Skala 0–3, Verlauf heute in
-/// Viertelstunden (Workouts hinterlegt und nicht gewertet), Verteilung auf die vier Stufen, die Woche und
-/// die Erklärung, wie der Wert entsteht. Bewusst ohne Atemübung.
+/// Viertelstunden (Workouts hinterlegt und nicht gewertet), Verteilung auf die vier Stufen und die Woche.
+/// Wie der Wert entsteht, erklärt das ⓘ oben rechts. Bewusst ohne Atemübung.
 struct StressDetailScreen: View {
     @ObservedObject var dataStore: HealthKitDataStore
     let onClose: () -> Void
@@ -13,12 +13,11 @@ struct StressDetailScreen: View {
 
     var body: some View {
         PremiumScreenScaffold(glow: .stress, onClose: onClose) {
-            DetailHeader(title: "Stress", range: $range, onBack: onClose)
+            DetailHeader(title: "Stress", range: $range, info: .stress, infoValues: infoValues, onBack: onClose)
             hero.fadeUp(0)
             timelineCard.fadeUp(1)
             distributionCard.fadeUp(2)
             weekCard.fadeUp(3)
-            explanationCard.fadeUp(4)
         }
     }
 
@@ -187,18 +186,12 @@ struct StressDetailScreen: View {
         return "**\(names[top.key] ?? "Einzelne Tage")** sind bei dir die stressigsten Tage – im Schnitt **\(PremiumFormat.signed(diff, decimals: 1))** über dem Wochenmittel."
     }
 
-    // MARK: - Erklärung
-
-    private var explanationCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "So entsteht der Wert")
-            Text("Der Stresswert vergleicht deine Herzfrequenz im Ruhezustand laufend mit deiner persönlichen Baseline aus den letzten 14 Tagen; eine niedrige HRV am Morgen hebt ihn leicht an. Bewegung und Training werden herausgerechnet. 0 = völlig entspannt, 3 = starke Aktivierung.")
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .playfulCard()
+    /// Eigene Werte für die Erklärung (ⓘ).
+    private var infoValues: [InfoValue] {
+        guard let today, let average = today.average else { return [] }
+        return [
+            InfoValue(label: "Ø heute", value: "\(PremiumFormat.fix(average)) · \(StressLevel(value: average).label)"),
+        ]
     }
 }
 

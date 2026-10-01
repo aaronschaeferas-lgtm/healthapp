@@ -106,7 +106,7 @@ struct TrainingDevelopmentView: View {
         let progressList = exerciseProgress
 
         VStack(alignment: .leading, spacing: 16) {
-            DetailHeader(title: "Trainingsentwicklung", dateText: period.caption) { dismiss() }
+            DetailHeader(title: "Trainingsentwicklung", dateText: period.caption, info: .development) { dismiss() }
                 .fadeUp(0)
 
             FullWidthSegmented(options: Period.allCases.map { (value: $0, label: $0.label) }, selection: $period)

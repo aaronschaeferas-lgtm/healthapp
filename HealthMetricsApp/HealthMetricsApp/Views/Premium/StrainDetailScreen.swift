@@ -15,7 +15,7 @@ struct StrainDetailScreen: View {
 
     var body: some View {
         PremiumScreenScaffold(glow: .strain, onClose: onClose) {
-            DetailHeader(title: "Belastung", range: $range, onBack: onClose)
+            DetailHeader(title: "Belastung", range: $range, info: .strain, infoValues: infoValues, onBack: onClose)
             hero.fadeUp(0)
             tiles.fadeUp(1)
             zonesCard.fadeUp(2)
@@ -26,6 +26,18 @@ struct StrainDetailScreen: View {
     }
 
     // MARK: - Hero
+
+    /// Eigene Werte für die Erklärung (ⓘ): Minuten je Zone und das Ergebnis.
+    private var infoValues: [InfoValue] {
+        guard let strain else { return [] }
+        var values = [InfoValue(label: "Belastung", value: PremiumFormat.fix(strain.strainScore))]
+        for zone in HeartRateZone.allCases {
+            let minutes = strain.zoneDurations.filter { $0.zone == zone }.reduce(0) { $0 + $1.duration } / 60
+            values.append(InfoValue(label: "Zone \(zone.rawValue) (× \(PremiumFormat.fix(zone.strainMultiplier)))", value: "\(Int(minutes.rounded())) Min."))
+        }
+        values.append(InfoValue(label: "Zielbereich heute", value: "\(Int(target.lowerBound))–\(Int(target.upperBound))"))
+        return values
+    }
 
     private var hero: some View {
         let weekValue = PremiumInsights.average(dataStore.strainHistory.map(\.strainScore))

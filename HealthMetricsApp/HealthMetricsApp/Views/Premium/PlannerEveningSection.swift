@@ -54,6 +54,18 @@ struct PlannerEveningSection: View {
 
     private func stepKey(_ step: EveningStep) -> String { "e:" + step.id.uuidString }
 
+    /// Eigene Werte für das ⓘ: Wecker − Schlafbedarf (aus seinen Bestandteilen) = Bettzeit.
+    private func bedtimeInfoValues(_ plan: SleepPlan) -> [InfoValue] {
+        [
+            InfoValue(label: "Wecker", value: PremiumFormat.time(plan.wake)),
+            InfoValue(label: "Grundbedarf", value: PremiumFormat.longDuration(plan.baseNeed)),
+            InfoValue(label: "+ Schlafschuld", value: PremiumFormat.longDuration(plan.debtExtra)),
+            InfoValue(label: "+ Belastung", value: PremiumFormat.longDuration(plan.strainExtra)),
+            InfoValue(label: "= Schlafbedarf", value: PremiumFormat.longDuration(plan.need)),
+            InfoValue(label: "Bettzeit", value: PremiumFormat.time(plan.bedtime)),
+        ]
+    }
+
     private func routineCard(_ plan: SleepPlan) -> some View {
         let steps = planner.routines.evening
         let done = steps.filter { state.checks[stepKey($0)] == true }.count
@@ -81,6 +93,10 @@ struct PlannerEveningSection: View {
                     }
                 }
                 Spacer(minLength: 0)
+            }
+            .overlay(alignment: .topTrailing) {
+                InfoButton(info: .bedtime, values: bedtimeInfoValues(plan), size: 28)
+                    .offset(x: 8, y: -8)
             }
             Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
             HStack(spacing: 12) {

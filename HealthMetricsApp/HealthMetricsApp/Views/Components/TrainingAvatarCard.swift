@@ -126,6 +126,8 @@ struct TrainingAvatarCard: View {
                 .frame(minHeight: 32)
             }
             .buttonStyle(PlayfulPressStyle())
+            InfoButton(info: .trainingWeek, size: 28)
+                .padding(.vertical, -6)
         }
     }
 

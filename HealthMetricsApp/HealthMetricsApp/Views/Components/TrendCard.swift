@@ -208,6 +208,8 @@ struct TrendCard: View {
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 PremiumLabel(text: "Heute")
+                InfoButton(info: .goals, size: 28)
+                    .padding(.vertical, -8)
             }
 
             VStack(spacing: 22) {
@@ -354,12 +356,17 @@ struct VitalzeichenCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                PremiumLabel(text: "Letzte Nacht · Persönlicher Normalbereich")
-                Text("Vitalzeichen")
-                    .font(AppPalette.font(19, .bold))
-                    .tracking(-0.2)
-                    .foregroundStyle(AppPalette.textPrimary)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    PremiumLabel(text: "Letzte Nacht · Persönlicher Normalbereich")
+                    Text("Vitalzeichen")
+                        .font(AppPalette.font(19, .bold))
+                        .tracking(-0.2)
+                        .foregroundStyle(AppPalette.textPrimary)
+                }
+                Spacer(minLength: 8)
+                InfoButton(info: .vitals, size: 28)
+                    .padding(.vertical, -8)
             }
 
             let today = recoveryHistory.last
@@ -602,7 +609,6 @@ struct VitalDetailView: View {
                     verlaufCard
                     einordnungCard
                     lastNightsListCard
-                    aboutCard
                 }
                 .padding(20)
                 .padding(.bottom, 30)
@@ -624,6 +630,7 @@ struct VitalDetailView: View {
             HStack {
                 IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") { dismiss() }
                 Spacer()
+                InfoButton(info: .vital(metric), size: 44)
             }
         }
         .padding(.top, 4)
@@ -899,20 +906,6 @@ struct VitalDetailView: View {
         if index == 0 { return "Heute" }
         if index == 1 { return "Gestern" }
         return Self.shortDateFormatter.string(from: date)
-    }
-
-    private var aboutCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("ÜBER DIESEN WERT")
-                .font(AppPalette.font(10.5, .bold))
-                .tracking(0.6)
-                .foregroundStyle(GoalCardPalette.textMuted)
-            Text(metric.aboutText)
-                .font(AppPalette.font(13))
-                .foregroundStyle(Color(hex: "#B4B4C0"))
-                .lineSpacing(4)
-        }
-        .goalGlassCard()
     }
 }
 
@@ -1421,6 +1414,7 @@ struct GoalDetailView: View {
             HStack {
                 IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") { dismiss() }
                 Spacer()
+                InfoButton(info: .goals, size: 44)
             }
         }
         .padding(.top, 4)

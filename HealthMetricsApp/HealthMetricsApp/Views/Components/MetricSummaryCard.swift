@@ -30,15 +30,35 @@ struct MetricSummaryCard: View {
         return Int((values.reduce(0, +) / Double(values.count)).rounded())
     }
 
+    /// Eigene Werte für das ⓘ der Tagesform.
+    private var dayFormInfoValues: [InfoValue] {
+        var values: [InfoValue] = []
+        if let recovery = recoveryMetrics?.recoveryScore {
+            values.append(InfoValue(label: "Erholung", value: "\(Int(recovery.rounded())) %"))
+        }
+        if let sleep = sleepMetrics?.sleepPerformanceScore {
+            values.append(InfoValue(label: "Schlafleistung", value: "\(Int(sleep.rounded())) %"))
+        }
+        if let dayForm {
+            values.append(InfoValue(label: "Tagesform", value: "\(dayForm)"))
+        }
+        return values
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                PremiumLabel(text: dayForm.map { "Tagesform · \($0)" } ?? "Tagesform", color: AppPalette.fillSuccess)
-                Text(PremiumInsights.dayHeadline(recovery: recoveryMetrics?.recoveryScore))
-                    .font(AppPalette.font(24, .semibold))
-                    .tracking(-0.48)
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
+                    PremiumLabel(text: dayForm.map { "Tagesform · \($0)" } ?? "Tagesform", color: AppPalette.fillSuccess)
+                    Text(PremiumInsights.dayHeadline(recovery: recoveryMetrics?.recoveryScore))
+                        .font(AppPalette.font(24, .semibold))
+                        .tracking(-0.48)
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                InfoButton(info: .dayForm, values: dayFormInfoValues, size: 28)
+                    .padding(.vertical, -8)
             }
 
             HStack(spacing: 8) {

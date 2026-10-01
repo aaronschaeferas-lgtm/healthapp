@@ -189,6 +189,11 @@ private struct PlannerMorningSection: View {
                             .foregroundStyle(AppPalette.accentCoral)
                     }
                 }
+                Spacer(minLength: 0)
+            }
+            .overlay(alignment: .topTrailing) {
+                InfoButton(info: .departure, size: 28)
+                    .offset(x: 8, y: -8)
             }
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 if let today = weather.today {

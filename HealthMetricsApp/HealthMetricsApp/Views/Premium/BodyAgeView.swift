@@ -34,13 +34,12 @@ struct BodyAgeView: View {
     var body: some View {
         let cutoff = BodyAgeCalculator.cutoff()
         let available = BodyAgeCalculator.availableDays(sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: cutoff)
+        let result = ageResult(cutoff: cutoff, available: available)
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
-                        IconCircleButton(systemImage: "info.circle", accessibilityLabel: "So entsteht der Wert") {
-                            withAnimation(.premium(0.6)) { proxy.scrollTo("info", anchor: .top) }
-                        }
+                        InfoButton(info: .ayriAge, values: infoValues(result), size: 44)
                     }
                     .id("top")
                     .fadeUp(0)
@@ -48,13 +47,9 @@ struct BodyAgeView: View {
                     .offset(y: showRest ? 0 : 14)
                     .animation(PremiumMotion.ease(0.9), value: showRest)
 
-                    if let birthDate, available >= BodyAgeCalculator.minimumDays {
+                    if let birthDate, let result {
                         BodyAgeContent(
-                            result: BodyAgeCalculator.result(
-                                birthDate: birthDate, sex: sex, cutoff: cutoff,
-                                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
-                                strainHistory: dataStore.strainHistory, strengthDates: strengthDates
-                            ),
+                            result: result,
                             history: BodyAgeCalculator.history(
                                 birthDate: birthDate, sex: sex, cutoff: cutoff,
                                 sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
@@ -72,8 +67,7 @@ struct BodyAgeView: View {
                     }
 
                     if showRest {
-                        infoCard
-                            .id("info")
+                        birthDateCard
                             .fadeUp(8)
                     }
                 }
@@ -164,17 +158,29 @@ struct BodyAgeView: View {
 
     // MARK: - Info
 
-    private var infoCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "So entsteht der Wert")
-            Text("AyriAge vergleicht neun Werte aus Schlaf, Fitness und Herz mit Durchschnittswerten verschiedener Altersgruppen. Grundlage sind deine letzten 6 Monate, aktualisiert jeden Montag. Für den ersten Wert braucht die App mindestens 4 Wochen Daten.")
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Eine Einschätzung zur Motivation – keine medizinische Diagnose.")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+    /// Ergebnis nur, wenn Geburtsdatum und genug Tage vorliegen.
+    private func ageResult(cutoff: Date, available: Int) -> BodyAgeCalculator.Result? {
+        guard let birthDate, available >= BodyAgeCalculator.minimumDays else { return nil }
+        return BodyAgeCalculator.result(
+            birthDate: birthDate, sex: sex, cutoff: cutoff,
+            sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory, strengthDates: strengthDates
+        )
+    }
+
+    /// Eigene Werte für das ⓘ: Kalenderalter + Summe der Effekte = AyriAge.
+    private func infoValues(_ result: BodyAgeCalculator.Result?) -> [InfoValue] {
+        guard let result else { return [] }
+        return [
+            InfoValue(label: "Kalenderalter", value: PremiumFormat.fix(result.calendarAge) + " J."),
+            InfoValue(label: "Summe der Effekte", value: PremiumFormat.signed(result.totalEffect, decimals: 1) + " J."),
+            InfoValue(label: "AyriAge", value: PremiumFormat.fix(result.bodyAge) + " J."),
+        ]
+    }
+
+    /// Geburtsdatum – die Erklärung des Werts steckt im ⓘ oben rechts.
+    private var birthDateCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
             Button {
                 showingBirthDatePicker = true
             } label: {

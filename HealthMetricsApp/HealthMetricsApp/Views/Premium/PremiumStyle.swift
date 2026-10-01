@@ -248,15 +248,22 @@ struct DetailHeader: View {
     var dateText: String = PremiumFormat.headerDate(Date())
     var range: Binding<DetailRange>? = nil
     var closeIcon: String = "chevron.left"
+    /// ⓘ oben rechts: wie die Kennzahl der Seite entsteht.
+    var info: MetricInfo? = nil
+    var infoValues: [InfoValue] = []
     let onBack: () -> Void
 
     var body: some View {
         if let range {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 IconCircleButton(systemImage: closeIcon, accessibilityLabel: "Zurück", action: onBack)
                 titleBlock(alignment: .leading)
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
                 RangeToggle(selection: range)
+                if let info {
+                    InfoButton(info: info, values: infoValues)
+                        .padding(.trailing, -6)
+                }
             }
             .frame(minHeight: 48)
         } else {
@@ -266,6 +273,10 @@ struct DetailHeader: View {
                 HStack {
                     IconCircleButton(systemImage: closeIcon, accessibilityLabel: "Zurück", action: onBack)
                     Spacer()
+                    if let info {
+                        InfoButton(info: info, values: infoValues, size: 44)
+                            .frame(width: 44, height: 44)
+                    }
                 }
             }
             .frame(minHeight: 48)

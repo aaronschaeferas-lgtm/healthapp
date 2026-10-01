@@ -16,7 +16,7 @@ struct SleepDetailScreen: View {
 
     var body: some View {
         PremiumScreenScaffold(glow: .sleep, onClose: onClose) {
-            DetailHeader(title: "Schlaf", range: $range, onBack: onClose)
+            DetailHeader(title: "Schlaf", range: $range, info: .sleep, infoValues: infoValues, onBack: onClose)
             hero.fadeUp(0)
             tiles.fadeUp(1)
             stagesCard.fadeUp(2)
@@ -24,6 +24,21 @@ struct SleepDetailScreen: View {
             heartRateCard.fadeUp(4)
             lastNightsCard.fadeUp(5)
         }
+    }
+
+    /// Eigene Werte für die Erklärung (ⓘ).
+    private var infoValues: [InfoValue] {
+        guard let sleep else { return [] }
+        let plan = self.plan
+        return [
+            InfoValue(label: "Schlafleistung", value: "\(Int(sleep.sleepPerformanceScore.rounded())) %"),
+            InfoValue(label: "Dauer (45 %)", value: "\(Int(sleep.sleepSufficiencyScore.rounded())) Punkte"),
+            InfoValue(label: "Regelmäßigkeit (20 %)", value: "\(Int(sleep.sleepConsistencyScore.rounded())) Punkte"),
+            InfoValue(label: "Effizienz (15 %)", value: "\(Int(sleep.sleepEfficiency.rounded())) Punkte"),
+            InfoValue(label: "Qualität (20 %)", value: "\(Int(sleep.sleepQualityScore.rounded())) Punkte"),
+            InfoValue(label: "Geschlafen / Bedarf", value: "\(PremiumFormat.duration(sleep.timeAsleep)) / \(PremiumFormat.duration(sleep.sleepNeed)) h"),
+            InfoValue(label: "Bettzeit heute", value: PremiumFormat.time(plan.bedtime)),
+        ]
     }
 
     // MARK: - Hero

@@ -26,7 +26,13 @@ struct ExerciseDetailView: View {
 
     var body: some View {
         PremiumScreenScaffold(glow: .home, onClose: onClose) {
-            DetailHeader(title: progress.name, dateText: progress.subtitle.isEmpty ? "Übung" : progress.subtitle, onBack: onClose)
+            DetailHeader(
+                title: progress.name,
+                dateText: progress.subtitle.isEmpty ? "Übung" : progress.subtitle,
+                info: .exercise,
+                infoValues: infoValues,
+                onBack: onClose
+            )
                 .fadeUp(0)
             hero.fadeUp(1)
             chartCard.fadeUp(2)
@@ -40,6 +46,26 @@ struct ExerciseDetailView: View {
             historySection.fadeUp(6)
             noteCard.fadeUp(7)
         }
+    }
+
+    /// Eigene Werte für das ⓘ: bester Satz der letzten Einheit und das daraus geschätzte Maximalgewicht.
+    private var infoValues: [InfoValue] {
+        guard let last = progress.last, !last.sets.isEmpty else { return [] }
+        let top = last.topSet
+        if last.isBodyweight {
+            return [
+                InfoValue(label: "Meiste Wdh. (letzte Einheit)", value: "\(top.reps)"),
+                InfoValue(label: "Wiederholungen gesamt", value: "\(last.totalReps)"),
+            ]
+        }
+        return [
+            InfoValue(label: "Bester Satz", value: top.longText),
+            InfoValue(
+                label: "e1RM = \(StrengthMath.kg(top.kg)) × (1 + \(top.reps) ÷ 30)",
+                value: "\(StrengthMath.kg(last.e1RM)) kg"
+            ),
+            InfoValue(label: "Volumen (kg × Wdh.)", value: "\(PremiumFormat.num(last.volume)) kg"),
+        ]
     }
 
     // MARK: Kopf
