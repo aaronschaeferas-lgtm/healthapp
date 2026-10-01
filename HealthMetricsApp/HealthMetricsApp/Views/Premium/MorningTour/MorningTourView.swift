@@ -52,11 +52,11 @@ struct MorningTourView: View {
             let now = context.date
             let realT = time(at: now)
             let t = reduceMotion ? 99 : realT
-            let close = closingAt.map { min(1, max(0, now.timeIntervalSince($0) / 0.9)) } ?? 0
+            let closeProgress = closingAt.map { min(1, max(0, now.timeIntervalSince($0) / 0.9)) } ?? 0
 
             ZStack {
                 TourGlow(step: step)
-                    .opacity(1 - Self.fade(close, over: 0.75))
+                    .opacity(1 - Self.fade(closeProgress, over: 0.75))
 
                 stepContent(t: t, now: now)
                     .id(step)
@@ -66,7 +66,7 @@ struct MorningTourView: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, step <= Self.storySteps ? 90 : 40)
                     .offset(y: dragOffset * 0.45)
-                    .opacity(1 - Self.fade(close, over: 0.45))
+                    .opacity(1 - Self.fade(closeProgress, over: 0.45))
 
                 if step <= Self.storySteps && closingAt == nil {
                     gestureLayer
@@ -80,10 +80,10 @@ struct MorningTourView: View {
                 }
 
                 topBar(t: realT)
-                    .opacity(1 - Self.fade(close, over: 0.4))
+                    .opacity(1 - Self.fade(closeProgress, over: 0.4))
 
                 if closingAt != nil {
-                    flyingOrb(close)
+                    flyingOrb(closeProgress)
                 }
             }
             .ignoresSafeArea(edges: .bottom)

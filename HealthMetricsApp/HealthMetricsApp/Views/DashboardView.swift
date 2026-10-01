@@ -47,7 +47,7 @@ struct DashboardView: View {
     /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
     /// Hintergrund läuft der Splash (`StartSplashView`), bis die Daten da sind; am ersten Start des Tages
     /// vor 14 Uhr stattdessen die Morgen-Tour (`MorningTourView`).
-    private enum Launch: Equatable { case none, splash, tour }
+    private enum Launch: Equatable { case idle, splash, tour }
     private static let tourDayKey = "hm.tourDate"
     @State private var launch: Launch
     @State private var splashSince = Date()
@@ -211,7 +211,7 @@ struct DashboardView: View {
             // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
             // Beim Kaltstart läuft nur die Start-Animation; der Ring übernimmt danach (Aktualisieren,
             // Briefing, Weiterladen nach Zeitüberschreitung des Splashs).
-            IslandRing(isLoading: viewModel.isLoading && launch == .none)
+            IslandRing(isLoading: viewModel.isLoading && launch == .idle)
                 .zIndex(4)
         }
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
@@ -270,7 +270,7 @@ struct DashboardView: View {
             now = Date()
             fitnessBriefingStore.expireIfStale()
             // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
-            if launch == .none, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
+            if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
                 beginLaunch(tour: Self.tourDue(tourDate, now: now))
                 Task { await viewModel.refresh() }
             }
@@ -357,7 +357,7 @@ struct DashboardView: View {
                     .fadeUp(0)
 
                 // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
-                if tourDate != CheckInDay.key(now) && launch == .none {
+                if tourDate != CheckInDay.key(now) && launch == .idle {
                     TourHintRow(action: startTourManually)
                         .fadeUp(1)
                 }
@@ -596,7 +596,7 @@ struct DashboardView: View {
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
                     guard token == launchToken else { return }
-                    launch = .none
+                    launch = .idle
                 }
             }
         }
@@ -634,13 +634,13 @@ struct DashboardView: View {
         if completed { tourDate = CheckInDay.key(Date()) }
         tourCheckInActive = false
         homeRevealed = true
-        launch = .none
+        launch = .idle
     }
 
     /// Ohne Daten (Fehler oder leer) direkt zur Startseite – die Tour bleibt für heute offen.
     private func abortTour() {
         homeRevealed = true
-        withAnimation(.easeOut(duration: 0.4)) { launch = .none }
+        withAnimation(.easeOut(duration: 0.4)) { launch = .idle }
     }
 
     /// AyriAI: dieselbe Anfrage wie "Neu erstellen" im Fitness-Briefing; das Ergebnis wird heutiges Briefing.
