@@ -8,6 +8,8 @@ struct WeeklyReviewScreen: View {
     @ObservedObject var preferences: PremiumPreferences
     let onSetFocus: () -> Void
     let onClose: () -> Void
+    /// Tage dieser Woche mit Journal-Eintrag (Planer, Tagesrückblick).
+    var journalDays: Int = 0
 
     var body: some View {
         PremiumScreenScaffold(glow: .review, onClose: onClose) {
@@ -18,7 +20,7 @@ struct WeeklyReviewScreen: View {
             trainingCard.fadeUp(3)
             bedtimeCard.fadeUp(4)
             highlightsCard.fadeUp(5)
-            if !review.checkInTags.isEmpty {
+            if !review.checkInTags.isEmpty || journalDays > 0 {
                 checkInCard.fadeUp(6)
             }
             focusCard.fadeUp(6)
@@ -264,6 +266,18 @@ struct WeeklyReviewScreen: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .frame(width: 28, alignment: .trailing)
                 }
+            }
+            if journalDays > 0 {
+                HStack(spacing: 10) {
+                    Image(systemName: "book.closed")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppPalette.age)
+                    Text("Journal: \(journalDays) von 7 Tagen")
+                        .font(AppPalette.font(14.5, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer()
+                }
+                .padding(.top, 2)
             }
         }
         .playfulCard()

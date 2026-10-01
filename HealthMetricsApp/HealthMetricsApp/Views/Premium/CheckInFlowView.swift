@@ -9,16 +9,19 @@ struct CheckInFlowView: View {
     let sleep: SleepMetrics?
     let onClose: () -> Void
     let onOpenRecovery: () -> Void
+    /// "Tag planen ›" auf dem Abschluss-Screen → Planer, Modus Morgen.
+    let onPlanDay: (() -> Void)?
 
     @State private var step = 1
     @State private var answers: CheckInEntry
     @State private var saved: CheckInEntry?
 
-    init(store: CheckInStore, sleep: SleepMetrics?, onClose: @escaping () -> Void, onOpenRecovery: @escaping () -> Void) {
+    init(store: CheckInStore, sleep: SleepMetrics?, onClose: @escaping () -> Void, onOpenRecovery: @escaping () -> Void, onPlanDay: (() -> Void)? = nil) {
         self.store = store
         self.sleep = sleep
         self.onClose = onClose
         self.onOpenRecovery = onOpenRecovery
+        self.onPlanDay = onPlanDay
         let today = CheckInDay.key(Date())
         _answers = State(initialValue: store.entry(for: Date()) ?? CheckInEntry(day: today, savedAt: Date()))
     }
@@ -217,7 +220,8 @@ struct CheckInFlowView: View {
             entry: saved,
             streak: store.streak(),
             totalCheckIns: store.entries.count,
-            onOpenRecovery: onOpenRecovery
+            onOpenRecovery: onOpenRecovery,
+            onPlanDay: onPlanDay
         )
     }
 
@@ -338,6 +342,7 @@ private struct CheckInDoneView: View {
     let streak: Int
     let totalCheckIns: Int
     let onOpenRecovery: () -> Void
+    let onPlanDay: (() -> Void)?
 
     @State private var ring: CGFloat = 0
     @State private var checkVisible = false
@@ -419,6 +424,19 @@ private struct CheckInDoneView: View {
                 .frame(minHeight: 44)
             }
             .buttonStyle(PlayfulPressStyle())
+            if let onPlanDay {
+                Button(action: onPlanDay) {
+                    HStack(spacing: 6) {
+                        Text("Tag planen")
+                            .font(AppPalette.font(15, .bold))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.accentBlue)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
         }
         .playfulCard()
     }

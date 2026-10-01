@@ -1,0 +1,395 @@
+import SwiftUI
+
+/// Planer am Abend: Abendroutine mit Bettzeit aus dem `SleepPlan`, Tagesrückblick (Stimmung + drei
+/// Fragen), Kopf leeren, Vorschau auf morgen, Tagesbilanz und "Tag abschließen".
+struct PlannerEveningSection: View {
+    @ObservedObject var planner: PlannerStore
+    @ObservedObject var calendar: CalendarService
+    @ObservedObject var weather: WeatherService
+    @ObservedObject var dataStore: HealthKitDataStore
+    let onToast: (String) -> Void
+    let onOpen: (PremiumScreen) -> Void
+
+    @State private var newThought = ""
+    @State private var editingReview = false
+
+    /// Der Abend gehört bis 03:59 noch zum Vortag.
+    private var day: Date {
+        let now = Date()
+        let hour = Calendar.current.component(.hour, from: now)
+        return hour < 4 ? (Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now) : now
+    }
+
+    private var state: PlannerDayState { planner.state(for: day) }
+    private var plan: SleepPlan {
+        SleepPlan.make(profile: dataStore.userProfile, sleepHistory: dataStore.sleepHistory, strainHistory: dataStore.strainHistory)
+    }
+    private var tomorrowContext: PlannerDayContext {
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day
+        return PlannerDayContext(date: tomorrow, events: calendar.tomorrow, weather: weather.tomorrow, routines: planner.routines)
+    }
+
+    var body: some View {
+        let plan = self.plan
+        let tomorrow = tomorrowContext
+        Group {
+            routineCard(plan).fadeUp(1)
+            routineList(plan, tomorrow: tomorrow).fadeUp(2)
+            if state.closed && !editingReview {
+                closedRow.fadeUp(3)
+            } else {
+                reviewCard.fadeUp(3)
+            }
+            thoughtsCard.fadeUp(4)
+            tomorrowCard(tomorrow).fadeUp(5)
+            balanceCard.fadeUp(6)
+            closeButton(plan).fadeUp(7)
+        }
+    }
+
+    // MARK: Abendroutine
+
+    private func stepKey(_ step: EveningStep) -> String { "e:" + step.id.uuidString }
+
+    private func routineCard(_ plan: SleepPlan) -> some View {
+        let steps = planner.routines.evening
+        let done = steps.filter { state.checks[stepKey($0)] == true }.count
+        return HStack(spacing: 18) {
+            ProgressRing(done: done, total: steps.count, color: AppPalette.accentBlue, caption: "erledigt")
+            VStack(alignment: .leading, spacing: 4) {
+                PremiumLabel(text: "Abendroutine", color: AppPalette.accentBlue, size: 11)
+                Text("Bett um \(PremiumFormat.time(plan.bedtime))")
+                    .font(AppPalette.font(22, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                TimelineView(.everyMinute) { timeline in
+                    Text("\(EveningCountdown.text(to: plan.bedtime, now: timeline.date)) · Wecker \(PremiumFormat.time(plan.wake))")
+                        .font(AppPalette.font(14, .bold))
+                        .foregroundStyle(AppPalette.accentBlue)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(22)
+        .background(
+            LinearGradient(colors: [AppPalette.accentBlue.opacity(0.13), AppPalette.lilac.opacity(0.05), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.18), lineWidth: 1))
+    }
+
+    private func routineList(_ plan: SleepPlan, tomorrow: PlannerDayContext) -> some View {
+        GroupList {
+            ForEach(Array(planner.routines.evening.enumerated()), id: \.element.id) { index, step in
+                if index > 0 { GroupDivider() }
+                stepRow(step, plan: plan, tomorrow: tomorrow)
+            }
+        }
+    }
+
+    private func stepRow(_ step: EveningStep, plan: SleepPlan, tomorrow: PlannerDayContext) -> some View {
+        let key = stepKey(step)
+        var title = step.label
+        var subtitle: String?
+        var pill: (text: String, color: Color)?
+        switch step.auto {
+        case .alarm:
+            title = "Wecker \(PremiumFormat.time(plan.wake)) stellen"
+            subtitle = "aus deinem Schlafbedarf"
+        case .pack:
+            let items = tomorrow.extraEntries.map(\.item.label)
+            subtitle = items.isEmpty ? "Immer-dabei-Liste reicht morgen" : items.joined(separator: ", ")
+            if let training = tomorrow.training {
+                pill = ("\(PlannerDayContext.shortTitle(training.title)) \(PremiumFormat.time(training.start))", AppPalette.accentCoral)
+            }
+        case .windDown:
+            pill = ("ab \(PremiumFormat.time(plan.windDown))", AppPalette.lilac)
+        case nil:
+            break
+        }
+        return CheckRow(isDone: state.checks[key] == true, accent: AppPalette.accentBlue, icon: step.icon, title: title, subtitle: subtitle, pill: pill) {
+            planner.update(day) { $0.checks[key] = !($0.checks[key] ?? false) }
+        }
+    }
+
+    // MARK: Tagesrückblick
+
+    private static let moodWords = ["Schwer", "Mäßig", "Okay", "Gut", "Super"]
+
+    private var reviewCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Tagesrückblick")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Button { onOpen(.journal) } label: {
+                    HStack(spacing: 4) {
+                        Text("Journal").font(AppPalette.font(14.5, .bold))
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+            Text("Wie war dein Tag?")
+                .font(AppPalette.font(15, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            HStack(spacing: 6) {
+                ForEach(1...5, id: \.self) { mood in
+                    moodButton(mood)
+                }
+            }
+            question("Was lief heute gut?", initial: state.good, id: "good") { text in planner.update(day) { $0.good = text } }
+            question("Wofür bist du dankbar?", initial: state.grateful, id: "grateful") { text in planner.update(day) { $0.grateful = text } }
+            question("Was nimmst du dir für morgen vor?", initial: state.tomorrow, id: "tomorrow") { text in planner.update(day) { $0.tomorrow = text } }
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
+                Text("wird zu deinen Top 3 von morgen").font(AppPalette.font(12.5, .semibold))
+            }
+            .foregroundStyle(AppPalette.fillSuccess)
+        }
+        .playfulCard()
+    }
+
+    private func moodButton(_ mood: Int) -> some View {
+        let isSelected = state.mood == mood
+        let dot = CGFloat(8 + mood * 4)
+        return Button {
+            withAnimation(.premium(0.3)) { planner.update(day) { $0.mood = mood } }
+        } label: {
+            VStack(spacing: 8) {
+                Circle()
+                    .fill(isSelected ? AppPalette.age : Color.white.opacity(0.25))
+                    .frame(width: dot, height: dot)
+                    .shadow(color: AppPalette.age.opacity(isSelected ? 0.6 : 0), radius: 8)
+                    .frame(height: 30)
+                Text(Self.moodWords[mood - 1])
+                    .font(AppPalette.font(11.5, .bold))
+                    .foregroundStyle(isSelected ? AppPalette.textPrimary : AppPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 76)
+            .background(isSelected ? AppPalette.age.opacity(0.14) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(isSelected ? AppPalette.age.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
+        .sensoryFeedback(.selection, trigger: isSelected)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func question(_ title: String, initial: String, id: String, onSave: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(AppPalette.font(15, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            DebouncedTextField(placeholder: "Ein, zwei Sätze …", initial: initial, onSave: onSave)
+                .id("\(id)-\(CheckInDay.key(day))")
+        }
+    }
+
+    private var closedRow: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(AppPalette.age)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Tagesrückblick gespeichert")
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                if let mood = state.mood {
+                    Text("Stimmung: \(Self.moodWords[mood - 1])")
+                        .font(AppPalette.font(12.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+            }
+            Spacer()
+            Button("Bearbeiten") { withAnimation(.premium(0.4)) { editingReview = true } }
+                .font(AppPalette.font(14, .bold))
+                .foregroundStyle(AppPalette.age)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 60)
+        .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
+    }
+
+    // MARK: Kopf leeren
+
+    private var thoughtsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Kopf leeren")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            Text("Alles, was dir noch im Kopf herumgeht – raus damit, morgen kümmerst du dich darum.")
+                .font(AppPalette.font(13.5))
+                .foregroundStyle(AppPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(state.thoughts) { thought in
+                HStack(spacing: 10) {
+                    Text(thought.text)
+                        .font(AppPalette.font(15))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 6)
+                    Button("Morgen") {
+                        withAnimation(.premium(0.35)) { planner.moveThoughtToTomorrow(thought, from: day) }
+                        onToast("Für morgen gemerkt")
+                    }
+                    .font(AppPalette.font(13.5, .bold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 8)
+                .frame(minHeight: 56)
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                .contextMenu {
+                    Button(role: .destructive) {
+                        planner.update(day) { $0.thoughts.removeAll { $0.id == thought.id } }
+                    } label: { Label("Löschen", systemImage: "trash") }
+                }
+            }
+            TextField("Gedanke hinzufügen …", text: $newThought)
+                .font(AppPalette.font(15))
+                .foregroundStyle(AppPalette.textPrimary)
+                .submitLabel(.done)
+                .onSubmit(addThought)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        }
+        .playfulCard()
+    }
+
+    private func addThought() {
+        let text = newThought.trimmed
+        guard !text.isEmpty else { return }
+        withAnimation(.premium(0.3)) {
+            planner.update(day) { $0.thoughts.append(PlannerThought(text: text)) }
+            newThought = ""
+        }
+    }
+
+    // MARK: Morgen
+
+    private func tomorrowCard(_ tomorrow: PlannerDayContext) -> some View {
+        let events = tomorrow.timedEvents.filter { $0.kind != .training }
+        let losCheck = tomorrow.departure.addingTimeInterval(-20 * 60)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Morgen, \(PremiumFormat.weekdayLong(tomorrow.date))")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                if let weather = tomorrow.weather {
+                    HStack(spacing: 6) {
+                        Image(systemName: weather.symbol).foregroundStyle(AppPalette.age)
+                        Text("\(weather.temperature)° · \(weather.rainFrom == nil ? weather.summary : "Regen")")
+                    }
+                    .font(AppPalette.font(13.5, .medium))
+                    .foregroundStyle(AppPalette.textSecondary)
+                }
+            }
+            if let training = tomorrow.training {
+                previewRow(icon: training.workoutType.systemImage, color: AppPalette.accentCoral,
+                           title: "\(PlannerDayContext.shortTitle(training.title)) · \(PremiumFormat.time(training.start))",
+                           subtitle: trainingHint)
+            }
+            if let first = events.first {
+                previewRow(icon: "calendar", color: AppPalette.age,
+                           title: "\(events.count) Termin\(events.count == 1 ? "" : "e")",
+                           subtitle: "erster um \(PremiumFormat.time(first.start))" + (tomorrow.firstAway != nil ? " · Abfahrt \(PremiumFormat.time(tomorrow.departure)) eingeplant" : ""))
+            } else {
+                previewRow(icon: "calendar", color: AppPalette.age, title: "Keine Termine", subtitle: "Ein freier Tag im Kalender")
+            }
+            previewRow(icon: "bag", color: AppPalette.fillSuccess,
+                       title: "Packliste vorbereitet",
+                       subtitle: "\(tomorrow.allEntries.count) Dinge · Los-Check um \(PremiumFormat.time(losCheck))")
+        }
+        .playfulCard()
+    }
+
+    private var trainingHint: String {
+        guard let strain = dataStore.strainHistory.last?.strainScore else { return "Genug Schlaf heute macht es leichter" }
+        if strain >= 14 { return "Heute war intensiv – Schlaf zählt doppelt" }
+        return "Erholung voraussichtlich gut"
+    }
+
+    private func previewRow(icon: String, color: Color, title: String, subtitle: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(color)
+                .frame(width: 44, height: 44)
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(AppPalette.font(15.5, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text(subtitle)
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: Tagesbilanz & Abschluss
+
+    private var balanceCard: some View {
+        let calendarRef = Calendar.current
+        let recovery = dataStore.recoveryHistory.last { calendarRef.isDate($0.date, inSameDayAs: day) }?.recoveryScore
+        let strainDay = dataStore.strainHistory.last { calendarRef.isDate($0.date, inSameDayAs: day) }
+        let tasks = state.top3
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("Tagesbilanz")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            HStack(spacing: 8) {
+                MetricTile(label: "Erholung", value: recovery.map { "\(Int($0.rounded())) %" } ?? "–", valueColor: AppPalette.fillSuccess)
+                MetricTile(label: "Belastung", value: strainDay.map { PremiumFormat.fix($0.strainScore) } ?? "–", valueColor: AppPalette.accentCoral)
+                MetricTile(label: "Schritte", value: strainDay?.steps.map { PremiumFormat.num($0) } ?? "–", valueColor: AppPalette.accentBlue)
+                MetricTile(label: "Top 3", value: tasks.isEmpty ? "–" : "\(tasks.filter(\.done).count)/\(tasks.count)", valueColor: AppPalette.age)
+            }
+        }
+        .playfulCard()
+    }
+
+    private func closeButton(_ plan: SleepPlan) -> some View {
+        Button {
+            planner.closeDay(day)
+            editingReview = false
+            let remaining = plan.bedtime.timeIntervalSinceNow
+            onToast(remaining > 60 ? "Gute Nacht – noch \(PremiumFormat.longDuration(remaining)) bis zur Bettzeit" : "Gute Nacht!")
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: state.closed ? "checkmark" : "moon.fill").font(.system(size: 15, weight: .bold))
+                Text(state.closed ? "Tag abgeschlossen – erneut speichern" : "Tag abschließen").font(AppPalette.font(17, .bold))
+            }
+            .foregroundStyle(AppPalette.bgApp)
+            .frame(maxWidth: .infinity)
+            .frame(height: 56)
+            .background(AppPalette.accentBlue.opacity(state.closed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: AppPalette.accentBlue.opacity(0.3), radius: 16, y: 8)
+        }
+        .buttonStyle(PlayfulPressStyle())
+    }
+}
+
+/// "in 45 Min." bis zu einer Uhrzeit.
+enum EveningCountdown {
+    static func text(to date: Date, now: Date) -> String {
+        let remaining = date.timeIntervalSince(now)
+        if remaining > 60 { return "in \(PremiumFormat.longDuration(remaining))" }
+        if remaining > -60 { return "jetzt" }
+        return "seit \(PremiumFormat.longDuration(-remaining))"
+    }
+}

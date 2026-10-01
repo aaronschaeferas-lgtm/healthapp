@@ -36,6 +36,10 @@ targets:
         # DashboardViewModel.provider(for:)/GoogleHealthConfig für den Hintergrund dazu.
         NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
         NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität sowie live aufgezeichnete Krafttrainings (mit Herzfrequenz und aktiven Kalorien) nach Apple Health."
+        # Planer (Teil 3): Termine fürs Los-Check/Zeitleiste und Wetter (Regen → Regenschirm) am Standort.
+        NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine von heute und morgen, um Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus) und deine Tageszeitleiste zu erstellen. Es wird nichts in deinen Kalender geschrieben."
+        NSCalendarsUsageDescription: "Der Planer liest deine Termine von heute und morgen für Abfahrtszeit, Packliste und Tageszeitleiste."
+        NSLocationWhenInUseUsageDescription: "Dein ungefährer Standort wird nur genutzt, um das Wetter für heute und morgen abzurufen (z.B. Regenschirm in die Packliste)."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als
         # Ressourcen im App-Bundle; ohne diese Liste kennt iOS die Schrift nicht und `Font.custom` fiele

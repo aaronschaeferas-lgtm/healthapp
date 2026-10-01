@@ -1,0 +1,790 @@
+import SwiftUI
+
+/// Bereich "Körperalter" (Teil 3, Abschnitt 2): geschätztes biologisches Alter aus neun Faktoren,
+/// Alterungstempo, Verlauf, Einflussfaktoren, größter Hebel und ein Simulator. Alles aus echten Daten
+/// (`BodyAgeCalculator`); ohne Geburtsdatum bzw. mit weniger als 4 Wochen Daten ein Leerzustand.
+struct BodyAgeView: View {
+    @ObservedObject var dataStore: HealthKitDataStore
+    @ObservedObject var preferences: PremiumPreferences
+    let strengthDates: [Date]
+    let scrollToTopToken: Int
+    let onToast: (String) -> Void
+
+    /// Manuell eingetragenes Geburtsdatum (Sekunden seit 1970, 0 = keins) – hat Vorrang vor Apple Health.
+    @AppStorage("hm.birthDate") private var storedBirthDate: Double = 0
+    @State private var showingBirthDatePicker = false
+
+    private var birthDate: Date? {
+        storedBirthDate > 0 ? Date(timeIntervalSince1970: storedBirthDate) : dataStore.userProfile.dateOfBirth
+    }
+
+    private var sex: UserProfile.BiologicalSex { dataStore.userProfile.biologicalSex }
+
+    var body: some View {
+        let cutoff = BodyAgeCalculator.cutoff()
+        let available = BodyAgeCalculator.availableDays(sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: cutoff)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "Körperalter") {
+                        IconCircleButton(systemImage: "info.circle", accessibilityLabel: "So entsteht der Wert") {
+                            withAnimation(.premium(0.6)) { proxy.scrollTo("info", anchor: .top) }
+                        }
+                    }
+                    .id("top")
+                    .fadeUp(0)
+
+                    if let birthDate, available >= BodyAgeCalculator.minimumDays {
+                        BodyAgeContent(
+                            result: BodyAgeCalculator.result(
+                                birthDate: birthDate, sex: sex, cutoff: cutoff,
+                                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+                                strainHistory: dataStore.strainHistory, strengthDates: strengthDates
+                            ),
+                            history: BodyAgeCalculator.history(
+                                birthDate: birthDate, sex: sex, cutoff: cutoff,
+                                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+                                strainHistory: dataStore.strainHistory, strengthDates: strengthDates
+                            ),
+                            sex: sex,
+                            preferences: preferences,
+                            onToast: onToast
+                        )
+                    } else {
+                        emptyState(available: available, hasBirthDate: birthDate != nil)
+                            .fadeUp(1)
+                    }
+
+                    infoCard
+                        .id("info")
+                        .fadeUp(8)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 120)
+            }
+            .scrollIndicators(.hidden)
+            .onChange(of: scrollToTopToken) { _, _ in
+                withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
+            }
+        }
+        .sheet(isPresented: $showingBirthDatePicker) { birthDateSheet }
+    }
+
+    // MARK: - Leerzustand
+
+    private func emptyState(available: Int, hasBirthDate: Bool) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "hourglass")
+                .font(.system(size: 30, weight: .medium))
+                .foregroundStyle(AppPalette.age)
+                .frame(width: 72, height: 72)
+                .background(AppPalette.age.opacity(0.1), in: Circle())
+            if hasBirthDate {
+                Text("Dein Körperalter berechnen wir, sobald 4 Wochen Daten vorliegen")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .multilineTextAlignment(.center)
+                SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.age, height: 5)
+                Text("\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textSecondary)
+            } else {
+                Text("Für dein Körperalter fehlt noch dein Geburtsdatum")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .multilineTextAlignment(.center)
+                Button("Geburtsdatum eintragen") { showingBirthDatePicker = true }
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(AppPalette.bgApp)
+                    .padding(.horizontal, 20)
+                    .frame(height: 48)
+                    .background(AppPalette.age, in: Capsule())
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .playfulCard()
+    }
+
+    // MARK: - Info
+
+    private var infoCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "So entsteht der Wert")
+            Text("Das Körperalter vergleicht neun Werte aus Schlaf, Fitness und Herz mit Durchschnittswerten verschiedener Altersgruppen. Grundlage sind deine letzten 6 Monate, aktualisiert jeden Montag. Für den ersten Wert braucht die App mindestens 4 Wochen Daten.")
+                .font(AppPalette.font(14))
+                .foregroundStyle(AppPalette.textSecondary)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Eine Einschätzung zur Motivation – keine medizinische Diagnose.")
+                .font(AppPalette.font(12.5))
+                .foregroundStyle(AppPalette.textMuted)
+            Button {
+                showingBirthDatePicker = true
+            } label: {
+                HStack {
+                    Text("Geburtsdatum")
+                        .font(AppPalette.font(14, .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer()
+                    Text(birthDate.map { Self.birthFormatter.string(from: $0) } ?? "eintragen")
+                        .font(AppPalette.font(14, .bold))
+                        .foregroundStyle(AppPalette.age)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .playfulCard()
+    }
+
+    private static let birthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMMM yyyy"
+        return formatter
+    }()
+
+    private var birthDateSheet: some View {
+        BirthDateSheet(initial: birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()) { date in
+            storedBirthDate = date.timeIntervalSince1970
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+private struct BirthDateSheet: View {
+    @State var date: Date
+    let onSave: (Date) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    init(initial: Date, onSave: @escaping (Date) -> Void) {
+        _date = State(initialValue: initial)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Geburtsdatum")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .padding(.top, 20)
+            DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
+                .datePickerStyle(.wheel)
+                .labelsHidden()
+                .environment(\.locale, Locale(identifier: "de_DE"))
+            Button {
+                onSave(date)
+                dismiss()
+            } label: {
+                Text("Speichern")
+                    .font(AppPalette.font(16, .bold))
+                    .foregroundStyle(AppPalette.bgApp)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(PlayfulPressStyle())
+            .padding(.horizontal, 20)
+            Spacer()
+        }
+        .background(AppPalette.surface.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+}
+
+// MARK: - Inhalt
+
+private struct BodyAgeContent: View {
+    let result: BodyAgeCalculator.Result
+    let history: [BodyAgeCalculator.HistoryPoint]
+    let sex: UserProfile.BiologicalSex
+    @ObservedObject var preferences: PremiumPreferences
+    let onToast: (String) -> Void
+
+    var body: some View {
+        hero.fadeUp(1)
+        tempoCard.fadeUp(2)
+        BodyAgeHistoryCard(history: history).fadeUp(3)
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Was dein Alter bestimmt")
+                .font(AppPalette.font(20, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+        }
+        .padding(.top, 8)
+        .fadeUp(4)
+        ForEach(BodyAgeCalculator.Group.allCases) { group in
+            groupCard(group).fadeUp(5)
+        }
+        if let lever {
+            leverCard(lever).fadeUp(6)
+        }
+        BodyAgeSimulator(result: result, sex: sex).fadeUp(7)
+    }
+
+    // MARK: Hero
+
+    private var difference: Double { result.bodyAge - result.calendarAge }
+
+    private var hero: some View {
+        VStack(spacing: 14) {
+            PremiumLabel(text: "Dein Körperalter", color: AppPalette.age, size: 11)
+            AnimatedNumber(value: result.bodyAge, decimals: 1)
+                .font(AppPalette.font(96, .ultraLight))
+                .tracking(-5.5)
+                .foregroundStyle(LinearGradient(colors: [Color(hex: "#FFF6DE"), AppPalette.age], startPoint: .top, endPoint: .bottom))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            differencePill
+            AgeScale(bodyAge: result.bodyAge, calendarAge: result.calendarAge)
+                .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+
+    private var differencePill: some View {
+        let magnitude = abs(difference)
+        let color: Color = magnitude < 0.05 ? AppPalette.textSecondary : (difference < 0 ? AppPalette.fillSuccess : AppPalette.gold)
+        let text: String
+        if magnitude < 0.05 {
+            text = "Genau dein Kalenderalter"
+        } else {
+            text = "\(PremiumFormat.fix(magnitude)) Jahre \(difference < 0 ? "jünger" : "älter") als dein Kalenderalter"
+        }
+        return HStack(spacing: 8) {
+            if magnitude >= 0.05 {
+                Image(systemName: difference < 0 ? "arrow.down" : "arrow.up")
+                    .font(.system(size: 13, weight: .bold))
+            }
+            Text(text)
+                .font(AppPalette.font(15, .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 18)
+        .frame(height: 44)
+        .background(color.opacity(0.1), in: Capsule())
+        .overlay(Capsule().strokeBorder(color.opacity(0.25), lineWidth: 1))
+    }
+
+    // MARK: Alterungstempo
+
+    private var tempoCard: some View {
+        let now = BodyAgeCalculator.pace(history: history, at: result.cutoff)
+        let monthAgo = BodyAgeCalculator.pace(history: history, at: result.cutoff.addingTimeInterval(-30 * 86400))
+        let halfYearAgo = BodyAgeCalculator.pace(history: history, at: result.cutoff.addingTimeInterval(-182 * 86400))
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 16) {
+                ZStack {
+                    ArcGauge(fraction: now.map { $0 / 2 }, color: AppPalette.age, lineWidth: 8, inset: 8)
+                        .frame(width: 112, height: 112)
+                    Text(now.map { PremiumFormat.fix($0) + "×" } ?? "–")
+                        .font(AppPalette.font(28, .light))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .monospacedDigit()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    PremiumLabel(text: "Alterungstempo")
+                    Text(tempoTitle(now))
+                        .font(AppPalette.font(19, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(now.map { "Pro Kalenderjahr alterst du gerade um etwa \(PremiumFormat.fix($0)) Jahre. Unter 1.0× ist besser." }
+                         ?? "Für das Tempo braucht es mindestens 8 Wochen Verlauf.")
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 8) {
+                MetricTile(label: "Vor 30 Tagen", value: monthAgo.map { PremiumFormat.fix($0) + "×" } ?? "–")
+                MetricTile(label: "Vor 6 Mon.", value: halfYearAgo.map { PremiumFormat.fix($0) + "×" } ?? "–")
+                MetricTile(label: "Trend", value: trendText(now: now, before: monthAgo).text, valueColor: trendText(now: now, before: monthAgo).color)
+            }
+        }
+        .playfulCard()
+    }
+
+    private func tempoTitle(_ pace: Double?) -> String {
+        guard let pace else { return "Noch zu wenig Verlauf" }
+        if pace < 0.95 { return "Langsamer als die Zeit" }
+        if pace <= 1.05 { return "Im Takt der Zeit" }
+        return "Schneller als die Zeit"
+    }
+
+    private func trendText(now: Double?, before: Double?) -> (text: String, color: Color) {
+        guard let now, let before else { return ("–", AppPalette.textMuted) }
+        if now < before - 0.05 { return ("besser", AppPalette.fillSuccess) }
+        if now > before + 0.05 { return ("schlechter", AppPalette.gold) }
+        return ("stabil", AppPalette.textPrimary)
+    }
+
+    // MARK: Faktoren
+
+    private static func groupIcon(_ group: BodyAgeCalculator.Group) -> (String, Color) {
+        switch group {
+        case .sleep: return ("moon", AppPalette.accentBlue)
+        case .fitness: return ("figure.run", AppPalette.accentCoral)
+        case .heart: return ("heart", AppPalette.fillSuccess)
+        }
+    }
+
+    static func effectColor(_ value: Double) -> Color {
+        if value <= -0.05 { return AppPalette.fillSuccess }
+        if value >= 0.05 { return AppPalette.gold }
+        return AppPalette.textSecondary
+    }
+
+    static func yearsText(_ value: Double, short: Bool) -> String {
+        let text = PremiumFormat.signed(value, decimals: 1)
+        return short ? "\(text) J." : "\(text) Jahre"
+    }
+
+    @ViewBuilder
+    private func groupCard(_ group: BodyAgeCalculator.Group) -> some View {
+        let factors = result.factors.filter { $0.group == group }
+        if !factors.isEmpty {
+            let icon = Self.groupIcon(group)
+            let sum = result.groupEffect(group)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    Image(systemName: icon.0)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(icon.1)
+                        .frame(width: 36, height: 36)
+                        .background(icon.1.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Text(group.title)
+                        .font(AppPalette.font(17, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer()
+                    Text(Self.yearsText(sum, short: false))
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(Self.effectColor(sum))
+                        .monospacedDigit()
+                }
+                ForEach(Array(factors.enumerated()), id: \.element.id) { index, factor in
+                    if index > 0 {
+                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                    }
+                    factorRow(factor)
+                }
+            }
+            .playfulCard()
+        }
+    }
+
+    private func factorRow(_ factor: BodyAgeCalculator.Factor) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                Text(factor.label)
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer(minLength: 6)
+                Text(factor.valueText)
+                    .font(AppPalette.font(14.5, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .monospacedDigit()
+                Text(Self.yearsText(factor.effect, short: true))
+                    .font(AppPalette.font(14, .bold))
+                    .foregroundStyle(Self.effectColor(factor.effect))
+                    .monospacedDigit()
+                    .frame(minWidth: 56, alignment: .trailing)
+            }
+            CenterBar(value: factor.effect / BodyAgeCalculator.maxEffect, color: factor.effect < 0 ? AppPalette.fillSuccess : AppPalette.gold)
+            if !factor.optimum.isEmpty {
+                Text(factor.optimum)
+                    .font(AppPalette.font(11.5))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+        }
+    }
+
+    // MARK: Größter Hebel
+
+    private var lever: BodyAgeCalculator.Factor? {
+        result.factors
+            .filter { $0.effect - $0.bestEffect > 0.05 }
+            .max { ($0.effect - $0.bestEffect) < ($1.effect - $1.bestEffect) }
+    }
+
+    private func leverText(_ factor: BodyAgeCalculator.Factor) -> (title: String, detail: String, focus: String) {
+        let gain = PremiumFormat.fix(factor.effect - factor.bestEffect)
+        switch factor.key {
+        case .duration:
+            return ("Länger schlafen bringt bis zu −\(gain) Jahre.", "Du schläfst im Schnitt \(factor.valueText.replacingOccurrences(of: "Ø ", with: "")). Zwischen 7 und 9 Stunden ist der Effekt am größten – plane 30 Min. früher ins Bett.", "30 Min. früher ins Bett")
+        case .regularity:
+            return ("Regelmäßiger schlafen bringt bis zu −\(gain) Jahre.", "Deine Schlaf-Regelmäßigkeit liegt bei \(factor.valueText). Gehst du an 5 von 7 Abenden zur gleichen Zeit ins Bett, steigt sie auf über 90 %.", "An 5 von 7 Abenden zur gleichen Zeit ins Bett")
+        case .restorative:
+            return ("Erholsamer schlafen bringt bis zu −\(gain) Jahre.", "Tief- und REM-Schlaf machen \(factor.valueText) aus. Kein Alkohol und kein spätes Essen am Abend erhöhen den Anteil spürbar.", "Abends kein Alkohol, nichts Schweres essen")
+        case .vo2:
+            return ("Mehr Ausdauer bringt bis zu −\(gain) Jahre.", "Deine VO₂max liegt bei \(factor.valueText). Ein Intervalltraining pro Woche (z.B. 4 × 4 Min. zügig) hebt sie am schnellsten.", "Ein Intervalltraining pro Woche")
+        case .steps:
+            return ("Mehr Schritte bringen bis zu −\(gain) Jahre.", "Im Schnitt gehst du \(factor.valueText.replacingOccurrences(of: "Ø ", with: "")) Schritte. Ein 20-minütiger Spaziergang am Tag bringt dich über 10.000.", "Täglich 20 Min. spazieren")
+        case .strength:
+            return ("Mehr Krafttraining bringt bis zu −\(gain) Jahre.", "Aktuell \(factor.valueText). Zwei bis drei Einheiten pro Woche erhalten Muskelmasse und Stoffwechsel.", "Zwei Krafttrainings pro Woche")
+        case .zone2:
+            return ("Mehr lockere Ausdauer bringt bis zu −\(gain) Jahre.", "Du kommst auf \(factor.valueText) in Zone 2–3. Ab 150 Minuten pro Woche ist der Effekt am größten – z.B. drei lockere Läufe à 50 Min.", "150 Min. Zone 2–3 pro Woche")
+        case .rhr:
+            return ("Ein niedrigerer Ruhepuls bringt bis zu −\(gain) Jahre.", "Dein Ruhepuls liegt bei \(factor.valueText). Regelmäßige Ausdauer und genug Schlaf senken ihn über die Wochen.", "Drei lockere Ausdauer-Einheiten pro Woche")
+        case .hrv:
+            return ("Eine höhere HRV bringt bis zu −\(gain) Jahre.", "Deine HRV liegt bei \(factor.valueText). Regelmäßiger Schlaf und weniger Alkohol stärken sie am meisten.", "Regelmäßig schlafen, wenig Alkohol")
+        }
+    }
+
+    private func leverCard(_ factor: BodyAgeCalculator.Factor) -> some View {
+        let text = leverText(factor)
+        let isSet = preferences.weekFocus == text.focus
+        return VStack(alignment: .leading, spacing: 12) {
+            PremiumLabel(text: "Dein größter Hebel", color: AppPalette.age, size: 11)
+            Text(text.title)
+                .font(AppPalette.font(22, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(text.detail)
+                .font(AppPalette.font(14))
+                .foregroundStyle(AppPalette.textSecondary)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                preferences.weekFocus = text.focus
+                onToast("Wochenfokus gesetzt")
+            } label: {
+                HStack(spacing: 8) {
+                    if isSet { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)) }
+                    Text(isSet ? "Als Wochenfokus gesetzt" : "Als Wochenfokus setzen")
+                        .font(AppPalette.font(16, .bold))
+                }
+                .foregroundStyle(AppPalette.bgApp)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(PlayfulPressStyle())
+            .padding(.top, 4)
+        }
+        .padding(22)
+        .background(
+            LinearGradient(colors: [AppPalette.age.opacity(0.12), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
+    }
+}
+
+// MARK: - Altersskala
+
+private struct AgeScale: View {
+    let bodyAge: Double
+    let calendarAge: Double
+
+    var body: some View {
+        let lower = (calendarAge - 7).rounded(.down)
+        let upper = lower + 20
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let x: (Double) -> CGFloat = { age in
+                width * CGFloat(Statistics.clamp((age - lower) / (upper - lower), 0, 1))
+            }
+            ZStack(alignment: .topLeading) {
+                Capsule()
+                    .fill(LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.7), AppPalette.age.opacity(0.6), AppPalette.gold.opacity(0.6), AppPalette.accentRed.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 8)
+                    .offset(y: 5)
+                Rectangle()
+                    .fill(AppPalette.textPrimary.opacity(0.8))
+                    .frame(width: 2, height: 22)
+                    .offset(x: x(calendarAge) - 1, y: -2)
+                Circle()
+                    .fill(AppPalette.age)
+                    .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
+                    .frame(width: 20, height: 20)
+                    .shadow(color: AppPalette.age.opacity(0.6), radius: 10)
+                    .offset(x: x(bodyAge) - 10, y: -1)
+                label(PremiumFormat.fix(bodyAge), caption: "Körper", color: AppPalette.age)
+                    .frame(width: 70)
+                    .offset(x: x(bodyAge) - 35 - (bodyAge < calendarAge ? 14 : -14), y: 26)
+                label(PremiumFormat.fix(calendarAge), caption: "Kalender", color: AppPalette.textPrimary)
+                    .frame(width: 70)
+                    .offset(x: x(calendarAge) - 35 + (bodyAge < calendarAge ? 22 : -22), y: 26)
+            }
+        }
+        .frame(height: 66)
+    }
+
+    private func label(_ value: String, caption: String, color: Color) -> some View {
+        VStack(spacing: 1) {
+            Text(value)
+                .font(AppPalette.font(14, .bold))
+                .foregroundStyle(color)
+                .monospacedDigit()
+            Text(caption)
+                .font(AppPalette.font(12))
+                .foregroundStyle(AppPalette.textSecondary)
+        }
+    }
+}
+
+// MARK: - Verlauf
+
+private struct BodyAgeHistoryCard: View {
+    let history: [BodyAgeCalculator.HistoryPoint]
+
+    enum Span: Hashable { case three, six, year }
+    @State private var span: Span = .six
+
+    private var visible: [BodyAgeCalculator.HistoryPoint] {
+        guard let last = history.last else { return [] }
+        let days: Double
+        switch span {
+        case .three: days = 92
+        case .six: days = 183
+        case .year: days = 366
+        }
+        return history.filter { $0.date >= last.date.addingTimeInterval(-days * 86400) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Verlauf")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                PillSegmented(
+                    options: [
+                        PillSegmented<Span>.Option(value: .three, label: "3 M"),
+                        PillSegmented<Span>.Option(value: .six, label: "6 M"),
+                        PillSegmented<Span>.Option(value: .year, label: "1 J"),
+                    ],
+                    selection: $span
+                )
+            }
+            if visible.count >= 2 {
+                BodyAgeChart(points: visible)
+                    .frame(height: 150)
+                HStack(spacing: 16) {
+                    HStack(spacing: 6) {
+                        Capsule().fill(AppPalette.age).frame(width: 16, height: 3)
+                        Text("Körperalter")
+                    }
+                    HStack(spacing: 6) {
+                        Text("- - -").foregroundStyle(AppPalette.textMuted)
+                        Text("Kalenderalter")
+                    }
+                    Spacer()
+                }
+                .font(AppPalette.font(12.5, .medium))
+                .foregroundStyle(AppPalette.textSecondary)
+            } else {
+                Text("Der Verlauf erscheint nach den ersten Wochen mit Daten.")
+                    .font(AppPalette.font(13.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+        }
+        .playfulCard()
+    }
+}
+
+private struct BodyAgeChart: View {
+    let points: [BodyAgeCalculator.HistoryPoint]
+    @State private var scrub: Double?
+
+    private var selected: Int? {
+        guard let scrub, points.count > 1 else { return nil }
+        return min(points.count - 1, max(0, Int((scrub * Double(points.count - 1)).rounded())))
+    }
+
+    var body: some View {
+        let values = points.map(\.bodyAge) + points.map(\.calendarAge)
+        let low = (values.min() ?? 0) - 0.5
+        let high = (values.max() ?? 1) + 0.5
+        VStack(spacing: 8) {
+            Canvas { context, size in
+                guard points.count > 1 else { return }
+                func point(_ index: Int, _ value: Double) -> CGPoint {
+                    CGPoint(
+                        x: size.width * CGFloat(index) / CGFloat(points.count - 1),
+                        y: size.height * CGFloat(1 - (value - low) / (high - low))
+                    )
+                }
+                var line = Path()
+                line.addLines(points.indices.map { point($0, points[$0].bodyAge) })
+                var area = line
+                area.addLine(to: CGPoint(x: size.width, y: size.height))
+                area.addLine(to: CGPoint(x: 0, y: size.height))
+                area.closeSubpath()
+                context.fill(area, with: .linearGradient(Gradient(colors: [AppPalette.age.opacity(0.25), AppPalette.age.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                var calendarLine = Path()
+                calendarLine.addLines(points.indices.map { point($0, points[$0].calendarAge) })
+                context.stroke(calendarLine, with: .color(Color.white.opacity(0.35)), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+                context.stroke(line, with: .color(AppPalette.age), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+
+                let markerIndex = selected ?? points.count - 1
+                let marker = point(markerIndex, points[markerIndex].bodyAge)
+                if selected != nil {
+                    var guide = Path()
+                    guide.move(to: CGPoint(x: marker.x, y: 0))
+                    guide.addLine(to: CGPoint(x: marker.x, y: size.height))
+                    context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
+                }
+                let circle = Path(ellipseIn: CGRect(x: marker.x - 6, y: marker.y - 6, width: 12, height: 12))
+                context.fill(circle, with: .color(AppPalette.bgApp))
+                context.stroke(circle, with: .color(AppPalette.age), lineWidth: 2.5)
+            }
+            .chartScrub($scrub)
+            .overlay {
+                if let selected {
+                    TooltipLayer(
+                        anchor: Double(selected) / Double(max(points.count - 1, 1)),
+                        title: PremiumFormat.dayMonth(points[selected].date),
+                        lines: [
+                            TooltipLine(text: "Körper \(PremiumFormat.fix(points[selected].bodyAge))", color: AppPalette.age),
+                            TooltipLine(text: "Kalender \(PremiumFormat.fix(points[selected].calendarAge))", color: AppPalette.textSecondary),
+                        ],
+                        yOffset: -26
+                    )
+                }
+            }
+            .sensoryFeedback(.selection, trigger: selected)
+
+            HStack {
+                ForEach(monthLabels.indices, id: \.self) { index in
+                    Text(monthLabels[index])
+                    if index < monthLabels.count - 1 { Spacer() }
+                }
+            }
+            .font(AppPalette.font(11.5))
+            .foregroundStyle(AppPalette.textMuted)
+        }
+    }
+
+    private var monthLabels: [String] {
+        guard let first = points.first?.date, let last = points.last?.date else { return [] }
+        let count = 4
+        return (0..<count).map { index in
+            let date = first.addingTimeInterval(last.timeIntervalSince(first) * Double(index) / Double(count - 1))
+            return PremiumFormat.monthName(date)
+        }
+    }
+}
+
+// MARK: - Simulator
+
+private struct BodyAgeSimulator: View {
+    let result: BodyAgeCalculator.Result
+    let sex: UserProfile.BiologicalSex
+
+    @State private var steps: Double = 8000
+    @State private var regularity: Double = 80
+    @State private var vo2: Double = 45
+    @State private var didLoad = false
+
+    private var baseSteps: Double { Statistics.clamp((result.inputs.steps ?? 8000) / 200, 20, 80).rounded() * 200 }
+    private var baseRegularity: Double { Statistics.clamp(result.inputs.regularity ?? 80, 50, 100).rounded() }
+    private var baseVO2: Double { Statistics.clamp(((result.inputs.vo2 ?? 45) * 2).rounded() / 2, 38, 58) }
+
+    private var simulatedAge: Double {
+        var inputs = result.inputs
+        inputs.steps = steps
+        inputs.regularity = regularity
+        inputs.vo2 = vo2
+        let total = BodyAgeCalculator.factors(inputs, age: result.calendarAge, sex: sex).reduce(0) { $0 + $1.effect }
+        let base = BodyAgeCalculator.factors(baselineInputs, age: result.calendarAge, sex: sex).reduce(0) { $0 + $1.effect }
+        return Statistics.clamp(result.bodyAge + (total - base), result.calendarAge - 10, result.calendarAge + 12)
+    }
+
+    /// Die Ausgangswerte des Simulators (gerundet auf die Regler-Schritte), damit "Zurücksetzen" exakt
+    /// ±0.0 zeigt.
+    private var baselineInputs: BodyAgeCalculator.Inputs {
+        var inputs = result.inputs
+        inputs.steps = baseSteps
+        inputs.regularity = baseRegularity
+        inputs.vo2 = baseVO2
+        return inputs
+    }
+
+    var body: some View {
+        let difference = simulatedAge - result.bodyAge
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("Was wäre, wenn …")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Button("Zurücksetzen") { reset(animated: true) }
+                    .font(AppPalette.font(14, .bold))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .frame(minHeight: 44)
+            }
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    PremiumLabel(text: "Neues Körperalter", size: 10)
+                    AnimatedNumber(value: simulatedAge, decimals: 1)
+                        .font(AppPalette.font(36, .light))
+                        .foregroundStyle(AppPalette.age)
+                }
+                Spacer()
+                Text(BodyAgeContent.yearsText(difference, short: false))
+                    .font(AppPalette.font(16, .bold))
+                    .foregroundStyle(BodyAgeContent.effectColor(difference))
+                    .monospacedDigit()
+            }
+            .padding(18)
+            .background(AppPalette.age.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.age.opacity(0.18), lineWidth: 1))
+
+            slider("Schritte pro Tag", value: $steps, range: 4000...16000, step: 200, color: AppPalette.accentCoral, text: PremiumFormat.num(steps))
+            slider("Schlaf-Regelmäßigkeit", value: $regularity, range: 50...100, step: 1, color: AppPalette.accentBlue, text: "\(Int(regularity)) %")
+            slider("VO₂max", value: $vo2, range: 38...58, step: 0.5, color: AppPalette.fillSuccess, text: PremiumFormat.fix(vo2))
+
+            Text("Schätzung auf Basis deiner Daten – so siehst du, welche Gewohnheit am meisten bewirkt.")
+                .font(AppPalette.font(12.5))
+                .foregroundStyle(AppPalette.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .playfulCard()
+        .onAppear {
+            guard !didLoad else { return }
+            didLoad = true
+            reset(animated: false)
+        }
+    }
+
+    private func reset(animated: Bool) {
+        let apply = {
+            steps = baseSteps
+            regularity = baseRegularity
+            vo2 = baseVO2
+        }
+        if animated { withAnimation(.premium(0.4)) { apply() } } else { apply() }
+    }
+
+    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, color: Color, text: String) -> some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Text(text)
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(color)
+                    .monospacedDigit()
+            }
+            Slider(value: value, in: range, step: step)
+                .tint(color)
+                .frame(height: 32)
+                .sensoryFeedback(.selection, trigger: value.wrappedValue)
+        }
+    }
+}

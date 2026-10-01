@@ -79,6 +79,9 @@ enum AppPalette {
     /// Stress (neu mit dem Premium-Update), außerdem REM-Schlaf.
     static let lilac = Color(hex: "#B79CF0")
 
+    /// Körperalter (Champagner, Teil 3).
+    static let age = Color(hex: "#F2D492")
+
     /// Neutral-negativ, mittlere Zone.
     static let gold = Color(hex: "#E8B84B")
     static let yellow = Color(hex: "#F5C84C")

@@ -12,6 +12,10 @@ struct EveningCard: View {
     let reminderOn: Bool
     let onDetails: () -> Void
     let onToggleReminder: (Bool) -> Void
+    /// Fortschritt der Abendroutine aus dem Planer (Zeile "Abendroutine · 3/6").
+    var routineDone: Int = 0
+    var routineTotal: Int = 0
+    var onRoutine: (() -> Void)? = nil
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -76,6 +80,33 @@ struct EveningCard: View {
             .frame(height: 52)
             .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+
+            if let onRoutine, routineTotal > 0 {
+                Button(action: onRoutine) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "checklist")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(AppPalette.accentBlue)
+                        Text("Abendroutine")
+                            .font(AppPalette.font(15, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text("· \(routineDone)/\(routineTotal)")
+                            .font(AppPalette.font(15, .bold))
+                            .foregroundStyle(AppPalette.accentBlue)
+                            .monospacedDigit()
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(AppPalette.textMuted)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 52)
+                    .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            }
         }
         .padding(22)
         .background {

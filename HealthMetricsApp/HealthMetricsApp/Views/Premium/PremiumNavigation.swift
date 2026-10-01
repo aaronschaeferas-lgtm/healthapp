@@ -2,9 +2,26 @@ import SwiftUI
 
 /// Die neuen Unterseiten des Premium-Updates. Sie öffnen sich als eigene Ebene über der Startseite
 /// (die dahinter auf 96 % schrumpft und abdunkelt – iOS-Sheet-Gefühl), siehe `DashboardView`.
-enum PremiumScreen: String, Identifiable {
+enum PremiumScreen: Identifiable, Equatable {
     case sleep, recovery, strain, stress, review, checkIn
-    var id: String { rawValue }
+    // Teil 3: Planer-Unterseiten
+    case journal, routines
+    /// Einzelner Journal-Eintrag ("yyyy-MM-dd").
+    case journalEntry(String)
+
+    var id: String {
+        switch self {
+        case .sleep: return "sleep"
+        case .recovery: return "recovery"
+        case .strain: return "strain"
+        case .stress: return "stress"
+        case .review: return "review"
+        case .checkIn: return "checkIn"
+        case .journal: return "journal"
+        case .routines: return "routines"
+        case .journalEntry(let key): return "journal-" + key
+        }
+    }
 }
 
 /// Gemeinsames Gerüst einer Unterseite: Leucht-Hintergrund, scrollender Inhalt mit 16-pt-Rand, Wischen

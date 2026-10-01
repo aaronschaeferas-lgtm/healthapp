@@ -23,6 +23,9 @@ struct DashboardView: View {
     @StateObject private var checkInStore = CheckInStore()
     @StateObject private var preferences = PremiumPreferences()
     @StateObject private var toast = ToastCenter()
+    @StateObject private var plannerStore = PlannerStore()
+    @StateObject private var calendarService = CalendarService()
+    @StateObject private var weatherService = WeatherService()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
     @Environment(\.scenePhase) private var scenePhase
@@ -31,6 +34,13 @@ struct DashboardView: View {
     @State private var screen: PremiumScreen?
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
     @State private var now = Date()
+    /// Aktiver Bereich (Heute / Körperalter / Planer), zuletzt gewählter bleibt gemerkt.
+    @AppStorage("hm.tab") private var tabRaw = RootTab.today.rawValue
+    /// Bereiche, die schon einmal geöffnet wurden – erst dann werden sie aufgebaut (sonst fragte z.B. der
+    /// Planer schon beim App-Start nach Kalender und Standort).
+    @State private var visitedTabs: Set<RootTab> = []
+    /// Erneutes Tippen auf den aktiven Bereich scrollt nach oben.
+    @State private var scrollTokens: [RootTab: Int] = [:]
 
     private let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
@@ -43,6 +53,23 @@ struct DashboardView: View {
     }
 
     private var dataStore: HealthKitDataStore { viewModel.dataStore }
+    private var tab: RootTab { RootTab(rawValue: tabRaw) ?? .today }
+
+    private var glowStyle: ScreenGlowStyle {
+        switch tab {
+        case .today: return isEvening ? .homeEvening : .home
+        case .age: return .age
+        case .plan: return plannerStore.isMorningMode(now: now) ? .plannerMorning : .plannerEvening
+        }
+    }
+
+    private var workoutRows: [WorkoutDisplayEntry] {
+        WorkoutDisplayEntry.combined(history: trainingStore.history, activities: dataStore.strainHistory.flatMap(\.workouts))
+    }
+
+    private var journalTags: JournalTagSource {
+        JournalTagSource(workoutRows: workoutRows, checkIns: checkInStore.entries)
+    }
     private var isEvening: Bool { SleepPlan.isEvening(now) }
 
     private var dateText: String {
@@ -97,12 +124,23 @@ struct DashboardView: View {
         // Bewusst kein NavigationStack: Detailansichten laufen über .fullScreenCover() bzw. (Premium-
         // Unterseiten) als eigene Ebene in diesem ZStack.
         ZStack {
-            ScreenGlow(style: isEvening ? .homeEvening : .home)
+            ScreenGlow(style: glowStyle)
+                .animation(.easeInOut(duration: 0.3), value: tab)
 
-            homeScroll
+            rootScreens
                 .scaleEffect(screen == nil ? 1 : 0.96)
                 .opacity(screen == nil ? 1 : 0.6)
                 .allowsHitTesting(screen == nil)
+
+            VStack {
+                Spacer()
+                RootTabBar(selection: tab, onSelect: selectTab)
+                    .padding(.bottom, 10)
+                    .offset(y: screen == nil ? 0 : 140)
+                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil)
+            }
+            .ignoresSafeArea(.keyboard)
+            .zIndex(1)
 
             if viewModel.isLoading && dataStore.today == nil {
                 ProgressView("Lade Health-Daten…")
@@ -116,7 +154,7 @@ struct DashboardView: View {
                     .zIndex(2)
             }
 
-            ToastOverlay(center: toast)
+            ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
         }
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
@@ -144,8 +182,12 @@ struct DashboardView: View {
             await viewModel.requestAuthorizationAndLoad()
             await viewModel.exportPendingLiveWorkouts(store: trainingStore)
             await rescheduleReminderIfNeeded()
+            await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
         }
-        .onAppear { promptCheckInIfNeeded() }
+        .onAppear {
+            visitedTabs.insert(tab)
+            promptCheckInIfNeeded()
+        }
         .onReceive(minuteTimer) { date in now = date }
         // Live-Krafttrainings warten auf den Puls der Uhr (siehe `exportPendingLiveWorkouts`) – bei jedem
         // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
@@ -154,15 +196,82 @@ struct DashboardView: View {
             now = Date()
             promptCheckInIfNeeded()
             Task { await viewModel.exportPendingLiveWorkouts(store: trainingStore) }
+            // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
+            if visitedTabs.contains(.plan) {
+                Task {
+                    await calendarService.refresh(trainingNames: trainingStore.templates.map(\.name))
+                    await weatherService.refresh()
+                }
+            }
         }
+    }
+
+    // MARK: - Bereiche
+
+    @ViewBuilder
+    private var rootScreens: some View {
+        ZStack {
+            homeScroll
+                .modifier(RootVisibility(isActive: tab == .today))
+            if visitedTabs.contains(.age) {
+                BodyAgeView(
+                    dataStore: dataStore,
+                    preferences: preferences,
+                    strengthDates: workoutRows.filter { $0.type == .kraft }.map(\.date),
+                    scrollToTopToken: scrollTokens[.age] ?? 0,
+                    onToast: { toast.show($0) }
+                )
+                .modifier(RootVisibility(isActive: tab == .age))
+            }
+            if visitedTabs.contains(.plan) {
+                PlannerView(
+                    planner: plannerStore,
+                    calendar: calendarService,
+                    weather: weatherService,
+                    dataStore: dataStore,
+                    preferences: preferences,
+                    trainingNames: trainingStore.templates.map(\.name),
+                    scrollToTopToken: scrollTokens[.plan] ?? 0,
+                    onToast: { toast.show($0) },
+                    onOpen: openScreen
+                )
+                .modifier(RootVisibility(isActive: tab == .plan))
+            }
+        }
+    }
+
+    private func selectTab(_ target: RootTab) {
+        if target == tab {
+            scrollTokens[target, default: 0] += 1
+            return
+        }
+        visitedTabs.insert(target)
+        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.24)) { tabRaw = target.rawValue }
+    }
+
+    /// In den Planer wechseln (z.B. von der Abend-Karte oder nach dem Check-in) und den Modus setzen.
+    private func openPlanner(morning: Bool) {
+        plannerStore.setMode(morning: morning)
+        if screen != nil { close() }
+        selectTab(.plan)
+    }
+
+    private var eveningRoutineProgress: (done: Int, total: Int) {
+        let calendar = Calendar.current
+        let day = calendar.component(.hour, from: now) < 4 ? (calendar.date(byAdding: .day, value: -1, to: now) ?? now) : now
+        let state = plannerStore.state(for: day)
+        let steps = plannerStore.routines.evening
+        return (steps.filter { state.checks["e:" + $0.id.uuidString] == true }.count, steps.count)
     }
 
     // MARK: - Startseite
 
     private var homeScroll: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
+                    .id("top")
                     .fadeUp(0)
 
                 if isEvening {
@@ -172,7 +281,10 @@ struct DashboardView: View {
                         stressAverage: eveningStressAverage,
                         reminderOn: preferences.windDownReminder,
                         onDetails: { openScreen(.sleep) },
-                        onToggleReminder: setReminder
+                        onToggleReminder: setReminder,
+                        routineDone: eveningRoutineProgress.done,
+                        routineTotal: eveningRoutineProgress.total,
+                        onRoutine: { openPlanner(morning: false) }
                     )
                     .fadeUp(1)
                 }
@@ -232,10 +344,14 @@ struct DashboardView: View {
                 .fadeUp(5)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 32)
+            .padding(.bottom, 120)
         }
         // Rein optisch: der Scroll-Indikator am rechten Rand wurde als störend empfunden.
         .scrollIndicators(.hidden)
+        .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
+            withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
+        }
+        }
     }
 
     private var header: some View {
@@ -306,15 +422,30 @@ struct DashboardView: View {
                 review: makeReview(),
                 preferences: preferences,
                 onSetFocus: setWeekFocus,
-                onClose: close
+                onClose: close,
+                journalDays: journalDaysInReviewWeek
             )
         case .checkIn:
             CheckInFlowView(
                 store: checkInStore,
                 sleep: dataStore.today,
                 onClose: close,
-                onOpenRecovery: { withAnimation(PremiumMotion.push) { screen = .recovery } }
+                onOpenRecovery: { withAnimation(PremiumMotion.push) { screen = .recovery } },
+                onPlanDay: { openPlanner(morning: true) }
             )
+        case .journal:
+            JournalScreen(
+                planner: plannerStore, dataStore: dataStore, tagSource: journalTags,
+                onOpenEntry: { key in withAnimation(PremiumMotion.push) { screen = .journalEntry(key) } },
+                onClose: close
+            )
+        case .journalEntry(let key):
+            JournalEntryScreen(
+                planner: plannerStore, dataStore: dataStore, dayKey: key, tagSource: journalTags,
+                onClose: { withAnimation(PremiumMotion.pop) { screen = .journal } }
+            )
+        case .routines:
+            RoutinesScreen(planner: plannerStore, windDown: sleepPlan.windDown, onToast: { toast.show($0) }, onClose: close)
         }
     }
 
@@ -358,6 +489,15 @@ struct DashboardView: View {
         await BedtimeReminder.schedule(windDown: plan.windDown, bedtime: plan.bedtime)
     }
 
+    /// Tage der Rückblick-Woche mit Journal-Eintrag.
+    private var journalDaysInReviewWeek: Int {
+        let start = WeeklyReview.reviewWeekStart(now: now)
+        return (0..<7).filter { offset in
+            guard let day = Calendar.current.date(byAdding: .day, value: offset, to: start) else { return false }
+            return plannerStore.state(for: day).hasJournalContent
+        }.count
+    }
+
     private func setWeekFocus() {
         let review = makeReview()
         preferences.weekFocus = review.focus.title
@@ -367,4 +507,19 @@ struct DashboardView: View {
 
 #Preview {
     DashboardView()
+}
+
+/// Blendet einen Bereich weich ein/aus (Deckkraft + 6 pt Versatz), ohne ihn abzubauen – so bleibt die
+/// Scroll-Position je Bereich erhalten.
+private struct RootVisibility: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isActive ? 1 : 0)
+            .offset(y: isActive ? 0 : 6)
+            .allowsHitTesting(isActive)
+            .accessibilityHidden(!isActive)
+            .zIndex(isActive ? 1 : 0)
+    }
 }

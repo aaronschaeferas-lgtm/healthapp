@@ -1,0 +1,330 @@
+import Foundation
+import EventKit
+import CoreLocation
+import UIKit
+
+// Kontext für den Planer: Termine aus dem iPhone-Kalender (EventKit – enthält auch dort eingebundene
+// Google-/Exchange-Kalender) und das Wetter für heute/morgen (Open-Meteo, kostenlos, ohne Schlüssel,
+// anhand des ungefähren Standorts).
+
+// MARK: - Kalender
+
+struct PlannerEvent: Identifiable, Equatable {
+    enum Kind: Equatable { case training, meeting, travel, other }
+
+    let id: String
+    let title: String
+    let start: Date
+    let end: Date
+    let location: String?
+    let isAllDay: Bool
+    let kind: Kind
+
+    /// Trainingsart (für Icon/Farbe), nur bei `.training` sinnvoll.
+    var workoutType: WorkoutType { EventClassifier.workoutType(for: title) }
+}
+
+@MainActor
+final class CalendarService: ObservableObject {
+    enum Access { case unknown, granted, denied }
+
+    @Published private(set) var access: Access = .unknown
+    @Published private(set) var today: [PlannerEvent] = []
+    @Published private(set) var tomorrow: [PlannerEvent] = []
+
+    private let store = EKEventStore()
+
+    init() {
+        access = Self.currentAccess()
+    }
+
+    private static func currentAccess() -> Access {
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .fullAccess: return .granted
+        case .notDetermined: return .unknown
+        default: return .denied
+        }
+    }
+
+    /// Fragt beim ersten Mal nach dem Kalenderzugriff und lädt heute + morgen.
+    func refresh(trainingNames: [String] = []) async {
+        if access == .unknown {
+            let granted = (try? await store.requestFullAccessToEvents()) ?? false
+            access = granted ? .granted : .denied
+        } else {
+            access = Self.currentAccess()
+        }
+        guard access == .granted else { return }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: Date())
+        guard let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: start),
+              let end = calendar.date(byAdding: .day, value: 2, to: start) else { return }
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        let events = store.events(matching: predicate)
+            .filter { $0.status != .canceled }
+            .map { Self.makeEvent($0, trainingNames: trainingNames) }
+            .sorted { $0.start < $1.start }
+        today = events.filter { $0.start < tomorrowStart && $0.end > start }
+        tomorrow = events.filter { $0.start >= tomorrowStart || ($0.isAllDay && $0.end > tomorrowStart) }
+    }
+
+    private static func makeEvent(_ event: EKEvent, trainingNames: [String]) -> PlannerEvent {
+        let title = event.title ?? "Termin"
+        let location = event.location?.trimmed
+        return PlannerEvent(
+            id: (event.eventIdentifier ?? UUID().uuidString) + "\(event.startDate.timeIntervalSince1970)",
+            title: title,
+            start: event.startDate,
+            end: event.endDate,
+            location: (location?.isEmpty ?? true) ? nil : location,
+            isAllDay: event.isAllDay,
+            kind: EventClassifier.classify(title: title, location: location, trainingNames: trainingNames)
+        )
+    }
+
+}
+
+/// Ordnet Kalendertermine ein: Training (Schlüsselwörter oder Name einer Trainingsvorlage), Reise,
+/// Termin außer Haus (Ort hinterlegt) oder Sonstiges.
+enum EventClassifier {
+    static let trainingWords: Set<String> = [
+        "training", "gym", "fitness", "fitnessstudio", "workout", "push", "pull", "beine", "legday", "laufen", "lauf",
+        "run", "running", "joggen", "yoga", "schwimmen", "radfahren", "rad", "spinning", "crossfit", "sport",
+        "krafttraining", "hiit", "mobility", "pilates", "boxen", "klettern", "bouldern", "oberkörper", "ganzkörper",
+    ]
+    static let travelWords: Set<String> = ["reise", "flug", "urlaub", "hotel", "zug", "flight", "trip", "abflug"]
+
+    static func words(_ text: String) -> [String] {
+        text.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
+    }
+
+    static func classify(title: String, location: String?, trainingNames: [String]) -> PlannerEvent.Kind {
+        let titleWords = words(title)
+        let lowered = title.lowercased()
+        let templateHit = trainingNames.contains { name in
+            let trimmedName = name.trimmed.lowercased()
+            return !trimmedName.isEmpty && lowered.contains(trimmedName)
+        }
+        if templateHit || titleWords.contains(where: { trainingWords.contains($0) }) || lowered.contains("training") {
+            return .training
+        }
+        if titleWords.contains(where: { travelWords.contains($0) }) { return .travel }
+        if let location, !location.isEmpty { return .meeting }
+        return .other
+    }
+
+    static func workoutType(for title: String) -> WorkoutType {
+        let titleWords = Set(words(title))
+        if !titleWords.isDisjoint(with: ["laufen", "lauf", "run", "running", "joggen"]) { return .laufen }
+        if !titleWords.isDisjoint(with: ["rad", "radfahren", "spinning"]) { return .rad }
+        if titleWords.contains("schwimmen") { return .schwimmen }
+        if !titleWords.isDisjoint(with: ["yoga", "mobility", "pilates"]) { return .yoga }
+        if titleWords.contains("hiit") { return .hiit }
+        return .kraft
+    }
+}
+
+// MARK: - Wetter
+
+struct DayWeather: Equatable {
+    /// Aktuelle Temperatur (heute) bzw. Tageshöchstwert (morgen), °C.
+    let temperature: Int
+    /// Erste Stunde mit ≥ 50 % Regenwahrscheinlichkeit (06–22 Uhr, heute ab jetzt).
+    let rainFrom: Date?
+    let summary: String
+
+    /// Systemsymbol passend zur Lage.
+    var symbol: String {
+        if rainFrom != nil { return "cloud.rain" }
+        switch summary {
+        case "sonnig": return "sun.max"
+        case "heiter": return "cloud.sun"
+        case "Schnee": return "cloud.snow"
+        case "Gewitter": return "cloud.bolt"
+        case "neblig": return "cloud.fog"
+        default: return "cloud"
+        }
+    }
+}
+
+@MainActor
+final class WeatherService: NSObject, ObservableObject {
+    @Published private(set) var today: DayWeather?
+    @Published private(set) var tomorrow: DayWeather?
+
+    private let manager = CLLocationManager()
+    private var lastFetch: Date?
+    private var pendingLocation: CheckedContinuation<CLLocation?, Never>?
+
+    private static let latitudeKey = "hm.weather.lat"
+    private static let longitudeKey = "hm.weather.lon"
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyKilometer
+    }
+
+    /// Höchstens alle 30 Minuten neu laden.
+    func refresh(force: Bool = false) async {
+        if !force, let lastFetch, Date().timeIntervalSince(lastFetch) < 30 * 60, today != nil { return }
+        guard let location = await currentLocation() else { return }
+        lastFetch = Date()
+        await load(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+    }
+
+    private func currentLocation() async -> CLLocation? {
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            manager.requestWhenInUseAuthorization()
+            // Kurz auf die Antwort warten; die Delegate-Methode fordert danach einen Standort an.
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+        case .denied, .restricted:
+            return storedLocation()
+        default:
+            break
+        }
+        guard manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways else {
+            return storedLocation()
+        }
+        if let cached = manager.location, Date().timeIntervalSince(cached.timestamp) < 6 * 3600 {
+            store(cached)
+            return cached
+        }
+        let location: CLLocation? = await withCheckedContinuation { continuation in
+            pendingLocation?.resume(returning: nil)
+            pendingLocation = continuation
+            manager.requestLocation()
+        }
+        if let location { store(location) }
+        return location ?? storedLocation()
+    }
+
+    private func store(_ location: CLLocation) {
+        UserDefaults.standard.set(location.coordinate.latitude, forKey: Self.latitudeKey)
+        UserDefaults.standard.set(location.coordinate.longitude, forKey: Self.longitudeKey)
+    }
+
+    private func storedLocation() -> CLLocation? {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: Self.latitudeKey) != nil else { return nil }
+        return CLLocation(latitude: defaults.double(forKey: Self.latitudeKey), longitude: defaults.double(forKey: Self.longitudeKey))
+    }
+
+    fileprivate func deliver(_ location: CLLocation?) {
+        pendingLocation?.resume(returning: location)
+        pendingLocation = nil
+    }
+
+    // MARK: Open-Meteo
+
+    private struct Response: Decodable {
+        struct Current: Decodable { let temperature_2m: Double? }
+        struct Hourly: Decodable {
+            let time: [String]
+            let precipitation_probability: [Int?]?
+        }
+        struct Daily: Decodable {
+            let weather_code: [Int?]?
+            let temperature_2m_max: [Double?]?
+        }
+        let utc_offset_seconds: Int?
+        let current: Current?
+        let hourly: Hourly?
+        let daily: Daily?
+    }
+
+    private func load(latitude: Double, longitude: Double) async {
+        var components = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
+        components.queryItems = [
+            URLQueryItem(name: "latitude", value: String(format: "%.3f", latitude)),
+            URLQueryItem(name: "longitude", value: String(format: "%.3f", longitude)),
+            URLQueryItem(name: "current", value: "temperature_2m"),
+            URLQueryItem(name: "hourly", value: "precipitation_probability"),
+            URLQueryItem(name: "daily", value: "weather_code,temperature_2m_max"),
+            URLQueryItem(name: "timezone", value: "auto"),
+            URLQueryItem(name: "forecast_days", value: "2"),
+        ]
+        guard let url = components.url,
+              let result = try? await URLSession.shared.data(from: url),
+              let response = try? JSONDecoder().decode(Response.self, from: result.0) else { return }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        formatter.timeZone = TimeZone(secondsFromGMT: response.utc_offset_seconds ?? TimeZone.current.secondsFromGMT())
+
+        let times = response.hourly?.time.compactMap { formatter.date(from: $0) } ?? []
+        let probabilities = response.hourly?.precipitation_probability ?? []
+        let calendar = Calendar.current
+        let now = Date()
+
+        func rainStart(on day: Date, from earliest: Date) -> Date? {
+            for (index, time) in times.enumerated() where index < probabilities.count {
+                guard calendar.isDate(time, inSameDayAs: day), time >= earliest else { continue }
+                let hour = calendar.component(.hour, from: time)
+                guard hour >= 6, hour <= 22 else { continue }
+                if (probabilities[index] ?? 0) >= 50 { return time }
+            }
+            return nil
+        }
+
+        let codes = response.daily?.weather_code ?? []
+        let maxima = response.daily?.temperature_2m_max ?? []
+        let tomorrowDate = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        let currentHour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
+
+        let todayTemp = response.current?.temperature_2m ?? (maxima.first ?? nil) ?? 0
+        today = DayWeather(
+            temperature: Int(todayTemp.rounded()),
+            rainFrom: rainStart(on: now, from: currentHour.addingTimeInterval(-3600)),
+            summary: Self.summary(for: codes.first ?? nil)
+        )
+        let tomorrowMax = maxima.count > 1 ? (maxima[1] ?? 0) : 0
+        tomorrow = DayWeather(
+            temperature: Int(tomorrowMax.rounded()),
+            rainFrom: rainStart(on: tomorrowDate, from: calendar.startOfDay(for: tomorrowDate)),
+            summary: Self.summary(for: codes.count > 1 ? codes[1] : nil)
+        )
+    }
+
+    private static func summary(for code: Int?) -> String {
+        switch code ?? -1 {
+        case 0: return "sonnig"
+        case 1, 2: return "heiter"
+        case 3: return "bewölkt"
+        case 45, 48: return "neblig"
+        case 51...57: return "Niesel"
+        case 61...67: return "Regen"
+        case 71...77, 85, 86: return "Schnee"
+        case 80...82: return "Schauer"
+        case 95...99: return "Gewitter"
+        default: return "wechselhaft"
+        }
+    }
+}
+
+extension WeatherService: CLLocationManagerDelegate {
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        let location = locations.last
+        Task { @MainActor in self.deliver(location) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor in self.deliver(nil) }
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {}
+}
+
+// MARK: - Akku
+
+enum DeviceBattery {
+    /// Akkustand des iPhones in Prozent (für "Handy" im Los-Check), `nil` wenn unbekannt.
+    @MainActor
+    static var percent: Int? {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let level = UIDevice.current.batteryLevel
+        return level < 0 ? nil : Int((level * 100).rounded())
+    }
+}

@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Welche zwei Leuchtfarben ein Screen oben bekommt (Tabelle 2.4 im Briefing).
 enum ScreenGlowStyle {
-    case home, homeEvening, sleep, recovery, strain, stress, review, checkIn
+    case home, homeEvening, sleep, recovery, strain, stress, review, checkIn, age, plannerMorning, plannerEvening
 
     var colors: (Color, Color) {
         switch self {
@@ -20,6 +20,9 @@ enum ScreenGlowStyle {
         case .stress: return (AppPalette.lilac.opacity(0.20), AppPalette.accentBlue.opacity(0.06))
         case .review: return (AppPalette.fillSuccess.opacity(0.16), AppPalette.accentBlue.opacity(0.10))
         case .checkIn: return (AppPalette.fillSuccess.opacity(0.14), AppPalette.accentBlue.opacity(0.08))
+        case .age: return (AppPalette.age.opacity(0.16), AppPalette.fillSuccess.opacity(0.08))
+        case .plannerMorning: return (AppPalette.accentCoral.opacity(0.16), AppPalette.age.opacity(0.10))
+        case .plannerEvening: return (AppPalette.accentBlue.opacity(0.16), AppPalette.lilac.opacity(0.12))
         }
     }
 }
@@ -303,6 +306,8 @@ final class ToastCenter: ObservableObject {
 
 struct ToastOverlay: View {
     @ObservedObject var center: ToastCenter
+    /// Abstand nach unten – höher, solange die Navigationsleiste sichtbar ist.
+    var bottomPadding: CGFloat = 28
 
     var body: some View {
         VStack {
@@ -316,7 +321,7 @@ struct ToastOverlay: View {
                     .background(AppPalette.surfaceAlt, in: Capsule())
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
                     .shadow(color: .black.opacity(0.5), radius: 16, y: 8)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, bottomPadding)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

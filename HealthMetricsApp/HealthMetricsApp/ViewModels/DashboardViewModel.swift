@@ -40,6 +40,7 @@ final class DashboardViewModel: ObservableObject {
         do {
             try await healthKitManager.requestAuthorization()
             dataStore.isAuthorized = true
+            applyHealthCharacteristics()
             await applyGoogleProfileToUser()
             await applyHeightToUser()
             await loadHistory()
@@ -129,6 +130,18 @@ final class DashboardViewModel: ObservableObject {
                 #endif
                 continue
             }
+        }
+    }
+
+    /// Echtes Geburtsdatum/Geschlecht aus Apple Health (falls dort hinterlegt) – genauer als das aus dem
+    /// Google-Alter abgeleitete Datum, wichtig fürs Körperalter (Kalenderalter auf die Nachkommastelle).
+    private func applyHealthCharacteristics() {
+        let characteristics = healthKitManager.fetchCharacteristics()
+        if let dateOfBirth = characteristics.dateOfBirth {
+            dataStore.userProfile.dateOfBirth = dateOfBirth
+        }
+        if characteristics.biologicalSex != .notSet {
+            dataStore.userProfile.biologicalSex = characteristics.biologicalSex
         }
     }
 
