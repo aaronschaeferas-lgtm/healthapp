@@ -1,17 +1,16 @@
 import SwiftUI
 
 /// Zentrales Einstellungs-Sheet: oben die Fitness-Ziele (Gewicht/Schlaf/Trainingseinheiten, siehe
-/// `FitnessGoalsStore` – werden hier bearbeitet, nicht mehr direkt in der "Ziele"-Karte), zuletzt der
-/// Anthropic-API-Schlüssel für Kassenzettel-Scan (Claude Vision, `ReceiptScanService`) und
-/// Fitness-Briefing (`FitnessBriefingService`). Der Schlüssel wird im Schlüsselbund gespeichert
-/// (`APIKeySettingsStore`), Ziele in UserDefaults.
+/// `FitnessGoalsStore` – werden hier bearbeitet, nicht mehr direkt in der "Ziele"-Karte), die
+/// Datenquelle und – nur solange noch keiner hinterlegt ist – der Gemini-API-Schlüssel für das
+/// Fitness-Briefing (`FitnessBriefingService`). Nach dem einmaligen Speichern verschwindet der KI-Bereich.
+/// Der Schlüssel liegt im Schlüsselbund (`APIKeySettingsStore`), Ziele in UserDefaults.
 struct APIKeySettingsSheet: View {
     @ObservedObject var settings: APIKeySettingsStore
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var nutritionGoalStore: NutritionGoalStore
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
     @Environment(\.dismiss) private var dismiss
-    @State private var draft: String = ""
     @State private var geminiDraft: String = ""
 
     var body: some View {
@@ -36,9 +35,12 @@ struct APIKeySettingsSheet: View {
 
                 dataSourceSection
 
-                DashedDivider()
+                if !settings.hasGeminiKey {
+                    DashedDivider()
 
-                aiSection
+                    aiSection
+                        .transition(.opacity)
+                }
             }
             .padding(24)
         }
@@ -46,10 +48,7 @@ struct APIKeySettingsSheet: View {
         .background(AppPalette.bgApp.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .onAppear {
-            draft = settings.apiKey
-            geminiDraft = settings.geminiApiKey
-        }
+        .animation(.premium(0.35), value: settings.hasGeminiKey)
     }
 
     private var goalsSection: some View {
@@ -173,7 +172,7 @@ struct APIKeySettingsSheet: View {
                 Text("Fitness-Coach")
                     .font(AppPalette.body(13.5, weight: .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
-                Text("Für das Fitness-Briefing wird ein kostenloser Google-AI-Studio-API-Schlüssel für Gemini benötigt (aistudio.google.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert.")
+                Text("Für das Fitness-Briefing wird ein kostenloser Google-AI-Studio-API-Schlüssel für Gemini benötigt (aistudio.google.com). Er wird ausschließlich lokal im Schlüsselbund dieses Geräts gespeichert – nach dem Speichern wird dieser Bereich ausgeblendet.")
                     .font(AppPalette.body(12.5))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineSpacing(2)
@@ -189,32 +188,11 @@ struct APIKeySettingsSheet: View {
                     .autocorrectionDisabled()
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Kassenzettel-Scan")
-                    .font(AppPalette.body(13.5, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("Für den Kassenzettel-Scan im Kühlschrank wird weiterhin ein Anthropic-API-Schlüssel benötigt (console.anthropic.com). Ebenfalls nur lokal im Schlüsselbund gespeichert.")
-                    .font(AppPalette.body(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                SecureField("sk-ant-…", text: $draft)
-                    .font(AppPalette.body(14))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-            }
-
             Button {
-                settings.apiKey = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                 settings.geminiApiKey = geminiDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-                dismiss()
+                geminiDraft = ""
             } label: {
-                Text("Speichern")
+                Text("Schlüssel speichern")
                     .font(AppPalette.body(14, weight: .semibold))
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
@@ -222,6 +200,8 @@ struct APIKeySettingsSheet: View {
                     .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
+            .disabled(geminiDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .opacity(geminiDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
         }
     }
 }

@@ -103,17 +103,6 @@ final class BudgetStore: ObservableObject {
         persistPurchases()
     }
 
-    /// Übernimmt geprüfte Kassenzettel-Positionen: als Ausgaben fürs Budget UND als Bestand im Kühlschrank.
-    func confirmReceipt(_ items: [PurchaseItem]) {
-        guard !items.isEmpty else { return }
-        purchases.append(contentsOf: items)
-        persistPurchases()
-        for item in items {
-            mergeIntoFridge(name: item.name, qty: item.qty, status: .voll)
-        }
-        persistFridge()
-    }
-
     // MARK: - Einkaufslisten
 
     func addList() {

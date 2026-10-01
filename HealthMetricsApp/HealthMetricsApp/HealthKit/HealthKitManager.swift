@@ -61,7 +61,7 @@ final class HealthKitManager: HealthDataProvider {
             .heartRate, .restingHeartRate, .heartRateVariabilitySDNN, .respiratoryRate, .oxygenSaturation,
             .appleSleepingWristTemperature, .bodyMass, .activeEnergyBurned, .distanceWalkingRunning,
             .stepCount, .vo2Max, .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates,
-            .dietaryFatTotal, .height, .bodyFatPercentage, .leanBodyMass, .flightsClimbed, .appleExerciseTime,
+            .dietaryFatTotal, .height, .flightsClimbed, .appleExerciseTime,
         ]
         var types = Set<HKObjectType>(quantityIdentifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
         if let sleepType = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
@@ -473,23 +473,6 @@ final class HealthKitManager: HealthDataProvider {
         let tenYearsAgo = Calendar.current.date(byAdding: .year, value: -10, to: Date()) ?? .distantPast
         let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: tenYearsAgo, to: Date(), strict: false), options: .discreteMostRecent)
         return stats?.mostRecentQuantity()?.doubleValue(for: .meterUnit(with: .centi))
-    }
-
-    /// `.discreteMostRecent` aus demselben Grund wie `fetchBodyWeight`: kommt wie das Gewicht meist von
-    /// einer smarten Waage (ein Wiegevorgang schreibt oft Gewicht/Körperfett/Muskelmasse gleichzeitig) –
-    /// ein Durchschnitt über das Abfragefenster hätte bei mehreren Samples denselben Effekt gehabt
-    /// (Mischwert statt des in Health angezeigten neuesten Messwerts).
-    func fetchBodyFatPercentage(from start: Date, to end: Date) async throws -> Double? {
-        let type = HKObjectType.quantityType(forIdentifier: .bodyFatPercentage)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteMostRecent)
-        guard let fraction = stats?.mostRecentQuantity()?.doubleValue(for: .percent()) else { return nil }
-        return fraction * 100
-    }
-
-    func fetchLeanBodyMass(from start: Date, to end: Date) async throws -> Double? {
-        let type = HKObjectType.quantityType(forIdentifier: .leanBodyMass)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteMostRecent)
-        return stats?.mostRecentQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
     }
 
     // MARK: - Ernährung

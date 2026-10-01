@@ -1,6 +1,6 @@
 import Foundation
 
-/// Eine erfasste Ausgabe (aus einem freigegebenen Kassenzettel). Fließt nur in der Kalenderwoche von
+/// Eine erfasste Ausgabe. Fließt nur in der Kalenderwoche von
 /// `date` in den Wochenbudget-Verbrauch ein (siehe `BudgetStore.spent`).
 struct PurchaseItem: Identifiable, Codable, Equatable {
     var id = UUID()

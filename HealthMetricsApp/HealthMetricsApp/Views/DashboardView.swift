@@ -187,12 +187,16 @@ struct DashboardView: View {
             visitedTabs.insert(tab)
             promptCheckInIfNeeded()
         }
-        .onReceive(minuteTimer) { date in now = date }
+        .onReceive(minuteTimer) { date in
+            now = date
+            fitnessBriefingStore.expireIfStale(now: date)
+        }
         // Live-Krafttrainings warten auf den Puls der Uhr (siehe `exportPendingLiveWorkouts`) – bei jedem
         // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             now = Date()
+            fitnessBriefingStore.expireIfStale()
             promptCheckInIfNeeded()
             Task { await viewModel.exportPendingLiveWorkouts(store: trainingStore) }
             // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.

@@ -1250,15 +1250,13 @@ struct GoalDetailView: View {
     @State private var isSavingWeight = false
 
     /// Nur einmal pro Öffnen der Detailansicht abgefragte HealthKit-Werte (siehe
-    /// `HealthKitManager.fetchBodyFatPercentage`/`.fetchLeanBodyMass`/`.fetchExerciseMinutes`/
+    /// `HealthKitManager.fetchExerciseMinutes`/
     /// `.fetchFlightsClimbed`/`.fetchHourlySteps`/`.fetchMacros`) – bewusst nicht Teil des täglichen
     /// 30-Tage-Verlaufs in `DashboardViewModel`, da sie nur hier gebraucht werden.
     @State private var activityMode: ActivityMode = .week
     @State private var hourlySteps: [(hour: Int, steps: Double)] = []
     @State private var exerciseMinutes: Double?
     @State private var flightsClimbed: Double?
-    @State private var bodyFatPercent: Double?
-    @State private var leanBodyMassKg: Double?
     @State private var macros: (protein: Double?, carbs: Double?, fat: Double?) = (nil, nil, nil)
 
     enum ActivityMode: String, CaseIterable, Identifiable {
@@ -1316,12 +1314,6 @@ struct GoalDetailView: View {
         return streak
     }
 
-    private var bmi: Double? {
-        guard let weight = currentWeightKg, let heightCm = userProfile.heightCm, heightCm > 0 else { return nil }
-        let heightM = heightCm / 100
-        return weight / (heightM * heightM)
-    }
-
     /// Alle Gewichtsmessungen (neueste zuerst) aus `recoveryHistory` für die "Messungen"-Liste.
     private var measurements: [(date: Date, weight: Double)] {
         recoveryHistory
@@ -1360,7 +1352,6 @@ struct GoalDetailView: View {
                         weightSummaryCard
                         weightChartCard
                         targetWeightCard
-                        bodyCompositionCard
                         measurementsCard
                     case .steps:
                         weeklySummaryCard(
@@ -1406,9 +1397,7 @@ struct GoalDetailView: View {
         let todayStart = Calendar.current.startOfDay(for: Date())
         switch accent {
         case .weight:
-            let start = Calendar.current.date(byAdding: .day, value: -14, to: Date()) ?? .distantPast
-            bodyFatPercent = (try? await manager.fetchBodyFatPercentage(from: start, to: Date())) ?? nil
-            leanBodyMassKg = (try? await manager.fetchLeanBodyMass(from: start, to: Date())) ?? nil
+            break
         case .steps:
             hourlySteps = (try? await manager.fetchHourlySteps(for: Date())) ?? []
             exerciseMinutes = (try? await manager.fetchExerciseMinutes(from: todayStart, to: Date())) ?? nil
@@ -1620,27 +1609,6 @@ struct GoalDetailView: View {
             .foregroundStyle(GoalCardPalette.textPrimary)
             .frame(width: 26, height: 26)
             .background(Color.white.opacity(0.08), in: Circle())
-    }
-
-    /// Körperfett/Muskelmasse (`HealthKitManager.fetchBodyFatPercentage`/`.fetchLeanBodyMass`) und BMI
-    /// (aus Gewicht + `userProfile.heightCm`) – blendet sich komplett aus, solange keiner der drei Werte
-    /// vorliegt, statt drei leere Kacheln zu zeigen.
-    @ViewBuilder
-    private var bodyCompositionCard: some View {
-        if bodyFatPercent != nil || leanBodyMassKg != nil || bmi != nil {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Körperzusammensetzung")
-                    .font(AppPalette.font(17, .heavy))
-                    .foregroundStyle(GoalCardPalette.textPrimary)
-
-                HStack(spacing: 10) {
-                    GoalStatTile(label: "KÖRPERFETT", value: bodyFatPercent.map { trendFormat($0, decimals: 1) + " %" } ?? "–")
-                    GoalStatTile(label: "MUSKELMASSE", value: leanBodyMassKg.map { trendFormat($0, decimals: 1) + " kg" } ?? "–")
-                    GoalStatTile(label: "BMI", value: bmi.map { trendFormat($0, decimals: 1) } ?? "–")
-                }
-            }
-            .goalGlassCard()
-        }
     }
 
     /// Reverse-chronologische Liste aller Gewichtsmessungen mit Differenz zur jeweils vorherigen

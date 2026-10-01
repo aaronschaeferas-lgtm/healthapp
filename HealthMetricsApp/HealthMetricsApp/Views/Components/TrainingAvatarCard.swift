@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Übersichtskarte für den Home-Screen – nach dem Teil-3-Redesign (Main): große Zahl "2/4" gegen das
 /// Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) mit Rang-Pille, sieben Tageskacheln, die Einheiten
-/// dieser Woche als gruppierte Liste, ein "Workout hinzufügen"-Button sowie eine Trainingsentwicklung-
-/// Teaserzeile. Ersetzt das frühere feste 4-Slot-System (Push/Pull/Beine+Bauch/Cardio) durch die freie
-/// Workout-Erfassung (`WorkoutEntryView`). Drei Vollbild-Unterseiten (`WorkoutsView`, `WorkoutEntryView`,
-/// `TrainingDevelopmentView`) hängen als `.fullScreenCover` daran, analog zu `GoalDetailView`.
+/// dieser Woche als gruppierte Liste und ein "Workout hinzufügen"-Button. Ersetzt das frühere feste 4-Slot-System (Push/Pull/Beine+Bauch/Cardio) durch die freie
+/// Workout-Erfassung (`WorkoutEntryView`). Die Vollbild-Unterseiten (`WorkoutsView`, `WorkoutEntryView`,
+/// `WorkoutDetailView`) hängen als `.fullScreenCover` daran; die Trainingsentwicklung ist über
+/// `WorkoutsView` erreichbar.
 struct TrainingAvatarCard: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
@@ -16,7 +16,6 @@ struct TrainingAvatarCard: View {
 
     @State private var showingWorkouts = false
     @State private var showingEntry = false
-    @State private var showingDevelopment = false
     /// Direkt aus der Übersicht angetippte Einheit – öffnet sofort deren Detailseite.
     @State private var detailEntry: WorkoutDisplayEntry?
 
@@ -97,9 +96,6 @@ struct TrainingAvatarCard: View {
                 .shadow(color: AppPalette.fillSuccess.opacity(0.35), radius: 16, y: 8)
             }
             .buttonStyle(PlayfulPressStyle())
-
-
-            developmentTeaser
         }
         .playfulCard()
         .fullScreenCover(isPresented: $showingWorkouts) {
@@ -113,9 +109,6 @@ struct TrainingAvatarCard: View {
                 entry: entry, store: store, strainHistory: strainHistory, maxHeartRate: maxHeartRate,
                 restingHeartRate: recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate
             )
-        }
-        .fullScreenCover(isPresented: $showingDevelopment) {
-            TrainingDevelopmentView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
         }
     }
 
@@ -244,46 +237,6 @@ struct TrainingAvatarCard: View {
         .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
-
-    @ViewBuilder
-    private var developmentTeaser: some View {
-        let last4Weeks = (0...3).reversed().map { store.doneCount(inWeekOf: DateHelpers.mondayFirstCalendar.date(byAdding: .weekOfYear, value: -$0, to: Date()) ?? Date()) }
-        let totalSessions = last4Weeks.reduce(0, +)
-        let hasData = totalSessions > 0
-
-        Button { showingDevelopment = true } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "chart.bar")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
-                    .frame(width: 40, height: 40)
-                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Trainingsentwicklung")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Text(hasData ? "\(totalSessions) Einheiten · letzte 4 Wochen" : "Erscheint nach deinen ersten Workouts")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 6)
-                if hasData {
-                    MiniWeekBars(counts: last4Weeks)
-                        .frame(width: 44, height: 30)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-            .padding(14)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
-    }
 }
 
 /// Eine kompakte Zeile für eine in dieser Woche erfasste Einheit in der Übersichtskarte.
@@ -336,23 +289,6 @@ private struct WorkoutMiniRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
-    }
-}
-
-/// Mini-Balkendiagramm (4 Wochen) für die Trainingsentwicklung-Teaserzeile.
-private struct MiniWeekBars: View {
-    let counts: [Int]
-
-    var body: some View {
-        let maxCount = max(1, counts.max() ?? 1)
-        HStack(alignment: .bottom, spacing: 4) {
-            ForEach(Array(counts.enumerated()), id: \.offset) { index, count in
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(index == counts.count - 1 ? AppPalette.fillSuccess : Color.white.opacity(0.16))
-                    .frame(width: 8, height: max(4, CGFloat(count) / CGFloat(maxCount) * 30))
-            }
-        }
-        .frame(height: 30, alignment: .bottom)
     }
 }
 

@@ -18,9 +18,9 @@ struct WorkoutsView: View {
     @State private var showingNewTemplate = false
     @State private var sessionPendingDelete: WorkoutSessionEntry?
     @State private var detailEntry: WorkoutDisplayEntry?
-    /// Wochen ab "vor 2 Wochen" sind standardmäßig eingeklappt (nur Kopfzeile mit Anzahl/Dauer) und
-    /// öffnen sich erst durch Antippen – sonst wird der Verlauf endlos lang. "Diese Woche"/"Letzte Woche"
-    /// sind immer aufgeklappt. Enthält die `weeksAgo`-Werte der manuell aufgeklappten älteren Wochen.
+    /// Alle Wochen außer der laufenden sind standardmäßig eingeklappt (nur Kopfzeile mit Anzahl/Dauer) und
+    /// öffnen sich erst durch Antippen – sonst wird der Verlauf endlos lang. "Diese Woche" ist immer
+    /// aufgeklappt. Enthält die `weeksAgo`-Werte der manuell aufgeklappten älteren Wochen.
     @State private var expandedOlderWeeks: Set<Int> = []
 
     enum FilterOption: String, CaseIterable, Identifiable {
@@ -327,9 +327,9 @@ struct WorkoutsView: View {
                     .frame(maxWidth: .infinity)
             } else {
                 ForEach(weekGroups, id: \.label) { group in
-                    // "Diese Woche"/"Letzte Woche" (weeksAgo 0/1) sind immer aufgeklappt, alles davor
-                    // (weeksAgo >= 2) nur nach Antippen der Kopfzeile – sonst wird der Verlauf endlos lang.
-                    let isCollapsible = group.weeksAgo >= 2
+                    // Nur "Diese Woche" (weeksAgo 0) ist immer aufgeklappt, alles davor nur nach Antippen
+                    // der Kopfzeile – sonst wird der Verlauf endlos lang.
+                    let isCollapsible = group.weeksAgo >= 1
                     let isExpanded = !isCollapsible || expandedOlderWeeks.contains(group.weeksAgo)
 
                     VStack(alignment: .leading, spacing: 8) {

@@ -25,9 +25,7 @@ enum FitnessBriefingError: LocalizedError {
 
 /// Erstellt ein kurzes, persönliches "Fitness-Briefing" per Gemini (Google AI Studio, kostenlose
 /// Generative-Language-API, reiner Text ohne Bild) aus den zuletzt berechneten Schlaf-/Erholungs-/
-/// Belastungswerten. Bewusst getrennt vom Anthropic-Schlüssel des Kassenzettel-Scans
-/// (`ReceiptScanService`) – der bleibt bei Claude, nur der Fitness-Coach läuft jetzt über Gemini. Kein
-/// offizielles Google-Swift-SDK eingebunden, daher ein direkter HTTP-Aufruf.
+/// Belastungswerten. Kein offizielles Google-Swift-SDK eingebunden, daher ein direkter HTTP-Aufruf.
 ///
 /// Passt sich der Tageszeit an: Abends interessiert eher der bisherige HEUTIGE Tag (Empfehlung für den
 /// Feierabend/die kommende Nacht), morgens/tagsüber eher der letzte VOLLSTÄNDIGE Tag von gestern
