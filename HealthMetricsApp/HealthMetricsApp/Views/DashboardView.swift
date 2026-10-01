@@ -142,10 +142,6 @@ struct DashboardView: View {
             .ignoresSafeArea(.keyboard)
             .zIndex(1)
 
-            // Lade-Pille oben: klappt beim Laden auf und nach dem Laden wieder zu.
-            LoadingPill(isLoading: viewModel.isLoading, hasError: viewModel.errorMessage != nil)
-                .opacity(screen == nil ? 1 : 0)
-                .zIndex(1.5)
 
             if let screen {
                 premiumScreen(screen)
@@ -155,6 +151,10 @@ struct DashboardView: View {
 
             ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
+
+            // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
+            IslandRing(isLoading: viewModel.isLoading)
+                .zIndex(4)
         }
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
             Button("OK") { viewModel.errorMessage = nil }
