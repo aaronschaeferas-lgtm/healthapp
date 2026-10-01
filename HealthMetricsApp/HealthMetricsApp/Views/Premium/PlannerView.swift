@@ -57,17 +57,46 @@ struct PlannerView: View {
         }
     }
 
+    /// Kopf: Datumszeile mit Einstellungen-Knopf (Zahnrad → Listen & Routinen bearbeiten), darunter
+    /// Titel und Morgen/Abend-Umschalter.
     private var header: some View {
         TimelineView(.everyMinute) { context in
-            RootHeader(caption: Self.caption(context.date), title: isMorning ? "Dein Tag" : "Dein Abend") {
-                PillSegmented(
-                    options: [
-                        PillSegmented<Bool>.Option(value: true, label: "Morgen", icon: "sun.max"),
-                        PillSegmented<Bool>.Option(value: false, label: "Abend", icon: "moon"),
-                    ],
-                    selection: modeBinding
-                )
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    Text(Self.caption(context.date))
+                        .font(AppPalette.font(13, .medium))
+                        .foregroundStyle(AppPalette.textSecondary)
+                    Spacer()
+                    Button { onOpen(.routines) } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .frame(width: 36, height: 36)
+                            .background(Color.white.opacity(0.06), in: Circle())
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PlayfulPressStyle())
+                    .accessibilityLabel("Planer-Einstellungen")
+                }
+                HStack(alignment: .center, spacing: 12) {
+                    Text(isMorning ? "Dein Tag" : "Dein Abend")
+                        .font(AppPalette.font(30, .bold))
+                        .tracking(-0.75)
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    PillSegmented(
+                        options: [
+                            PillSegmented<Bool>.Option(value: true, label: "Morgen", icon: "sun.max"),
+                            PillSegmented<Bool>.Option(value: false, label: "Abend", icon: "moon"),
+                        ],
+                        selection: modeBinding
+                    )
+                }
             }
+            .padding(.top, 4)
         }
     }
 

@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// "Routinen & Listen" (Teil 3, Abschnitt 5): Abfahrt & Wegzeit, Immer dabei, automatische Regeln,
-/// Abendroutine, Supplements, Wasserziel und Erinnerungen. Im Bearbeiten-Modus lassen sich Einträge mit
-/// ↑/↓ sortieren und löschen.
+/// Planer-Einstellungen ("Routinen & Listen", Teil 3, Abschnitt 5): Abfahrt & Wegzeit, Wasserziel,
+/// Immer dabei, automatische Regeln, Abendroutine, Supplements und Erinnerungen. Antippen eines Eintrags
+/// öffnet den Editor (Name, Details, Symbol, Bedingung bzw. Zeitpunkt, Löschen); im Sortieren-Modus lassen
+/// sich Einträge mit ↑/↓ verschieben und direkt löschen.
 struct RoutinesScreen: View {
     @ObservedObject var planner: PlannerStore
     let windDown: Date
@@ -10,15 +11,8 @@ struct RoutinesScreen: View {
     let onClose: () -> Void
 
     @State private var editing = false
-    @State private var addTarget: AddTarget?
-    @State private var newName = ""
-    @State private var newCondition: PackCondition = .training
-    @State private var newSupplementMorning = true
-
-    private enum AddTarget: Identifiable {
-        case always, rule, evening, supplement
-        var id: Int { hashValue }
-    }
+    @State private var editor: PlannerEditorTarget?
+    @State private var confirmingReset = false
 
     private var departureBinding: Binding<Date> {
         Binding(
@@ -38,14 +32,14 @@ struct RoutinesScreen: View {
             ZStack {
                 VStack(spacing: 3) {
                     PremiumLabel(text: "Planer", size: 10)
-                    Text("Routinen & Listen")
+                    Text("Einstellungen")
                         .font(AppPalette.font(17, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 HStack {
                     IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück", action: onClose)
                     Spacer()
-                    Button(editing ? "Fertig" : "Bearbeiten") {
+                    Button(editing ? "Fertig" : "Sortieren") {
                         withAnimation(.premium(0.35)) { editing.toggle() }
                     }
                     .font(AppPalette.font(15, .bold))
@@ -55,18 +49,59 @@ struct RoutinesScreen: View {
             }
             .frame(minHeight: 48)
 
+            Text("Tippe auf einen Eintrag, um ihn zu bearbeiten oder zu löschen. Mit „Sortieren“ änderst du die Reihenfolge.")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+
             departureCard.fadeUp(0)
             alwaysSection.fadeUp(1)
             rulesSection.fadeUp(2)
             eveningSection.fadeUp(3)
             supplementsSection.fadeUp(4)
             remindersSection.fadeUp(5)
+            resetButton.fadeUp(6)
         }
-        .sheet(item: $addTarget) { target in
-            addSheet(target)
-                .presentationDetents([.height(target == .rule || target == .supplement ? 360 : 260)])
-                .preferredColorScheme(.dark)
+        .sheet(item: $editor) { target in
+            PlannerItemEditor(
+                kind: target.kind,
+                isNew: target.itemID == nil,
+                initial: draft(for: target),
+                autoHint: autoHintText(for: target),
+                onSave: { save($0, for: target) },
+                onDelete: target.itemID == nil ? nil : { delete(target) }
+            )
+            .presentationDetents(target.kind == .supplement ? [.medium] : [.large])
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
         }
+        .confirmationDialog("Alle Listen auf die Standardeinträge zurücksetzen?", isPresented: $confirmingReset, titleVisibility: .visible) {
+            Button("Zurücksetzen", role: .destructive) {
+                withAnimation(.premium(0.35)) {
+                    planner.routines.always = PlannerRoutines.default.always
+                    planner.routines.rules = PlannerRoutines.default.rules
+                    planner.routines.evening = PlannerRoutines.default.evening
+                    planner.routines.supplements = PlannerRoutines.default.supplements
+                }
+                onToast("Listen zurückgesetzt")
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Abfahrt, Wasserziel und Erinnerungen bleiben unverändert.")
+        }
+    }
+
+    private var resetButton: some View {
+        Button { confirmingReset = true } label: {
+            Text("Listen auf Standard zurücksetzen")
+                .font(AppPalette.font(14.5, .bold))
+                .foregroundStyle(AppPalette.accentRed)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 50)
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 4)
     }
 
     // MARK: Abfahrt
@@ -139,9 +174,10 @@ struct RoutinesScreen: View {
                     row(icon: item.icon, title: item.label, subtitle: item.subtitle, subtitleColor: AppPalette.textMuted,
                         index: index, count: planner.routines.always.count,
                         move: { offset in move(&planner.routines.always, index, offset) },
-                        delete: { planner.routines.always.remove(at: index) })
+                        delete: { planner.routines.always.remove(at: index) },
+                        open: { editor = PlannerEditorTarget(kind: .always, itemID: item.id) })
                 }
-                addRow("Gegenstand") { addTarget = .always }
+                addRow("Gegenstand") { editor = PlannerEditorTarget(kind: .always, itemID: nil) }
             }
         }
     }
@@ -165,9 +201,10 @@ struct RoutinesScreen: View {
                     row(icon: item.icon, title: item.label, subtitle: condition.label, subtitleColor: Self.conditionColor(condition),
                         index: index, count: planner.routines.rules.count,
                         move: { offset in move(&planner.routines.rules, index, offset) },
-                        delete: { planner.routines.rules.remove(at: index) })
+                        delete: { planner.routines.rules.remove(at: index) },
+                        open: { editor = PlannerEditorTarget(kind: .rule, itemID: item.id) })
                 }
-                addRow("Regel") { addTarget = .rule }
+                addRow("Regel") { editor = PlannerEditorTarget(kind: .rule, itemID: nil) }
             }
             Text("Die App liest deinen Tag (Kalender, Training, Wetter) und packt passende Dinge automatisch in den Los-Check. Trainings erkennt sie an Wörtern wie „Training“, „Laufen“ oder den Namen deiner Vorlagen, Termine außer Haus an einem hinterlegten Ort.")
                 .font(AppPalette.font(12.5))
@@ -195,9 +232,10 @@ struct RoutinesScreen: View {
                     row(icon: step.icon, title: step.label, subtitle: Self.autoHint(step.auto), subtitleColor: AppPalette.accentBlue,
                         index: index, count: planner.routines.evening.count,
                         move: { offset in move(&planner.routines.evening, index, offset) },
-                        delete: { planner.routines.evening.remove(at: index) })
+                        delete: { planner.routines.evening.remove(at: index) },
+                        open: { editor = PlannerEditorTarget(kind: .evening, itemID: step.id) })
                 }
-                addRow("Schritt") { addTarget = .evening }
+                addRow("Schritt") { editor = PlannerEditorTarget(kind: .evening, itemID: nil) }
             }
         }
     }
@@ -211,9 +249,10 @@ struct RoutinesScreen: View {
                     row(icon: "pills", title: supplement.label, subtitle: supplement.morning ? "morgens" : "abends", subtitleColor: AppPalette.textMuted,
                         index: index, count: planner.routines.supplements.count,
                         move: { offset in move(&planner.routines.supplements, index, offset) },
-                        delete: { planner.routines.supplements.remove(at: index) })
+                        delete: { planner.routines.supplements.remove(at: index) },
+                        open: { editor = PlannerEditorTarget(kind: .supplement, itemID: supplement.id) })
                 }
-                addRow("Supplement") { addTarget = .supplement }
+                addRow("Supplement") { editor = PlannerEditorTarget(kind: .supplement, itemID: nil) }
             }
         }
     }
@@ -226,7 +265,8 @@ struct RoutinesScreen: View {
 
     private func row(
         icon: String, title: String, subtitle: String?, subtitleColor: Color,
-        index: Int, count: Int, move: @escaping (Int) -> Void, delete: @escaping () -> Void
+        index: Int, count: Int, move: @escaping (Int) -> Void, delete: @escaping () -> Void,
+        open: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
@@ -254,14 +294,16 @@ struct RoutinesScreen: View {
                 }
                 .transition(.opacity)
             } else {
-                Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 14, weight: .medium))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppPalette.textMuted)
-                    .onTapGesture { withAnimation(.premium(0.35)) { editing = true } }
             }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 58)
+        .contentShape(Rectangle())
+        .onTapGesture { if !editing { open() } }
+        .accessibilityAddTraits(editing ? [] : .isButton)
     }
 
     private func smallButton(_ icon: String, enabled: Bool, color: Color = AppPalette.textPrimary, action: @escaping () -> Void) -> some View {
@@ -277,10 +319,7 @@ struct RoutinesScreen: View {
     }
 
     private func addRow(_ title: String, action: @escaping () -> Void) -> some View {
-        Button {
-            newName = ""
-            action()
-        } label: {
+        Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: "plus").font(.system(size: 16, weight: .bold))
                 Text(title).font(AppPalette.font(15.5, .bold))
@@ -294,87 +333,109 @@ struct RoutinesScreen: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: Hinzufügen
+    // MARK: Bearbeiten & Hinzufügen
 
-    private func addSheet(_ target: AddTarget) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(sheetTitle(target))
-                .font(AppPalette.font(18, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            TextField("Name", text: $newName)
-                .font(AppPalette.font(16))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.horizontal, 16)
-                .frame(height: 50)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            if target == .rule {
-                Picker("Bedingung", selection: $newCondition) {
-                    ForEach(PackCondition.allCases) { condition in
-                        Text(condition.shortLabel).tag(condition)
-                    }
-                }
-                .pickerStyle(.segmented)
+    private func draft(for target: PlannerEditorTarget) -> PlannerItemDraft {
+        let routines = planner.routines
+        switch target.kind {
+        case .always:
+            if let item = routines.always.first(where: { $0.id == target.itemID }) {
+                return PlannerItemDraft(name: item.label, subtitle: item.subtitle ?? "", icon: item.icon)
             }
-            if target == .supplement {
-                Picker("Zeitpunkt", selection: $newSupplementMorning) {
-                    Text("Morgens").tag(true)
-                    Text("Abends").tag(false)
-                }
-                .pickerStyle(.segmented)
+            return PlannerItemDraft(icon: "tag")
+        case .rule:
+            if let item = routines.rules.first(where: { $0.id == target.itemID }) {
+                return PlannerItemDraft(name: item.label, subtitle: item.subtitle ?? "", icon: item.icon, condition: item.condition ?? .training)
             }
-            Button {
-                add(target)
-            } label: {
-                Text("Hinzufügen")
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.bgApp)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            return PlannerItemDraft(icon: Self.ruleIcon(.training), condition: .training)
+        case .evening:
+            if let step = routines.evening.first(where: { $0.id == target.itemID }) {
+                return PlannerItemDraft(name: step.label, icon: step.icon)
             }
-            .buttonStyle(PlayfulPressStyle())
-            .disabled(newName.trimmed.isEmpty)
-            .opacity(newName.trimmed.isEmpty ? 0.4 : 1)
-            Spacer(minLength: 0)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(AppPalette.surface.ignoresSafeArea())
-    }
-
-    private func sheetTitle(_ target: AddTarget) -> String {
-        switch target {
-        case .always: return "Gegenstand hinzufügen"
-        case .rule: return "Regel hinzufügen"
-        case .evening: return "Schritt hinzufügen"
-        case .supplement: return "Supplement hinzufügen"
+            return PlannerItemDraft(icon: "checkmark.circle")
+        case .supplement:
+            if let supplement = routines.supplements.first(where: { $0.id == target.itemID }) {
+                return PlannerItemDraft(name: supplement.label, icon: "pills", morning: supplement.morning)
+            }
+            return PlannerItemDraft(icon: "pills")
         }
     }
 
-    private static func ruleIcon(_ condition: PackCondition) -> String {
+    private func autoHintText(for target: PlannerEditorTarget) -> String? {
+        guard target.kind == .evening,
+              let step = planner.routines.evening.first(where: { $0.id == target.itemID }) else { return nil }
+        switch step.auto {
+        case .alarm: return "Automatisch: Die Weckzeit wird aus deinem Schlafbedarf berechnet und im Planer angezeigt."
+        case .pack: return "Automatisch: Zeigt im Planer die Packliste für morgen."
+        case .windDown: return "Automatisch: Zeigt die Runterfahr-Zeit aus deiner Abend-Karte."
+        case nil: return nil
+        }
+    }
+
+    private func save(_ draft: PlannerItemDraft, for target: PlannerEditorTarget) {
+        let name = draft.name.trimmed
+        guard !name.isEmpty else { return }
+        let subtitle = draft.subtitle.trimmed.isEmpty ? nil : draft.subtitle.trimmed
+        var routines = planner.routines
+        switch target.kind {
+        case .always:
+            if let index = routines.always.firstIndex(where: { $0.id == target.itemID }) {
+                routines.always[index].label = name
+                routines.always[index].subtitle = subtitle
+                routines.always[index].icon = draft.icon
+            } else {
+                routines.always.append(PackItem(icon: draft.icon, label: name, subtitle: subtitle))
+            }
+        case .rule:
+            if let index = routines.rules.firstIndex(where: { $0.id == target.itemID }) {
+                routines.rules[index].label = name
+                routines.rules[index].subtitle = subtitle
+                routines.rules[index].icon = draft.icon
+                routines.rules[index].condition = draft.condition
+            } else {
+                routines.rules.append(PackItem(icon: draft.icon, label: name, subtitle: subtitle, condition: draft.condition))
+            }
+        case .evening:
+            if let index = routines.evening.firstIndex(where: { $0.id == target.itemID }) {
+                routines.evening[index].label = name
+                routines.evening[index].icon = draft.icon
+            } else {
+                routines.evening.append(EveningStep(icon: draft.icon, label: name))
+            }
+        case .supplement:
+            if let index = routines.supplements.firstIndex(where: { $0.id == target.itemID }) {
+                routines.supplements[index].label = name
+                routines.supplements[index].morning = draft.morning
+            } else {
+                routines.supplements.append(Supplement(label: name, morning: draft.morning))
+            }
+        }
+        withAnimation(.premium(0.3)) { planner.routines = routines }
+        editor = nil
+        onToast(target.itemID == nil ? "\(name) hinzugefügt" : "Gespeichert")
+    }
+
+    private func delete(_ target: PlannerEditorTarget) {
+        guard let id = target.itemID else { return }
+        withAnimation(.premium(0.3)) {
+            switch target.kind {
+            case .always: planner.routines.always.removeAll { $0.id == id }
+            case .rule: planner.routines.rules.removeAll { $0.id == id }
+            case .evening: planner.routines.evening.removeAll { $0.id == id }
+            case .supplement: planner.routines.supplements.removeAll { $0.id == id }
+            }
+        }
+        editor = nil
+        onToast("Gelöscht")
+    }
+
+    static func ruleIcon(_ condition: PackCondition) -> String {
         switch condition {
         case .training: return "bag"
         case .rain: return "umbrella"
         case .meeting: return "briefcase"
         case .travel: return "airplane"
         }
-    }
-
-    private func add(_ target: AddTarget) {
-        let name = newName.trimmed
-        guard !name.isEmpty else { return }
-        switch target {
-        case .always:
-            planner.routines.always.append(PackItem(icon: "tag", label: name))
-        case .rule:
-            planner.routines.rules.append(PackItem(icon: Self.ruleIcon(newCondition), label: name, condition: newCondition))
-        case .evening:
-            planner.routines.evening.append(EveningStep(icon: "checkmark.circle", label: name))
-        case .supplement:
-            planner.routines.supplements.append(Supplement(label: name, morning: newSupplementMorning))
-        }
-        addTarget = nil
-        onToast("\(name) hinzugefügt")
     }
 
     // MARK: Erinnerungen

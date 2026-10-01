@@ -78,10 +78,19 @@ struct PlannerEveningSection: View {
     }
 
     private func routineList(_ plan: SleepPlan, tomorrow: PlannerDayContext) -> some View {
-        GroupList {
-            ForEach(Array(planner.routines.evening.enumerated()), id: \.element.id) { index, step in
-                if index > 0 { GroupDivider() }
-                stepRow(step, plan: plan, tomorrow: tomorrow)
+        VStack(alignment: .leading, spacing: 10) {
+            SectionCaption(title: "Schritte", trailing: "Bearbeiten") { onOpen(.routines) }
+            GroupList {
+                ForEach(Array(planner.routines.evening.enumerated()), id: \.element.id) { index, step in
+                    if index > 0 { GroupDivider() }
+                    stepRow(step, plan: plan, tomorrow: tomorrow)
+                }
+                if planner.routines.evening.isEmpty {
+                    Text("Noch keine Schritte – leg deine Abendroutine in den Einstellungen an.")
+                        .font(AppPalette.font(14))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .padding(16)
+                }
             }
         }
     }
