@@ -206,6 +206,13 @@ struct DashboardView: View {
                         tourCheckInActive = true
                         openScreen(.checkIn)
                     },
+                    routineDone: morningRoutineProgress.done,
+                    routineTotal: morningRoutineProgress.total,
+                    onOpenPlanner: {
+                        plannerStore.setMode(morning: true)
+                        visitedTabs.insert(.plan)
+                        tabRaw = RootTab.plan.rawValue
+                    },
                     onCloseStart: {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
                     },
@@ -384,12 +391,27 @@ struct DashboardView: View {
                 }
 
                 if showsEveningBox {
-                    EveningRoutineBox(
+                    RoutineBox(
+                        kind: .evening,
                         done: eveningRoutineProgress.done,
                         total: eveningRoutineProgress.total,
-                        bedtime: sleepPlan.bedtime,
+                        time: sleepPlan.bedtime,
                         now: now,
                         action: { openPlanner(morning: false) }
+                    )
+                    .fadeUp(1)
+                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
+                }
+
+                if showsMorningBox {
+                    let morning = morningRoutineProgress
+                    RoutineBox(
+                        kind: .morning,
+                        done: morning.done,
+                        total: morning.total,
+                        time: morning.departure,
+                        now: now,
+                        action: { openPlanner(morning: true) }
                     )
                     .fadeUp(1)
                     .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
@@ -467,6 +489,7 @@ struct DashboardView: View {
             toast.show("Abendroutine erledigt – gute Nacht")
         }
         .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
+        .animation(.easeInOut(duration: 0.4), value: showsMorningBox)
         }
     }
 
@@ -657,6 +680,23 @@ struct DashboardView: View {
         let progress = eveningRoutineProgress
         guard progress.total > 0, progress.done < progress.total else { return false }
         return !plannerStore.state(for: Self.eveningDay(now)).closed
+    }
+
+    /// Morgenroutine = Los-Check des Planers (immer dabei + heute automatisch ergänzt) und die Abfahrtszeit.
+    private var morningRoutineProgress: (done: Int, total: Int, departure: Date, departed: Bool) {
+        let context = PlannerDayContext(date: now, events: calendarService.today, weather: weatherService.today, routines: plannerStore.routines)
+        let state = plannerStore.state(for: now)
+        let entries = context.allEntries
+        let done = entries.filter { state.checks[$0.id.uuidString] == true }.count
+        return (done, entries.count, context.departure, state.departedAt != nil)
+    }
+
+    /// Morgenroutine-Kasten: 04:00–13:59, solange der Los-Check offen ist und "Los" noch nicht gedrückt wurde.
+    private var showsMorningBox: Bool {
+        let hour = Calendar.current.component(.hour, from: now)
+        guard hour >= 4, hour < 14 else { return false }
+        let progress = morningRoutineProgress
+        return progress.total > 0 && progress.done < progress.total && !progress.departed
     }
 
     /// Splash bzw. Tour neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).

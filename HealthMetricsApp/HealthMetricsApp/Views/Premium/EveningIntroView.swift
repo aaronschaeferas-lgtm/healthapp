@@ -374,65 +374,18 @@ struct EveningIntroView: View {
         let sheenT = m - 4.6
         let sheen: Double? = sheenT > 0 ? (sheenT.truncatingRemainder(dividingBy: 2.8)) / 2.8 / 0.4 : nil
         return VStack(spacing: 10) {
-            Button { choose(.planner) } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "moon")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentBlue)
-                        .frame(width: 48, height: 48)
-                        .background(AppPalette.accentBlue.opacity(0.18), in: Circle())
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Abend vorbereiten")
-                            .font(AppPalette.font(17, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                        Text("Abendroutine \(content.routineDone)/\(content.routineTotal) · Tagesrückblick · Packliste für morgen")
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 18)
-                .background(LinearGradient(colors: [AppPalette.accentBlue.opacity(0.22), Self.lilac.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay {
-                    if let sheen, sheen < 1, !reduceMotion {
-                        GeometryReader { proxy in
-                            LinearGradient(stops: [
-                                .init(color: .clear, location: 0.3),
-                                .init(color: .white.opacity(0.12), location: 0.5),
-                                .init(color: .clear, location: 0.7),
-                            ], startPoint: .leading, endPoint: .trailing)
-                            .offset(x: proxy.size.width * CGFloat(-1 + 2 * Self.ease.solve(sheen)))
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .allowsHitTesting(false)
-                    }
-                }
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.35), lineWidth: 1))
-                .shadow(color: AppPalette.accentBlue.opacity(0.45), radius: 25, y: 20)
-            }
-            .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            RoutineChoiceCard(
+                kind: .evening,
+                subtitle: "Abendroutine \(content.routineDone)/\(content.routineTotal) · Tagesrückblick · Packliste für morgen",
+                sheen: reduceMotion ? nil : sheen.map { Self.ease.solve(min(1, $0)) },
+                action: { choose(.planner) }
+            )
             .opacity(up1)
             .offset(y: 40 * (1 - up1))
 
-            Button { choose(.dashboard) } label: {
-                Text("Zum Dashboard")
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-            }
-            .buttonStyle(PlayfulPressStyle())
-            .opacity(up2)
-            .offset(y: 40 * (1 - up2))
+            GlassDashboardButton { choose(.dashboard) }
+                .opacity(up2)
+                .offset(y: 40 * (1 - up2))
         }
         .allowsHitTesting(up1 > 0.5 && choice == nil)
     }

@@ -3,22 +3,35 @@ import SwiftUI
 // Zusätzliche Karten der Startseite aus dem Premium-Update: Abendroutine-Kasten (Teil 8), Check-in-Banner
 // (Abschnitt 4, Punkt 2), der Hinweis auf den Wochenrückblick (5.3) und die Tour-Zeile (Teil 7).
 
-/// Abendroutine-Kasten (Teil 8) direkt unter der Kopfzeile ab 20 Uhr: Fortschrittsring mit Mond,
-/// "Abendroutine 0/6", Bettzeit mit Countdown und die Pille "Starten ›" bzw. "Weiter ›". Tippen öffnet den
-/// Planer im Abendmodus. Das Mond-Symbol meldet seine Position (`EveningMoonAnchorKey`) – dorthin gleitet
-/// der Mond des Abend-Intros bei "Zum Dashboard".
-struct EveningRoutineBox: View {
+/// Routine-Kasten über der Tagesform – abends die Abendroutine (Teil 8), morgens die Morgenroutine
+/// (Los-Check des Planers): Fortschrittsring mit Symbol, "Abendroutine 0/6" bzw. "Morgenroutine 2/8",
+/// Bett- bzw. Abfahrtszeit mit Countdown und die Pille "Starten ›"/"Weiter ›". Tippen öffnet den Planer
+/// im passenden Modus. Abends meldet das Mond-Symbol seine Position (`EveningMoonAnchorKey`) – dorthin
+/// gleitet der Mond des Abend-Intros bei "Zum Dashboard".
+struct RoutineBox: View {
+    enum Kind {
+        case morning, evening
+
+        var title: String { self == .morning ? "Morgenroutine" : "Abendroutine" }
+        var timeLabel: String { self == .morning ? "Abfahrt" : "Bett" }
+        var icon: String { self == .morning ? "sun.max" : "moon" }
+        var accent: Color { self == .morning ? AppPalette.accentCoral : AppPalette.accentBlue }
+        var secondary: Color { self == .morning ? AppPalette.age : AppPalette.lilac }
+    }
+
+    let kind: Kind
     let done: Int
     let total: Int
-    let bedtime: Date
+    /// Bettzeit (abends) bzw. Abfahrt (morgens).
+    let time: Date
     let now: Date
     let action: () -> Void
 
     private var fraction: Double { total > 0 ? Double(done) / Double(total) : 0 }
 
     private var countdown: String {
-        let minutes = max(0, Int(bedtime.timeIntervalSince(now) / 60))
-        if minutes == 0 { return "jetzt" }
+        let minutes = Int(time.timeIntervalSince(now) / 60)
+        if minutes <= 0 { return "jetzt" }
         return String(format: "noch %d:%02d h", minutes / 60, minutes % 60)
     }
 
@@ -29,26 +42,27 @@ struct EveningRoutineBox: View {
                     Circle().stroke(Color.white.opacity(0.08), lineWidth: 4)
                     Circle()
                         .trim(from: 0, to: max(0.001, fraction))
-                        .stroke(AppPalette.accentBlue, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(kind.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .animation(PremiumMotion.ease(0.8), value: fraction)
-                    Image(systemName: "moon")
+                    Image(systemName: kind.icon)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentBlue)
+                        .foregroundStyle(kind.accent)
                         .background(
                             GeometryReader { proxy in
-                                Color.clear.preference(key: EveningMoonAnchorKey.self, value: proxy.frame(in: .global))
+                                Color.clear.preference(key: EveningMoonAnchorKey.self,
+                                                       value: kind == .evening ? proxy.frame(in: .global) : .zero)
                             }
                         )
                 }
                 .frame(width: 44, height: 44)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    (Text("Abendroutine ") + Text("\(done)/\(total)").foregroundColor(AppPalette.accentBlue))
+                    (Text("\(kind.title) ") + Text("\(done)/\(total)").foregroundColor(kind.accent))
                         .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .contentTransition(.numericText())
-                    (Text("Bett ") + Text(PremiumFormat.time(bedtime)).bold().foregroundColor(AppPalette.textPrimary) + Text(" · \(countdown)"))
+                    (Text("\(kind.timeLabel) ") + Text(PremiumFormat.time(time)).bold().foregroundColor(AppPalette.textPrimary) + Text(" · \(countdown)"))
                         .font(AppPalette.font(12.5))
                         .foregroundStyle(AppPalette.textSecondary)
                         .monospacedDigit()
@@ -61,26 +75,26 @@ struct EveningRoutineBox: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .padding(.horizontal, 14)
                 .frame(height: 34)
-                .background(AppPalette.accentBlue, in: Capsule())
+                .background(kind.accent, in: Capsule())
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 72)
             .background {
                 ZStack(alignment: .topTrailing) {
-                    LinearGradient(colors: [AppPalette.accentBlue.opacity(0.14), AppPalette.lilac.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(colors: [kind.accent.opacity(0.14), kind.secondary.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
                     Circle()
-                        .fill(AppPalette.lilac.opacity(0.28))
+                        .fill(kind.secondary.opacity(0.28))
                         .frame(width: 120, height: 120)
                         .blur(radius: 36)
                         .offset(x: 40, y: -50)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.22), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(kind.accent.opacity(0.22), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
-        .accessibilityLabel("Abendroutine \(done) von \(total), Bett um \(PremiumFormat.time(bedtime))")
+        .accessibilityLabel("\(kind.title) \(done) von \(total), \(kind.timeLabel) \(PremiumFormat.time(time))")
     }
 }
 

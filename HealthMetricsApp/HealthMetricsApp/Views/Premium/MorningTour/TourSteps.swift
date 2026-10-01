@@ -528,6 +528,8 @@ struct TourAskStep: View {
 
 enum TourAIState: Equatable {
     case idle
+    /// "Nein, danke" – ohne Einschätzung, nur die Kernpunkte und die Auswahl.
+    case skipped
     case thinking
     case done(text: String, at: Date, revealedAt: Date)
     case failed(String)
@@ -539,6 +541,10 @@ struct TourAnswerStep: View {
     let paused: Bool
     let state: TourAIState
     let keyPoints: [MorningTourData.KeyPoint]
+    /// Stand der Morgenroutine (Los-Check) für die Karte "Morgen vorbereiten".
+    let routineDone: Int
+    let routineTotal: Int
+    let onMorning: () -> Void
     let onDashboard: () -> Void
     let onRegenerate: () -> Void
 
@@ -585,6 +591,7 @@ struct TourAnswerStep: View {
         switch state {
         case .done(_, let at, _): return "Einschätzung · \(Self.timeFormatter.string(from: at).replacingOccurrences(of: ".", with: ""))"
         case .failed: return "Einschätzung"
+        case .skipped: return "Kernpunkte für heute"
         default: return "denkt nach …"
         }
     }
@@ -597,6 +604,16 @@ struct TourAnswerStep: View {
                 ShimmerBar(t: t)
                 ShimmerBar(t: t + 0.2)
                 ShimmerBar(t: t + 0.4, width: 200)
+            }
+        case .skipped:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Alles Wichtige für heute auf einen Blick.")
+                    .font(AppPalette.font(20, .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 10)
+                    .tourIn(t, 0.2)
+                keyPointRows(t: t, base: 0.4)
             }
         case .failed(let message):
             VStack(alignment: .leading, spacing: 10) {
@@ -624,53 +641,71 @@ struct TourAnswerStep: View {
                         .tourIn(rt, 0.1 + 0.9 * Double(index))
                 }
                 let base = 0.1 + 0.9 * Double(paragraphs.count) + 0.1
-                VStack(spacing: 8) {
-                    ForEach(Array(keyPoints.enumerated()), id: \.element.id) { index, point in
-                        HStack(spacing: 12) {
-                            Image(systemName: point.icon)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(point.color)
-                                .frame(width: 18)
-                            Text(point.text)
-                                .font(AppPalette.font(14, .semibold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 48)
-                        .background(point.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(point.color.opacity(0.18), lineWidth: 1))
-                        .tourIn(rt, base + 0.2 * Double(index))
-                    }
-                }
+                keyPointRows(t: rt, base: base)
                 .padding(.top, 10)
             }
         }
     }
 
+    private func keyPointRows(t: Double, base: Double) -> some View {
+        VStack(spacing: 8) {
+            ForEach(Array(keyPoints.enumerated()), id: \.element.id) { index, point in
+                HStack(spacing: 12) {
+                    Image(systemName: point.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(point.color)
+                        .frame(width: 18)
+                    Text(point.text)
+                        .font(AppPalette.font(14, .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
+                .background(point.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(point.color.opacity(0.18), lineWidth: 1))
+                .tourIn(t, base + 0.2 * Double(index))
+            }
+        }
+    }
+
+    /// Ende der Tour – einheitlich mit dem Abend-Intro: Hauptkarte "Morgen vorbereiten" (Planer, Morgen)
+    /// und der Glas-Button "Zum Dashboard"; darunter klein "Neu generieren" bzw. "Erneut versuchen".
     @ViewBuilder
     private var buttons: some View {
         switch state {
         case .failed:
-            VStack(spacing: 8) {
-                primaryButton("Erneut versuchen", action: onRegenerate)
-                secondaryButton("Zum Dashboard", action: onDashboard)
-            }
-            .padding(.top, 16)
+            endChoices(extra: ("Erneut versuchen", onRegenerate))
+                .padding(.top, 16)
+        case .skipped:
+            endChoices(extra: nil)
+                .padding(.top, 16)
+                .tourIn(t, 0.6 + 0.2 * Double(keyPoints.count))
         case .done(let text, _, let revealedAt):
             let rt = now.timeIntervalSince(revealedAt)
             let delay = 0.1 + 0.9 * Double(Self.paragraphs(text).count) + 0.2 + 0.2 * Double(keyPoints.count) + 0.1
-            VStack(spacing: 8) {
-                primaryButton("Zum Dashboard", action: onDashboard)
-                secondaryButton("Neu generieren", action: onRegenerate)
-            }
-            .padding(.top, 16)
-            .tourIn(rt, delay)
+            endChoices(extra: ("Neu generieren", onRegenerate))
+                .padding(.top, 16)
+                .tourIn(rt, delay)
         default:
-            VStack(spacing: 8) {
-                secondaryButton("Zum Dashboard", action: onDashboard)
+            GlassDashboardButton(action: onDashboard)
+                .padding(.top, 16)
+        }
+    }
+
+    private func endChoices(extra: (title: String, action: () -> Void)?) -> some View {
+        VStack(spacing: 10) {
+            RoutineChoiceCard(
+                kind: .morning,
+                subtitle: routineTotal > 0
+                    ? "Morgenroutine \(routineDone)/\(routineTotal) · Top 3 · Wasser & Supplements"
+                    : "Top 3 · Wasser & Supplements · Notiz für heute",
+                action: onMorning
+            )
+            GlassDashboardButton(action: onDashboard)
+            if let extra {
+                secondaryButton(extra.title, action: extra.action)
             }
-            .padding(.top, 16)
         }
     }
 

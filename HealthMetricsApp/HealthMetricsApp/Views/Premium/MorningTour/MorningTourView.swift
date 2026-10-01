@@ -17,6 +17,11 @@ struct MorningTourView: View {
     let checkInReturnToken: Int
     let generate: () async throws -> String
     let onCheckIn: () -> Void
+    /// Stand der Morgenroutine (Los-Check) für die Karte "Morgen vorbereiten" am Ende.
+    var routineDone = 0
+    var routineTotal = 0
+    /// "Morgen vorbereiten" gewählt → Planer im Morgenmodus öffnen.
+    var onOpenPlanner: () -> Void = {}
     /// Schließen beginnt (Startseite darf sich aufbauen).
     let onCloseStart: () -> Void
     /// Tour vollständig ausgeblendet. `completed` = gesehen (nicht wegen fehlender Daten abgebrochen).
@@ -126,11 +131,16 @@ struct MorningTourView: View {
                 t: t, paused: isPaused, canCheckIn: canCheckIn,
                 onYes: { goTo(7); startGeneration() },
                 onCheckIn: onCheckIn,
-                onNo: { close(completed: true) }
+                onNo: {
+                    ai = .skipped
+                    goTo(7)
+                }
             )
         default:
             TourAnswerStep(
                 t: t, now: now, paused: isPaused, state: ai, keyPoints: data.keyPoints,
+                routineDone: routineDone, routineTotal: routineTotal,
+                onMorning: { close(completed: true, toPlanner: true) },
                 onDashboard: { close(completed: true) },
                 onRegenerate: { startGeneration() }
             )
@@ -271,10 +281,11 @@ struct MorningTourView: View {
         }
     }
 
-    private func close(completed: Bool) {
+    private func close(completed: Bool, toPlanner: Bool = false) {
         guard closingAt == nil else { return }
         aiTask?.cancel()
         closingAt = Date()
+        if toPlanner { onOpenPlanner() }
         onCloseStart()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { onFinished(completed) }
     }
