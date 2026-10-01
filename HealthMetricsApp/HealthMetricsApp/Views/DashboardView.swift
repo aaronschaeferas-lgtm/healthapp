@@ -23,7 +23,7 @@ struct DashboardView: View {
     @StateObject private var checkInStore = CheckInStore()
     @StateObject private var preferences = PremiumPreferences()
     @StateObject private var toast = ToastCenter()
-    @StateObject private var plannerStore = PlannerStore()
+    @StateObject private var plannerStore: PlannerStore
     @StateObject private var calendarService = CalendarService()
     @StateObject private var weatherService = WeatherService()
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
@@ -47,8 +47,10 @@ struct DashboardView: View {
     /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
     /// Hintergrund läuft der Splash (`StartSplashView`), bis die Daten da sind; am ersten Start des Tages
     /// vor 14 Uhr stattdessen die Morgen-Tour (`MorningTourView`).
-    private enum Launch: Equatable { case idle, splash, tour }
+    private enum Launch: Equatable { case idle, splash, tour, evening }
     private static let tourDayKey = "hm.tourDate"
+    /// Abend ("yyyy-MM-dd", nach Mitternacht der Vortag), an dem das Abend-Intro (Teil 8) zuletzt lief.
+    private static let eveningDayKey = "hm.eveningDate"
     @State private var launch: Launch
     @State private var splashSince = Date()
     @State private var splashReadyAt: Date?
@@ -66,6 +68,9 @@ struct DashboardView: View {
     /// AyriAge-Enthüllung läuft (Navigationsleiste blendet erst danach ein).
     @State private var ageRevealActive = false
     @AppStorage("hm.tourDate") private var tourDate = ""
+    @AppStorage("hm.eveningDate") private var eveningDate = ""
+    /// Bildschirmposition des Mond-Symbols im Abendroutine-Kasten (Ziel der Mond-Animation).
+    @State private var eveningMoonTarget: CGRect = .zero
     @AppStorage("hm.userName") private var userName = ""
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
@@ -73,7 +78,9 @@ struct DashboardView: View {
     init(viewModel: DashboardViewModel? = nil, googleHealthAuth: GoogleHealthAuthManager? = nil) {
         let auth = googleHealthAuth ?? GoogleHealthAuthManager()
         _googleHealthAuth = StateObject(wrappedValue: auth)
-        _launch = State(initialValue: Self.tourDue(UserDefaults.standard.string(forKey: Self.tourDayKey)) ? .tour : .splash)
+        let planner = PlannerStore()
+        _plannerStore = StateObject(wrappedValue: planner)
+        _launch = State(initialValue: Self.initialLaunch(planner: planner))
         _homeRevealed = State(initialValue: false)
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
     }
@@ -208,6 +215,18 @@ struct DashboardView: View {
                 .zIndex(3.6)
             }
 
+            if launch == .evening {
+                EveningIntroView(
+                    content: eveningIntroContent,
+                    dataReady: dataLoaded,
+                    dashboardTarget: eveningMoonTarget,
+                    onChoose: chooseEvening,
+                    onFinished: { launch = .idle }
+                )
+                .transition(.opacity)
+                .zIndex(3.6)
+            }
+
             // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
             // Beim Kaltstart läuft nur die Start-Animation; der Ring übernimmt danach (Aktualisieren,
             // Briefing, Weiterladen nach Zeitüberschreitung des Splashs).
@@ -255,6 +274,7 @@ struct DashboardView: View {
         }
         .onChange(of: viewModel.errorMessage) { _, message in
             guard message != nil else { return }
+            dataLoaded = true
             if launch == .splash { splashReady() }
             if launch == .tour { abortTour() }
         }
@@ -271,7 +291,7 @@ struct DashboardView: View {
             fitnessBriefingStore.expireIfStale()
             // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
             if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
-                beginLaunch(tour: Self.tourDue(tourDate, now: now))
+                beginLaunch(Self.launchMode(planner: plannerStore, now: now))
                 Task { await viewModel.refresh() }
             }
             backgroundedAt = nil
@@ -315,7 +335,8 @@ struct DashboardView: View {
                     trainingNames: trainingStore.templates.map(\.name),
                     scrollToTopToken: scrollTokens[.plan] ?? 0,
                     onToast: { toast.show($0) },
-                    onOpen: openScreen
+                    onOpen: openScreen,
+                    onToggleReminder: setReminder
                 )
                 .modifier(RootVisibility(isActive: tab == .plan))
             }
@@ -362,19 +383,16 @@ struct DashboardView: View {
                         .fadeUp(1)
                 }
 
-                if isEvening {
-                    EveningCard(
-                        plan: sleepPlan,
-                        todayStrain: sleepPlan.strainReference,
-                        stressAverage: eveningStressAverage,
-                        reminderOn: preferences.windDownReminder,
-                        onDetails: { openScreen(.sleep) },
-                        onToggleReminder: setReminder,
-                        routineDone: eveningRoutineProgress.done,
-                        routineTotal: eveningRoutineProgress.total,
-                        onRoutine: { openPlanner(morning: false) }
+                if showsEveningBox {
+                    EveningRoutineBox(
+                        done: eveningRoutineProgress.done,
+                        total: eveningRoutineProgress.total,
+                        bedtime: sleepPlan.bedtime,
+                        now: now,
+                        action: { openPlanner(morning: false) }
                     )
                     .fadeUp(1)
+                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
                 }
 
                 if showsReviewHint {
@@ -439,6 +457,16 @@ struct DashboardView: View {
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
             withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
         }
+        .onPreferenceChange(EveningMoonAnchorKey.self) { frame in
+            if frame != .zero { eveningMoonTarget = frame }
+        }
+        // Abendroutine komplett: Kasten schrumpft weg, kurz ein Toast.
+        .onChange(of: eveningRoutineProgress.done) { old, new in
+            let total = eveningRoutineProgress.total
+            guard isEvening, total > 0, new == total, old < total else { return }
+            toast.show("Abendroutine erledigt – gute Nacht")
+        }
+        .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
         }
     }
 
@@ -557,8 +585,82 @@ struct DashboardView: View {
         return stored != CheckInDay.key(now) && Calendar.current.component(.hour, from: now) < 14
     }
 
+    /// Welche Start-Ebene: Morgen-Tour (vor 14 Uhr, erster Start), Abend-Intro (ab 20 Uhr, erster Start am
+    /// Abend) oder die normale Start-Animation.
+    private static func launchMode(planner: PlannerStore, now: Date = Date()) -> Launch {
+        if tourDue(UserDefaults.standard.string(forKey: tourDayKey), now: now) { return .tour }
+        if eveningDue(planner: planner, now: now) { return .evening }
+        return .splash
+    }
+
+    private static func initialLaunch(planner: PlannerStore) -> Launch { launchMode(planner: planner) }
+
+    /// Der Kalendertag, zu dem der Abend gehört (bis 03:59 der Vortag).
+    private static func eveningDay(_ now: Date = Date()) -> Date {
+        let calendar = Calendar.current
+        return calendar.component(.hour, from: now) < 4 ? (calendar.date(byAdding: .day, value: -1, to: now) ?? now) : now
+    }
+
+    /// Abend-Intro fällig: 20:00–03:59, an diesem Abend noch nicht gezeigt, Tag nicht abgeschlossen und
+    /// Abendroutine nicht komplett (Startargument `-forceEvening` erzwingt es).
+    private static func eveningDue(planner: PlannerStore, now: Date = Date()) -> Bool {
+        if ProcessInfo.processInfo.arguments.contains("-forceEvening") { return true }
+        guard SleepPlan.isEvening(now) else { return false }
+        let day = eveningDay(now)
+        guard UserDefaults.standard.string(forKey: eveningDayKey) != CheckInDay.key(day) else { return false }
+        let state = planner.state(for: day)
+        let steps = planner.routines.evening
+        let complete = !steps.isEmpty && steps.allSatisfy { state.checks["e:" + $0.id.uuidString] == true }
+        return !state.closed && !complete
+    }
+
+    private var eveningIntroContent: EveningIntroView.Content {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE, d. MMMM"
+        let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let plan = sleepPlan
+        let state = plannerStore.state(for: Self.eveningDay(now))
+        let strain = dataStore.todayStrain
+        let progress = eveningRoutineProgress
+        return EveningIntroView.Content(
+            dateText: formatter.string(from: now),
+            greeting: name.isEmpty ? "Guten Abend" : "Guten Abend, \(name)",
+            bedtime: plan.bedtime,
+            windDown: plan.windDown,
+            wake: plan.wake,
+            steps: strain?.steps.map { PremiumFormat.num($0) } ?? "–",
+            strain: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–",
+            top3: state.top3.isEmpty ? "–" : "\(state.top3.filter(\.done).count)/\(state.top3.count)",
+            routineDone: progress.done,
+            routineTotal: progress.total
+        )
+    }
+
+    private func chooseEvening(_ choice: EveningIntroView.Choice) {
+        eveningDate = CheckInDay.key(Self.eveningDay(now))
+        switch choice {
+        case .planner:
+            plannerStore.setMode(morning: false)
+            visitedTabs.insert(.plan)
+            tabRaw = RootTab.plan.rawValue
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
+        case .dashboard:
+            tabRaw = RootTab.today.rawValue
+            homeRevealed = true
+        }
+    }
+
+    /// Abendroutine-Kasten: ab 20 Uhr, solange die Routine offen und der Tag nicht abgeschlossen ist.
+    private var showsEveningBox: Bool {
+        guard isEvening else { return false }
+        let progress = eveningRoutineProgress
+        guard progress.total > 0, progress.done < progress.total else { return false }
+        return !plannerStore.state(for: Self.eveningDay(now)).closed
+    }
+
     /// Splash bzw. Tour neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).
-    private func beginLaunch(tour: Bool) {
+    private func beginLaunch(_ mode: Launch) {
         launchToken += 1
         screen = nil
         homeRevealed = false
@@ -566,8 +668,9 @@ struct DashboardView: View {
         splashSince = Date()
         splashReadyAt = nil
         splashExitAt = nil
-        launch = tour ? .tour : .splash
-        if tour { refreshTourContext() } else { armSplashTimeout() }
+        launch = mode
+        if mode == .tour { refreshTourContext() }
+        if mode == .splash { armSplashTimeout() }
     }
 
     /// Nach 8 s ohne Daten trotzdem zur Startseite; der Island-Ring übernimmt das Weiterladen.

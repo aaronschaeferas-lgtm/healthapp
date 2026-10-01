@@ -13,6 +13,8 @@ struct PlannerView: View {
     let scrollToTopToken: Int
     let onToast: (String) -> Void
     let onOpen: (PremiumScreen) -> Void
+    /// Schalter "Erinnerung um …" der Abendroutine (früher in der Abend-Karte der Startseite).
+    var onToggleReminder: (Bool) -> Void = { _ in }
 
     private var isMorning: Bool { planner.isMorningMode() }
 
@@ -36,6 +38,8 @@ struct PlannerView: View {
                     } else {
                         PlannerEveningSection(
                             planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
+                            reminderOn: preferences.windDownReminder,
+                            onToggleReminder: onToggleReminder,
                             onToast: onToast, onOpen: onOpen
                         )
                         .transition(.opacity)

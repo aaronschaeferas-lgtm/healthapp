@@ -7,6 +7,8 @@ struct PlannerEveningSection: View {
     @ObservedObject var calendar: CalendarService
     @ObservedObject var weather: WeatherService
     @ObservedObject var dataStore: HealthKitDataStore
+    let reminderOn: Bool
+    let onToggleReminder: (Bool) -> Void
     let onToast: (String) -> Void
     let onOpen: (PremiumScreen) -> Void
 
@@ -55,20 +57,50 @@ struct PlannerEveningSection: View {
     private func routineCard(_ plan: SleepPlan) -> some View {
         let steps = planner.routines.evening
         let done = steps.filter { state.checks[stepKey($0)] == true }.count
-        return HStack(spacing: 18) {
-            ProgressRing(done: done, total: steps.count, color: AppPalette.accentBlue, caption: "erledigt")
-            VStack(alignment: .leading, spacing: 4) {
-                PremiumLabel(text: "Abendroutine", color: AppPalette.accentBlue, size: 11)
-                Text("Bett um \(PremiumFormat.time(plan.bedtime))")
-                    .font(AppPalette.font(22, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                TimelineView(.everyMinute) { timeline in
-                    Text("\(EveningCountdown.text(to: plan.bedtime, now: timeline.date)) · Wecker \(PremiumFormat.time(plan.wake))")
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.accentBlue)
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 18) {
+                ProgressRing(done: done, total: steps.count, color: AppPalette.accentBlue, caption: "erledigt")
+                VStack(alignment: .leading, spacing: 4) {
+                    PremiumLabel(text: "Abendroutine", color: AppPalette.accentBlue, size: 11)
+                    // Tippen auf die Bettzeit öffnet die Schlaf-Seite.
+                    Button { onOpen(.sleep) } label: {
+                        HStack(spacing: 6) {
+                            Text("Bett um \(PremiumFormat.time(plan.bedtime))")
+                                .font(AppPalette.font(22, .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(AppPalette.textMuted)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    TimelineView(.everyMinute) { timeline in
+                        Text("\(EveningCountdown.text(to: plan.bedtime, now: timeline.date)) · Wecker \(PremiumFormat.time(plan.wake))")
+                            .font(AppPalette.font(14, .bold))
+                            .foregroundStyle(AppPalette.accentBlue)
+                    }
                 }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
+            HStack(spacing: 12) {
+                Image(systemName: "bell")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppPalette.accentBlue)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Erinnerung um \(PremiumFormat.time(plan.windDown))")
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Zum Runterfahren, 30 Min. vor der Bettzeit")
+                        .font(AppPalette.font(12))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                Spacer()
+                Toggle("", isOn: Binding(get: { reminderOn }, set: { onToggleReminder($0) }))
+                    .labelsHidden()
+                    .tint(AppPalette.accentBlue)
+            }
         }
         .padding(22)
         .background(
