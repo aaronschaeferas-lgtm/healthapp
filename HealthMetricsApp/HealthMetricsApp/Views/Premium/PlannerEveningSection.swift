@@ -11,7 +11,7 @@ struct PlannerEveningSection: View {
     let onOpen: (PremiumScreen) -> Void
 
     @State private var newThought = ""
-    @State private var editingReview = false
+    @State private var confirmingClose = false
 
     /// Der Abend gehört bis 03:59 noch zum Vortag.
     private var day: Date {
@@ -35,7 +35,8 @@ struct PlannerEveningSection: View {
         Group {
             routineCard(plan).fadeUp(1)
             routineList(plan, tomorrow: tomorrow).fadeUp(2)
-            if state.closed && !editingReview {
+            // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar.
+            if state.closed {
                 closedRow.fadeUp(3)
             } else {
                 reviewCard.fadeUp(3)
@@ -200,28 +201,48 @@ struct PlannerEveningSection: View {
     }
 
     private var closedRow: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 20))
-                .foregroundStyle(AppPalette.age)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Tagesrückblick gespeichert")
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                if let mood = state.mood {
-                    Text("Stimmung: \(Self.moodWords[mood - 1])")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppPalette.age)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tagesrückblick abgeschlossen")
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    if let mood = state.mood {
+                        Text("Stimmung: \(Self.moodWords[mood - 1])")
+                            .font(AppPalette.font(12.5))
+                            .foregroundStyle(AppPalette.textSecondary)
+                    }
+                }
+                Spacer()
+                Button { onOpen(.journal) } label: {
+                    HStack(spacing: 4) {
+                        Text("Journal").font(AppPalette.font(14, .bold))
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.age)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+            ForEach(Array([("Was lief heute gut?", state.good), ("Wofür bist du dankbar?", state.grateful), ("Was nimmst du dir für morgen vor?", state.tomorrow)].enumerated()), id: \.offset) { _, item in
+                if !item.1.trimmed.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.0)
+                            .font(AppPalette.font(12.5, .bold))
+                            .foregroundStyle(AppPalette.textSecondary)
+                        Text(item.1)
+                            .font(AppPalette.font(14.5))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            Spacer()
-            Button("Bearbeiten") { withAnimation(.premium(0.4)) { editingReview = true } }
-                .font(AppPalette.font(14, .bold))
-                .foregroundStyle(AppPalette.age)
-                .frame(minHeight: 44)
         }
-        .padding(.horizontal, 18)
-        .frame(minHeight: 60)
+        .padding(18)
         .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
     }
@@ -244,6 +265,7 @@ struct PlannerEveningSection: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 6)
+                    if !state.closed {
                     Button("Morgen") {
                         withAnimation(.premium(0.35)) { planner.moveThoughtToTomorrow(thought, from: day) }
                         onToast("Für morgen gemerkt")
@@ -253,6 +275,7 @@ struct PlannerEveningSection: View {
                     .padding(.horizontal, 14)
                     .frame(height: 36)
                     .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
@@ -260,11 +283,14 @@ struct PlannerEveningSection: View {
                 .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                 .contextMenu {
-                    Button(role: .destructive) {
-                        planner.update(day) { $0.thoughts.removeAll { $0.id == thought.id } }
-                    } label: { Label("Löschen", systemImage: "trash") }
+                    if !state.closed {
+                        Button(role: .destructive) {
+                            planner.update(day) { $0.thoughts.removeAll { $0.id == thought.id } }
+                        } label: { Label("Löschen", systemImage: "trash") }
+                    }
                 }
             }
+            if !state.closed {
             TextField("Gedanke hinzufügen …", text: $newThought)
                 .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textPrimary)
@@ -273,13 +299,14 @@ struct PlannerEveningSection: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 56)
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+            }
         }
         .playfulCard()
     }
 
     private func addThought() {
         let text = newThought.trimmed
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty, !state.closed else { return }
         withAnimation(.premium(0.3)) {
             planner.update(day) { $0.thoughts.append(PlannerThought(text: text)) }
             newThought = ""
@@ -374,22 +401,30 @@ struct PlannerEveningSection: View {
 
     private func closeButton(_ plan: SleepPlan) -> some View {
         Button {
-            planner.closeDay(day)
-            editingReview = false
-            let remaining = plan.bedtime.timeIntervalSinceNow
-            onToast(remaining > 60 ? "Gute Nacht – noch \(PremiumFormat.longDuration(remaining)) bis zur Bettzeit" : "Gute Nacht!")
+            confirmingClose = true
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: state.closed ? "checkmark" : "moon.fill").font(.system(size: 15, weight: .bold))
-                Text(state.closed ? "Tag abgeschlossen – erneut speichern" : "Tag abschließen").font(AppPalette.font(17, .bold))
+                Image(systemName: state.closed ? "lock.fill" : "moon.fill").font(.system(size: 15, weight: .bold))
+                Text(state.closed ? "Tag abgeschlossen" : "Tag abschließen").font(AppPalette.font(17, .bold))
             }
-            .foregroundStyle(AppPalette.bgApp)
+            .foregroundStyle(state.closed ? AppPalette.textSecondary : AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppPalette.accentBlue.opacity(state.closed ? 0.7 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: AppPalette.accentBlue.opacity(0.3), radius: 16, y: 8)
+            .background(state.closed ? Color.white.opacity(0.07) : AppPalette.accentBlue, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: AppPalette.accentBlue.opacity(state.closed ? 0 : 0.3), radius: 16, y: 8)
         }
         .buttonStyle(PlayfulPressStyle())
+        .disabled(state.closed)
+        .confirmationDialog("Tag abschließen?", isPresented: $confirmingClose, titleVisibility: .visible) {
+            Button("Abschließen") {
+                planner.closeDay(day)
+                let remaining = plan.bedtime.timeIntervalSinceNow
+                onToast(remaining > 60 ? "Gute Nacht – noch \(PremiumFormat.longDuration(remaining)) bis zur Bettzeit" : "Gute Nacht!")
+            }
+            Button("Noch nicht", role: .cancel) {}
+        } message: {
+            Text("Danach ist dein Tagesrückblick final und lässt sich nicht mehr ändern.")
+        }
     }
 }
 

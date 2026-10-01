@@ -450,13 +450,14 @@ struct JournalEntryScreen: View {
 
     private var date: Date { CheckInDay.date(dayKey) ?? Date() }
     private var state: PlannerDayState { planner.state(for: date) }
-    private var editable: Bool { Date().timeIntervalSince(date) < 8 * 86400 }
+    /// Nur bis zum Abschließen des Tages änderbar – danach ist der Eintrag final.
+    private var editable: Bool { !state.closed && Date().timeIntervalSince(date) < 8 * 86400 }
 
     var body: some View {
         PremiumScreenScaffold(glow: .review, onClose: onClose) {
             DetailHeader(title: JournalScreen.dayTitle(date), dateText: "Journal", onBack: onClose)
             moodCard.fadeUp(0)
-            if editing {
+            if editing && editable {
                 editCard.fadeUp(1)
             } else {
                 answersCard.fadeUp(1)
@@ -475,6 +476,15 @@ struct JournalEntryScreen: View {
                 }
                 .buttonStyle(PlayfulPressStyle())
                 .fadeUp(3)
+            } else if state.closed {
+                HStack(spacing: 8) {
+                    Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold))
+                    Text("Tag abgeschlossen – dieser Eintrag ist final.")
+                        .font(AppPalette.font(13))
+                }
+                .foregroundStyle(AppPalette.textMuted)
+                .frame(maxWidth: .infinity)
+                .fadeUp(3)
             }
         }
     }
@@ -492,7 +502,7 @@ struct JournalEntryScreen: View {
                         .foregroundStyle(AppPalette.textPrimary)
                 }
             }
-            if editing {
+            if editing && editable {
                 HStack(spacing: 6) {
                     ForEach(1...5, id: \.self) { mood in
                         Button {
