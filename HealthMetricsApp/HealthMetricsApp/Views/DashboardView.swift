@@ -409,8 +409,8 @@ struct DashboardView: View {
 
     private var homeSections: [FocusSection] {
         [
-            FocusSection(id: 0, title: "Tagesform", color: AppPalette.fillSuccess, content: AnyView(dayFormSection)),
-            FocusSection(id: 1, title: "Ziele", color: AppPalette.accentCoral, content: AnyView(
+            FocusSection("Tagesform", color: AppPalette.fillSuccess) { dayFormSection },
+            FocusSection("Ziele", color: AppPalette.accentCoral) {
                 TrendCard(
                     recoveryHistory: dataStore.recoveryHistory,
                     strainHistory: dataStore.strainHistory,
@@ -419,11 +419,11 @@ struct DashboardView: View {
                     nutritionGoalStore: nutritionGoalStore,
                     onSaveWeight: { kg in await viewModel.saveWeight(kg) }
                 )
-            )),
-            FocusSection(id: 2, title: "Vitalzeichen", color: AppPalette.accentBlue, content: AnyView(
+            },
+            FocusSection("Vitalzeichen", color: AppPalette.accentBlue) {
                 VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
-            )),
-            FocusSection(id: 3, title: "Training", color: AppPalette.age, content: AnyView(
+            },
+            FocusSection("Training", color: AppPalette.age) {
                 TrainingAvatarCard(
                     store: trainingStore,
                     goalsStore: fitnessGoalsStore,
@@ -431,7 +431,7 @@ struct DashboardView: View {
                     recoveryHistory: dataStore.recoveryHistory,
                     maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
                 )
-            )),
+            },
         ]
     }
 

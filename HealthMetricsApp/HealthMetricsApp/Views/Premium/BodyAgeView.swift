@@ -35,54 +35,25 @@ struct BodyAgeView: View {
         let cutoff = BodyAgeCalculator.cutoff()
         let available = BodyAgeCalculator.availableDays(sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: cutoff)
         let result = ageResult(cutoff: cutoff, available: available)
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
-                        InfoButton(info: .ayriAge, values: infoValues(result), size: 44)
-                    }
-                    .id("top")
-                    .fadeUp(0)
-                    .opacity(showRest ? 1 : 0)
-                    .offset(y: showRest ? 0 : 14)
-                    .animation(PremiumMotion.ease(0.9), value: showRest)
-
-                    if let birthDate, let result {
-                        BodyAgeContent(
-                            result: result,
-                            history: BodyAgeCalculator.history(
-                                birthDate: birthDate, sex: sex, cutoff: cutoff,
-                                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
-                                strainHistory: dataStore.strainHistory, strengthDates: strengthDates
-                            ),
-                            sex: sex,
-                            preferences: preferences,
-                            reveal: revealStart,
-                            showRest: showRest,
-                            onToast: onToast
-                        )
-                    } else {
-                        emptyState(available: available, hasBirthDate: birthDate != nil)
-                            .fadeUp(1)
-                    }
-
-                    if showRest {
-                        birthDateCard
-                            .fadeUp(8)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 120)
-                .contentShape(Rectangle())
-                // Antippen während der Enthüllung springt zum Endzustand.
-                .simultaneousGesture(TapGesture().onEnded { if !showRest { skipReveal() } })
+        VStack(spacing: 0) {
+            RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
+                InfoButton(info: .ayriAge, values: infoValues(result), size: 44)
             }
-            .scrollIndicators(.hidden)
-            .scrollDisabled(!showRest)
-            .onChange(of: scrollToTopToken) { _, _ in
-                withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
-            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 10)
+            .fadeUp(0)
+            .opacity(showRest ? 1 : 0)
+            .offset(y: showRest ? 0 : 14)
+            .animation(PremiumMotion.ease(0.9), value: showRest)
+
+            FocusStackView(
+                sections: sections(result: result, cutoff: cutoff, available: available),
+                resetToken: scrollToTopToken
+            )
         }
+        .contentShape(Rectangle())
+        // Antippen während der Enthüllung springt zum Endzustand.
+        .simultaneousGesture(TapGesture().onEnded { if !showRest { skipReveal() } })
         .sheet(isPresented: $showingBirthDatePicker) { birthDateSheet }
         .onAppear { startRevealIfNeeded() }
         .onChange(of: isActive) { _, _ in startRevealIfNeeded() }
@@ -118,6 +89,39 @@ struct BodyAgeView: View {
         revealStart = Date().addingTimeInterval(-10)
         showRest = true
         onRevealChange(false)
+    }
+
+    // MARK: - Bereiche (Fokus-Modus)
+
+    /// Während der Enthüllung nur der Kopfbereich, danach Tempo, Verlauf, die drei Gruppen, Hebel,
+    /// Simulator und das Geburtsdatum als eigene Bereiche.
+    private func sections(result: BodyAgeCalculator.Result?, cutoff: Date, available: Int) -> [FocusSection] {
+        let color = AppPalette.age
+        guard let birthDate, let result else {
+            return [
+                FocusSection("AyriAge", color: color) {
+                    emptyState(available: available, hasBirthDate: self.birthDate != nil).fadeUp(1)
+                },
+                FocusSection("Geburtsdatum", color: color) { birthDateCard.fadeUp(8) },
+            ]
+        }
+        let content = BodyAgeContent(
+            result: result,
+            history: BodyAgeCalculator.history(
+                birthDate: birthDate, sex: sex, cutoff: cutoff,
+                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+                strainHistory: dataStore.strainHistory, strengthDates: strengthDates
+            ),
+            sex: sex,
+            preferences: preferences,
+            reveal: revealStart,
+            onToast: onToast
+        )
+        var list = content.sections(showRest: showRest)
+        if showRest {
+            list.append(FocusSection("Geburtsdatum", color: color) { birthDateCard.fadeUp(8) })
+        }
+        return list
     }
 
     // MARK: - Leerzustand
@@ -261,14 +265,15 @@ private struct BirthDateSheet: View {
 
 // MARK: - Inhalt
 
-private struct BodyAgeContent: View {
+/// Liefert die AyriAge-Bereiche für den Fokus-Modus. Bewusst keine eigene View: `BodyAgeView` beobachtet
+/// `preferences` und baut die Bereiche bei Änderungen neu.
+private struct BodyAgeContent {
     let result: BodyAgeCalculator.Result
     let history: [BodyAgeCalculator.HistoryPoint]
     let sex: UserProfile.BiologicalSex
-    @ObservedObject var preferences: PremiumPreferences
+    let preferences: PremiumPreferences
     /// Beginn der Enthüllung (Teil 7) – dann zeigt der Kopfbereich die animierte Variante.
     var reveal: Date? = nil
-    var showRest = true
     let onToast: (String) -> Void
 
     /// Veränderung zur Vorwoche, nur montags (neuer Wochenwert).
@@ -277,34 +282,49 @@ private struct BodyAgeContent: View {
         return history[history.count - 1].bodyAge - history[history.count - 2].bodyAge
     }
 
-    var body: some View {
+    func sections(showRest: Bool) -> [FocusSection] {
+        let color = AppPalette.age
+        var list = [FocusSection("AyriAge", color: color) { heroSection }]
+        guard showRest else { return list }
+        list.append(FocusSection("Tempo", color: color) { tempoCard.fadeUp(2) })
+        list.append(FocusSection("Verlauf", color: color) { BodyAgeHistoryCard(history: history).fadeUp(3) })
+        for (index, group) in BodyAgeCalculator.Group.allCases.enumerated() {
+            list.append(FocusSection(group.title, color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    // Die Überschrift steht über der ersten Gruppe.
+                    if index == 0 {
+                        influenceHeading.fadeUp(4)
+                    }
+                    groupCard(group).fadeUp(5)
+                }
+            })
+        }
+        if let lever {
+            list.append(FocusSection("Hebel", color: color) { leverCard(lever).fadeUp(6) })
+        }
+        list.append(FocusSection("Simulator", color: color) { BodyAgeSimulator(result: result, sex: sex).fadeUp(7) })
+        return list
+    }
+
+    @ViewBuilder
+    private var heroSection: some View {
         if let reveal {
             AyriAgeRevealHero(bodyAge: result.bodyAge, calendarAge: result.calendarAge, weekDelta: weekDelta, start: reveal)
-                .padding(.top, 16)
         } else {
             hero.fadeUp(1)
         }
-        if showRest {
-            tempoCard.fadeUp(2)
-            BodyAgeHistoryCard(history: history).fadeUp(3)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Was dein Alter bestimmt")
-                    .font(AppPalette.font(20, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
-            }
-            .padding(.top, 8)
-            .fadeUp(4)
-            ForEach(BodyAgeCalculator.Group.allCases) { group in
-                groupCard(group).fadeUp(5)
-            }
-            if let lever {
-                leverCard(lever).fadeUp(6)
-            }
-            BodyAgeSimulator(result: result, sex: sex).fadeUp(7)
+    }
+
+    private var influenceHeading: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Was dein Alter bestimmt")
+                .font(AppPalette.font(20, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
         }
+        .padding(.horizontal, 4)
     }
 
     // MARK: Hero

@@ -22,6 +22,8 @@ struct TrainingDevelopmentView: View {
     @State private var cardMetric: ProgressMetric = .e1rm
     /// Geöffnete Übungs-Detailseite.
     @State private var detailExercise: String?
+    /// Übung in der Liste angetippt → zum Bereich mit der Übungskarte springen.
+    @State private var jump = FocusJump()
 
     enum Period: String, CaseIterable, Identifiable {
         case fourWeeks = "4w", threeMonths = "3m", sixMonths = "6m", oneYear = "1y"
@@ -75,14 +77,17 @@ struct TrainingDevelopmentView: View {
         ZStack {
             ScreenGlow(style: .home)
 
-            ScrollViewReader { proxy in
-                ScrollView {
-                    content(proxy: proxy)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 48)
+            VStack(spacing: 16) {
+                VStack(spacing: 16) {
+                    DetailHeader(title: "Trainingsentwicklung", dateText: period.caption, info: .development) { dismiss() }
+                        .fadeUp(0)
+                    FullWidthSegmented(options: Period.allCases.map { (value: $0, label: $0.label) }, selection: $period)
+                        .fadeUp(1)
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+                FocusStackView(sections: sections, bottomReserve: 20, jump: jump)
             }
             .scaleEffect(detailExercise == nil ? 1 : 0.96)
             .opacity(detailExercise == nil ? 1 : 0.6)
@@ -98,32 +103,27 @@ struct TrainingDevelopmentView: View {
         .background(AppPalette.bgApp.ignoresSafeArea())
     }
 
-    @ViewBuilder
-    private func content(proxy: ScrollViewProxy) -> some View {
+    /// Bereiche im Fokus-Modus: Trends, Wochen-Diagramm, Kraft (Übersicht + gewählte Übung), Übungsliste,
+    /// neue Bestwerte und Herzfrequenzzonen. Zeitraum-Umschalter und Kopf bleiben fest oben.
+    private var sections: [FocusSection] {
         let entries = allEntries
         let current = entries.filter { $0.date >= periodStart && $0.date <= periodEnd }
         let previous = entries.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
         let progressList = exerciseProgress
+        let color = AppPalette.fillSuccess
 
-        VStack(alignment: .leading, spacing: 16) {
-            DetailHeader(title: "Trainingsentwicklung", dateText: period.caption, info: .development) { dismiss() }
-                .fadeUp(0)
-
-            FullWidthSegmented(options: Period.allCases.map { (value: $0, label: $0.label) }, selection: $period)
-                .fadeUp(1)
-
-            trendsSection(current: current, previous: previous, progressList: progressList)
-                .fadeUp(2)
-
-            weeklyCard(entries: entries, current: current, previous: previous)
-                .fadeUp(3)
-
-            strengthSection(progressList: progressList, proxy: proxy)
-                .fadeUp(4)
-
-            heartRateZonesCard
-                .fadeUp(5)
-        }
+        var list: [FocusSection] = [
+            FocusSection("Trends", color: color) {
+                trendsSection(current: current, previous: previous, progressList: progressList).fadeUp(2)
+            },
+            FocusSection("Einheiten", color: color) {
+                weeklyCard(entries: entries, current: current, previous: previous).fadeUp(3)
+            },
+        ]
+        let strengthIndex = list.count
+        list += strengthSections(progressList: progressList, strengthIndex: strengthIndex, color: color)
+        list.append(FocusSection("Zonen", color: color) { heartRateZonesCard.fadeUp(5) })
+        return list
     }
 
     // MARK: - Trends
@@ -443,7 +443,7 @@ struct TrainingDevelopmentView: View {
     private func groupName(_ progress: ExerciseProgress) -> String { progress.group ?? "Weitere" }
 
     @ViewBuilder
-    private func strengthSection(progressList: [ExerciseProgress], proxy: ScrollViewProxy) -> some View {
+    private func strengthSections(progressList: [ExerciseProgress], strengthIndex: Int, color: Color) -> [FocusSection] {
         let active = activeExercises(progressList)
         let groups = active.reduce(into: [String]()) { result, progress in
             let name = groupName(progress)
@@ -452,66 +452,78 @@ struct TrainingDevelopmentView: View {
         let filtered = active.filter { groupFilter == nil || groupName($0) == groupFilter }
         let selected = filtered.first { $0.name == selectedExercise } ?? filtered.first
 
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Kraft · Fortschritt pro Übung")
-                    .font(AppPalette.font(22, .bold))
-                    .tracking(-0.4)
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
-            }
-            .padding(.horizontal, 4)
-            .padding(.top, 12)
+        var list: [FocusSection] = [
+            FocusSection("Kraft", color: color) {
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Kraft · Fortschritt pro Übung")
+                            .font(AppPalette.font(22, .bold))
+                            .tracking(-0.4)
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
+                            .font(AppPalette.font(13))
+                            .foregroundStyle(AppPalette.textSecondary)
+                    }
+                    .padding(.horizontal, 4)
 
-            if active.isEmpty {
-                Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .subTile(padding: 16)
-            } else {
-                summaryTiles(active)
+                    if active.isEmpty {
+                        Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
+                            .font(AppPalette.font(14))
+                            .foregroundStyle(AppPalette.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .subTile(padding: 16)
+                    } else {
+                        summaryTiles(active)
 
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        chip("Alle", isActive: groupFilter == nil) { groupFilter = nil }
-                        ForEach(groups, id: \.self) { group in
-                            chip(group, isActive: groupFilter == group) { groupFilter = group }
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                chip("Alle", isActive: groupFilter == nil) { groupFilter = nil }
+                                ForEach(groups, id: \.self) { group in
+                                    chip(group, isActive: groupFilter == group) { groupFilter = group }
+                                }
+                            }
+                            .padding(.horizontal, 1)
+                        }
+                        .scrollIndicators(.hidden)
+
+                        if let selected {
+                            selectedCard(selected)
                         }
                     }
-                    .padding(.horizontal, 1)
                 }
-                .scrollIndicators(.hidden)
+                .animation(.premium(0.35), value: groupFilter)
+                .fadeUp(4)
+            },
+        ]
+        guard !active.isEmpty else { return list }
 
-                if let selected {
-                    selectedCard(selected)
-                        .id("exerciseCard")
-                }
-
+        list.append(FocusSection("Übungen", color: color) {
+            VStack(alignment: .leading, spacing: 14) {
                 ForEach(groups.filter { groupFilter == nil || $0 == groupFilter }, id: \.self) { group in
                     VStack(alignment: .leading, spacing: 10) {
                         PremiumLabel(text: group)
                             .padding(.horizontal, 4)
-                            .padding(.top, 6)
                         GroupList {
                             let rows = filtered.filter { groupName($0) == group }
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, progress in
                                 if index > 0 { GroupDivider(inset: 18) }
                                 exerciseRow(progress, isSelected: progress.name == selected?.name) {
                                     withAnimation(.premium(0.35)) { selectedExercise = progress.name }
-                                    withAnimation(PremiumMotion.ease(0.6)) { proxy.scrollTo("exerciseCard", anchor: .top) }
+                                    // Zur Übungskarte im Bereich "Kraft".
+                                    jump.go(to: strengthIndex)
                                 }
                             }
                         }
                     }
                 }
-
-                newBestsSection(active)
             }
+            .animation(.premium(0.35), value: groupFilter)
+        })
+        // Nur mit neuen Bestwerten im Zeitraum – sonst wäre der Bereich leer.
+        if active.contains(where: { progress in progress.sessions.contains { $0.isPR && $0.date >= periodStart } }) {
+            list.append(FocusSection("Bestwerte", color: color) { newBestsSection(active) })
         }
-        .animation(.premium(0.35), value: groupFilter)
+        return list
     }
 
     private func summaryTiles(_ list: [ExerciseProgress]) -> some View {

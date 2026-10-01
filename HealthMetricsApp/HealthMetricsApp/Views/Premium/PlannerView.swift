@@ -23,36 +23,32 @@ struct PlannerView: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                        .id("top")
-                        .fadeUp(0)
-                    if isMorning {
-                        PlannerMorningSection(
-                            planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
-                            preferences: preferences, onToast: onToast, onOpen: onOpen
-                        )
-                        .transition(.opacity)
-                    } else {
-                        PlannerEveningSection(
-                            planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
-                            reminderOn: preferences.windDownReminder,
-                            onToggleReminder: onToggleReminder,
-                            onToast: onToast, onOpen: onOpen
-                        )
-                        .transition(.opacity)
-                    }
-                }
+        VStack(spacing: 0) {
+            header
                 .padding(.horizontal, 16)
-                .padding(.bottom, 120)
-                .animation(.premium(0.35), value: isMorning)
+                .padding(.bottom, 10)
+                .fadeUp(0)
+            // Morgen und Abend sind eigene Fokus-Stapel – beim Umschalten beginnt der neue oben.
+            ZStack {
+                if isMorning {
+                    PlannerMorningSection(
+                        planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
+                        preferences: preferences, onToast: onToast, onOpen: onOpen,
+                        resetToken: scrollToTopToken
+                    )
+                    .transition(.opacity)
+                } else {
+                    PlannerEveningSection(
+                        planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
+                        reminderOn: preferences.windDownReminder,
+                        onToggleReminder: onToggleReminder,
+                        onToast: onToast, onOpen: onOpen,
+                        resetToken: scrollToTopToken
+                    )
+                    .transition(.opacity)
+                }
             }
-            .scrollIndicators(.hidden)
-            .onChange(of: scrollToTopToken) { _, _ in
-                withAnimation(.premium(0.6)) { proxy.scrollTo("top", anchor: .top) }
-            }
+            .animation(.premium(0.35), value: isMorning)
         }
         .task {
             planner.carryOverIfNeeded()
@@ -119,6 +115,8 @@ private struct PlannerMorningSection: View {
     @ObservedObject var preferences: PremiumPreferences
     let onToast: (String) -> Void
     let onOpen: (PremiumScreen) -> Void
+    /// Erhöhen → zurück zum ersten Bereich (Tab erneut getippt).
+    var resetToken: Int = 0
 
     @State private var confirmingGo = false
     @State private var addingTask = false
@@ -138,20 +136,8 @@ private struct PlannerMorningSection: View {
     var body: some View {
         let context = self.context
         let openCount = context.allEntries.filter { state.checks[$0.id.uuidString] != true }.count
-        Group {
-            if let departedAt = state.departedAt {
-                doneRow(departedAt)
-                    .fadeUp(1)
-            } else {
-                losCheckCard(context).fadeUp(1)
-                packSection(context).fadeUp(2)
-                goButton(openCount: openCount).fadeUp(3)
-            }
-            timelineCard(context).fadeUp(4)
-            top3Section.fadeUp(5)
-            bodyCard.fadeUp(6)
-            noteCard.fadeUp(7)
-        }
+        let color = AppPalette.accentCoral
+        FocusStackView(sections: morningSections(context: context, openCount: openCount, color: color), resetToken: resetToken)
         .alert("Noch \(openCount) \(openCount == 1 ? "Ding" : "Dinge") offen – trotzdem los?", isPresented: $confirmingGo) {
             Button("Trotzdem los") { depart() }
             Button("Abbrechen", role: .cancel) {}
@@ -168,6 +154,26 @@ private struct PlannerMorningSection: View {
             }
             Button("Abbrechen", role: .cancel) { editingTask = nil }
         }
+    }
+
+    private func morningSections(context: PlannerDayContext, openCount: Int, color: Color) -> [FocusSection] {
+        var list: [FocusSection] = []
+        if let departedAt = state.departedAt {
+            list.append(FocusSection("Los-Check", color: color) { doneRow(departedAt).fadeUp(1) })
+        } else {
+            list.append(FocusSection("Los-Check", color: color) { losCheckCard(context).fadeUp(1) })
+            list.append(FocusSection("Packliste", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    packSection(context).fadeUp(2)
+                    goButton(openCount: openCount).fadeUp(3)
+                }
+            })
+        }
+        list.append(FocusSection("Zeitleiste", color: color) { timelineCard(context).fadeUp(4) })
+        list.append(FocusSection("Top 3", color: color) { top3Section.fadeUp(5) })
+        list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(6) })
+        list.append(FocusSection("Notiz", color: color) { noteCard.fadeUp(7) })
+        return list
     }
 
     // MARK: Los-Check

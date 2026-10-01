@@ -337,21 +337,33 @@ struct WorkoutDetailView: View {
     var body: some View {
         ZStack {
             backdrop.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 14) {
-                    header
-                    heroCard
-                    if hasHeartRate { heartRateCard }
-                    if totalZoneTime > 0 { zonesCard }
-                    if isStrength && !doneSets.isEmpty { setsCard }
-                    if isCardio && !(runDetails?.splits.isEmpty ?? true) { splitsCard }
-                    if let effects = trainingEffects { effectCard(effects) }
-                    if !insight.isEmpty { insightCard }
-                    settingsCard
+            VStack(spacing: 14) {
+                header
+                    .padding(.horizontal, 14)
+                    .padding(.top, 22)
+                FocusStackView(bottomReserve: 20) {
+                    let color = sectionColor
+                    FocusSection("Überblick", color: color) { heroCard }
+                    if hasHeartRate {
+                        FocusSection("Puls", color: color) { heartRateCard }
+                    }
+                    if totalZoneTime > 0 {
+                        FocusSection("Zonen", color: color) { zonesCard }
+                    }
+                    if isStrength && !doneSets.isEmpty {
+                        FocusSection("Sätze", color: color) { setsCard }
+                    }
+                    if isCardio && !(runDetails?.splits.isEmpty ?? true) {
+                        FocusSection("Splits", color: color) { splitsCard }
+                    }
+                    if let effects = trainingEffects {
+                        FocusSection("Effekt", color: color) { effectCard(effects) }
+                    }
+                    if !insight.isEmpty {
+                        FocusSection("Einordnung", color: color) { insightCard }
+                    }
+                    FocusSection("Einstellungen", color: color) { settingsCard }
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 22)
-                .padding(.bottom, 56)
             }
         }
         .task {
@@ -367,6 +379,12 @@ struct WorkoutDetailView: View {
         }, message: {
             Text("Dieser Eintrag wird dauerhaft entfernt.")
         })
+    }
+
+    /// Farbe der Leiste rechts – passend zu den Lichthöfen im Hintergrund.
+    private var sectionColor: Color {
+        if isStrength { return AppPalette.lilac }
+        return entry.type.group == .mobility ? AppPalette.accentBlue : AppPalette.accentCoral
     }
 
     /// Hintergrund wie in der Vorlage: dunkle Fläche mit zwei farbigen Lichthöfen in der Akzentfarbe der

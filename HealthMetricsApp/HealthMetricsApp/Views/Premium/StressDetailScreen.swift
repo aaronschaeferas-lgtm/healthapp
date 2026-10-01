@@ -12,12 +12,14 @@ struct StressDetailScreen: View {
     private var today: StressDay? { dataStore.todayStress }
 
     var body: some View {
-        PremiumScreenScaffold(glow: .stress, onClose: onClose) {
+        PremiumFocusScaffold(glow: .stress, onClose: onClose) {
             DetailHeader(title: "Stress", range: $range, info: .stress, infoValues: infoValues, onBack: onClose)
-            hero.fadeUp(0)
-            timelineCard.fadeUp(1)
-            distributionCard.fadeUp(2)
-            weekCard.fadeUp(3)
+        } sections: {
+            let color = AppPalette.lilac
+            FocusSection("Überblick", color: color) { hero.fadeUp(0) }
+            FocusSection("Verlauf", color: color) { timelineCard.fadeUp(1) }
+            FocusSection("Verteilung", color: color) { distributionCard.fadeUp(2) }
+            FocusSection("Woche", color: color) { weekCard.fadeUp(3) }
         }
     }
 

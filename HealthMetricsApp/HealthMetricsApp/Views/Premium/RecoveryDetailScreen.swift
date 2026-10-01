@@ -14,12 +14,14 @@ struct RecoveryDetailScreen: View {
     private var yesterday: RecoveryMetrics? { dataStore.recoveryHistory.dropLast().last }
 
     var body: some View {
-        PremiumScreenScaffold(glow: .recovery, onClose: onClose) {
+        PremiumFocusScaffold(glow: .recovery, onClose: onClose) {
             DetailHeader(title: "Erholung", range: $range, info: .recovery, infoValues: infoValues, onBack: onClose)
-            hero.fadeUp(0)
-            factorsCard.fadeUp(1)
-            last30Card.fadeUp(2)
-            influenceCard.fadeUp(3)
+        } sections: {
+            let color = AppPalette.fillSuccess
+            FocusSection("Überblick", color: color) { hero.fadeUp(0) }
+            FocusSection("Faktoren", color: color) { factorsCard.fadeUp(1) }
+            FocusSection("30 Tage", color: color) { last30Card.fadeUp(2) }
+            FocusSection("Einfluss", color: color) { influenceCard.fadeUp(3) }
         }
     }
 

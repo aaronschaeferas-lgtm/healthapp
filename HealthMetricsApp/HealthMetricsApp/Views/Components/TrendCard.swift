@@ -602,16 +602,18 @@ struct VitalDetailView: View {
     var body: some View {
         ZStack {
             ScreenGlow(style: .home)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    header
-                    lastNightCard
-                    verlaufCard
-                    einordnungCard
-                    lastNightsListCard
+            VStack(spacing: 0) {
+                header
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                FocusStackView(bottomReserve: 20) {
+                    let color = AppPalette.accentBlue
+                    FocusSection("Letzte Nacht", color: color) { lastNightCard }
+                    FocusSection("Verlauf", color: color) { verlaufCard }
+                    FocusSection("Einordnung", color: color) { einordnungCard }
+                    FocusSection("Nächte", color: color) { lastNightsListCard }
                 }
-                .padding(20)
-                .padding(.bottom, 30)
             }
         }
     }
@@ -1336,36 +1338,43 @@ struct GoalDetailView: View {
     var body: some View {
         ZStack {
             ScreenGlow(style: .home)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-
+            VStack(spacing: 0) {
+                header
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                FocusStackView(bottomReserve: 20) {
+                    let color = accent.bright
                     switch accent {
                     case .weight:
-                        weightSummaryCard
-                        weightChartCard
-                        targetWeightCard
-                        measurementsCard
+                        FocusSection("Überblick", color: color) { weightSummaryCard }
+                        FocusSection("Verlauf", color: color) { weightChartCard }
+                        FocusSection("Zielgewicht", color: color) { targetWeightCard }
+                        FocusSection("Maße", color: color) { measurementsCard }
                     case .steps:
-                        weeklySummaryCard(
-                            points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "",
-                            subtitle: stepsSubtitle
-                        )
-                        activityCard
-                        streakCard
-                        stepsStatTileRow
+                        FocusSection("Woche", color: color) {
+                            weeklySummaryCard(
+                                points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "",
+                                subtitle: stepsSubtitle
+                            )
+                        }
+                        FocusSection("Aktivität", color: color) { activityCard }
+                        FocusSection("Serie", color: color) { streakCard }
+                        FocusSection("Statistik", color: color) { stepsStatTileRow }
                     case .calories:
-                        weeklySummaryCard(
-                            points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal",
-                            subtitle: caloriesSubtitle
-                        )
-                        weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
-                        energyBalanceCard
-                        macrosCard
+                        FocusSection("Woche", color: color) {
+                            weeklySummaryCard(
+                                points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal",
+                                subtitle: caloriesSubtitle
+                            )
+                        }
+                        FocusSection("Verlauf", color: color) {
+                            weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
+                        }
+                        FocusSection("Energiebilanz", color: color) { energyBalanceCard }
+                        FocusSection("Makros", color: color) { macrosCard }
                     }
                 }
-                .padding(20)
-                .padding(.bottom, 30)
             }
         }
         .alert("Gewicht eintragen", isPresented: $showingWeightEntry) {

@@ -11,6 +11,8 @@ struct PlannerEveningSection: View {
     let onToggleReminder: (Bool) -> Void
     let onToast: (String) -> Void
     let onOpen: (PremiumScreen) -> Void
+    /// Erhöhen → zurück zum ersten Bereich (Tab erneut getippt).
+    var resetToken: Int = 0
 
     @State private var newThought = ""
     @State private var confirmingClose = false
@@ -34,20 +36,31 @@ struct PlannerEveningSection: View {
     var body: some View {
         let plan = self.plan
         let tomorrow = tomorrowContext
-        Group {
-            routineCard(plan).fadeUp(1)
-            routineList(plan, tomorrow: tomorrow).fadeUp(2)
+        let color = AppPalette.accentBlue
+        FocusStackView(sections: [
+            FocusSection("Abendroutine", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    routineCard(plan).fadeUp(1)
+                    routineList(plan, tomorrow: tomorrow).fadeUp(2)
+                }
+            },
             // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar.
-            if state.closed {
-                closedRow.fadeUp(3)
-            } else {
-                reviewCard.fadeUp(3)
-            }
-            thoughtsCard.fadeUp(4)
-            tomorrowCard(tomorrow).fadeUp(5)
-            balanceCard.fadeUp(6)
-            closeButton(plan).fadeUp(7)
-        }
+            FocusSection("Rückblick", color: color) {
+                if state.closed {
+                    closedRow.fadeUp(3)
+                } else {
+                    reviewCard.fadeUp(3)
+                }
+            },
+            FocusSection("Kopf leeren", color: color) { thoughtsCard.fadeUp(4) },
+            FocusSection("Morgen", color: color) { tomorrowCard(tomorrow).fadeUp(5) },
+            FocusSection("Bilanz", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    balanceCard.fadeUp(6)
+                    closeButton(plan).fadeUp(7)
+                }
+            },
+        ], resetToken: resetToken)
     }
 
     // MARK: Abendroutine

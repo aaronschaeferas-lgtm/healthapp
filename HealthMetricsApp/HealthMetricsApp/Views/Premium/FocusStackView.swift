@@ -1,11 +1,74 @@
 import SwiftUI
 
-/// Ein Bereich der Startseite im Fokus-Modus (Teil 9).
+/// Ein Bereich im Fokus-Modus: Titel und Farbe für die Leiste rechts, dazu der Inhalt (meist eine Karte).
+/// Die `id` vergibt `FocusStackView` selbst (Position in der Liste).
 struct FocusSection: Identifiable {
-    let id: Int
+    var id = 0
     let title: String
     let color: Color
     let content: AnyView
+
+    init<Content: View>(_ title: String, color: Color, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.color = color
+        self.content = AnyView(content())
+    }
+}
+
+/// Sprung zu einem bestimmten Bereich von außen (z.B. "Übung angetippt → zur Übungskarte").
+struct FocusJump: Equatable {
+    private(set) var index = 0
+    private(set) var token = 0
+
+    mutating func go(to index: Int) {
+        self.index = index
+        token += 1
+    }
+}
+
+/// Erlaubt Bereiche wie Views aufzuschreiben – inklusive `if`, `if let` und `ForEach`-artiger Schleifen.
+@resultBuilder
+enum FocusSectionsBuilder {
+    static func buildExpression(_ section: FocusSection) -> [FocusSection] { [section] }
+    static func buildExpression(_ sections: [FocusSection]) -> [FocusSection] { sections }
+    static func buildBlock(_ parts: [FocusSection]...) -> [FocusSection] { parts.flatMap { $0 } }
+    static func buildOptional(_ part: [FocusSection]?) -> [FocusSection] { part ?? [] }
+    static func buildEither(first part: [FocusSection]) -> [FocusSection] { part }
+    static func buildEither(second part: [FocusSection]) -> [FocusSection] { part }
+    static func buildArray(_ parts: [[FocusSection]]) -> [FocusSection] { parts.flatMap { $0 } }
+    static func buildLimitedAvailability(_ part: [FocusSection]) -> [FocusSection] { part }
+}
+
+/// Einheitliches Gerüst für Unterseiten im Fokus-Modus: Hintergrund-Glow, feste Kopfzeile oben (Zurück,
+/// Titel, ⓘ bleiben immer erreichbar), darunter die Bereiche als `FocusStackView`. Vom linken Rand nach
+/// rechts wischen schließt die Seite (wie bisher bei `PremiumScreenScaffold`).
+struct PremiumFocusScaffold<Header: View>: View {
+    let glow: ScreenGlowStyle
+    let onClose: () -> Void
+    var resetToken: Int = 0
+    @ViewBuilder let header: () -> Header
+    @FocusSectionsBuilder let sections: () -> [FocusSection]
+
+    var body: some View {
+        ZStack {
+            ScreenGlow(style: glow)
+            VStack(spacing: 0) {
+                header()
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                FocusStackView(sections: sections(), resetToken: resetToken, bottomReserve: 20)
+            }
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20, coordinateSpace: .global)
+                .onEnded { value in
+                    if value.startLocation.x < 30, value.translation.width > 80, abs(value.translation.height) < 90 {
+                        onClose()
+                    }
+                }
+        )
+    }
 }
 
 /// Startseite im Fokus-Modus (Teil 9): Die Bereiche liegen untereinander auf einer "Spur", genau einer ist
@@ -21,8 +84,25 @@ struct FocusStackView: View {
     let sections: [FocusSection]
     /// Erhöhen → zurück zum ersten Bereich (Tab erneut getippt, nach Tour/Abend-Intro).
     var resetToken: Int = 0
-    /// Platz unten für die Navigationsleiste (+ 8 pt Luft).
+    /// Platz unten für die Navigationsleiste (+ 8 pt Luft); auf Unterseiten ohne Leiste deutlich weniger.
     var bottomReserve: CGFloat = 82
+    /// Sprung zu einem Bereich von außen.
+    var jump = FocusJump()
+
+    init(sections: [FocusSection], resetToken: Int = 0, bottomReserve: CGFloat = 82, jump: FocusJump = FocusJump()) {
+        self.sections = sections.enumerated().map { index, section in
+            var section = section
+            section.id = index
+            return section
+        }
+        self.resetToken = resetToken
+        self.bottomReserve = bottomReserve
+        self.jump = jump
+    }
+
+    init(resetToken: Int = 0, bottomReserve: CGFloat = 82, @FocusSectionsBuilder content: () -> [FocusSection]) {
+        self.init(sections: content(), resetToken: resetToken, bottomReserve: bottomReserve)
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -41,6 +121,8 @@ struct FocusStackView: View {
     /// Loslassen über einem Button versehentlich eine Unterseite.
     @State private var tapsBlocked = false
     @State private var unblockGeneration = 0
+    /// Die Geste begann waagerecht (z.B. Scrubben in einem Diagramm) – dann bewegt sie die Spur nicht.
+    @State private var horizontalLock = false
 
     private static let spacing: CGFloat = 16
     private static let threshold: CGFloat = 36
@@ -67,8 +149,13 @@ struct FocusStackView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .offset(y: state.offset)
 
-                rail
-                    .position(x: geo.size.width - 14, y: usable / 2)
+                // Nur ein Bereich (z.B. während der AyriAge-Enthüllung) → keine Leiste.
+                if sections.count > 1 {
+                    // Viele Bereiche (z.B. AyriAge) auf kleinen Geräten: Markierungen rücken zusammen.
+                    rail(step: max(24, min(44, (usable - 150) / CGFloat(sections.count))))
+                        .position(x: geo.size.width - 14, y: usable / 2)
+                        .transition(.opacity)
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .mask(
@@ -84,12 +171,18 @@ struct FocusStackView: View {
                 DragGesture(minimumDistance: 12)
                     .updating($touching) { _, state, _ in state = true }
                     .onChanged { value in
-                        // Jede erkannte Bewegung (ab 12 pt, egal in welche Richtung) sperrt das Tippen.
-                        if !tapsBlocked { tapsBlocked = true }
-                        guard !railActive, abs(value.translation.height) > abs(value.translation.width) || isDragging else { return }
+                        guard !railActive, !horizontalLock else { return }
                         if !isDragging {
+                            // Richtung wird einmal am Anfang entschieden: waagerecht gehört der Karte
+                            // (Diagramme, Karussells), senkrecht der Spur.
+                            guard abs(value.translation.height) > abs(value.translation.width) else {
+                                horizontalLock = true
+                                return
+                            }
                             isDragging = true
                             dragStart = value.translation.height
+                            // Ab jetzt reagieren die Karten nicht mehr auf Tippen.
+                            tapsBlocked = true
                         }
                         drag = value.translation.height - dragStart
                     }
@@ -104,8 +197,16 @@ struct FocusStackView: View {
         }
         .sensoryFeedback(.selection, trigger: focus)
         .onChange(of: resetToken) { _, _ in go(to: 0) }
+        .onChange(of: jump) { _, target in go(to: target.index) }
         .onChange(of: touching) { _, active in
-            if !active { unblockTaps() }
+            if !active {
+                horizontalLock = false
+                unblockTaps()
+            }
+        }
+        .onChange(of: sections.count) { _, count in
+            // Bereich weggefallen (z.B. Daten geändert) → Fokus bleibt im gültigen Bereich.
+            if focus >= count { focus = max(0, count - 1) }
         }
     }
 
@@ -113,6 +214,7 @@ struct FocusStackView: View {
 
     private func card(_ section: FocusSection, emphasis: Double) -> some View {
         section.content
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 GeometryReader { proxy in
                     Color.clear.preference(key: FocusHeightKey.self, value: [section.id: proxy.size.height])
@@ -242,7 +344,7 @@ struct FocusStackView: View {
 
     // MARK: Leiste
 
-    private var rail: some View {
+    private func rail(step: CGFloat) -> some View {
         let active = sections.first { $0.id == focus } ?? sections.first
         return VStack(spacing: 10) {
             if let active {
@@ -261,9 +363,9 @@ struct FocusStackView: View {
                     let isActive = section.id == focus
                     Capsule()
                         .fill(isActive ? section.color : Color.white.opacity(0.28))
-                        .frame(width: 4, height: isActive ? 30 : 10)
+                        .frame(width: 4, height: isActive ? min(30, step - 6) : 10)
                         .shadow(color: isActive ? section.color.opacity(0.8) : .clear, radius: 6)
-                        .frame(width: 28, height: 44)
+                        .frame(width: 28, height: step)
                         .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5), value: isActive)
                 }
             }
@@ -280,7 +382,7 @@ struct FocusStackView: View {
                                 .font(AppPalette.font(12, section.id == focus ? .bold : .medium))
                                 .foregroundStyle(section.id == focus ? section.color : AppPalette.textSecondary)
                                 .fixedSize()
-                                .frame(height: 44)
+                                .frame(height: step)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -294,7 +396,7 @@ struct FocusStackView: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         if !railActive { withAnimation(.easeOut(duration: 0.2)) { railActive = true } }
-                        let index = min(sections.count - 1, max(0, Int(value.location.y / 44)))
+                        let index = min(sections.count - 1, max(0, Int(value.location.y / step)))
                         if index != focus { go(to: index) }
                     }
                     .onEnded { _ in
@@ -304,7 +406,7 @@ struct FocusStackView: View {
         }
         .animation(.easeOut(duration: 0.2), value: focus)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Bereiche der Startseite")
+        .accessibilityLabel("Bereiche")
         .accessibilityValue(active?.title ?? "")
         .accessibilityAdjustableAction { direction in
             switch direction {

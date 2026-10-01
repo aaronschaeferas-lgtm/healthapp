@@ -14,14 +14,20 @@ struct StrainDetailScreen: View {
     private var target: ClosedRange<Double> { PremiumInsights.strainTarget(forRecovery: recoveryScore) }
 
     var body: some View {
-        PremiumScreenScaffold(glow: .strain, onClose: onClose) {
+        PremiumFocusScaffold(glow: .strain, onClose: onClose) {
             DetailHeader(title: "Belastung", range: $range, info: .strain, infoValues: infoValues, onBack: onClose)
-            hero.fadeUp(0)
-            tiles.fadeUp(1)
-            zonesCard.fadeUp(2)
-            compositionCard.fadeUp(3)
-            loadCard.fadeUp(4)
-            strainVsRecoveryCard.fadeUp(5)
+        } sections: {
+            let color = AppPalette.accentCoral
+            FocusSection("Überblick", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    hero.fadeUp(0)
+                    tiles.fadeUp(1)
+                }
+            }
+            FocusSection("Zonen", color: color) { zonesCard.fadeUp(2) }
+            FocusSection("Zusammensetzung", color: color) { compositionCard.fadeUp(3) }
+            FocusSection("Trainingslast", color: color) { loadCard.fadeUp(4) }
+            FocusSection("vs. Erholung", color: color) { strainVsRecoveryCard.fadeUp(5) }
         }
     }
 

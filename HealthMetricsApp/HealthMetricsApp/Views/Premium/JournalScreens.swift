@@ -65,16 +65,22 @@ struct JournalScreen: View {
     }()
 
     var body: some View {
-        PremiumScreenScaffold(glow: .review, onClose: onClose) {
-            header
-            if searching {
-                searchField
+        PremiumFocusScaffold(glow: .review, onClose: onClose) {
+            VStack(spacing: 12) {
+                header
+                if searching {
+                    searchField
+                }
             }
+        } sections: {
+            let color = AppPalette.age
             if query.trimmed.isEmpty {
-                MonthCalendarCard(planner: planner, month: $month, onOpenEntry: onOpenEntry).fadeUp(0)
-                moodTrendCard.fadeUp(1)
+                FocusSection("Kalender", color: color) {
+                    MonthCalendarCard(planner: planner, month: $month, onOpenEntry: onOpenEntry).fadeUp(0)
+                }
+                FocusSection("Stimmung", color: color) { moodTrendCard.fadeUp(1) }
             }
-            entriesSection.fadeUp(2)
+            FocusSection("Einträge", color: color) { entriesSection.fadeUp(2) }
         }
     }
 
@@ -454,38 +460,50 @@ struct JournalEntryScreen: View {
     private var editable: Bool { !state.closed && Date().timeIntervalSince(date) < 8 * 86400 }
 
     var body: some View {
-        PremiumScreenScaffold(glow: .review, onClose: onClose) {
+        PremiumFocusScaffold(glow: .review, onClose: onClose) {
             DetailHeader(title: JournalScreen.dayTitle(date), dateText: "Journal", onBack: onClose)
-            moodCard.fadeUp(0)
-            if editing && editable {
-                editCard.fadeUp(1)
-            } else {
-                answersCard.fadeUp(1)
-            }
-            balanceCard.fadeUp(2)
-            if editable {
-                Button {
-                    withAnimation(.premium(0.4)) { editing.toggle() }
-                } label: {
-                    Text(editing ? "Fertig" : "Bearbeiten")
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.bgApp)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        } sections: {
+            let color = AppPalette.age
+            FocusSection("Stimmung", color: color) { moodCard.fadeUp(0) }
+            FocusSection("Eintrag", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    if editing && editable {
+                        editCard.fadeUp(1)
+                    } else {
+                        answersCard.fadeUp(1)
+                    }
+                    footer
                 }
-                .buttonStyle(PlayfulPressStyle())
-                .fadeUp(3)
-            } else if state.closed {
-                HStack(spacing: 8) {
-                    Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold))
-                    Text("Tag abgeschlossen – dieser Eintrag ist final.")
-                        .font(AppPalette.font(13))
-                }
-                .foregroundStyle(AppPalette.textMuted)
-                .frame(maxWidth: .infinity)
-                .fadeUp(3)
             }
+            FocusSection("Bilanz", color: color) { balanceCard.fadeUp(2) }
+        }
+    }
+
+    /// Bearbeiten-Button bzw. Hinweis "final" unter dem Eintrag.
+    @ViewBuilder
+    private var footer: some View {
+        if editable {
+            Button {
+                withAnimation(.premium(0.4)) { editing.toggle() }
+            } label: {
+                Text(editing ? "Fertig" : "Bearbeiten")
+                    .font(AppPalette.font(16, .bold))
+                    .foregroundStyle(AppPalette.bgApp)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(PlayfulPressStyle())
+            .fadeUp(3)
+        } else if state.closed {
+            HStack(spacing: 8) {
+                Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold))
+                Text("Tag abgeschlossen – dieser Eintrag ist final.")
+                    .font(AppPalette.font(13))
+            }
+            .foregroundStyle(AppPalette.textMuted)
+            .frame(maxWidth: .infinity)
+            .fadeUp(3)
         }
     }
 

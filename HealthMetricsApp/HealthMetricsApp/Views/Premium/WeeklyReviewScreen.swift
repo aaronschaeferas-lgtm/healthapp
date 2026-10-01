@@ -12,18 +12,24 @@ struct WeeklyReviewScreen: View {
     var journalDays: Int = 0
 
     var body: some View {
-        PremiumScreenScaffold(glow: .review, onClose: onClose) {
+        PremiumFocusScaffold(glow: .review, onClose: onClose) {
             DetailHeader(title: "Wochenrückblick", dateText: PremiumFormat.headerDate(review.weekEnd), onBack: onClose)
-            intro.fadeUp(0)
-            metricsGrid.fadeUp(1)
-            strainRecoveryCard.fadeUp(2)
-            trainingCard.fadeUp(3)
-            bedtimeCard.fadeUp(4)
-            highlightsCard.fadeUp(5)
-            if !review.checkInTags.isEmpty || journalDays > 0 {
-                checkInCard.fadeUp(6)
+        } sections: {
+            let color = AppPalette.fillSuccess
+            FocusSection("Überblick", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    intro.fadeUp(0)
+                    metricsGrid.fadeUp(1)
+                }
             }
-            focusCard.fadeUp(6)
+            FocusSection("Belastung", color: color) { strainRecoveryCard.fadeUp(2) }
+            FocusSection("Training", color: color) { trainingCard.fadeUp(3) }
+            FocusSection("Schlaf", color: color) { bedtimeCard.fadeUp(4) }
+            FocusSection("Höhepunkte", color: color) { highlightsCard.fadeUp(5) }
+            if !review.checkInTags.isEmpty || journalDays > 0 {
+                FocusSection("Check-ins", color: color) { checkInCard.fadeUp(6) }
+            }
+            FocusSection("Fokus", color: AppPalette.accentBlue) { focusCard.fadeUp(6) }
         }
     }
 

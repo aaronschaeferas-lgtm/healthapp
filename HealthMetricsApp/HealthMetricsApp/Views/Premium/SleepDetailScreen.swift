@@ -15,14 +15,20 @@ struct SleepDetailScreen: View {
     }
 
     var body: some View {
-        PremiumScreenScaffold(glow: .sleep, onClose: onClose) {
+        PremiumFocusScaffold(glow: .sleep, onClose: onClose) {
             DetailHeader(title: "Schlaf", range: $range, info: .sleep, infoValues: infoValues, onBack: onClose)
-            hero.fadeUp(0)
-            tiles.fadeUp(1)
-            stagesCard.fadeUp(2)
-            needCard.fadeUp(3)
-            heartRateCard.fadeUp(4)
-            lastNightsCard.fadeUp(5)
+        } sections: {
+            let color = AppPalette.accentBlue
+            FocusSection("Überblick", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    hero.fadeUp(0)
+                    tiles.fadeUp(1)
+                }
+            }
+            FocusSection("Phasen", color: color) { stagesCard.fadeUp(2) }
+            FocusSection("Bedarf", color: color) { needCard.fadeUp(3) }
+            FocusSection("Herzfrequenz", color: color) { heartRateCard.fadeUp(4) }
+            FocusSection("Nächte", color: color) { lastNightsCard.fadeUp(5) }
         }
     }
 

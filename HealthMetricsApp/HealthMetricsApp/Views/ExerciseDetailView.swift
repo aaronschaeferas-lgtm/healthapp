@@ -25,7 +25,7 @@ struct ExerciseDetailView: View {
     }()
 
     var body: some View {
-        PremiumScreenScaffold(glow: .home, onClose: onClose) {
+        PremiumFocusScaffold(glow: .home, onClose: onClose) {
             DetailHeader(
                 title: progress.name,
                 dateText: progress.subtitle.isEmpty ? "Übung" : progress.subtitle,
@@ -33,18 +33,24 @@ struct ExerciseDetailView: View {
                 infoValues: infoValues,
                 onBack: onClose
             )
-                .fadeUp(0)
-            hero.fadeUp(1)
-            chartCard.fadeUp(2)
+            .fadeUp(0)
+        } sections: {
+            let color = AppPalette.age
+            FocusSection("Überblick", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    hero.fadeUp(1)
+                    chartCard.fadeUp(2)
+                }
+            }
             if let suggestion = progress.suggestion {
-                nextCard(suggestion).fadeUp(3)
+                FocusSection("Nächstes Mal", color: color) { nextCard(suggestion).fadeUp(3) }
             }
             if !bodyweight, let e1RM = progress.last?.e1RM, e1RM > 0 {
-                repMaximaCard(e1RM: e1RM).fadeUp(4)
+                FocusSection("Wdh.-Maxima", color: color) { repMaximaCard(e1RM: e1RM).fadeUp(4) }
             }
-            bestsCard.fadeUp(5)
-            historySection.fadeUp(6)
-            noteCard.fadeUp(7)
+            FocusSection("Bestwerte", color: color) { bestsCard.fadeUp(5) }
+            FocusSection("Verlauf", color: color) { historySection.fadeUp(6) }
+            FocusSection("Notiz", color: color) { noteCard.fadeUp(7) }
         }
     }
 

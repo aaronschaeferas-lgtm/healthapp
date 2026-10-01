@@ -72,35 +72,33 @@ struct WorkoutsView: View {
     var body: some View {
         ZStack {
             ScreenGlow(style: .home)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 12) {
                     header
                     Text("Workouts")
                         .font(AppPalette.font(32, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
-
-                    weekGoalCard
-                    statTiles
-                    developmentLink
-                    templatesSection
-                    historySection
-
-                    Button {
-                        entryContext = .blank
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus").font(.system(size: 15, weight: .bold))
-                            Text("Workout hinzufügen").font(AppPalette.font(16, .bold))
-                        }
-                        .foregroundStyle(AppPalette.bgApp)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    }
-                    .buttonStyle(PlayfulPressStyle())
                 }
-                .padding(16)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+
+                FocusStackView(bottomReserve: 20) {
+                    let color = AppPalette.fillSuccess
+                    FocusSection("Woche", color: color) {
+                        VStack(alignment: .leading, spacing: 20) {
+                            weekGoalCard
+                            statTiles
+                            developmentLink
+                        }
+                    }
+                    FocusSection("Vorlagen", color: color) {
+                        VStack(alignment: .leading, spacing: 20) {
+                            templatesSection
+                            addWorkoutButton
+                        }
+                    }
+                    FocusSection("Verlauf", color: color) { historySection }
+                }
             }
         }
         .fullScreenCover(item: $entryContext) { context in
@@ -134,6 +132,22 @@ struct WorkoutsView: View {
         }, message: {
             Text("Dieser Eintrag wird dauerhaft entfernt.")
         })
+    }
+
+    private var addWorkoutButton: some View {
+        Button {
+            entryContext = .blank
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus").font(.system(size: 15, weight: .bold))
+                Text("Workout hinzufügen").font(AppPalette.font(16, .bold))
+            }
+            .foregroundStyle(AppPalette.bgApp)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 15)
+            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PlayfulPressStyle())
     }
 
     private var header: some View {
