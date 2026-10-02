@@ -18,7 +18,7 @@ struct RecoveryDetailScreen: View {
             DetailHeader(title: "Erholung", range: $range, info: .recovery, infoValues: infoValues, onBack: onClose)
         } sections: {
             let color = AppPalette.fillSuccess
-            FocusSection("Überblick", color: color) { hero.fadeUp(0) }
+            FocusSection("Überblick", color: color, placement: .top) { hero.fadeUp(0) }
             FocusSection("Faktoren", color: color) { factorsCard.fadeUp(1) }
             FocusSection("30 Tage", color: color) { last30Card.fadeUp(2) }
             FocusSection("Einfluss", color: color) { influenceCard.fadeUp(3) }

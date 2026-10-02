@@ -3,14 +3,24 @@ import SwiftUI
 /// Ein Bereich im Fokus-Modus: Titel und Farbe für die Leiste rechts, dazu der Inhalt (meist eine Karte).
 /// Die `id` vergibt `FocusStackView` selbst (Position in der Liste).
 struct FocusSection: Identifiable {
+    /// Wo ein Bereich, der in den nutzbaren Bereich passt, im Fokus einrastet.
+    enum Placement {
+        /// Mittig (Standard).
+        case center
+        /// Oben, direkt unter der Kopfzeile – z.B. für einen Ring/Hero als ersten Bereich.
+        case top
+    }
+
     var id = 0
     let title: String
     let color: Color
+    let placement: Placement
     let content: AnyView
 
-    init<Content: View>(_ title: String, color: Color, @ViewBuilder content: () -> Content) {
+    init<Content: View>(_ title: String, color: Color, placement: Placement = .center, @ViewBuilder content: () -> Content) {
         self.title = title
         self.color = color
+        self.placement = placement
         self.content = AnyView(content())
     }
 }
@@ -125,6 +135,8 @@ struct FocusStackView: View {
     @State private var horizontalLock = false
 
     private static let spacing: CGFloat = 16
+    /// Abstand oben bei `.top` (knapp unter dem weichen Ausblenden am oberen Rand).
+    private static let topInset: CGFloat = 14
     private static let threshold: CGFloat = 36
     private static let velocityThreshold: CGFloat = 300
 
@@ -275,7 +287,11 @@ struct FocusStackView: View {
     /// Spur-Verschiebung, wenn `index` im Fokus ist (mittig bzw. bei hohen Karten oben + `innerOffset`).
     private func baseOffset(_ index: Int, usable: CGFloat, innerOffset: CGFloat) -> CGFloat {
         let h = height(index)
-        if h <= usable { return -top(index) + ((usable - h) / 2).rounded() }
+        if h <= usable {
+            let placement = sections.indices.contains(index) ? sections[index].placement : .center
+            let inset = placement == .top ? min(Self.topInset, ((usable - h) / 2).rounded()) : ((usable - h) / 2).rounded()
+            return -top(index) + inset
+        }
         return -top(index) + innerOffset
     }
 

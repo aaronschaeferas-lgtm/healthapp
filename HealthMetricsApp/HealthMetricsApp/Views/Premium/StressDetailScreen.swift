@@ -16,8 +16,12 @@ struct StressDetailScreen: View {
             DetailHeader(title: "Stress", range: $range, info: .stress, infoValues: infoValues, onBack: onClose)
         } sections: {
             let color = AppPalette.lilac
-            FocusSection("Überblick", color: color) { hero.fadeUp(0) }
-            FocusSection("Verlauf", color: color) { timelineCard.fadeUp(1) }
+            FocusSection("Heute", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    hero.fadeUp(0)
+                    timelineCard.fadeUp(1)
+                }
+            }
             FocusSection("Verteilung", color: color) { distributionCard.fadeUp(2) }
             FocusSection("Woche", color: color) { weekCard.fadeUp(3) }
         }

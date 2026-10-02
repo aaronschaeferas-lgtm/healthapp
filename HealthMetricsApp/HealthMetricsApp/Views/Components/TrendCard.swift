@@ -609,8 +609,12 @@ struct VitalDetailView: View {
                     .padding(.bottom, 6)
                 FocusStackView(bottomReserve: 20) {
                     let color = AppPalette.accentBlue
-                    FocusSection("Letzte Nacht", color: color) { lastNightCard }
-                    FocusSection("Verlauf", color: color) { verlaufCard }
+                    FocusSection("Letzte Nacht", color: color) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            lastNightCard
+                            verlaufCard
+                        }
+                    }
                     FocusSection("Einordnung", color: color) { einordnungCard }
                     FocusSection("Nächte", color: color) { lastNightsListCard }
                 }
@@ -1339,20 +1343,27 @@ struct GoalDetailView: View {
                     let color = accent.bright
                     switch accent {
                     case .weight:
-                        FocusSection("Überblick", color: color) { weightSummaryCard }
-                        FocusSection("Verlauf", color: color) { weightChartCard }
+                        FocusSection("Überblick", color: color) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                weightSummaryCard
+                                weightChartCard
+                            }
+                        }
                         FocusSection("Zielgewicht", color: color) { targetWeightCard }
                         FocusSection("Maße", color: color) { measurementsCard }
                     case .steps:
-                        FocusSection("Woche", color: color) {
-                            weeklySummaryCard(
-                                points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "",
-                                subtitle: stepsSubtitle
-                            )
+                        // Wenig Inhalt – alles ein Bereich (lässt sich bei Bedarf innerhalb verschieben).
+                        FocusSection("Schritte", color: color) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                weeklySummaryCard(
+                                    points: weeklySteps, goal: Double(goalsStore.targetSteps), decimals: 0, unit: "",
+                                    subtitle: stepsSubtitle
+                                )
+                                activityCard
+                                streakCard
+                                stepsStatTileRow
+                            }
                         }
-                        FocusSection("Aktivität", color: color) { activityCard }
-                        FocusSection("Serie", color: color) { streakCard }
-                        FocusSection("Statistik", color: color) { stepsStatTileRow }
                     case .calories:
                         FocusSection("Woche", color: color) {
                             weeklySummaryCard(

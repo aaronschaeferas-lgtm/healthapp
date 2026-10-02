@@ -111,6 +111,12 @@ struct BodyAgeView: View {
                 sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
                 strainHistory: dataStore.strainHistory, strengthDates: strengthDates
             ),
+            // Hebel aus den letzten 4 Wochen bis heute – reagiert schneller als der 6-Monats-Wert.
+            leverFactors: BodyAgeCalculator.result(
+                birthDate: birthDate, sex: sex, cutoff: Calendar.current.startOfDay(for: Date()),
+                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+                strainHistory: dataStore.strainHistory, strengthDates: strengthDates, windowDays: 28
+            ).factors,
             sex: sex,
             preferences: preferences,
             reveal: revealStart,
@@ -299,6 +305,8 @@ private struct BirthDateSheet: View {
 private struct BodyAgeContent {
     let result: BodyAgeCalculator.Result
     let history: [BodyAgeCalculator.HistoryPoint]
+    /// Faktoren der letzten 4 Wochen – Grundlage für "Dein größter Hebel".
+    let leverFactors: [BodyAgeCalculator.Factor]
     let sex: UserProfile.BiologicalSex
     let preferences: PremiumPreferences
     /// Beginn der Enthüllung (Teil 7) – dann zeigt der Kopfbereich die animierte Variante.
@@ -538,7 +546,7 @@ private struct BodyAgeContent {
     // MARK: Größter Hebel
 
     private var lever: BodyAgeCalculator.Factor? {
-        result.factors
+        leverFactors
             .filter { $0.effect - $0.bestEffect > 0.05 }
             .max { ($0.effect - $0.bestEffect) < ($1.effect - $1.bestEffect) }
     }
@@ -571,7 +579,7 @@ private struct BodyAgeContent {
         let text = leverText(factor)
         let isSet = preferences.weekFocus == text.focus
         return VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Dein größter Hebel", color: AppPalette.age, size: 11)
+            PremiumLabel(text: "Dein größter Hebel · letzte 4 Wochen", color: AppPalette.age, size: 11)
             Text(text.title)
                 .font(AppPalette.font(22, .bold))
                 .foregroundStyle(AppPalette.textPrimary)

@@ -333,14 +333,16 @@ struct WorkoutsView: View {
                 }
             }
 
-            if weekGroups.isEmpty {
-                Text("Noch keine Workouts in dieser Ansicht.")
+            // Nur die laufende Woche – ältere Einheiten stecken in der Trainingsentwicklung.
+            let currentWeek = weekGroups.filter { $0.weeksAgo == 0 }
+            if currentWeek.isEmpty {
+                Text("Diese Woche noch keine Workouts in dieser Ansicht.")
                     .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textMuted)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity)
             } else {
-                ForEach(weekGroups, id: \.label) { group in
+                ForEach(currentWeek, id: \.label) { group in
                     // Nur "Diese Woche" (weeksAgo 0) ist immer aufgeklappt, alles davor nur nach Antippen
                     // der Kopfzeile – sonst wird der Verlauf endlos lang.
                     let isCollapsible = group.weeksAgo >= 1

@@ -212,6 +212,10 @@ enum MetricInfo: Identifiable {
                 Section(title: "Alterungstempo", lines: [
                     "Veränderung deines AyriAge pro Kalenderjahr über bis zu 6 Monate (mindestens 8 Wochen Verlauf). 1,0× = im Takt der Zeit, darunter ist besser.",
                 ]),
+                Section(title: "Dein größter Hebel", lines: [
+                    "Der Wert mit dem größten Abstand zwischen aktuellem und bestmöglichem Effekt (mind. 0,05 Jahre).",
+                    "Berechnet aus deinen letzten 4 Wochen bis heute und täglich neu – so zeigt er Veränderungen schneller als das AyriAge selbst.",
+                ]),
             ]
         case .bedtime:
             return [

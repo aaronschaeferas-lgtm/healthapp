@@ -80,15 +80,17 @@ struct RoutineBox: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 72)
             .background {
-                ZStack(alignment: .topTrailing) {
-                    LinearGradient(colors: [kind.accent.opacity(0.14), kind.secondary.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
-                    Circle()
-                        .fill(kind.secondary.opacity(0.28))
-                        .frame(width: 120, height: 120)
-                        .blur(radius: 36)
-                        .offset(x: 40, y: -50)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                // Leuchtkreis als Overlay: so bestimmt allein der Verlauf die Größe und die Füllung deckt
+                // sich exakt mit dem Rahmen (vorher blähte der 120-pt-Kreis den Hintergrund auf).
+                LinearGradient(colors: [kind.accent.opacity(0.14), kind.secondary.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
+                    .overlay(alignment: .topTrailing) {
+                        Circle()
+                            .fill(kind.secondary.opacity(0.28))
+                            .frame(width: 120, height: 120)
+                            .blur(radius: 36)
+                            .offset(x: 40, y: -50)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(kind.accent.opacity(0.22), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
