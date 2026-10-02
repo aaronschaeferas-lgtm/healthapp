@@ -222,9 +222,9 @@ extension DashboardView {
 
     // MARK: - Unterseiten
 
-    /// Öffnet eine Unterseite (Teil 12): Gibt es einen fliegenden Bogen (Erholung, Schlaf, Belastung aus der
-    /// Tagesform), wandert er an seinen Platz; sonst wächst die angetippte Karte zur Seite. Ohne bekannte
-    /// Ausgangskarte (und für den Check-in als Blatt) fährt die Seite wie bisher von unten ein.
+    /// Öffnet eine Unterseite (Teil 12): Die angetippte Karte wächst zur Seite – auch bei den drei Bögen der
+    /// Tagesform, wie überall sonst. Ohne bekannte Ausgangskarte (und für den Check-in als Blatt) fährt die
+    /// Seite wie bisher von unten ein.
     func openScreen(_ target: PremiumScreen) {
         if target == .review {
             preferences.reviewSeenWeek = WeeklyReview.weekKey(for: WeeklyReview.reviewWeekStart(now: now))
@@ -236,58 +236,25 @@ extension DashboardView {
         let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: viewport)
         screenSource = source
 
-        if !reduceMotion, let hero = heroSpec(for: target), let from = frames.visibleFrame(prefix + "hero-" + target.id, in: viewport) {
-            frames.set(nil, for: "hero-target")
-            screenOpenedWithHero = true
-            heroLanded = false
-            heroFlight = HeroFlight(
-                screen: target, from: from, fraction: hero.fraction, color: hero.color,
-                band: hero.band, valueText: hero.text, start: Date()
-            )
-            withAnimation(CardMotion.open) { screen = target }
-            return
-        }
-        screenOpenedWithHero = false
         let animation: Animation = reduceMotion ? .easeInOut(duration: 0.15) : (source == nil ? PremiumMotion.push : CardMotion.open)
         withAnimation(animation) { screen = target }
     }
 
-    /// Übergang der Unterseiten-Ebene: Karte wird Seite, nach einem Bogen-Flug nur Einblenden (zurück in
-    /// die Kachel), mit "Bewegung reduzieren" nur Überblenden, sonst von unten.
+    /// Übergang der Unterseiten-Ebene: Karte wird Seite, mit "Bewegung reduzieren" nur Überblenden, sonst von unten.
     var screenTransition: AnyTransition {
         if reduceMotion { return .opacity }
         guard let source = screenSource else { return .move(edge: .bottom) }
-        if screenOpenedWithHero { return .asymmetric(insertion: .opacity, removal: .cardReveal(from: source)) }
         return .cardReveal(from: source)
     }
 
-    /// Startseite tritt zurück (Karte: 92 %, Bogen-Flug: 94 % + Unschärfe, sonst wie bisher 96 %) und kommt
-    /// beim Wischen vom linken Rand wieder hervor.
+    /// Startseite tritt zurück (Karte: 92 %, sonst wie bisher 96 %) und kommt beim Wischen vom linken Rand
+    /// wieder hervor.
     var rootRecede: (scale: CGFloat, opacity: Double) {
         let p = screenEdgeProgress
-        if screenSource != nil || screenOpenedWithHero {
-            let scale: CGFloat = screenOpenedWithHero ? 0.94 : 0.92
-            return (scale + (1 - scale) * p, Double(p))
+        if screenSource != nil {
+            return (0.92 + 0.08 * p, Double(p))
         }
         return (0.96 + 0.04 * p, 0.6 + 0.4 * Double(p))
-    }
-
-    /// Werte des kleinen Bogens für den Flug (nur Erholung, Schlaf, Belastung mit Wert).
-    func heroSpec(for target: PremiumScreen) -> (fraction: Double, color: Color, band: ClosedRange<Double>?, text: String)? {
-        switch target {
-        case .recovery:
-            guard let value = dataStore.todayRecovery?.recoveryScore else { return nil }
-            return (value / 100, AppPalette.fillSuccess, nil, PremiumFormat.fix(value, 0))
-        case .sleep:
-            guard let value = dataStore.today?.sleepPerformanceScore else { return nil }
-            return (value / 100, AppPalette.accentBlue, nil, PremiumFormat.fix(value, 0))
-        case .strain:
-            guard let value = dataStore.todayStrain?.strainScore else { return nil }
-            let band = PremiumInsights.strainTarget(forRecovery: dataStore.todayRecovery?.recoveryScore)
-            return (value / 21, AppPalette.accentCoral, (band.lowerBound / 21)...(band.upperBound / 21), PremiumFormat.fix(value, 1))
-        default:
-            return nil
-        }
     }
 
     func close() {

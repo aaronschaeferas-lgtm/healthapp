@@ -129,7 +129,7 @@ struct MetricSummaryCard: View {
 /// Eine der drei Gauge-Kacheln: 86-pt-Bogen (r 36, Strich 6), Wert in der Mitte, Name und Veränderung
 /// zu gestern darunter. Antippen öffnet die jeweilige Unterseite.
 private struct GaugeTile: View {
-    /// `PremiumScreen.id` der Zielseite – Schlüssel für Karten-Rahmen und fliegenden Bogen (Teil 12).
+    /// `PremiumScreen.id` der Zielseite – Schlüssel für den Karten-Rahmen ("Karte wird Seite", Teil 12).
     let heroID: String
     let title: String
     let value: Double?
@@ -140,7 +140,6 @@ private struct GaugeTile: View {
     var band: ClosedRange<Double>? = nil
     let delta: Double?
     let action: () -> Void
-    @Environment(\.heroFlightID) private var heroFlightID
 
     var body: some View {
         Button(action: action) {
@@ -148,7 +147,6 @@ private struct GaugeTile: View {
                 ZStack {
                     ArcGauge(fraction: fraction, color: color, lineWidth: 6, band: band, inset: 7)
                         .frame(width: 86, height: 86)
-                        .cardFrame("today/hero-" + heroID)
                     VStack(spacing: 0) {
                         AnimatedNumber(value: value, decimals: decimals)
                             .font(AppPalette.font(22, .medium))
@@ -162,8 +160,6 @@ private struct GaugeTile: View {
                     }
                     .frame(width: 62)
                 }
-                // Während der Bogen fliegt, ist er hier unsichtbar.
-                .opacity(heroFlightID == heroID ? 0 : 1)
                 Text(title)
                     .font(AppPalette.font(12.5, .bold))
                     .foregroundStyle(AppPalette.textPrimary)

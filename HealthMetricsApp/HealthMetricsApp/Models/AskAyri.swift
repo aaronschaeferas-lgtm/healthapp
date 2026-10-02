@@ -143,12 +143,18 @@ final class AskAyriModel: ObservableObject {
         Task { [weak self] in
             let state: AskMessage.State
             do {
-                let raw = try await FitnessBriefingService.generateJSON(prompt: prompt, apiKey: key, maxOutputTokens: 2000)
+                // Ohne Denkphase (deutlich schneller), großzügige Wartezeit, keine Wiederholung nach Zeitüberschreitung.
+                let raw = try await FitnessBriefingService.generateJSON(
+                    prompt: prompt, apiKey: key, maxOutputTokens: 1500,
+                    thinkingBudget: 0, timeout: 60, retryOnTimeout: false
+                )
                 if let answer = Self.parse(raw) {
                     state = .answer(answer)
                 } else {
                     state = .failed("Die Antwort war unvollständig.")
                 }
+            } catch FitnessBriefingError.network(let error as URLError) where error.code == .timedOut {
+                state = .failed("Die Antwort hat zu lange gedauert. Versuch es gleich noch einmal.")
             } catch {
                 state = .failed(error.localizedDescription)
             }
@@ -277,10 +283,14 @@ final class AskAyriModel: ObservableObject {
     // MARK: Prompt
 
     private func makePrompt(question: String, topic: AskTopic?, before id: UUID) -> String {
-        let earlier = messages.prefix { $0.id != id }.suffix(4).compactMap { message -> String? in
+        let previous = messages.prefix { $0.id != id }
+        let earlier = previous.suffix(3).compactMap { message -> String? in
             guard case .answer(let answer) = message.state else { return nil }
             return "Frage: \(message.question)\nAntwort: \(answer.text) \(answer.closing ?? "")"
         }
+        // Folgefragen erben den Trainingsbezug der Unterhaltung.
+        let includeTraining = needsTraining(question, topic: topic)
+            || previous.contains { needsTraining($0.question, topic: $0.topic) }
         var pageContext = ""
         if let topic {
             switch topic {
@@ -303,8 +313,9 @@ final class AskAyriModel: ObservableObject {
         - Markiere die wichtigste Zahl in text mit **…**.
         \(pageContext.isEmpty ? "" : "- " + pageContext)
 
-        DATEN (JSON, Werte pro Tag; 90 Tage als Wochenmittel, die letzten 14 Tage im Detail):
-        \(contextJSON())
+        DATEN (JSON; Spalten = Listen in der Reihenfolge von "date" bzw. "from", null = kein Wert; \
+        die letzten 14 Tage im Detail, 90 Tage als Wochenmittel\(includeTraining ? ", dazu Trainings und Übungen" : "; Trainingsdetails sind nicht enthalten")):
+        \(contextJSON(includeTraining: includeTraining))
 
         \(earlier.isEmpty ? "" : "BISHERIGE UNTERHALTUNG:\n" + earlier.joined(separator: "\n\n") + "\n")
         FRAGE: \(question)
@@ -329,6 +340,14 @@ final class AskAyriModel: ObservableObject {
         return formatter
     }()
 
+    /// "30.9." – kurz für Wochenanfänge und Trainingslisten.
+    private static let shortDay: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d.M."
+        return formatter
+    }()
+
     private static let clock: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
@@ -336,126 +355,145 @@ final class AskAyriModel: ObservableObject {
         return formatter
     }()
 
-    /// Kompakte Zusammenfassung: Profil & Ziele, 14 Tage im Detail, 13 Wochenmittel, Check-ins, Trainings,
-    /// Übungen. Termintitel werden nie mitgeschickt.
-    private func contextJSON() -> String {
+    /// Geht es (auch) ums Training? Dann kommen Trainings- und Übungsdetails mit, sonst bleiben sie weg
+    /// (der Großteil der Fragen dreht sich um Schlaf, Erholung, Stress oder Gewicht).
+    private func needsTraining(_ question: String, topic: AskTopic?) -> Bool {
+        if case .exercise = topic { return true }
+        let text = question.lowercased()
+        let keywords = ["train", "übung", "uebung", "kraft", "workout", "einheit", "bestwert", "satz", "sätze",
+                        "wiederholung", "e1rm", "lauf", "rad", "push", "pull", "bein", "bank", "kniebeuge",
+                        "kreuzheb", "stagn", "muskel", "gewichte", "sport", "fitness", "zone", "cardio", "rudern"]
+        if keywords.contains(where: { text.contains($0) }) { return true }
+        guard let training else { return false }
+        let names = Set(training.templates.map { $0.name.lowercased() }
+            + training.history.prefix(30).flatMap { $0.exercises.map { $0.name.lowercased() } })
+        return names.contains { !$0.isEmpty && text.contains($0) }
+    }
+
+    /// Kompakte Zusammenfassung als Spalten (je Kennzahl eine Liste, Reihenfolge wie `date`) statt je Tag
+    /// alle Feldnamen zu wiederholen: 14 Tage im Detail, 13 Wochenmittel, Profil & Ziele, Check-ins der
+    /// letzten 7 Tage; Trainings und Übungen nur bei Trainingsfragen. Termintitel werden nie mitgeschickt.
+    private func contextJSON(includeTraining: Bool) -> String {
         guard let dataStore else { return "{}" }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         func round(_ value: Double?, _ decimals: Int = 1) -> Any {
             guard let value else { return NSNull() }
+            if decimals == 0 { return Int(value.rounded()) }
             let factor = pow(10, Double(decimals))
             return (value * factor).rounded() / factor
         }
         func key(_ date: Date) -> String { Self.isoDay.string(from: date) }
+        func short(_ date: Date) -> String { Self.shortDay.string(from: date) }
 
         let sleepByDay = Dictionary(dataStore.sleepHistory.map { (key($0.date), $0) }, uniquingKeysWith: { $1 })
         let recoveryByDay = Dictionary(dataStore.recoveryHistory.map { (key($0.date), $0) }, uniquingKeysWith: { $1 })
         let strainByDay = Dictionary(dataStore.strainHistory.map { (key($0.date), $0) }, uniquingKeysWith: { $1 })
         let stressByDay = Dictionary(dataStore.stressHistory.map { (key($0.date), $0) }, uniquingKeysWith: { $1 })
 
-        var days: [[String: Any]] = []
-        for offset in stride(from: 13, through: 0, by: -1) {
-            guard let date = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-            let day = key(date)
-            let sleep = sleepByDay[day]
-            let recovery = recoveryByDay[day]
-            let strain = strainByDay[day]
-            var entry: [String: Any] = ["date": day, "weekday": PremiumFormat.weekdayShort(date)]
-            entry["recovery"] = round(recovery?.recoveryScore, 0)
-            entry["hrv"] = round(recovery?.heartRateVariability, 0)
-            entry["rhr"] = round(recovery?.restingHeartRate, 0)
-            entry["resp"] = round(recovery?.respiratoryRate)
-            entry["weight"] = round(recovery?.bodyWeightKg)
-            if let sleep, sleep.timeAsleep > 0 {
-                entry["sleepScore"] = round(sleep.sleepPerformanceScore, 0)
-                entry["sleepHours"] = round(sleep.timeAsleep / 3600, 2)
-                entry["sleepNeedHours"] = round(sleep.sleepNeed / 3600, 2)
-                if let bed = sleep.bedTime { entry["bedtime"] = Self.clock.string(from: bed) }
-                if let wake = sleep.wakeTime { entry["wake"] = Self.clock.string(from: wake) }
-                entry["deepPct"] = round(sleep.deepPercentage * 100, 0)
-                entry["remPct"] = round(sleep.remPercentage * 100, 0)
-            }
-            entry["strain"] = round(strain?.strainScore)
-            entry["steps"] = round(strain?.steps, 0)
-            entry["kcalIn"] = round(strain?.reliableDietaryEnergyConsumed, 0)
-            entry["stress"] = round(stressByDay[day]?.average)
-            if let workouts = strain?.workouts, !workouts.isEmpty {
-                entry["workouts"] = workouts.map { $0.activityName }
-            }
-            days.append(entry)
+        let dates = stride(from: 13, through: 0, by: -1).compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        let sleeps: [SleepMetrics?] = dates.map { date in
+            guard let sleep = sleepByDay[key(date)], sleep.timeAsleep > 0 else { return nil }
+            return sleep
+        }
+        let recoveries: [RecoveryMetrics?] = dates.map { recoveryByDay[key($0)] }
+        let strains: [StrainMetrics?] = dates.map { strainByDay[key($0)] }
+
+        var days: [String: Any] = [:]
+        days["date"] = dates.map { key($0) + " " + PremiumFormat.weekdayShort($0) }
+        days["recovery"] = recoveries.map { round($0?.recoveryScore, 0) }
+        days["hrv"] = recoveries.map { round($0?.heartRateVariability, 0) }
+        days["rhr"] = recoveries.map { round($0?.restingHeartRate, 0) }
+        days["resp"] = recoveries.map { round($0?.respiratoryRate) }
+        days["weight"] = recoveries.map { round($0?.bodyWeightKg) }
+        days["sleepScore"] = sleeps.map { round($0?.sleepPerformanceScore, 0) }
+        days["sleepH"] = sleeps.map { round($0.map { $0.timeAsleep / 3600 }) }
+        days["needH"] = sleeps.map { round($0.map { $0.sleepNeed / 3600 }) }
+        days["bed"] = sleeps.map { sleep -> Any in
+            guard let bed = sleep?.bedTime else { return NSNull() }
+            return Self.clock.string(from: bed)
+        }
+        days["wake"] = sleeps.map { sleep -> Any in
+            guard let wake = sleep?.wakeTime else { return NSNull() }
+            return Self.clock.string(from: wake)
+        }
+        days["deepPct"] = sleeps.map { round($0.map { $0.deepPercentage * 100 }, 0) }
+        days["remPct"] = sleeps.map { round($0.map { $0.remPercentage * 100 }, 0) }
+        days["strain"] = strains.map { round($0?.strainScore) }
+        days["steps"] = strains.map { round($0?.steps, 0) }
+        days["kcalIn"] = strains.map { round($0?.reliableDietaryEnergyConsumed, 0) }
+        days["stress"] = dates.map { round(stressByDay[key($0)]?.average) }
+        days["workouts"] = strains.map { strain -> Any in
+            let names = strain?.workouts.map(\.activityName) ?? []
+            if names.isEmpty { return NSNull() }
+            return names.joined(separator: ", ")
         }
 
-        var weeks: [[String: Any]] = []
+        // 13 Wochen (90 Tage) als Mittelwerte, älteste zuerst.
+        var weekStarts: [String] = []
+        var weekly: [String: [Any]] = [:]
         for week in stride(from: 12, through: 0, by: -1) {
             guard let end = calendar.date(byAdding: .day, value: -week * 7, to: today),
                   let start = calendar.date(byAdding: .day, value: -6, to: end) else { continue }
-            let inRange: (Date) -> Bool = { $0 >= start && $0 <= end }
-            let recovery = dataStore.recoveryHistory.filter { inRange($0.date) }
-            let sleep = dataStore.sleepHistory.filter { inRange($0.date) && $0.timeAsleep > 0 }
-            let strain = dataStore.strainHistory.filter { inRange($0.date) }
+            let recovery = dataStore.recoveryHistory.filter { $0.date >= start && $0.date <= end }
+            let sleep = dataStore.sleepHistory.filter { $0.date >= start && $0.date <= end && $0.timeAsleep > 0 }
+            let strain = dataStore.strainHistory.filter { $0.date >= start && $0.date <= end }
             guard !recovery.isEmpty || !sleep.isEmpty else { continue }
             func mean(_ values: [Double]) -> Double? { values.isEmpty ? nil : Statistics.mean(values) }
-            weeks.append([
-                "from": key(start),
-                "recovery": round(mean(recovery.map(\.recoveryScore)), 0),
-                "hrv": round(mean(recovery.compactMap(\.heartRateVariability)), 0),
-                "rhr": round(mean(recovery.compactMap(\.restingHeartRate)), 0),
-                "sleepHours": round(mean(sleep.map { $0.timeAsleep / 3600 }), 2),
-                "sleepScore": round(mean(sleep.map(\.sleepPerformanceScore)), 0),
-                "strain": round(mean(strain.map(\.strainScore))),
-                "steps": round(mean(strain.compactMap(\.steps)), 0),
-                "weight": round(recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg),
-            ])
+            weekStarts.append(short(start))
+            weekly["recovery", default: []].append(round(mean(recovery.map(\.recoveryScore)), 0))
+            weekly["hrv", default: []].append(round(mean(recovery.compactMap(\.heartRateVariability)), 0))
+            weekly["rhr", default: []].append(round(mean(recovery.compactMap(\.restingHeartRate)), 0))
+            weekly["sleepH", default: []].append(round(mean(sleep.map { $0.timeAsleep / 3600 })))
+            weekly["sleepScore", default: []].append(round(mean(sleep.map(\.sleepPerformanceScore)), 0))
+            weekly["strain", default: []].append(round(mean(strain.map(\.strainScore))))
+            weekly["steps", default: []].append(round(mean(strain.compactMap(\.steps)), 0))
+            weekly["weight", default: []].append(round(recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg))
         }
+        var weeks: [String: Any] = ["from": weekStarts]
+        for (field, values) in weekly { weeks[field] = values }
 
-        var root: [String: Any] = ["last14Days": days, "weeklyAverages90Days": weeks]
-        var profile: [String: Any] = [:]
+        var root: [String: Any] = ["last14Days": days, "weeks90Days": weeks]
+
+        var profile: [String: Any] = ["sex": dataStore.userProfile.biologicalSex.rawValue]
         if let age = dataStore.userProfile.age { profile["age"] = age }
-        profile["sex"] = dataStore.userProfile.biologicalSex.rawValue
-        profile["baselineSleepNeedHours"] = round(dataStore.userProfile.baselineSleepNeed / 3600, 2)
+        profile["sleepNeedBaseH"] = round(dataStore.userProfile.baselineSleepNeed / 3600)
         if let goals {
-            var goalValues: [String: Any] = [
-                "weightKg": goals.targetWeightKg,
-                "stepsPerDay": goals.targetSteps,
-                "workoutsPerWeek": goals.targetWeeklyWorkouts,
-                "sleepHours": goals.targetSleepHours,
-            ]
-            if let calories = nutrition?.calorieGoal { goalValues["caloriesPerDay"] = calories }
-            profile["goals"] = goalValues
+            profile["goalWeightKg"] = goals.targetWeightKg
+            profile["goalSteps"] = goals.targetSteps
+            profile["goalWorkoutsPerWeek"] = goals.targetWeeklyWorkouts
+            profile["goalSleepH"] = goals.targetSleepHours
         }
+        if let calories = nutrition?.calorieGoal { profile["goalKcal"] = Int(calories) }
         root["profile"] = profile
 
         if let checkIns {
-            let cutoff = calendar.date(byAdding: .day, value: -14, to: today) ?? today
-            root["checkIns"] = checkIns.entries
-                .filter { ($0.savedAt) >= cutoff }
-                .map { ["day": $0.day, "summary": CheckInText.promptSummary(for: $0)] }
+            let cutoff = calendar.date(byAdding: .day, value: -7, to: today) ?? today
+            let recent = checkIns.entries.filter { $0.savedAt >= cutoff }
+            if !recent.isEmpty {
+                root["checkIns"] = Dictionary(recent.map { ($0.day, CheckInText.promptSummary(for: $0)) }, uniquingKeysWith: { $1 })
+            }
         }
-        if let training {
+
+        if includeTraining, let training {
             let cutoff = calendar.date(byAdding: .day, value: -30, to: today) ?? today
-            root["trainings30Days"] = WorkoutDisplayEntry.combined(history: training.history, activities: dataStore.strainHistory.flatMap(\.workouts))
+            let rows = WorkoutDisplayEntry.combined(history: training.history, activities: dataStore.strainHistory.flatMap(\.workouts))
                 .filter { $0.date >= cutoff }
-                .prefix(30)
-                .map { row -> [String: Any] in
-                    var item: [String: Any] = ["date": key(row.date), "title": row.title, "minutes": row.durationMinutes]
-                    if let rpe = row.rpe { item["rpe"] = rpe }
-                    return item
-                }
-            root["exercises"] = ExerciseProgress.build(history: training.history, templates: training.templates)
+                .prefix(20)
+            root["trainings30Days"] = rows.map { row -> String in
+                var text = "\(short(row.date)) \(row.title) \(row.durationMinutes) min"
+                if let rpe = row.rpe { text += " RPE \(rpe)" }
+                return text
+            }
+            let exercises = ExerciseProgress.build(history: training.history, templates: training.templates)
                 .sorted { ($0.last?.date ?? .distantPast) > ($1.last?.date ?? .distantPast) }
-                .prefix(10)
-                .map { progress -> [String: Any] in
-                    var item: [String: Any] = [
-                        "name": progress.name,
-                        "status": progress.status.badge ?? "normal",
-                        "sessions": progress.sessions.count,
-                        "lastValue": round(progress.last?.primaryValue),
-                        "unit": progress.isBodyweight ? "Wdh." : "kg e1RM",
-                    ]
-                    if let last = progress.last { item["lastDate"] = key(last.date) }
-                    return item
-                }
+                .prefix(8)
+            root["exercises"] = exercises.map { progress -> String in
+                let value = progress.last.map { PremiumFormat.fix($0.primaryValue, 1) } ?? "–"
+                let unit = progress.isBodyweight ? "Wdh." : "kg e1RM"
+                let last = progress.last.map { short($0.date) } ?? "–"
+                return "\(progress.name): \(value) \(unit), \(progress.sessions.count) Einheiten, zuletzt \(last), \(progress.status.badge ?? "normal")"
+            }
         }
 
         guard let data = try? JSONSerialization.data(withJSONObject: root),

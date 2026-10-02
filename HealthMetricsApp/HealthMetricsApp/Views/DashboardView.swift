@@ -53,10 +53,6 @@ struct DashboardView: View {
     // Teil 12: Übergänge der Unterseiten.
     /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
     @State var screenSource: CGRect?
-    /// Geöffnet über den fliegenden Bogen (geteiltes Element).
-    @State var screenOpenedWithHero = false
-    @State var heroFlight: HeroFlight?
-    @State var heroLanded = false
     /// Fortschritt der Wischgeste vom linken Rand (0…1) – die Startseite tritt dabei wieder hervor.
     @State var screenEdgeProgress: CGFloat = 0
     /// Sichtbarer Bereich in Bildschirm-Koordinaten (Ausgangskarten außerhalb zählen nicht).
@@ -216,7 +212,6 @@ struct DashboardView: View {
                 rootScreens
                     .scaleEffect(screen == nil ? 1 : rootRecede.scale)
                     .opacity(screen == nil ? 1 : rootRecede.opacity)
-                    .blur(radius: screen != nil && screenOpenedWithHero ? 6 * (1 - screenEdgeProgress) : 0)
                     .allowsHitTesting(screen == nil)
             }
 
@@ -238,20 +233,6 @@ struct DashboardView: View {
                     .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: close))
                     .transition(screenTransition)
                     .zIndex(2)
-            }
-
-            // Geteiltes Element: der Bogen fliegt von der Tagesform auf die Detailseite.
-            if let heroFlight {
-                HeroFlightLayer(flight: heroFlight)
-                    .ignoresSafeArea()
-                    .zIndex(2.2)
-                    .task(id: heroFlight.start) {
-                        try? await Task.sleep(for: .seconds(CardMotion.heroDuration))
-                        withAnimation(.easeOut(duration: 0.25)) { heroLanded = true }
-                        try? await Task.sleep(for: .milliseconds(260))
-                        self.heroFlight = nil
-                        heroLanded = false
-                    }
             }
 
             if let weekPlanModel {
@@ -315,7 +296,6 @@ struct DashboardView: View {
             IslandRing(isLoading: viewModel.isLoading && launch == .idle && !pullRefreshing)
                 .zIndex(4)
         }
-        .environment(\.heroFlightID, heroFlight != nil && !heroLanded ? heroFlight?.screen.id : nil)
         .askAyriPresenter()
         .environment(\.askAyriModel, askModel)
         .background(

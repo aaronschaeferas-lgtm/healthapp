@@ -136,8 +136,14 @@ enum FitnessBriefingService {
     }
 
     /// Strukturierte Antwort (JSON) über dieselbe Gemini-Anbindung – genutzt von der Wochenplanung
-    /// (Teil 10). Gibt den rohen JSON-Text zurück; Prüfung übernimmt der Aufrufer.
-    static func generateJSON(prompt: String, apiKey: String, maxOutputTokens: Int = 3000) async throws -> String {
+    /// (Teil 10) und Frag AyriAI (Teil 12). Gibt den rohen JSON-Text zurück; Prüfung übernimmt der Aufrufer.
+    /// - `thinkingBudget`: Denkzeit des Modells (0 = aus, deutlich schneller).
+    /// - `timeout`: Wartezeit auf die Antwort. Bei einer Zeitüberschreitung wird nur mit
+    ///   `retryOnTimeout` erneut versucht – sonst würde der Nutzer ein Vielfaches warten.
+    static func generateJSON(
+        prompt: String, apiKey: String, maxOutputTokens: Int = 3000,
+        thinkingBudget: Int = 512, timeout: TimeInterval = 20, retryOnTimeout: Bool = true
+    ) async throws -> String {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
 
@@ -149,18 +155,18 @@ enum FitnessBriefingService {
                 "maxOutputTokens": maxOutputTokens,
                 "responseMimeType": "application/json",
                 // Etwas Denkzeit hilft beim Einhalten der Regeln, bleibt aber knapp (Analyse-Schritt wartet).
-                "thinkingConfig": ["thinkingBudget": 512],
+                "thinkingConfig": ["thinkingBudget": thinkingBudget],
             ],
         ]
 
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
-        request.timeoutInterval = 20
+        request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
 
-        let data = try await performRequestWithRetry(request)
+        let data = try await performRequestWithRetry(request, retryOnTimeout: retryOnTimeout)
         guard
             let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
             let candidates = json["candidates"] as? [[String: Any]],
@@ -177,7 +183,7 @@ enum FitnessBriefingService {
     /// Ruft die Gemini-API auf und wiederholt bei 503 ("Model overloaded", im Test tatsächlich
     /// aufgetreten) bzw. 429 (Rate-Limit) mit exponentiellem Backoff – gleiches Muster wie
     /// `GoogleHealthService.performRequestWithRetry`. Alle anderen Fehler werfen sofort.
-    private static func performRequestWithRetry(_ request: URLRequest) async throws -> Data {
+    private static func performRequestWithRetry(_ request: URLRequest, retryOnTimeout: Bool = true) async throws -> Data {
         var lastError: Error = FitnessBriefingError.network(URLError(.badServerResponse))
 
         for attempt in 1...maxAttempts {
@@ -200,7 +206,8 @@ enum FitnessBriefingService {
                 throw error
             } catch {
                 lastError = FitnessBriefingError.network(error)
-                if attempt == maxAttempts { throw lastError }
+                let timedOut = (error as? URLError)?.code == .timedOut
+                if attempt == maxAttempts || (timedOut && !retryOnTimeout) { throw lastError }
                 try await Task.sleep(nanoseconds: UInt64(pow(2.0, Double(attempt - 1))) * 1_000_000_000)
             }
         }

@@ -7,24 +7,19 @@ import SwiftUI
 //    Layout-Animation). Zurück schrumpft sie in die Karte. Für die Premium-Unterseiten der Startseite und
 //    des Planers (`DashboardView.screen`) per `CardRevealModifier`, für die Vollbild-Seiten
 //    (`fullScreenCover`) ab iOS 18 über den systemeigenen Zoom-Übergang (`cardSource`/`cardDestination`).
-// 2. "Geteiltes Element": Der Bogen der Tagesform (Erholung, Schlaf, Belastung) fliegt sichtbar an
-//    seinen Platz auf der Detailseite und wächst dabei (`HeroFlightLayer`).
-// 3. Vom linken Rand wischen schließt interaktiv (`EdgeSwipeDismiss`).
+// 2. Vom linken Rand wischen schließt interaktiv (`EdgeSwipeDismiss`).
 
 enum CardMotion {
     /// `cubic-bezier(.32,.72,0,1)`, 700 ms.
     static let open = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.7)
     static let close = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.55)
-    /// Geteiltes Element: 750 ms.
-    static let heroDuration: Double = 0.75
-    static let heroCurve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.32, y: 0.72), endControlPoint: UnitPoint(x: 0, y: 1))
 }
 
 // MARK: - Rahmen der Ausgangselemente
 
-/// Merkt sich die Bildschirm-Rahmen der antippbaren Ausgangselemente (Karten, Bögen) und des Ziel-Bogens
-/// einer Detailseite. Bewusst kein `ObservableObject`: Änderungen sollen nichts neu zeichnen. Wird nur
-/// vom Main Thread aus benutzt (Geometrie-Rückmeldungen und Tipp-Aktionen).
+/// Merkt sich die Bildschirm-Rahmen der antippbaren Ausgangselemente (Karten, Zeilen, Kacheln). Bewusst
+/// kein `ObservableObject`: Änderungen sollen nichts neu zeichnen. Wird nur vom Main Thread aus benutzt
+/// (Geometrie-Rückmeldungen und Tipp-Aktionen).
 final class CardFrames {
     static let shared = CardFrames()
     private(set) var frames: [String: CGRect] = [:]
@@ -39,7 +34,7 @@ final class CardFrames {
 }
 
 extension View {
-    /// Meldet den Bildschirm-Rahmen dieses Elements unter `id` (z.B. "screen-recovery", "hero-recovery").
+    /// Meldet den Bildschirm-Rahmen dieses Elements unter `id` (z.B. "today/screen-recovery").
     func cardFrame(_ id: String) -> some View {
         background(
             GeometryReader { proxy in
@@ -134,107 +129,6 @@ extension AnyTransition {
             active: CardRevealModifier(progress: 0, source: source),
             identity: CardRevealModifier(progress: 1, source: source)
         )
-    }
-}
-
-// MARK: - Geteiltes Element
-
-/// Der Bogen, der von der Startseite auf die Detailseite fliegt.
-struct HeroFlight: Equatable {
-    let screen: PremiumScreen
-    let from: CGRect
-    let fraction: Double?
-    let color: Color
-    var band: ClosedRange<Double>? = nil
-    let valueText: String
-    let start: Date
-}
-
-/// Ebene über allem (in Bildschirm-Koordinaten): zeichnet den Bogen auf dem Weg vom kleinen (86 pt) zum
-/// großen Bogen (224 pt) der Detailseite. Das Ziel wird jedes Bild neu gelesen (`CardFrames`, Schlüssel
-/// "hero-target"), sodass auch eine noch einblendende Detailseite exakt getroffen wird.
-struct HeroFlightLayer: View {
-    let flight: HeroFlight
-    private static let targetSize: CGFloat = 224
-    private static let sourceSize: CGFloat = 86
-
-    var body: some View {
-        TimelineView(.animation) { context in
-            let t = min(1, max(0, context.date.timeIntervalSince(flight.start) / CardMotion.heroDuration))
-            let e = CGFloat(CardMotion.heroCurve.value(at: t))
-            let to = CardFrames.shared.frames["hero-target"] ?? flight.from
-            let rect = CGRect(
-                x: flight.from.minX + (to.minX - flight.from.minX) * e,
-                y: flight.from.minY + (to.minY - flight.from.minY) * e,
-                width: flight.from.width + (to.width - flight.from.width) * e,
-                height: flight.from.height + (to.height - flight.from.height) * e
-            )
-            let scale = rect.width / Self.targetSize
-            // Strichstärke so mitführen, dass sie am Start wie der kleine Bogen (6 pt) und am Ziel wie der
-            // große (10 pt) aussieht.
-            let startFactor = Self.targetSize / Self.sourceSize
-            let lineWidth = 6 * startFactor + (10 - 6 * startFactor) * e
-            let inset = 7 * startFactor + (13 - 7 * startFactor) * e
-
-            FlightGauge(fraction: flight.fraction, color: flight.color, band: flight.band, lineWidth: lineWidth, inset: inset, valueText: flight.valueText)
-                .frame(width: Self.targetSize, height: Self.targetSize)
-                .scaleEffect(scale)
-                .position(x: rect.midX, y: rect.midY)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Vereinfachter, sofort fertig gezeichneter 270°-Bogen mit Wert (ohne Einblend-Animation).
-private struct FlightGauge: View {
-    let fraction: Double?
-    let color: Color
-    let band: ClosedRange<Double>?
-    let lineWidth: CGFloat
-    let inset: CGFloat
-    let valueText: String
-
-    var body: some View {
-        ZStack {
-            Group {
-                arc(0, 1).stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                if let band {
-                    arc(band.lowerBound, band.upperBound).stroke(color.opacity(0.22), style: StrokeStyle(lineWidth: lineWidth + 8, lineCap: .round))
-                }
-                if let fraction {
-                    arc(0, min(1, max(0, fraction)))
-                        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                        .shadow(color: color.opacity(0.55), radius: 14)
-                }
-            }
-            .padding(inset)
-            Text(valueText)
-                .font(AppPalette.font(56, .ultraLight))
-                .tracking(-2)
-                .foregroundStyle(AppPalette.textPrimary)
-                .monospacedDigit()
-                .offset(y: -2)
-        }
-    }
-
-    /// Teilstück des offenen Bogens (offene Seite unten, 270°).
-    private func arc(_ from: Double, _ to: Double) -> some Shape {
-        Circle()
-            .trim(from: 0.75 * from, to: 0.75 * max(from, to))
-            .rotation(.degrees(135))
-    }
-}
-
-private struct HeroFlightKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
-extension EnvironmentValues {
-    /// `PremiumScreen.id` des gerade fliegenden Bogens – Ausgangs- und Zielbogen sind solange unsichtbar.
-    var heroFlightID: String? {
-        get { self[HeroFlightKey.self] }
-        set { self[HeroFlightKey.self] = newValue }
     }
 }
 
