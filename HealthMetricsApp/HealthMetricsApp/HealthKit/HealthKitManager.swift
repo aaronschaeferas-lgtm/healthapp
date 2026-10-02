@@ -148,6 +148,27 @@ final class HealthKitManager: HealthDataProvider {
 
     // MARK: - Live-Krafttraining nach Health schreiben
 
+    /// Pulswerte eines Trainings, die es nur in Google Health gibt, nach Apple Health schreiben – damit sie
+    /// auch dort (und in anderen Apps) beim Training auftauchen. Wird nur aufgerufen, wenn Apple Health für
+    /// den Zeitraum gar keine Pulswerte hat; beim nächsten Laden sind sie dann da und es wird nichts doppelt
+    /// geschrieben. Höchstens ein Wert je 5 Sekunden.
+    func saveHeartRateSamples(_ samples: [HeartRateSample]) async throws {
+        guard let type = HKObjectType.quantityType(forIdentifier: .heartRate),
+              healthStore.authorizationStatus(for: type) == .sharingAuthorized else { return }
+        var thinned: [HeartRateSample] = []
+        for sample in samples.sorted(by: { $0.date < $1.date }) {
+            if let last = thinned.last, sample.date.timeIntervalSince(last.date) < 5 { continue }
+            thinned.append(sample)
+        }
+        guard !thinned.isEmpty else { return }
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let objects = thinned.map {
+            HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: $0.bpm), start: $0.date, end: $0.date,
+                             metadata: ["VelaHealthSource": "GoogleHealth"])
+        }
+        try await healthStore.save(objects)
+    }
+
     /// Ob der Nutzer der App erlaubt hat, Workouts zu schreiben.
     var canWriteWorkouts: Bool {
         healthStore.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized

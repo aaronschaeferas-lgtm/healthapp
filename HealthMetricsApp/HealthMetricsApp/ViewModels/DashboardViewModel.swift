@@ -319,9 +319,13 @@ final class DashboardViewModel: ObservableObject {
             let sleepHistory = results.sleep
             let yesterdayStrain = results.strain.last?.strainScore
 
+            // Puls fehlender Trainings aus Google Health nur für die letzte Woche nachholen (Kontingent).
+            let daysAgo = calendar.dateComponents([.day], from: day, to: today).day ?? Int.max
+            let googleHeartRate = googleHealthAuth.isConnected && daysAgo <= 6
+
             // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
             async let sleepTask = loadSleepMetrics(for: day, provider: dayProvider, history: sleepHistory, yesterdayStrain: yesterdayStrain)
-            async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
+            async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR, googleHeartRateFallback: googleHeartRate)
 
             let sleep = try await sleepTask
             results.sleep.append(sleep)
@@ -501,7 +505,12 @@ final class DashboardViewModel: ObservableObject {
     /// siehe `provider(for:)`): Der Strain-Score braucht durchgehende Herzfrequenz-Samples mit engen
     /// Abständen (siehe `HeartRateZoneCalculator`), Fitbit/Google Health liefert die außerhalb aktiver
     /// Trainings zu spärlich dafür – selbst mit großzügigerer Lücken-Toleranz blieb der Wert nahe 0.
-    private func loadStrainMetrics(for day: Date, maxHeartRate: Double) async throws -> StrainMetrics {
+    ///
+    /// Ausnahme Trainings (`googleHeartRateFallback`): Hat Apple Health für ein Training keinen lückenlosen
+    /// Puls (z.B. weil die Sync-App nur das Training, nicht den Puls überträgt), kommen die Pulswerte für
+    /// genau diesen Zeitraum aus Google Health – dort misst die Uhr beim Sport dicht. Fehlten sie in Apple
+    /// Health ganz, werden sie dorthin geschrieben.
+    private func loadStrainMetrics(for day: Date, maxHeartRate: Double, googleHeartRateFallback: Bool = false) async throws -> StrainMetrics {
         let interval = DateHelpers.dayInterval(for: day)
         // Unabhängige Abfragen gleichzeitig statt nacheinander starten.
         async let heartRateSamplesTask = healthKitManager.fetchHeartRateSamples(from: interval.start, to: interval.end)
@@ -511,22 +520,44 @@ final class DashboardViewModel: ObservableObject {
         async let stepsTask = healthKitManager.fetchSteps(from: interval.start, to: interval.end)
         async let dietaryEnergyTask = healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
-        let heartRateSamples = try await heartRateSamplesTask
+        var heartRateSamples = try await heartRateSamplesTask
         let workoutsRaw = try await workoutsRawTask
         let activeEnergy = try await activeEnergyTask
         let distance = try await distanceTask
         let steps = try await stepsTask
         let dietaryEnergy = try await dietaryEnergyTask
 
-        let (dayScore, dayZones) = StrainScoreCalculator.score(forHeartRateSamples: heartRateSamples, maxHeartRate: maxHeartRate)
-
         // Pro Workout eine weitere Netzwerk-Anfrage (heartRateStatistics) – bewusst sequenziell (meist nur
         // 0-4 Workouts/Tag, der Löwenanteil der Wartezeit steckt in den obigen 5 Abfragen).
         var workoutSummaries: [WorkoutSummary] = []
+        var googleWindows: [DateInterval] = []
+        var googleSamples: [HeartRateSample] = []
         for workout in workoutsRaw {
-            let workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
+            var workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
+            var usesGoogle = false
+            if googleHeartRateFallback, workout.endDate > workout.startDate,
+               !WorkoutEnergyCalculator.isComplete(workoutHR, start: workout.startDate, end: workout.endDate),
+               let google = try? await googleHealthService.fetchHeartRateSamples(from: workout.startDate, to: workout.endDate) {
+                let inWindow = google.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }.sorted { $0.date < $1.date }
+                if inWindow.count >= 2, inWindow.count > workoutHR.count {
+                    if workoutHR.isEmpty {
+                        // Schreibfehler (z.B. keine Berechtigung) sollen das Laden nicht abbrechen.
+                        try? await healthKitManager.saveHeartRateSamples(inWindow)
+                    }
+                    workoutHR = inWindow
+                    usesGoogle = true
+                    googleWindows.append(DateInterval(start: workout.startDate, end: workout.endDate))
+                    googleSamples += inWindow
+                }
+            }
             let (workoutScore, workoutZones) = StrainScoreCalculator.score(forHeartRateSamples: workoutHR, maxHeartRate: maxHeartRate)
-            let avgMax = try await healthKitManager.heartRateStatistics(from: workout.startDate, to: workout.endDate)
+            let avgMax: (average: Double?, max: Double?)
+            if usesGoogle {
+                avgMax = (Statistics.mean(workoutHR.map(\.bpm)), workoutHR.map(\.bpm).max())
+            } else {
+                let stats = try await healthKitManager.heartRateStatistics(from: workout.startDate, to: workout.endDate)
+                avgMax = (stats.average, stats.max)
+            }
 
             workoutSummaries.append(WorkoutSummary(
                 id: UUID(),
@@ -541,6 +572,14 @@ final class DashboardViewModel: ObservableObject {
                 strainContribution: workoutScore
             ))
         }
+
+        // Pulswerte aus Google Health ersetzen in den Trainingszeiträumen die (lückenhaften) aus Apple Health –
+        // für Tages-Belastung, Pulskurve und Stress.
+        if !googleSamples.isEmpty {
+            heartRateSamples = (heartRateSamples.filter { sample in !googleWindows.contains { $0.contains(sample.date) } } + googleSamples)
+                .sorted { $0.date < $1.date }
+        }
+        let (dayScore, dayZones) = StrainScoreCalculator.score(forHeartRateSamples: heartRateSamples, maxHeartRate: maxHeartRate)
 
         return StrainMetrics(
             date: day,
