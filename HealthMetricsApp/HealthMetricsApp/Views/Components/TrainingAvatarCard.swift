@@ -119,7 +119,7 @@ struct TrainingAvatarCard: View {
                 .cardDestination("workouts", in: zoom)
         }
         .fullScreenCover(isPresented: $showingEntry) {
-            WorkoutEntryView(store: store, goalsStore: goalsStore)
+            WorkoutEntryView(store: store, goalsStore: goalsStore, maxHeartRate: maxHeartRate)
         }
         .fullScreenCover(item: $detailEntry) { entry in
             WorkoutDetailView(

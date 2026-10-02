@@ -12,12 +12,21 @@ import SwiftUI
 /// das Formular minimiert oder die App beendet werden kann. Beim Beenden wird die Einheit lokal
 /// gespeichert und – sobald der Puls der Uhr vollständig vorliegt – als Krafttraining nach Apple Health
 /// übertragen (`DashboardViewModel.exportPendingLiveWorkouts`).
+///
+/// Live-Cardio (Laufen/Rad/Schwimmen/Gehen/HIIT): Die Zeit läuft mit, der Puls kommt live über Bluetooth
+/// (`HeartRateMonitor`, z.B. Fitbit Air mit "Herzfrequenz teilen" oder ein Brustgurt) und Ø-Puls/Dauer
+/// werden beim Beenden übernommen. Nach Apple Health wird dabei nichts geschrieben – das Workout samt
+/// Pulsverlauf kommt wie gewohnt von der Uhr/Google Health und wird der Einheit zugeordnet.
 struct WorkoutEntryView: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
     var initialTemplate: WorkoutTemplate?
+    /// Für die Pulszonen im Live-Cardio-Modus.
+    var maxHeartRate: Double
 
     @Environment(\.dismiss) private var dismiss
+    /// Die Live-Puls-Karte beobachtet den Monitor selbst – das Formular muss nicht jede Sekunde neu rendern.
+    private var heartRate: HeartRateMonitor { .shared }
 
     @State private var type: WorkoutType = .kraft
     @State private var name: String = ""
@@ -47,10 +56,12 @@ struct WorkoutEntryView: View {
         return max(0, Int(restEndDate.timeIntervalSinceNow.rounded()))
     }
 
-    init(store: TrainingAvatarStore, goalsStore: FitnessGoalsStore, initialTemplate: WorkoutTemplate? = nil) {
+    init(store: TrainingAvatarStore, goalsStore: FitnessGoalsStore, initialTemplate: WorkoutTemplate? = nil,
+         maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()) {
         self.store = store
         self.goalsStore = goalsStore
         self.initialTemplate = initialTemplate
+        self.maxHeartRate = maxHeartRate
     }
 
     private var trimmedName: String {
@@ -72,7 +83,12 @@ struct WorkoutEntryView: View {
                         typePicker
                         if type.isStrength {
                             liveStartCard
+                        } else if type.isCardio {
+                            cardioLiveStartCard
                         }
+                    }
+                    if let liveStartedAt, type.isCardio {
+                        LiveHeartRateCard(monitor: heartRate, startedAt: liveStartedAt, maxHeartRate: maxHeartRate)
                     }
                     detailsSection
                     if type.isStrength {
@@ -127,10 +143,12 @@ struct WorkoutEntryView: View {
         .onChange(of: rpe) { _, _ in persistLiveDraft() }
         .onChange(of: note) { _, _ in persistLiveDraft() }
         .onChange(of: countsTowardGoal) { _, _ in persistLiveDraft() }
+        .onChange(of: distanceText) { _, _ in persistLiveDraft() }
         .confirmationDialog("Live-Training läuft", isPresented: $showingLiveExitDialog, titleVisibility: .visible) {
             Button("Im Hintergrund weiterlaufen lassen") { dismiss() }
             Button("Training verwerfen", role: .destructive) {
                 store.clearLiveDraft()
+                if type.isCardio { heartRate.disconnect() }
                 LiveWorkoutActivityController.shared.endAll()
                 dismiss()
             }
@@ -169,16 +187,48 @@ struct WorkoutEntryView: View {
         .buttonStyle(PlayfulPressStyle())
     }
 
+    private var cardioLiveStartCard: some View {
+        Button {
+            startLive()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "heart.circle")
+                    .font(.system(size: 26, weight: .semibold))
+                    .foregroundStyle(AppPalette.accentCoral)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(type.shortLabel) live starten")
+                        .font(AppPalette.font(16, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Zeit läuft mit, dein Puls kommt live per Bluetooth – von der Fitbit Air („Herzfrequenz teilen“) oder einem Pulsgurt. Ø-Puls und Dauer werden danach übernommen.")
+                        .font(AppPalette.font(12))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .background(AppPalette.accentCoral.opacity(0.1), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(AppPalette.accentCoral.opacity(0.45), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
+    }
+
     private func startLive() {
         let now = Date()
-        type = .kraft
+        if !type.isCardio { type = .kraft }
         liveStartedAt = now
         persistLiveDraft()
         LiveWorkoutActivityController.shared.start(workoutName: trimmedName, startDate: now)
+        if type.isCardio {
+            heartRate.resetSamples()
+            heartRate.connect()
+        }
     }
 
     private func restoreLiveDraft(_ draft: LiveWorkoutDraft) {
-        type = .kraft
+        type = draft.type ?? .kraft
+        distanceText = draft.distanceText ?? ""
         name = draft.name
         exercises = draft.exercises
         rpe = draft.rpe
@@ -187,13 +237,18 @@ struct WorkoutEntryView: View {
         appliedTemplateID = draft.templateID
         liveStartedAt = draft.startedAt
         LiveWorkoutActivityController.shared.start(workoutName: trimmedName, startDate: draft.startedAt)
+        // Nach einem App-Neustart mitten im Lauf das bekannte Gerät wieder verbinden (ohne Dialog).
+        if type.isCardio, heartRate.state == .idle, heartRate.hasSavedDevice {
+            heartRate.connect()
+        }
     }
 
     private func persistLiveDraft() {
         guard let liveStartedAt else { return }
         store.saveLiveDraft(LiveWorkoutDraft(
             startedAt: liveStartedAt, name: name, exercises: exercises, rpe: rpe, note: note,
-            countsTowardGoal: countsTowardGoal, templateID: appliedTemplateID
+            countsTowardGoal: countsTowardGoal, templateID: appliedTemplateID,
+            type: type, distanceText: type.isCardio ? distanceText : nil
         ))
     }
 
@@ -359,11 +414,13 @@ struct WorkoutEntryView: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                     }
-                    Divider().overlay(Color.white.opacity(0.06))
-                    fieldRow(label: "Ø Herzfrequenz") {
-                        TextField("bpm", text: $avgHRText)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
+                    if !isLive {
+                        Divider().overlay(Color.white.opacity(0.06))
+                        fieldRow(label: "Ø Herzfrequenz") {
+                            TextField("bpm", text: $avgHRText)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                        }
                     }
                 }
                 .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -764,6 +821,10 @@ struct WorkoutEntryView: View {
     /// Beendet ein Live-Training: exakter Start/Ende, Satz-Zeitstempel bleiben immer erhalten, und die
     /// Einheit wird für die Übertragung nach Apple Health vorgemerkt (sobald der Puls vollständig ist).
     private func saveLive(startedAt: Date) {
+        if type.isCardio {
+            saveLiveCardio(startedAt: startedAt)
+            return
+        }
         let endedAt = Date()
         var entry = WorkoutSessionEntry(
             type: .kraft,
@@ -779,6 +840,32 @@ struct WorkoutEntryView: View {
         entry.healthExport = .pending
         store.logSession(entry, fromTemplate: appliedTemplateID)
         store.clearLiveDraft()
+        LiveWorkoutActivityController.shared.endAll()
+        RestTimerActivityController.shared.end()
+        dismiss()
+    }
+
+    /// Beendet eine Live-Cardio-Einheit: exakter Start/Ende, Ø-Puls aus den Live-Werten (sonst leer). Keine
+    /// Übertragung nach Apple Health – das Workout der Uhr wird der Einheit über `WorkoutMatcher` zugeordnet.
+    private func saveLiveCardio(startedAt: Date) {
+        let endedAt = Date()
+        let values = heartRate.samples(since: startedAt).map(\.bpm)
+        var entry = WorkoutSessionEntry(
+            type: type,
+            date: startedAt,
+            name: name,
+            durationMinutes: max(1, Int((endedAt.timeIntervalSince(startedAt) / 60).rounded())),
+            rpe: rpe,
+            exercises: [],
+            distanceKm: Double(distanceText.replacingOccurrences(of: ",", with: ".")),
+            avgHeartRate: values.isEmpty ? nil : Double(values.reduce(0, +)) / Double(values.count),
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+            countsTowardGoal: countsTowardGoal
+        )
+        entry.endedAt = endedAt
+        store.logSession(entry, fromTemplate: appliedTemplateID)
+        store.clearLiveDraft()
+        heartRate.disconnect()
         LiveWorkoutActivityController.shared.endAll()
         RestTimerActivityController.shared.end()
         dismiss()

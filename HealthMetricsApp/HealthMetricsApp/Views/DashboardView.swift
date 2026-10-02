@@ -473,7 +473,8 @@ struct DashboardView: View {
             }
         }
         .fullScreenCover(item: $reminderTemplate) { template in
-            WorkoutEntryView(store: trainingStore, goalsStore: fitnessGoalsStore, initialTemplate: template)
+            WorkoutEntryView(store: trainingStore, goalsStore: fitnessGoalsStore, initialTemplate: template,
+                             maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate())
         }
     }
 

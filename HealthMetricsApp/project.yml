@@ -74,6 +74,11 @@ targets:
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI diktieren kannst, wird deine Sprache in Text umgewandelt."
         NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du eine Frage an AyriAI diktierst."
         NSLocationWhenInUseUsageDescription: "Dein ungefährer Standort wird nur genutzt, um das Wetter für heute und morgen abzurufen (z.B. Regenschirm in die Packliste)."
+        # Live-Puls (nur Live-Cardio-Einheiten): Bluetooth-Herzfrequenz von Fitbit Air/Pulsgurt, auch bei
+        # gesperrtem Bildschirm (Hintergrundmodus bluetooth-central).
+        NSBluetoothAlwaysUsageDescription: "Bluetooth wird nur während einer Live-Cardio-Einheit genutzt, um deinen Puls live von deiner Fitbit Air oder einem Pulsgurt zu empfangen."
+        UIBackgroundModes:
+          - bluetooth-central
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als
         # Ressourcen im App-Bundle; ohne diese Liste kennt iOS die Schrift nicht und `Font.custom` fiele

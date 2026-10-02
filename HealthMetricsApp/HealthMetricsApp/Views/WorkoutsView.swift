@@ -106,9 +106,9 @@ struct WorkoutsView: View {
         .fullScreenCover(item: $entryContext) { context in
             switch context {
             case .blank:
-                WorkoutEntryView(store: store, goalsStore: goalsStore)
+                WorkoutEntryView(store: store, goalsStore: goalsStore, maxHeartRate: maxHeartRate)
             case .template(let template):
-                WorkoutEntryView(store: store, goalsStore: goalsStore, initialTemplate: template)
+                WorkoutEntryView(store: store, goalsStore: goalsStore, initialTemplate: template, maxHeartRate: maxHeartRate)
             }
         }
         .fullScreenCover(isPresented: $showingDevelopment) {

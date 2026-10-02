@@ -98,8 +98,8 @@ struct WorkoutDetailView: View {
     }
 
     /// Die fünf Zonen der Vorlage (Grenzen = 50/60/70/80/90 % der maximalen Herzfrequenz, wie `HeartRateZone`).
-    fileprivate static let zoneNames = ["Regeneration", "Grundlage", "Aerob", "Schwelle", "Maximal"]
-    fileprivate static let zoneColors = ["#8FA6F0", "#8FD4FF", "#5CF0C0", "#FDB27E", "#F59A8F"].map { Color(hex: $0) }
+    static let zoneNames = ["Regeneration", "Grundlage", "Aerob", "Schwelle", "Maximal"]
+    static let zoneColors = ["#8FA6F0", "#8FD4FF", "#5CF0C0", "#FDB27E", "#F59A8F"].map { Color(hex: $0) }
 
     fileprivate func zoneIndex(for bpm: Double) -> Int {
         guard maxHeartRate > 0, let zone = HeartRateZoneCalculator.zone(forPercentOfMax: bpm / maxHeartRate) else { return 0 }

@@ -18,7 +18,7 @@ struct WorkoutExerciseInput: Identifiable, Codable, Equatable {
     var sets: [WorkoutSetInput]
 }
 
-/// Ein gerade laufendes Live-Krafttraining (gestartet über "Training live starten" in `WorkoutEntryView`).
+/// Ein gerade laufendes Live-Training – Kraft oder Cardio (gestartet über "… live starten" in `WorkoutEntryView`).
 /// Wird bei jeder Änderung im `TrainingAvatarStore` gesichert – so geht nichts verloren, wenn die App
 /// zwischendurch geschlossen, vom System beendet oder das Formular minimiert wird. Die Übersichtskarte
 /// zeigt dann "Training fortsetzen" statt "Workout hinzufügen".
@@ -30,6 +30,10 @@ struct LiveWorkoutDraft: Codable {
     var note: String
     var countsTowardGoal: Bool
     var templateID: UUID?
+    /// Art der Einheit – fehlt bei älteren Entwürfen (dann Krafttraining).
+    var type: WorkoutType?
+    /// Live-Cardio: bisher eingetragene Distanz.
+    var distanceText: String?
 }
 
 /// Stand der Übertragung einer live aufgezeichneten Einheit nach Apple Health. Auf ausdrücklichen Wunsch
