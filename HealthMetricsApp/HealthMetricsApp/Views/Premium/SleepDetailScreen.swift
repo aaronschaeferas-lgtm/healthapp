@@ -28,7 +28,12 @@ struct SleepDetailScreen: View {
             FocusSection("Phasen", color: color) { stagesCard.fadeUp(2) }
             FocusSection("Bedarf", color: color) { needCard.fadeUp(3) }
             FocusSection("Herzfrequenz", color: color) { heartRateCard.fadeUp(4) }
-            FocusSection("Nächte", color: color) { lastNightsCard.fadeUp(5) }
+            FocusSection("Nächte", color: color) {
+                VStack(spacing: 16) {
+                    lastNightsCard.fadeUp(5)
+                    AskTopicChip(topic: .sleep).fadeUp(6)
+                }
+            }
         }
     }
 

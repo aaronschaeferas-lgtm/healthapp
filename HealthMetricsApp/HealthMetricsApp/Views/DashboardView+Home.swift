@@ -179,6 +179,9 @@ extension DashboardView {
             Spacer()
 
             HStack(spacing: 10) {
+                // Teil 12: Frag AyriAI links neben den Einstellungen.
+                AskAyriButton()
+
                 IconCircleButton(systemImage: "slider.horizontal.3", accessibilityLabel: "Einstellungen") {
                     openSettings(nil)
                 }

@@ -27,7 +27,12 @@ struct StrainDetailScreen: View {
             FocusSection("Zonen", color: color) { zonesCard.fadeUp(2) }
             FocusSection("Zusammensetzung", color: color) { compositionCard.fadeUp(3) }
             FocusSection("Trainingslast", color: color) { loadCard.fadeUp(4) }
-            FocusSection("vs. Erholung", color: color) { strainVsRecoveryCard.fadeUp(5) }
+            FocusSection("vs. Erholung", color: color) {
+                VStack(spacing: 16) {
+                    strainVsRecoveryCard.fadeUp(5)
+                    AskTopicChip(topic: .strain).fadeUp(6)
+                }
+            }
         }
     }
 

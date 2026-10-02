@@ -22,6 +22,7 @@ struct FitnessBriefingRow: View {
     @State private var isGenerating = false
     @State private var errorMessage: String?
     @State private var isExpanded = false
+    @Environment(\.askAyri) private var askAyri
 
     private static let longFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -96,13 +97,26 @@ struct FitnessBriefingRow: View {
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
+                if let generatedAt = store.generatedAt {
+                    Text(Calendar.current.isDateInToday(generatedAt)
+                         ? "Erstellt \(PremiumFormat.time(generatedAt)) von AyriAI"
+                         : "Erstellt am \(Self.longFormatter.string(from: generatedAt)) von AyriAI")
+                        .font(AppPalette.font(11.5))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
                 HStack {
-                    if let generatedAt = store.generatedAt {
-                        Text(Calendar.current.isDateInToday(generatedAt)
-                             ? "Erstellt \(PremiumFormat.time(generatedAt)) von AyriAI"
-                             : "Erstellt am \(Self.longFormatter.string(from: generatedAt)) von AyriAI")
-                            .font(AppPalette.font(11.5))
-                            .foregroundStyle(AppPalette.textMuted)
+                    // Teil 12: Nachfragen zum Briefing in Frag AyriAI.
+                    if let askAyri {
+                        Button { askAyri(.briefing(text)) } label: {
+                            HStack(spacing: 4) {
+                                Text("Frag nach").font(AppPalette.font(13, .bold))
+                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                            }
+                            .foregroundStyle(AppPalette.lilac)
+                            .frame(minHeight: 32)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
                     Spacer()
                     generateButton(title: "Neu erstellen")

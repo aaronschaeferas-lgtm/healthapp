@@ -21,7 +21,12 @@ struct RecoveryDetailScreen: View {
             FocusSection("Überblick", color: color) { hero.fadeUp(0) }
             FocusSection("Faktoren", color: color) { factorsCard.fadeUp(1) }
             FocusSection("30 Tage", color: color) { last30Card.fadeUp(2) }
-            FocusSection("Einfluss", color: color) { influenceCard.fadeUp(3) }
+            FocusSection("Einfluss", color: color) {
+                VStack(spacing: 16) {
+                    influenceCard.fadeUp(3)
+                    AskTopicChip(topic: .recovery).fadeUp(4)
+                }
+            }
         }
     }
 

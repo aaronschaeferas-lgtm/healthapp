@@ -70,6 +70,9 @@ targets:
         # Planer (Teil 3): Termine fürs Los-Check/Zeitleiste und Wetter (Regen → Regenschirm) am Standort.
         NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus), deine Tageszeitleiste und die Wochenplanung mit AyriAI. Geplante Trainings werden nur auf deinen Wunsch in den Kalender eingetragen."
         NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
+        # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
+        NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI diktieren kannst, wird deine Sprache in Text umgewandelt."
+        NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du eine Frage an AyriAI diktierst."
         NSLocationWhenInUseUsageDescription: "Dein ungefährer Standort wird nur genutzt, um das Wetter für heute und morgen abzurufen (z.B. Regenschirm in die Packliste)."
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als

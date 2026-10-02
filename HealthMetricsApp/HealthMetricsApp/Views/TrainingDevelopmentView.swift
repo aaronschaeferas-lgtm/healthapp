@@ -112,6 +112,8 @@ struct TrainingDevelopmentView: View {
             }
         }
         .background(AppPalette.bgApp.ignoresSafeArea())
+        // Frag AyriAI von der Übungsseite aus (Blatt muss von dieser Vollbild-Seite aus erscheinen).
+        .askAyriPresenter()
     }
 
     /// Bereiche im Fokus-Modus: Trends, Wochen-Diagramm, Einstieg zur Kraft-Seite und Herzfrequenzzonen. Zeitraum-Umschalter und Kopf bleiben fest oben.

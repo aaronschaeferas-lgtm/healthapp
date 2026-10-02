@@ -23,7 +23,12 @@ struct StressDetailScreen: View {
                 }
             }
             FocusSection("Verteilung", color: color) { distributionCard.fadeUp(2) }
-            FocusSection("Woche", color: color) { weekCard.fadeUp(3) }
+            FocusSection("Woche", color: color) {
+                VStack(spacing: 16) {
+                    weekCard.fadeUp(3)
+                    AskTopicChip(topic: .stress).fadeUp(4)
+                }
+            }
         }
     }
 

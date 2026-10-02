@@ -32,6 +32,8 @@ struct DashboardView: View {
     @StateObject var calendarService = CalendarService()
     @StateObject var weatherService = WeatherService()
     @StateObject var googleHealthAuth: GoogleHealthAuthManager
+    /// Teil 12: Frag AyriAI (Unterhaltung bleibt für die Sitzung erhalten).
+    @StateObject var askModel = AskAyriModel()
     @State var isRefreshing = false
     /// Pull-to-Refresh läuft (Teil 12) – dann zeigt nur die Tropfen-Kugel das Laden, nicht der Island-Ring.
     @State var pullRefreshing = false
@@ -314,6 +316,8 @@ struct DashboardView: View {
                 .zIndex(4)
         }
         .environment(\.heroFlightID, heroFlight != nil && !heroLanded ? heroFlight?.screen.id : nil)
+        .askAyriPresenter()
+        .environment(\.askAyriModel, askModel)
         .background(
             GeometryReader { proxy in
                 Color.clear
@@ -354,6 +358,10 @@ struct DashboardView: View {
             await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
         }
         .onAppear {
+            askModel.configure(
+                dataStore: dataStore, training: trainingStore, goals: fitnessGoalsStore,
+                nutrition: nutritionGoalStore, checkIns: checkInStore, apiKeys: apiKeySettings
+            )
             visitedTabs.insert(tab)
             if launch == .splash { armSplashTimeout() }
             if launch == .tour { refreshTourContext() }

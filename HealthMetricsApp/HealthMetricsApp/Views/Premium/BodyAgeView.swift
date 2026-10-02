@@ -362,7 +362,14 @@ private struct BodyAgeContent {
         // Schlaf, Fitness und Herz gemeinsam in einer Karte, Details zugeklappt.
         list.append(FocusSection("Einflüsse", color: color) { BodyAgeInfluencesCard(result: result).fadeUp(4) })
         if let lever {
-            list.append(FocusSection("Hebel", color: color) { leverCard(lever).fadeUp(6) })
+            list.append(FocusSection("Hebel", color: color) {
+                VStack(spacing: 16) {
+                    leverCard(lever).fadeUp(6)
+                    AskTopicChip(topic: .ayriAge).fadeUp(7)
+                }
+            })
+        } else {
+            list.append(FocusSection("AyriAI", color: color) { AskTopicChip(topic: .ayriAge).fadeUp(6) })
         }
         return list
     }

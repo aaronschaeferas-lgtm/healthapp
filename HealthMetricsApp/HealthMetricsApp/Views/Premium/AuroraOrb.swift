@@ -13,6 +13,8 @@ struct AuroraOrb: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    /// Teil 12: Langes Drücken auf jede Aurora-Kugel öffnet Frag AyriAI.
+    @Environment(\.askAyri) private var askAyri
 
     var body: some View {
         // Langsame Drehung (7 s) und Atmen (3 s): 30 Bilder/s reichen sichtbar aus und halbieren auf
@@ -31,6 +33,13 @@ struct AuroraOrb: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                Feedback.play(.tick)
+                askAyri?()
+            },
+            including: askAyri == nil ? .subviews : .all
+        )
     }
 
     /// .halo: inset ≈ −42 % der Kugel, radial-gradient(circle, blau .26 35 %, lila .10 55 %, transparent 70 %).

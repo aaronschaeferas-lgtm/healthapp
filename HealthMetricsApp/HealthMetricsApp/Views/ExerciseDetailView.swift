@@ -50,7 +50,12 @@ struct ExerciseDetailView: View {
             }
             FocusSection("Bestwerte", color: color) { bestsCard.fadeUp(5) }
             FocusSection("Verlauf", color: color) { historySection.fadeUp(6) }
-            FocusSection("Notiz", color: color) { noteCard.fadeUp(7) }
+            FocusSection("Notiz", color: color) {
+                VStack(spacing: 16) {
+                    noteCard.fadeUp(7)
+                    AskTopicChip(topic: .exercise(progress.name)).fadeUp(8)
+                }
+            }
         }
     }
 
