@@ -5,9 +5,9 @@ import SwiftUI
 struct FocusSection: Identifiable {
     /// Wo ein Bereich, der in den nutzbaren Bereich passt, im Fokus einrastet.
     enum Placement {
-        /// Mittig (Standard).
+        /// Mittig im nutzbaren Bereich (lässt bei kleinen Karten oben viel Platz frei).
         case center
-        /// Oben, direkt unter der Kopfzeile – z.B. für einen Ring/Hero als ersten Bereich.
+        /// Oben, direkt unter der Kopfzeile (Standard) – kein ungenutzter Raum über dem Inhalt.
         case top
     }
 
@@ -17,7 +17,7 @@ struct FocusSection: Identifiable {
     let placement: Placement
     let content: AnyView
 
-    init<Content: View>(_ title: String, color: Color, placement: Placement = .center, @ViewBuilder content: () -> Content) {
+    init<Content: View>(_ title: String, color: Color, placement: Placement = .top, @ViewBuilder content: () -> Content) {
         self.title = title
         self.color = color
         self.placement = placement
@@ -82,7 +82,7 @@ struct PremiumFocusScaffold<Header: View>: View {
 }
 
 /// Startseite im Fokus-Modus (Teil 9): Die Bereiche liegen untereinander auf einer "Spur", genau einer ist
-/// im Fokus und rastet mittig im nutzbaren Bereich ein; die übrigen sind abgedunkelt (Deckkraft .34,
+/// im Fokus und rastet oben im nutzbaren Bereich ein (direkt unter der Kopfzeile); die übrigen sind abgedunkelt (Deckkraft .34,
 /// Skalierung .955). Eine Wischgeste wechselt genau einen Bereich (ab 36 pt oder 300 pt/s),
 /// an den Enden federt ein Gummiband zurück. Höhere Karten richten sich oben aus und lassen sich innerhalb
 /// verschieben, bevor zum nächsten Bereich gewechselt wird. Rechts eine Leiste zum Springen und Scrubben.
@@ -281,11 +281,11 @@ struct FocusStackView: View {
 
     private func minInner(_ index: Int, usable: CGFloat) -> CGFloat { min(0, usable - height(index)) }
 
-    /// Spur-Verschiebung, wenn `index` im Fokus ist (mittig bzw. bei hohen Karten oben + `innerOffset`).
+    /// Spur-Verschiebung, wenn `index` im Fokus ist (oben bzw. mittig je nach `placement`, bei hohen Karten oben + `innerOffset`).
     private func baseOffset(_ index: Int, usable: CGFloat, innerOffset: CGFloat) -> CGFloat {
         let h = height(index)
         if h <= usable {
-            let placement = sections.indices.contains(index) ? sections[index].placement : .center
+            let placement = sections.indices.contains(index) ? sections[index].placement : .top
             let inset = placement == .top ? min(Self.topInset, ((usable - h) / 2).rounded()) : ((usable - h) / 2).rounded()
             return -top(index) + inset
         }
