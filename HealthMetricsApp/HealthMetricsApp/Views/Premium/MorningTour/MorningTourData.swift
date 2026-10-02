@@ -97,10 +97,6 @@ struct MorningTourData {
         planner: PlannerStore,
         now: Date = Date()
     ) -> MorningTourData {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EEEE, d. MMMM"
-
         let hour = Calendar.current.component(.hour, from: now)
         let salutation = hour < 12 ? "Guten Morgen" : (hour < 18 ? "Guten Tag" : "Guten Abend")
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -110,7 +106,7 @@ struct MorningTourData {
         let vitals = makeVitals(dataStore.recoveryHistory)
 
         return MorningTourData(
-            dateText: formatter.string(from: now),
+            dateText: PremiumFormat.headerDate(now),
             greeting: trimmedName.isEmpty ? salutation : "\(salutation), \(trimmedName)",
             sleep: makeSleep(dataStore.today, plan: sleepPlan),
             recovery: recoveryMetrics.map(makeRecovery),

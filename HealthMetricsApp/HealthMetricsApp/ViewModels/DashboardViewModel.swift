@@ -13,6 +13,9 @@ import Foundation
 final class DashboardViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
+    /// Der gesicherte Verlauf reicht schon bis heute – die Startseite kann sofort Werte zeigen,
+    /// während im Hintergrund die letzten Tage frisch geladen werden.
+    @Published private(set) var hasCurrentCachedData = false
 
     let dataStore: HealthKitDataStore
     private let healthKitManager: HealthKitManager
@@ -23,6 +26,18 @@ final class DashboardViewModel: ObservableObject {
     /// zeigt statt nur der letzten 30 Tage – macht jeden Refresh spürbar langsamer (deutlich mehr
     /// sequenzielle HealthKit/Google-Health-Abfragen), aber das war die explizite Nutzerentscheidung.
     private let historyDays: Int
+    /// Beim allerersten Laden (oder nach langer Pause) zuerst nur so viele Tage – der Rest bis
+    /// `historyDays` kommt still im Hintergrund dazu (`startBackfill`).
+    private static let initialDays = 30
+    /// Diese letzten Tage werden bei jedem Laden frisch abgefragt (heute, gestern, vorgestern: Google
+    /// Health für heute/gestern, nachträgliche Syncs); ältere Tage kommen aus dem gesicherten Verlauf.
+    private static let refreshedDays = 3
+    /// Einstellungen, unter denen der aktuelle Verlauf im `dataStore` berechnet wurde.
+    private var historyConfig: HealthHistoryConfig?
+    /// Jeder Ladevorgang bekommt eine neue Nummer – ein überholter (z.B. zweites Pull-to-Refresh)
+    /// schreibt sein Ergebnis dann nicht mehr in den Store.
+    private var loadGeneration = 0
+    private var backfillTask: Task<Void, Never>?
 
     // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
     // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
@@ -40,6 +55,7 @@ final class DashboardViewModel: ObservableObject {
         do {
             try await healthKitManager.requestAuthorization()
             dataStore.isAuthorized = true
+            await restoreCachedHistory()
             applyHealthCharacteristics()
             await applyGoogleProfileToUser()
             await applyHeightToUser()
@@ -178,64 +194,211 @@ final class DashboardViewModel: ObservableObject {
         return daysAgo <= 1 ? googleHealthService : healthKitManager
     }
 
+    /// Ergebnisse der Tagesschleife, älteste zuerst; alle drei Reihen haben dieselben Tage.
+    private struct DayResults {
+        var sleep: [SleepMetrics] = []
+        var recovery: [RecoveryMetrics] = []
+        var strain: [StrainMetrics] = []
+    }
+
+    private var currentHistoryConfig: HealthHistoryConfig {
+        HealthHistoryConfig(
+            maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate(),
+            googleConnected: googleHealthAuth.isConnected
+        )
+    }
+
+    /// Gesicherten Verlauf sofort anzeigen (noch vor dem ersten Abruf).
+    private func restoreCachedHistory() async {
+        guard dataStore.sleepHistory.isEmpty, let snapshot = await HealthHistoryCache.load(),
+              !snapshot.sleep.isEmpty, dataStore.sleepHistory.isEmpty else { return }
+        historyConfig = snapshot.config
+        dataStore.sleepHistory = snapshot.sleep
+        dataStore.strainHistory = snapshot.strain
+        dataStore.recoveryHistory = snapshot.recovery
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        await loadStress(today: today, calendar: calendar)
+        if let last = snapshot.sleep.last?.date, calendar.isDate(last, inSameDayAs: today) {
+            hasCurrentCachedData = true
+        }
+    }
+
     /// Lädt Tag für Tag (älteste zuerst), da Sleep Need und Konsistenz-Score von den jeweils vorangegangenen
     /// Tagen abhängen – die Tage selbst bleiben deshalb bewusst sequenziell. Innerhalb eines Tages laufen
     /// die einzelnen Netzwerk-Abfragen (siehe loadSleepMetrics/loadStrainMetrics/loadRecoveryMetrics) aber
     /// parallel (`async let`), da sie für die beiden Google-Health-Tage sonst spürbar Wartezeit summieren.
+    ///
+    /// Abgefragt werden nur die Tage, die noch fehlen: Ältere Tage stammen aus dem gesicherten Verlauf
+    /// (`HealthHistoryCache`), frisch geladen werden nur die letzten `refreshedDays`. Ohne gesicherten
+    /// Verlauf (erster Start, lange Pause, geänderte Einstellungen) zuerst die letzten `initialDays`,
+    /// danach im Hintergrund der Rest bis `historyDays`.
     private func loadHistory() async {
+        backfillTask?.cancel()
+        backfillTask = nil
+        loadGeneration += 1
+        let generation = loadGeneration
         isLoading = true
-        defer { isLoading = false }
+        // Ein überholtes Laden beendet die Ladeanzeige nicht – das macht das neueste.
+        defer { if generation == loadGeneration { isLoading = false } }
 
         let loadStart = Date()
         do {
             let calendar = Calendar.current
             let today = calendar.startOfDay(for: Date())
-
-            var sleepResults: [SleepMetrics] = []
-            var recoveryResults: [RecoveryMetrics] = []
-            var strainResults: [StrainMetrics] = []
-
-            let maxHR = dataStore.userProfile.estimatedMaxHeartRate()
+            guard let windowStart = calendar.date(byAdding: .day, value: -(historyDays - 1), to: today),
+                  let refreshFrom = calendar.date(byAdding: .day, value: -(Self.refreshedDays - 1), to: today),
+                  let initialStart = calendar.date(byAdding: .day, value: -(Self.initialDays - 1), to: today) else { return }
+            let config = currentHistoryConfig
 
             // HRV & Co. der letzten 30 Tage am Stück aus Google Health (siehe
             // `GoogleHealthService.fetchDailyVitals`) – damit stammen heutiger Wert UND die 30-Tage-Baseline
             // aus derselben Quelle, statt heute Google (RMSSD) mit einer Apple-Health-Historie zu vergleichen.
             var googleVitals: GoogleDailyVitalsBatch?
             if googleHealthAuth.isConnected,
-               let windowStart = calendar.date(byAdding: .day, value: -(Self.googleVitalsWindowDays - 1), to: today) {
-                googleVitals = await googleHealthService.fetchDailyVitals(fromDay: windowStart, throughDay: today, calendar: calendar)
+               let vitalsStart = calendar.date(byAdding: .day, value: -(Self.googleVitalsWindowDays - 1), to: today) {
+                googleVitals = await googleHealthService.fetchDailyVitals(fromDay: vitalsStart, throughDay: today, calendar: calendar)
             }
 
-            for offset in stride(from: historyDays - 1, through: 0, by: -1) {
-                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-                #if DEBUG
-                let dayStart = Date()
-                defer { print("[GoogleHealth] Tag \(offset) fertig nach \(Int(Date().timeIntervalSince(dayStart) * 1000))ms (gesamt seit Start: \(Int(Date().timeIntervalSince(loadStart)))s)") }
-                #endif
+            let seed = reusableDays(config: config, from: windowStart, before: refreshFrom, today: today, calendar: calendar)
+            let firstDay = seed.sleep.last.flatMap { calendar.date(byAdding: .day, value: 1, to: $0.date) }
+                ?? max(windowStart, initialStart)
+            let computed = try await computeDays(from: firstDay, through: today, seed: seed, googleVitals: googleVitals, today: today, calendar: calendar)
+            guard generation == loadGeneration else { return }
+            #if DEBUG
+            print("[History] \(computed.sleep.count - seed.sleep.count) Tage abgefragt, \(seed.sleep.count) aus dem Speicher (\(Int(Date().timeIntervalSince(loadStart) * 1000))ms)")
+            #endif
 
-                let dayProvider = provider(for: day, today: today, calendar: calendar)
-
-                // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
-                async let sleepTask = loadSleepMetrics(for: day, provider: dayProvider, history: sleepResults, yesterdayStrain: strainResults.last?.strainScore)
-                async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
-
-                let sleep = try await sleepTask
-                sleepResults.append(sleep)
-
-                let recovery = try await loadRecoveryMetrics(for: day, provider: dayProvider, googleVitals: googleVitals, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: recoveryResults)
-                recoveryResults.append(recovery)
-
-                let strain = try await strainTask
-                strainResults.append(strain)
-            }
-
-            dataStore.sleepHistory = sleepResults
-            dataStore.strainHistory = strainResults
-            dataStore.recoveryHistory = recoveryResults
+            apply(computed, config: config)
             await loadStress(today: today, calendar: calendar)
+            saveHistoryCache()
+
+            if let first = computed.sleep.first?.date, first > windowStart,
+               let lastMissing = calendar.date(byAdding: .day, value: -1, to: first) {
+                startBackfill(from: windowStart, through: lastMissing, googleVitals: googleVitals, generation: generation, today: today, calendar: calendar)
+            }
+        } catch is CancellationError {
+            // Abgebrochen (z.B. neues Laden gestartet) – der bisherige Verlauf bleibt stehen.
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Bereits berechnete Tage im Zeitraum [`start`, `before`), sofern unter denselben Einstellungen
+    /// berechnet, lückenlos und nicht zu alt (sonst lieber frisch: erst 30 Tage, Rest im Hintergrund).
+    private func reusableDays(config: HealthHistoryConfig, from start: Date, before end: Date, today: Date, calendar: Calendar) -> DayResults {
+        guard historyConfig == config else { return DayResults() }
+        let keep: (Date) -> Bool = { $0 >= start && $0 < end }
+        let seed = DayResults(
+            sleep: dataStore.sleepHistory.filter { keep($0.date) },
+            recovery: dataStore.recoveryHistory.filter { keep($0.date) },
+            strain: dataStore.strainHistory.filter { keep($0.date) }
+        )
+        guard let lastDay = seed.sleep.last?.date,
+              seed.recovery.count == seed.sleep.count, seed.strain.count == seed.sleep.count,
+              seed.recovery.last?.date == lastDay, seed.strain.last?.date == lastDay,
+              let gap = calendar.dateComponents([.day], from: lastDay, to: today).day,
+              gap <= Self.initialDays else { return DayResults() }
+        return seed
+    }
+
+    /// Fragt die Tage `first`…`last` ab und hängt sie an `seed` an (dessen Tage dienen als Vorgeschichte
+    /// für Schlafbedarf und Baselines). Liefert `seed` + neue Tage.
+    private func computeDays(from first: Date, through last: Date, seed: DayResults, googleVitals: GoogleDailyVitalsBatch?, today: Date, calendar: Calendar) async throws -> DayResults {
+        var results = seed
+        let maxHR = dataStore.userProfile.estimatedMaxHeartRate()
+        var day = first
+        while day <= last {
+            try Task.checkCancellation()
+            #if DEBUG
+            let dayStart = Date()
+            #endif
+            let dayProvider = provider(for: day, today: today, calendar: calendar)
+            let sleepHistory = results.sleep
+            let yesterdayStrain = results.strain.last?.strainScore
+
+            // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
+            async let sleepTask = loadSleepMetrics(for: day, provider: dayProvider, history: sleepHistory, yesterdayStrain: yesterdayStrain)
+            async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
+
+            let sleep = try await sleepTask
+            results.sleep.append(sleep)
+
+            let recovery = try await loadRecoveryMetrics(for: day, provider: dayProvider, googleVitals: googleVitals, sleepPerformanceScore: sleep.sleepPerformanceScore, recoveryHistorySoFar: results.recovery)
+            results.recovery.append(recovery)
+
+            let strain = try await strainTask
+            results.strain.append(strain)
+            #if DEBUG
+            print("[History] \(day.formatted(date: .numeric, time: .omitted)) fertig nach \(Int(Date().timeIntervalSince(dayStart) * 1000))ms")
+            #endif
+
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return results
+    }
+
+    /// Schreibt den Verlauf in den Store – vorher werden Schlafbedarf, Teilscores und Baselines aller Tage
+    /// aus den Rohwerten neu berechnet, damit gesicherte und frische Tage zusammenpassen (und ein
+    /// geänderter Schlaf-Grundbedarf sofort für den ganzen Verlauf gilt).
+    private func apply(_ results: DayResults, config: HealthHistoryConfig) {
+        var sleep = results.sleep
+        var recovery = results.recovery
+        rescore(sleep: &sleep, recovery: &recovery, strain: results.strain)
+        dataStore.sleepHistory = sleep
+        dataStore.strainHistory = results.strain
+        dataStore.recoveryHistory = recovery
+        historyConfig = config
+    }
+
+    /// Abgeleitete Werte aller Tage neu berechnen – rein im Speicher, ohne Abfragen.
+    private func rescore(sleep: inout [SleepMetrics], recovery: inout [RecoveryMetrics], strain: [StrainMetrics]) {
+        guard sleep.count == recovery.count, sleep.count == strain.count else { return }
+        for index in sleep.indices {
+            let night = scoredSleep(
+                sleep[index],
+                history: Array(sleep[max(0, index - 3)..<index]),
+                yesterdayStrain: index > 0 ? strain[index - 1].strainScore : nil
+            )
+            sleep[index] = night
+            recovery[index] = scoredRecovery(recovery[index], sleepPerformanceScore: night.sleepPerformanceScore, history: recovery[..<index])
+        }
+    }
+
+    /// Ältere Tage still nachladen (nach dem ersten Start oder einer langen Pause). Bricht ab, sobald ein
+    /// neues Laden beginnt; das nächste Laden setzt dann an derselben Stelle wieder an.
+    private func startBackfill(from first: Date, through last: Date, googleVitals: GoogleDailyVitalsBatch?, generation: Int, today: Date, calendar: Calendar) {
+        backfillTask = Task { [weak self] in
+            guard let self else { return }
+            guard let older = try? await self.computeDays(from: first, through: last, seed: DayResults(), googleVitals: googleVitals, today: today, calendar: calendar),
+                  !Task.isCancelled, generation == self.loadGeneration, let config = self.historyConfig,
+                  let expectedFirst = calendar.date(byAdding: .day, value: 1, to: last),
+                  let currentFirst = self.dataStore.sleepHistory.first?.date,
+                  calendar.isDate(currentFirst, inSameDayAs: expectedFirst) else { return }
+            #if DEBUG
+            print("[History] \(older.sleep.count) ältere Tage im Hintergrund nachgeladen")
+            #endif
+            let combined = DayResults(
+                sleep: older.sleep + self.dataStore.sleepHistory,
+                recovery: older.recovery + self.dataStore.recoveryHistory,
+                strain: older.strain + self.dataStore.strainHistory
+            )
+            self.apply(combined, config: config)
+            await self.loadStress(today: today, calendar: calendar)
+            self.saveHistoryCache()
+            if generation == self.loadGeneration { self.backfillTask = nil }
+        }
+    }
+
+    private func saveHistoryCache() {
+        guard let historyConfig else { return }
+        HealthHistoryCache.save(
+            sleep: dataStore.sleepHistory,
+            recovery: dataStore.recoveryHistory,
+            strain: dataStore.strainHistory,
+            config: historyConfig
+        )
     }
 
     /// Stresswerte der letzten 28 Tage (Wochenansicht, Wochenrückblick samt Vorwoche, Wochentags-Muster).
@@ -276,27 +439,7 @@ final class DashboardViewModel: ObservableObject {
         // Fallback greift dann automatisch, genau wie bei Apple-Health-Quellen ohne solche Samples.
         let effectiveTimeInBed = max(timeInBed, timeAsleep + awakeDuration)
 
-        let trailingDebt = SleepScoreCalculator.trailingSleepDebt(from: history, baseline: dataStore.userProfile.baselineSleepNeed)
-        let sleepNeed = SleepScoreCalculator.sleepNeed(
-            baseline: dataStore.userProfile.baselineSleepNeed,
-            trailingSleepDebt: trailingDebt,
-            yesterdayStrain: yesterdayStrain
-        )
-
-        let recentBedTimes = history.suffix(3).compactMap(\.bedTime) + [bedTime].compactMap { $0 }
-        let recentWakeTimes = history.suffix(3).compactMap(\.wakeTime) + [wakeTime].compactMap { $0 }
-
-        let sufficiency = SleepScoreCalculator.sufficiencyScore(timeAsleep: timeAsleep, sleepNeed: sleepNeed)
-        let efficiency = SleepScoreCalculator.efficiencyScore(timeAsleep: timeAsleep, timeInBed: effectiveTimeInBed)
-        let consistency = SleepScoreCalculator.consistencyScore(recentBedTimes: recentBedTimes, recentWakeTimes: recentWakeTimes)
-        let quality = SleepScoreCalculator.qualityScore(
-            remPercentage: timeAsleep > 0 ? remDuration / timeAsleep : 0,
-            deepPercentage: timeAsleep > 0 ? deepDuration / timeAsleep : 0,
-            awakeDuration: awakeDuration
-        )
-        let performance = SleepScoreCalculator.performanceScore(sufficiency: sufficiency, consistency: consistency, efficiency: efficiency, quality: quality)
-
-        return SleepMetrics(
+        let night = SleepMetrics(
             date: day,
             bedTime: bedTime,
             wakeTime: wakeTime,
@@ -307,14 +450,49 @@ final class DashboardViewModel: ObservableObject {
             deepDuration: deepDuration,
             coreDuration: coreDuration,
             awakeDuration: awakeDuration,
-            sleepNeed: sleepNeed,
-            sleepDebt: max(0, sleepNeed - timeAsleep),
-            sleepEfficiency: efficiency,
-            sleepConsistencyScore: consistency,
-            sleepSufficiencyScore: sufficiency,
-            sleepQualityScore: quality,
-            sleepPerformanceScore: performance
+            sleepNeed: 0,
+            sleepDebt: 0,
+            sleepEfficiency: 0,
+            sleepConsistencyScore: 0,
+            sleepSufficiencyScore: 0,
+            sleepQualityScore: 0,
+            sleepPerformanceScore: 0
         )
+        return scoredSleep(night, history: history, yesterdayStrain: yesterdayStrain)
+    }
+
+    /// Schlafbedarf und Scores einer Nacht aus ihren Rohwerten (Dauern, Bett-/Aufwachzeit) und den
+    /// Vornächten – ohne Abfragen, daher auch für gesicherte Tage nutzbar (siehe `rescore`).
+    private func scoredSleep(_ night: SleepMetrics, history: [SleepMetrics], yesterdayStrain: Double?) -> SleepMetrics {
+        let baseline = dataStore.userProfile.baselineSleepNeed
+        let trailingDebt = SleepScoreCalculator.trailingSleepDebt(from: history, baseline: baseline)
+        let sleepNeed = SleepScoreCalculator.sleepNeed(
+            baseline: baseline,
+            trailingSleepDebt: trailingDebt,
+            yesterdayStrain: yesterdayStrain
+        )
+
+        let recentBedTimes = history.suffix(3).compactMap(\.bedTime) + [night.bedTime].compactMap { $0 }
+        let recentWakeTimes = history.suffix(3).compactMap(\.wakeTime) + [night.wakeTime].compactMap { $0 }
+
+        let sufficiency = SleepScoreCalculator.sufficiencyScore(timeAsleep: night.timeAsleep, sleepNeed: sleepNeed)
+        let efficiency = SleepScoreCalculator.efficiencyScore(timeAsleep: night.timeAsleep, timeInBed: night.timeInBed)
+        let consistency = SleepScoreCalculator.consistencyScore(recentBedTimes: recentBedTimes, recentWakeTimes: recentWakeTimes)
+        let quality = SleepScoreCalculator.qualityScore(
+            remPercentage: night.remPercentage,
+            deepPercentage: night.deepPercentage,
+            awakeDuration: night.awakeDuration
+        )
+
+        var result = night
+        result.sleepNeed = sleepNeed
+        result.sleepDebt = max(0, sleepNeed - night.timeAsleep)
+        result.sleepEfficiency = efficiency
+        result.sleepConsistencyScore = consistency
+        result.sleepSufficiencyScore = sufficiency
+        result.sleepQualityScore = quality
+        result.sleepPerformanceScore = SleepScoreCalculator.performanceScore(sufficiency: sufficiency, consistency: consistency, efficiency: efficiency, quality: quality)
+        return result
     }
 
     /// Belastung läuft bewusst IMMER über Apple Health, unabhängig vom Tag (anders als Schlaf/Erholung,
@@ -436,49 +614,60 @@ final class DashboardViewModel: ObservableObject {
         let skinTemp = try await skinTempTask
         let spo2 = try await spo2Task
         let bodyWeight = try await bodyWeightTask
-        // VO2max wird von Apple/Google nicht täglich neu gemessen (typischerweise alle paar Tage bis
-        // Wochen) – an Tagen ohne frischen Wert den letzten bekannten Wert übernehmen, statt eine Lücke
-        // in Kachel/Verlauf zu zeigen.
-        let vo2Max = try await vo2MaxTask ?? recoveryHistorySoFar.last(where: { $0.vo2Max != nil })?.vo2Max
+        let vo2Max = try await vo2MaxTask
 
-        let rhrValues = recoveryHistorySoFar.suffix(30).compactMap(\.restingHeartRate)
-        let hrvValues = recoveryHistorySoFar.suffix(30).compactMap(\.heartRateVariability)
-        let respValues = recoveryHistorySoFar.suffix(30).compactMap(\.respiratoryRate)
-        let tempValues = recoveryHistorySoFar.suffix(30).compactMap(\.skinTemperature)
-
-        let rhrBaselineMean = rhrValues.count >= 5 ? Statistics.mean(rhrValues) : nil
-        let rhrBaselineStdDev = rhrValues.count >= 5 ? Statistics.standardDeviation(rhrValues) : nil
-        let hrvBaselineMean = hrvValues.count >= 5 ? Statistics.mean(hrvValues) : nil
-        let hrvBaselineStdDev = hrvValues.count >= 5 ? Statistics.standardDeviation(hrvValues) : nil
-        let respBaseline = respValues.count >= 5 ? Statistics.mean(respValues) : nil
-        let tempBaseline = tempValues.count >= 5 ? Statistics.mean(tempValues) : nil
-
-        let score = RecoveryScoreCalculator.recoveryScore(
-            rhr: rhr, rhrHistory: rhrValues,
-            hrv: hrv, hrvHistory: hrvValues,
-            sleepPerformanceScore: sleepPerformanceScore,
-            respiratoryRate: respiratoryRate, respiratoryRateBaseline: respBaseline,
-            skinTemperature: skinTemp, skinTemperatureBaseline: tempBaseline,
-            spo2: spo2
-        )
-
-        return RecoveryMetrics(
+        let measured = RecoveryMetrics(
             date: day,
             restingHeartRate: rhr,
-            rhrBaselineMean: rhrBaselineMean,
-            rhrBaselineStdDev: rhrBaselineStdDev,
+            rhrBaselineMean: nil,
+            rhrBaselineStdDev: nil,
             heartRateVariability: hrv,
-            heartRateVariabilityBaseline: hrvBaselineMean,
-            heartRateVariabilityBaselineStdDev: hrvBaselineStdDev,
+            heartRateVariabilityBaseline: nil,
+            heartRateVariabilityBaselineStdDev: nil,
             respiratoryRate: respiratoryRate,
-            respiratoryRateBaseline: respBaseline,
+            respiratoryRateBaseline: nil,
             skinTemperature: skinTemp,
-            skinTemperatureBaseline: tempBaseline,
+            skinTemperatureBaseline: nil,
             bloodOxygen: spo2,
             bodyWeightKg: bodyWeight,
             vo2Max: vo2Max,
-            sleepPerformanceScore: sleepPerformanceScore,
-            recoveryScore: score
+            sleepPerformanceScore: nil,
+            recoveryScore: 0
         )
+        return scoredRecovery(measured, sleepPerformanceScore: sleepPerformanceScore, history: recoveryHistorySoFar[...])
+    }
+
+    /// Baselines und Erholungs-Score eines Tages aus seinen Messwerten und den 30 Vortagen – ohne Abfragen,
+    /// daher auch für gesicherte Tage nutzbar (siehe `rescore`).
+    private func scoredRecovery(_ day: RecoveryMetrics, sleepPerformanceScore: Double, history: ArraySlice<RecoveryMetrics>) -> RecoveryMetrics {
+        let rhrValues = history.suffix(30).compactMap(\.restingHeartRate)
+        let hrvValues = history.suffix(30).compactMap(\.heartRateVariability)
+        let respValues = history.suffix(30).compactMap(\.respiratoryRate)
+        let tempValues = history.suffix(30).compactMap(\.skinTemperature)
+
+        let respBaseline = respValues.count >= 5 ? Statistics.mean(respValues) : nil
+        let tempBaseline = tempValues.count >= 5 ? Statistics.mean(tempValues) : nil
+
+        var result = day
+        result.rhrBaselineMean = rhrValues.count >= 5 ? Statistics.mean(rhrValues) : nil
+        result.rhrBaselineStdDev = rhrValues.count >= 5 ? Statistics.standardDeviation(rhrValues) : nil
+        result.heartRateVariabilityBaseline = hrvValues.count >= 5 ? Statistics.mean(hrvValues) : nil
+        result.heartRateVariabilityBaselineStdDev = hrvValues.count >= 5 ? Statistics.standardDeviation(hrvValues) : nil
+        result.respiratoryRateBaseline = respBaseline
+        result.skinTemperatureBaseline = tempBaseline
+        // VO2max wird von Apple/Google nicht täglich neu gemessen (typischerweise alle paar Tage bis
+        // Wochen) – an Tagen ohne frischen Wert den letzten bekannten Wert übernehmen, statt eine Lücke
+        // in Kachel/Verlauf zu zeigen.
+        result.vo2Max = day.vo2Max ?? history.last(where: { $0.vo2Max != nil })?.vo2Max
+        result.sleepPerformanceScore = sleepPerformanceScore
+        result.recoveryScore = RecoveryScoreCalculator.recoveryScore(
+            rhr: day.restingHeartRate, rhrHistory: rhrValues,
+            hrv: day.heartRateVariability, hrvHistory: hrvValues,
+            sleepPerformanceScore: sleepPerformanceScore,
+            respiratoryRate: day.respiratoryRate, respiratoryRateBaseline: respBaseline,
+            skinTemperature: day.skinTemperature, skinTemperatureBaseline: tempBaseline,
+            spo2: day.bloodOxygen
+        )
+        return result
     }
 }

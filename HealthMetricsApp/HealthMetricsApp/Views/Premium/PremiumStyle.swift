@@ -412,12 +412,16 @@ enum PremiumFormat {
 
     /// Ganze Zahl mit deutschem Tausenderpunkt, z.B. "6.842".
     static func num(_ value: Double) -> String {
+        integerFormatter.string(from: NSNumber(value: value.rounded())) ?? "\(Int(value.rounded()))"
+    }
+
+    private static let integerFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
         formatter.locale = germanLocale
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value.rounded())) ?? "\(Int(value.rounded()))"
-    }
+        return formatter
+    }()
 
     /// Dauer als "7:24" (Stunden:Minuten).
     static func duration(_ interval: TimeInterval) -> String {

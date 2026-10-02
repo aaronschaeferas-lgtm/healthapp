@@ -5,7 +5,8 @@ import Combine
 /// später eine eigene, separate App werden) und deshalb nicht mehr verdrahtet: nur noch der frühere
 /// "Fitness"-Tab, daher auch kein Tab-Switcher mehr. Die zugehörigen Views/Stores/Models (u.a.
 /// `BudgetStore`, `TodoStore`, `HouseholdSyncStore`, `MonthlyBudgetCard`, `NutritionCard`, `TodoCard`)
-/// bleiben unverändert im Projekt, damit sich die separate App später ohne Verlust daraus aufbauen lässt.
+/// bleiben unverändert im Ordner, damit sich die separate App später ohne Verlust daraus aufbauen lässt –
+/// sind aber per `excludes` in project.yml aus dem Build genommen.
 ///
 /// Premium-Update: Startseite mit Tagesform-Karte (Hero B), Abendmodus (20:00–03:59, Abend-Karte oben),
 /// Morgen-Check-in (Banner + automatischer Start), Wochenrückblick-Hinweis und neuen Unterseiten, die sich
@@ -131,7 +132,7 @@ struct DashboardView: View {
     }
 
     var workoutRows: [WorkoutDisplayEntry] {
-        WorkoutDisplayEntry.combined(history: trainingStore.history, activities: dataStore.strainHistory.flatMap(\.workouts))
+        WorkoutDisplayEntry.combined(store: trainingStore, strainHistory: dataStore.strainHistory)
     }
 
     var journalTags: JournalTagSource {
@@ -139,12 +140,7 @@ struct DashboardView: View {
     }
     var isEvening: Bool { SleepPlan.isEvening(now) }
 
-    var dateText: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EEEE, d. MMMM"
-        return formatter.string(from: now)
-    }
+    var dateText: String { PremiumFormat.headerDate(now) }
 
     /// Zeitabhängige Begrüßung (ohne die frühere leichte Drehung).
     var greeting: String {
@@ -180,7 +176,7 @@ struct DashboardView: View {
             recoveryHistory: dataStore.recoveryHistory,
             strainHistory: dataStore.strainHistory,
             stressHistory: dataStore.stressHistory,
-            workoutRows: WorkoutDisplayEntry.combined(history: trainingStore.history, activities: dataStore.strainHistory.flatMap(\.workouts)),
+            workoutRows: WorkoutDisplayEntry.combined(store: trainingStore, strainHistory: dataStore.strainHistory),
             trainingDone: trainingStore.doneCount(inWeekOf: start),
             trainingGoal: fitnessGoalsStore.targetWeeklyWorkouts,
             checkIns: checkInStore.entries
@@ -323,6 +319,13 @@ struct DashboardView: View {
             if launch == .splash { splashReady() }
             // Tour ohne Werte ergibt keinen Sinn – dann direkt zur Startseite (Tour später über die Zeile).
             if launch == .tour, dataStore.today == nil, dataStore.todayRecovery == nil { abortTour() }
+        }
+        // Gesicherter Verlauf reicht bis heute: Start- und Abendanimation nicht auf das frische Laden warten
+        // lassen (die Morgen-Tour dagegen schon – sie erklärt die Werte der letzten Nacht).
+        .onChange(of: viewModel.hasCurrentCachedData) { _, current in
+            guard current, launch == .splash || launch == .evening else { return }
+            dataLoaded = true
+            if launch == .splash { splashReady() }
         }
         .onChange(of: viewModel.errorMessage) { _, message in
             guard message != nil else { return }

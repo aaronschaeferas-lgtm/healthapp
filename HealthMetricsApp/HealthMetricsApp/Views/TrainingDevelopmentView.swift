@@ -24,6 +24,8 @@ struct TrainingDevelopmentView: View {
     @State private var detailExercise: String?
     /// Eigene Seite "Kraft · Fortschritt pro Übung".
     @State private var showingStrength = false
+    /// Zwischengespeicherter Kraft-Fortschritt – neu nur, wenn sich Einheiten oder Vorlagen ändern.
+    @State private var progressMemo = ExerciseProgressMemo()
 
     enum Period: String, CaseIterable, Identifiable {
         case fourWeeks = "4w", threeMonths = "3m", sixMonths = "6m", oneYear = "1y"
@@ -70,7 +72,7 @@ struct TrainingDevelopmentView: View {
     /// Manuell erfasste Einheiten UND automatisch aus Apple Health erkannte Workouts (siehe
     /// `WorkoutDisplayEntry`), damit z.B. Läufe der Uhr mitzählen.
     private var allEntries: [WorkoutDisplayEntry] {
-        WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
+        WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
     }
 
     var body: some View {
@@ -437,7 +439,7 @@ struct TrainingDevelopmentView: View {
     // MARK: - Kraft · Fortschritt pro Übung
 
     private var exerciseProgress: [ExerciseProgress] {
-        ExerciseProgress.build(history: store.history, templates: store.templates)
+        progressMemo.progress(store: store)
     }
 
     /// Übungen mit mindestens einer Einheit im Zeitraum.
@@ -978,5 +980,19 @@ private struct TrendTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .subTile(padding: 14)
+    }
+}
+
+/// Referenztyp im `@State`: Schreiben beim Zeichnen löst kein erneutes Zeichnen aus.
+@MainActor
+private final class ExerciseProgressMemo {
+    private var key: (history: Int, templates: Int)?
+    private var cached: [ExerciseProgress] = []
+
+    func progress(store: TrainingAvatarStore) -> [ExerciseProgress] {
+        if let key, key.history == store.historyRevision, key.templates == store.templatesRevision { return cached }
+        cached = ExerciseProgress.build(history: store.history, templates: store.templates)
+        key = (store.historyRevision, store.templatesRevision)
+        return cached
     }
 }

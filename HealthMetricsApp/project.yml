@@ -23,6 +23,23 @@ targets:
       - path: HealthMetricsApp
         excludes:
           - "Resources/HealthMetricsApp.entitlements"
+          # Ruhender Haushalts-Code (Budget, Einkauf, Rezepte, To-dos, Haushalts-Sync) – bleibt für eine
+          # spätere eigene App im Ordner, wird aber nicht mehr mitkompiliert (schnellerer Build, kleinere App).
+          - "Views/Components/BudgetGaugeCard.swift"
+          - "Views/Components/BudgetGaugeView.swift"
+          - "Views/Components/MonthlyBudgetCard.swift"
+          - "Views/Components/NutritionCard.swift"
+          - "Views/Components/RecipeSheetView.swift"
+          - "Views/Components/ShoppingListsCard.swift"
+          - "Views/Components/TodoCard.swift"
+          - "Views/Components/HouseholdSyncSheet.swift"
+          - "Models/BudgetModels.swift"
+          - "Models/BudgetStore.swift"
+          - "Models/HouseholdSyncStore.swift"
+          - "Models/RecipeModels.swift"
+          - "Models/TodoItem.swift"
+          - "Services/CloudSyncService.swift"
+          - "Services/FirebaseConfig.swift"
       - path: Shared
     dependencies:
       - target: HealthWidgets

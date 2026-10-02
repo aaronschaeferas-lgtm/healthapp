@@ -295,28 +295,50 @@ final class GoogleHealthService: HealthDataProvider {
 
     /// RFC-3339-Zeitstempel (UTC, "Z"-Suffix) für physische Zeitfilter (Sample-/Intervall-Datentypen).
     private static func rfc3339(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.string(from: date)
+        plainISOFormatter.string(from: date)
     }
 
     /// Lokale Wanduhrzeit ohne Zeitzonen-Suffix, für "civil time"-Filter (z.B. Schlaf-/Exercise-Sessions).
     private static func civil(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-        return formatter.string(from: date)
+        civilFormatter.timeZone = .current
+        return civilFormatter.string(from: date)
     }
 
     /// Reines Datum (ohne Uhrzeit) für Tages-Zusammenfassungs-Datentypen (RHR, Atemfrequenz, SpO2, …).
     private static func isoDate(_ date: Date) -> String {
+        isoDateFormatter.timeZone = .current
+        return isoDateFormatter.string(from: date)
+    }
+
+    // Einmal angelegt statt pro Wert – beim Laden werden Hunderte Zeitstempel formatiert/gelesen.
+    // Die lokalen Formate bekommen vor jeder Nutzung die aktuelle Zeitzone (Reisen).
+    private static let plainISOFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    private static let fractionalISOFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    private static let civilFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return formatter
+    }()
+
+    private static let isoDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
-    }
+        return formatter
+    }()
 
     /// Für "daily_*"-Datentypen (Tages-Zusammenfassungen, per `date`-Feld statt Uhrzeit gefiltert): das
     /// von `DashboardViewModel` übergebene `start` stammt aus `DateHelpers.recoveryWindow` und reicht
@@ -332,12 +354,8 @@ final class GoogleHealthService: HealthDataProvider {
 
     private static func parseDate(_ string: String?) -> Date? {
         guard let string else { return nil }
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = withFraction.date(from: string) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return plain.date(from: string)
+        if let date = fractionalISOFormatter.date(from: string) { return date }
+        return plainISOFormatter.date(from: string)
     }
 
     private static func mapSleepStage(_ type: String?) -> SleepStage {

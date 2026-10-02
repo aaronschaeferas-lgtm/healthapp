@@ -153,9 +153,19 @@ struct BusyDay: Equatable {
 // MARK: - Speicher (ohne Actor – auch aus Strukturen wie `PlannerDayContext` lesbar)
 
 enum WeekPlanStorage {
+    /// Bereits gelesene Wochen (auch "kein Plan") – der Planer fragt bei jedem Zeichnen nach, das JSON
+    /// wird so nur einmal dekodiert. `save` aktualisiert den Eintrag.
+    private static var cache: [String: WeekPlan?] = [:]
+    private static let lock = NSLock()
+
     static func load(weekStart: Date) -> WeekPlan? {
-        guard let data = UserDefaults.standard.data(forKey: WeekPlan.storageKey(weekStart)) else { return nil }
-        return try? JSONDecoder().decode(WeekPlan.self, from: data)
+        let key = WeekPlan.storageKey(weekStart)
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = cache[key] { return cached }
+        let plan = UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(WeekPlan.self, from: $0) }
+        cache[key] = .some(plan)
+        return plan
     }
 
     static func load(containing date: Date) -> WeekPlan? {
@@ -165,6 +175,9 @@ enum WeekPlanStorage {
     static func save(_ plan: WeekPlan) {
         guard let data = try? JSONEncoder().encode(plan) else { return }
         UserDefaults.standard.set(data, forKey: plan.key)
+        lock.lock()
+        cache[plan.key] = .some(plan)
+        lock.unlock()
     }
 
     /// Übernommene Einheiten eines Tages als Planer-Termine (Art "Training").

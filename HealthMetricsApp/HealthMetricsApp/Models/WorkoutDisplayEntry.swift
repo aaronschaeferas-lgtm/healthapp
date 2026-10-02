@@ -71,3 +71,35 @@ struct WorkoutDisplayEntry: Identifiable {
         return rows.sorted { $0.date > $1.date }
     }
 }
+
+extension WorkoutDisplayEntry {
+    /// Wie `combined(history:activities:)`, aber zwischengespeichert: Der Abgleich von Einheiten und
+    /// Health-Workouts läuft sonst bei jedem Neuzeichnen (Startseite, Training, Wochenplanung …) erneut.
+    /// Neu berechnet wird nur, wenn sich die Einheiten oder die geladenen Workouts geändert haben.
+    @MainActor
+    static func combined(store: TrainingAvatarStore, strainHistory: [StrainMetrics]) -> [WorkoutDisplayEntry] {
+        WorkoutRowsMemo.shared.rows(store: store, activities: strainHistory.flatMap(\.workouts))
+    }
+}
+
+@MainActor
+private final class WorkoutRowsMemo {
+    static let shared = WorkoutRowsMemo()
+
+    private var storeID: ObjectIdentifier?
+    private var revision = -1
+    private var activityIDs: [UUID] = []
+    private var cached: [WorkoutDisplayEntry] = []
+
+    func rows(store: TrainingAvatarStore, activities: [WorkoutSummary]) -> [WorkoutDisplayEntry] {
+        let ids = activities.map(\.id)
+        if storeID == ObjectIdentifier(store), revision == store.historyRevision, activityIDs == ids {
+            return cached
+        }
+        cached = WorkoutDisplayEntry.combined(history: store.history, activities: activities)
+        storeID = ObjectIdentifier(store)
+        revision = store.historyRevision
+        activityIDs = ids
+        return cached
+    }
+}

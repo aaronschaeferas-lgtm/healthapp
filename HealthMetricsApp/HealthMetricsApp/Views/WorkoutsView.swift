@@ -60,7 +60,7 @@ struct WorkoutsView: View {
     private var thisWeekRows: [WorkoutDisplayEntry] {
         let calendar = DateHelpers.mondayFirstCalendar
         guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return [] }
-        let allRows = WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
+        let allRows = WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
         return allRows.filter { calendar.isDate($0.date, equalTo: weekStart, toGranularity: .weekOfYear) }
     }
     private var thisWeekMinutes: Int { thisWeekRows.reduce(0) { $0 + $1.durationMinutes } }
@@ -286,7 +286,7 @@ struct WorkoutsView: View {
     }
 
     private var filteredRows: [WorkoutDisplayEntry] {
-        let all = WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
+        let all = WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
         return filter == .all ? all : all.filter { filter.matches($0.type) }
     }
 
@@ -424,13 +424,17 @@ private func relativeDayLabel(_ date: Date) -> String {
     if calendar.isDateInYesterday(date) { return "Gestern" }
     let days = calendar.dateComponents([.day], from: date, to: Date()).day ?? 0
     if days < 7 {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EE"
-        return formatter.string(from: date)
+        return relativeWeekdayFormatter.string(from: date)
     }
     return "vor \(days) Tagen"
 }
+
+private let relativeWeekdayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "de_DE")
+    formatter.dateFormat = "EE"
+    return formatter
+}()
 
 /// Sieben Wochentags-Punkte (Mo–So), grün eingefärbt am Tag einer auf das Ziel angerechneten Einheit.
 private struct WeekdayDotsRow: View {

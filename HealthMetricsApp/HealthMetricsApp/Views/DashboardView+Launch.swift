@@ -41,16 +41,13 @@ extension DashboardView {
     }
 
     var eveningIntroContent: EveningIntroView.Content {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "de_DE")
-        formatter.dateFormat = "EEEE, d. MMMM"
         let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
         let plan = sleepPlan
         let state = plannerStore.state(for: Self.eveningDay(now))
         let strain = dataStore.todayStrain
         let progress = eveningRoutineProgress
         return EveningIntroView.Content(
-            dateText: formatter.string(from: now),
+            dateText: PremiumFormat.headerDate(now),
             greeting: name.isEmpty ? "Guten Abend" : "Guten Abend, \(name)",
             bedtime: plan.bedtime,
             windDown: plan.windDown,

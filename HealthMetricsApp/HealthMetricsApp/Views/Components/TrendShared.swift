@@ -63,13 +63,17 @@ func trendFormat(_ value: Double, decimals: Int) -> String {
     String(format: "%.\(decimals)f", value)
 }
 
-func trendAxisLabel(for date: Date, range: TrendRange) -> String {
+private let trendWeekdayFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "de_DE")
+    formatter.dateFormat = "EE"
+    return formatter
+}()
+
+func trendAxisLabel(for date: Date, range: TrendRange) -> String {
     switch range {
     case .week:
-        formatter.dateFormat = "EE"
-        return formatter.string(from: date)
+        return trendWeekdayFormatter.string(from: date)
     case .month:
         let week = Calendar.current.component(.weekOfYear, from: date)
         return "KW \(week)"

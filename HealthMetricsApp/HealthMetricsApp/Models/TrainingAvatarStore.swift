@@ -20,8 +20,16 @@ enum TrainingRank {
 /// dem Takt geraten könnte.
 @MainActor
 final class TrainingAvatarStore: ObservableObject {
-    @Published private(set) var history: [WorkoutSessionEntry]
-    @Published private(set) var templates: [WorkoutTemplate]
+    @Published private(set) var history: [WorkoutSessionEntry] {
+        didSet { historyRevision &+= 1 }
+    }
+    /// Zählt jede Änderung an `history` – Schlüssel für zwischengespeicherte Auswertungen
+    /// (siehe `WorkoutDisplayEntry.combined(store:strainHistory:)`).
+    private(set) var historyRevision = 0
+    @Published private(set) var templates: [WorkoutTemplate] {
+        didSet { templatesRevision &+= 1 }
+    }
+    private(set) var templatesRevision = 0
     /// Das gerade laufende Live-Training, falls eines gestartet und noch nicht beendet wurde (siehe
     /// `LiveWorkoutDraft`) – überlebt App-Neustarts.
     @Published private(set) var liveDraft: LiveWorkoutDraft?

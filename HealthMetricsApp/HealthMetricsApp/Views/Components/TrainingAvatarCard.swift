@@ -31,7 +31,7 @@ struct TrainingAvatarCard: View {
     /// mitgezählt, obwohl der schon zur Vorwoche gehört).
     private var weekRows: [WorkoutDisplayEntry] {
         let calendar = DateHelpers.mondayFirstCalendar
-        let allRows = WorkoutDisplayEntry.combined(history: store.history, activities: strainHistory.flatMap(\.workouts))
+        let allRows = WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
         return allRows.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear) }
     }
 

@@ -7,9 +7,12 @@ import Combine
 final class HealthKitDataStore: ObservableObject {
     @Published var userProfile: UserProfile
 
-    @Published var sleepHistory: [SleepMetrics] = []
-    @Published var recoveryHistory: [RecoveryMetrics] = []
-    @Published var strainHistory: [StrainMetrics] = []
+    @Published var sleepHistory: [SleepMetrics] = [] { didSet { historyRevision &+= 1 } }
+    @Published var recoveryHistory: [RecoveryMetrics] = [] { didSet { historyRevision &+= 1 } }
+    @Published var strainHistory: [StrainMetrics] = [] { didSet { historyRevision &+= 1 } }
+    /// Zählt jede Änderung am Verlauf – Schlüssel für zwischengespeicherte Auswertungen in den Views
+    /// (z.B. AyriAge), damit die nicht bei jedem Neuzeichnen alles neu berechnen.
+    private(set) var historyRevision = 0
     /// Stresswerte der letzten 28 Tage (siehe `StressCalculator`), ältester zuerst.
     @Published var stressHistory: [StressDay] = []
 

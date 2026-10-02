@@ -24,6 +24,8 @@ struct BodyAgeView: View {
     /// Manuell eingetragenes Geburtsdatum (Sekunden seit 1970, 0 = keins) – hat Vorrang vor Apple Health.
     @AppStorage("hm.birthDate") private var storedBirthDate: Double = 0
     @State private var showingBirthDatePicker = false
+    /// Zwischengespeicherte Berechnung (Ergebnis, Verlauf, Hebel) – neu nur bei geänderten Daten.
+    @State private var memo = BodyAgeMemo()
 
     private var birthDate: Date? {
         storedBirthDate > 0 ? Date(timeIntervalSince1970: storedBirthDate) : dataStore.userProfile.dateOfBirth
@@ -32,9 +34,9 @@ struct BodyAgeView: View {
     private var sex: UserProfile.BiologicalSex { dataStore.userProfile.biologicalSex }
 
     var body: some View {
-        let cutoff = BodyAgeCalculator.cutoff()
-        let available = BodyAgeCalculator.availableDays(sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: cutoff)
-        let result = ageResult(cutoff: cutoff, available: available)
+        let values = ageValues
+        let cutoff = values.cutoff
+        let result = values.result
         VStack(spacing: 0) {
             RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
                 InfoButton(info: .ayriAge, values: infoValues(result), size: 44, extra: infoExtra(result))
@@ -47,7 +49,7 @@ struct BodyAgeView: View {
             .animation(PremiumMotion.ease(0.9), value: showRest)
 
             FocusStackView(
-                sections: sections(result: result, cutoff: cutoff, available: available),
+                sections: sections(values),
                 resetToken: scrollToTopToken
             )
         }
@@ -62,9 +64,7 @@ struct BodyAgeView: View {
     // MARK: - Enthüllung (Teil 7)
 
     private var canShowValue: Bool {
-        birthDate != nil && BodyAgeCalculator.availableDays(
-            sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: BodyAgeCalculator.cutoff()
-        ) >= BodyAgeCalculator.minimumDays
+        birthDate != nil && ageValues.available >= BodyAgeCalculator.minimumDays
     }
 
     /// Einmal pro Tag beim ersten Öffnen des Bereichs.
@@ -95,28 +95,19 @@ struct BodyAgeView: View {
 
     /// Während der Enthüllung nur der Kopfbereich, danach Tempo, Verlauf, die drei Gruppen, Hebel,
     /// Simulator und das Geburtsdatum als eigene Bereiche.
-    private func sections(result: BodyAgeCalculator.Result?, cutoff: Date, available: Int) -> [FocusSection] {
+    private func sections(_ values: AgeValues) -> [FocusSection] {
         let color = AppPalette.age
-        guard let birthDate, let result else {
+        guard let result = values.result else {
             return [
                 FocusSection("AyriAge", color: color) {
-                    emptyState(available: available, hasBirthDate: self.birthDate != nil).fadeUp(1)
+                    emptyState(available: values.available, hasBirthDate: birthDate != nil).fadeUp(1)
                 },
             ]
         }
         let content = BodyAgeContent(
             result: result,
-            history: BodyAgeCalculator.history(
-                birthDate: birthDate, sex: sex, cutoff: cutoff,
-                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
-                strainHistory: dataStore.strainHistory, strengthDates: strengthDates
-            ),
-            // Hebel aus den letzten 4 Wochen bis heute – reagiert schneller als der 6-Monats-Wert.
-            leverFactors: BodyAgeCalculator.result(
-                birthDate: birthDate, sex: sex, cutoff: Calendar.current.startOfDay(for: Date()),
-                sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
-                strainHistory: dataStore.strainHistory, strengthDates: strengthDates, windowDays: 28
-            ).factors,
+            history: values.history,
+            leverFactors: values.leverFactors,
             sex: sex,
             preferences: preferences,
             reveal: revealStart,
@@ -163,14 +154,46 @@ struct BodyAgeView: View {
 
     // MARK: - Info
 
-    /// Ergebnis nur, wenn Geburtsdatum und genug Tage vorliegen.
-    private func ageResult(cutoff: Date, available: Int) -> BodyAgeCalculator.Result? {
-        guard let birthDate, available >= BodyAgeCalculator.minimumDays else { return nil }
-        return BodyAgeCalculator.result(
+    /// Alles, was die Ansicht aus dem Verlauf berechnet. Teuer (Ergebnis, 27 Verlaufspunkte, Hebel), daher
+    /// zwischengespeichert und nur neu berechnet, wenn sich Verlauf, Geburtsdatum, Krafttage oder der
+    /// Stichtag geändert haben – nicht bei jedem Neuzeichnen (Enthüllung, Scrollen, andere Bereiche).
+    private var ageValues: AgeValues {
+        let cutoff = BodyAgeCalculator.cutoff()
+        let today = Calendar.current.startOfDay(for: Date())
+        let key = BodyAgeMemo.Key(
+            birthDate: birthDate, sex: sex, cutoff: cutoff, today: today,
+            revision: dataStore.historyRevision, strengthDates: strengthDates
+        )
+        if let cached = memo.values, memo.key == key { return cached }
+        let values = computeValues(cutoff: cutoff, today: today)
+        memo.key = key
+        memo.values = values
+        return values
+    }
+
+    private func computeValues(cutoff: Date, today: Date) -> AgeValues {
+        let available = BodyAgeCalculator.availableDays(sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: cutoff)
+        // Ergebnis nur, wenn Geburtsdatum und genug Tage vorliegen.
+        guard let birthDate, available >= BodyAgeCalculator.minimumDays else {
+            return AgeValues(cutoff: cutoff, available: available, result: nil, history: [], leverFactors: [])
+        }
+        let result = BodyAgeCalculator.result(
             birthDate: birthDate, sex: sex, cutoff: cutoff,
             sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
             strainHistory: dataStore.strainHistory, strengthDates: strengthDates
         )
+        let history = BodyAgeCalculator.history(
+            birthDate: birthDate, sex: sex, cutoff: cutoff,
+            sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory, strengthDates: strengthDates
+        )
+        // Hebel aus den letzten 4 Wochen bis heute – reagiert schneller als der 6-Monats-Wert.
+        let lever = BodyAgeCalculator.result(
+            birthDate: birthDate, sex: sex, cutoff: today,
+            sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory, strengthDates: strengthDates, windowDays: 28
+        ).factors
+        return AgeValues(cutoff: cutoff, available: available, result: result, history: history, leverFactors: lever)
     }
 
     /// Eigene Werte für das ⓘ: Kalenderalter + Summe der Effekte = AyriAge.
@@ -955,4 +978,28 @@ private struct BodyAgeInfluencesCard: View {
             }
         }
     }
+}
+
+/// Berechnete AyriAge-Werte einer Ansicht.
+private struct AgeValues {
+    let cutoff: Date
+    let available: Int
+    let result: BodyAgeCalculator.Result?
+    let history: [BodyAgeCalculator.HistoryPoint]
+    let leverFactors: [BodyAgeCalculator.Factor]
+}
+
+/// Referenztyp im `@State`: Schreiben beim Zeichnen löst kein erneutes Zeichnen aus.
+private final class BodyAgeMemo {
+    struct Key: Equatable {
+        let birthDate: Date?
+        let sex: UserProfile.BiologicalSex
+        let cutoff: Date
+        let today: Date
+        let revision: Int
+        let strengthDates: [Date]
+    }
+
+    var key: Key?
+    var values: AgeValues?
 }
