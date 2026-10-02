@@ -570,27 +570,25 @@ private struct AgeScale: View {
                     .frame(width: 20, height: 20)
                     .shadow(color: AppPalette.age.opacity(0.6), radius: 10)
                     .offset(x: x(bodyAge) - 10, y: -1)
-                label(PremiumFormat.fix(bodyAge), caption: "AyriAge", color: AppPalette.age)
+                // Nur die Zahlen – die Farbe sagt, welche welche ist (Gold = AyriAge, Weiß = Kalender).
+                label(PremiumFormat.fix(bodyAge), color: AppPalette.age)
                     .frame(width: 70)
                     .offset(x: x(bodyAge) - 35 - (bodyAge < calendarAge ? 14 : -14), y: 26)
-                label(PremiumFormat.fix(calendarAge), caption: "Kalender", color: AppPalette.textPrimary)
+                label(PremiumFormat.fix(calendarAge), color: AppPalette.textPrimary)
                     .frame(width: 70)
                     .offset(x: x(calendarAge) - 35 + (bodyAge < calendarAge ? 22 : -22), y: 26)
             }
         }
-        .frame(height: 66)
+        .frame(height: 50)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("AyriAge \(PremiumFormat.fix(bodyAge)), Kalenderalter \(PremiumFormat.fix(calendarAge))")
     }
 
-    private func label(_ value: String, caption: String, color: Color) -> some View {
-        VStack(spacing: 1) {
-            Text(value)
-                .font(AppPalette.font(14, .bold))
-                .foregroundStyle(color)
-                .monospacedDigit()
-            Text(caption)
-                .font(AppPalette.font(12))
-                .foregroundStyle(AppPalette.textSecondary)
-        }
+    private func label(_ value: String, color: Color) -> some View {
+        Text(value)
+            .font(AppPalette.font(14, .bold))
+            .foregroundStyle(color)
+            .monospacedDigit()
     }
 }
 

@@ -289,9 +289,8 @@ struct AyriAgeRevealHero: View {
                 Text("\(Int(lower))")
                 Spacer()
                 (Text(PremiumFormat.fix(bodyAge)).bold().foregroundColor(Self.champagne)
-                 + Text(" AyriAge · ")
-                 + Text(PremiumFormat.fix(calendarAge)).bold().foregroundColor(AppPalette.textPrimary)
-                 + Text(" Kalender"))
+                 + Text("  ·  ")
+                 + Text(PremiumFormat.fix(calendarAge)).bold().foregroundColor(AppPalette.textPrimary))
                 Spacer()
                 Text("\(Int(upper))")
             }
