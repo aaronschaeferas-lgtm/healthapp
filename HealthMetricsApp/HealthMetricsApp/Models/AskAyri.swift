@@ -305,8 +305,7 @@ final class AskAyriModel: ObservableObject {
         return """
         Du bist AyriAI, der persönliche Gesundheits- und Trainingscoach der App Vela Health. Heute ist \(today).
         Regeln:
-        - Antworte auf Deutsch, per "du", knapp: text höchstens 2 kurze Sätze, closing 1 Satz, causes höchstens 3 \
-        Zeilen mit je höchstens 8 Wörtern – insgesamt höchstens 70 Wörter. Jeder Satz endet vollständig.
+        - Antworte auf Deutsch, per "du", kurz: höchstens etwa 120 Wörter für text + closing + causes zusammen.
         - Beziehe dich immer auf konkrete Werte aus den Daten unten (mit Datum/Wochentag). Erfinde keine Werte; \
         fehlen Daten, sag das ehrlich.
         - Keine medizinischen Diagnosen. Wirken Werte gesundheitlich auffällig, ergänze in closing den Satz \
@@ -329,7 +328,7 @@ final class AskAyriModel: ObservableObject {
         "sources": ["Datenquellen, z.B. Schlaf, HRV, Check-in 30.9."], \
         "followups": ["2–3 kurze Folgefragen, je höchstens 6 Wörter"]}
         chart nur, wenn eine Grafik die Antwort stützt (bars für bis 14 Tage, line für längere Verläufe), sonst "type": "none". \
-        causes darf leer sein (höchstens 3).
+        causes darf leer sein (höchstens 4).
         """
     }
 
@@ -527,7 +526,7 @@ final class AskAyriModel: ObservableObject {
                 highlight: (raw["highlight"] as? [String]) ?? []
             )
         }
-        let causes = ((json["causes"] as? [[String: Any]]) ?? []).prefix(3).compactMap { item -> AskAnswer.Cause? in
+        let causes = ((json["causes"] as? [[String: Any]]) ?? []).prefix(4).compactMap { item -> AskAnswer.Cause? in
             guard let text = (item["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
             return AskAnswer.Cause(icon: symbol(for: item["icon"] as? String), text: text)
         }

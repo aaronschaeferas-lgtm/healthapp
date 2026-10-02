@@ -69,8 +69,8 @@ enum FitnessBriefingService {
 
             \(summary)
 
-            Schreibe ein kurzes, persönliches Abend-Briefing auf Deutsch (höchstens 70 Wörter – lieber knapp und vollständig, KEIN \
-            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2 kurzen Absätzen, jeder Satz zu Ende):
+            Schreibe ein kurzes, persönliches Abend-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
+            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
             1. Ein knapper Rückblick auf den HEUTIGEN Tag bisher (Belastung/Aktivität) und die letzte Nacht.
             2. Eine konkrete Empfehlung für den restlichen Abend und die kommende Nacht (z.B. noch \
             Sport, Regeneration, Schlafenszeit), damit die Erholung für morgen passt.
@@ -84,8 +84,8 @@ enum FitnessBriefingService {
 
             \(summary)
 
-            Schreibe ein kurzes, persönliches Morgen-Briefing auf Deutsch (höchstens 70 Wörter – lieber knapp und vollständig, KEIN \
-            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2 kurzen Absätzen, jeder Satz zu Ende):
+            Schreibe ein kurzes, persönliches Morgen-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
+            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
             1. Ein knapper Rückblick auf den GESTRIGEN Tag (Belastung/Aktivität) und die letzte Nacht (Schlaf, Erholung).
             2. Eine konkrete, umsetzbare Empfehlung für HEUTE (z.B. Trainingsintensität, Regeneration, Schlaf).
             Sprich den Nutzer direkt an ("Du"), freundlich und motivierend, aber ehrlich – falls die Werte \

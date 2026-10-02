@@ -428,23 +428,24 @@ private struct AskAnswerView: View {
             }
 
             if !answer.followups.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(answer.followups, id: \.self) { question in
-                            Button { onFollowUp(question) } label: {
-                                Text(question)
-                                    .font(AppPalette.font(13.5, .bold))
-                                    .foregroundStyle(AppPalette.textPrimary)
-                                    .padding(.horizontal, 14)
-                                    .frame(height: 38)
-                                    .background(Color.white.opacity(0.05), in: Capsule())
-                                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-                            }
-                            .buttonStyle(PlayfulPressStyle())
+                // Folgefragen brechen in die nächste Zeile um, statt seitlich abgeschnitten zu werden.
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(answer.followups, id: \.self) { question in
+                        Button { onFollowUp(question) } label: {
+                            Text(question)
+                                .font(AppPalette.font(13.5, .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .frame(minHeight: 38)
+                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
                         }
+                        .buttonStyle(PlayfulPressStyle())
                     }
                 }
-                .scrollIndicators(.hidden)
                 .fadeUp(5)
             }
         }

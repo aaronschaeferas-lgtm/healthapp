@@ -547,10 +547,17 @@ struct HypnogramBlocks: View {
 
 // MARK: - Chips-Layout
 
-/// Umbrechendes Layout für Chips (Check-in).
+/// Umbrechendes Layout für Chips (Check-in, Folgefragen von Frag AyriAI). Ein Chip, der allein breiter als
+/// die Zeile wäre, bekommt die Zeilenbreite und bricht seinen Text um.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 10
     var lineSpacing: CGFloat = 10
+
+    private func chipSize(of subview: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let ideal = subview.sizeThatFits(.unspecified)
+        guard ideal.width > maxWidth, maxWidth.isFinite else { return ideal }
+        return subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -559,7 +566,7 @@ struct FlowLayout: Layout {
         var rowHeight: CGFloat = 0
         var widest: CGFloat = 0
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = chipSize(of: subview, maxWidth: maxWidth)
             if x > 0, x + size.width > maxWidth {
                 y += rowHeight + lineSpacing
                 x = 0
@@ -577,7 +584,7 @@ struct FlowLayout: Layout {
         var y = bounds.minY
         var rowHeight: CGFloat = 0
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = chipSize(of: subview, maxWidth: bounds.width)
             if x > bounds.minX, x + size.width > bounds.maxX {
                 y += rowHeight + lineSpacing
                 x = bounds.minX
