@@ -312,8 +312,11 @@ struct FocusStackView: View {
         var innerNow = inner
         var over = t
         if isTall(index, usable: usable) {
-            let target = inner + t
             let lower = minInner(index, usable: usable)
+            // `inner` kann ein Platzhalter sein ("unten ausrichten" = −10.000) – erst begrenzen, dann
+            // die Zugstrecke addieren. Sonst zählt der Platzhalter als riesiger Zug und die Spur schießt
+            // aus dem Bild (Bereich wirkt leer).
+            let target = min(0, max(lower, inner)) + t
             innerNow = min(0, max(lower, target))
             over = target - innerNow
         }
@@ -327,8 +330,8 @@ struct FocusStackView: View {
         let index = focus
         let tall = isTall(index, usable: usable)
         let lower = minInner(index, usable: usable)
-        let startInner = inner
-        let target = inner + translation
+        let startInner = min(0, max(lower, inner))
+        let target = startInner + translation
         let innerNow = tall ? min(0, max(lower, target)) : 0
         let over = tall ? target - innerNow : translation
 

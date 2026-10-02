@@ -133,8 +133,12 @@ struct GoalDetailView: View {
                                 weightChartCard
                             }
                         }
-                        FocusSection("Zielgewicht", color: color) { targetWeightCard }
-                        FocusSection("Maße", color: color) { measurementsCard }
+                        FocusSection("Ziel & Maße", color: color) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                targetWeightCard
+                                measurementsCard
+                            }
+                        }
                     case .steps:
                         // Wenig Inhalt – alles ein Bereich (lässt sich bei Bedarf innerhalb verschieben).
                         FocusSection("Schritte", color: color) {
@@ -150,16 +154,20 @@ struct GoalDetailView: View {
                         }
                     case .calories:
                         FocusSection("Woche", color: color) {
-                            weeklySummaryCard(
-                                points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal",
-                                subtitle: caloriesSubtitle
-                            )
+                            VStack(alignment: .leading, spacing: 16) {
+                                weeklySummaryCard(
+                                    points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal",
+                                    subtitle: caloriesSubtitle
+                                )
+                                weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
+                            }
                         }
-                        FocusSection("Verlauf", color: color) {
-                            weeklyChartCard(points: weeklyCalories, goal: nutritionGoalStore.calorieGoal, decimals: 0, unit: "kcal", note: caloriesNote)
+                        FocusSection("Bilanz & Makros", color: color) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                energyBalanceCard
+                                macrosCard
+                            }
                         }
-                        FocusSection("Energiebilanz", color: color) { energyBalanceCard }
-                        FocusSection("Makros", color: color) { macrosCard }
                     }
                 }
             }

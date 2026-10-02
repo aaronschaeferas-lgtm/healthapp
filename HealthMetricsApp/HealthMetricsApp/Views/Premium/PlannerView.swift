@@ -157,20 +157,28 @@ private struct PlannerMorningSection: View {
     }
 
     private func morningSections(context: PlannerDayContext, openCount: Int, color: Color) -> [FocusSection] {
-        var list: [FocusSection] = []
-        if let departedAt = state.departedAt {
-            list.append(FocusSection("Los-Check", color: color) { doneRow(departedAt).fadeUp(1) })
-        } else {
-            list.append(FocusSection("Los-Check", color: color) { losCheckCard(context).fadeUp(1) })
+        // Los-Check, "Heute" (Zeitleiste) und Top 3 bilden einen gemeinsamen Bereich; die Packliste folgt.
+        var list: [FocusSection] = [
+            FocusSection("Heute", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let departedAt = state.departedAt {
+                        doneRow(departedAt).fadeUp(1)
+                    } else {
+                        losCheckCard(context).fadeUp(1)
+                    }
+                    timelineCard(context).fadeUp(2)
+                    top3Section.fadeUp(3)
+                }
+            },
+        ]
+        if state.departedAt == nil {
             list.append(FocusSection("Packliste", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
-                    packSection(context).fadeUp(2)
-                    goButton(openCount: openCount).fadeUp(3)
+                    packSection(context).fadeUp(4)
+                    goButton(openCount: openCount).fadeUp(5)
                 }
             })
         }
-        list.append(FocusSection("Zeitleiste", color: color) { timelineCard(context).fadeUp(4) })
-        list.append(FocusSection("Top 3", color: color) { top3Section.fadeUp(5) })
         list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(6) })
         list.append(FocusSection("Notiz", color: color) { noteCard.fadeUp(7) })
         return list

@@ -22,8 +22,8 @@ struct TrainingDevelopmentView: View {
     @State private var cardMetric: ProgressMetric = .e1rm
     /// Geöffnete Übungs-Detailseite.
     @State private var detailExercise: String?
-    /// Übung in der Liste angetippt → zum Bereich mit der Übungskarte springen.
-    @State private var jump = FocusJump()
+    /// Eigene Seite "Kraft · Fortschritt pro Übung".
+    @State private var showingStrength = false
 
     enum Period: String, CaseIterable, Identifiable {
         case fourWeeks = "4w", threeMonths = "3m", sixMonths = "6m", oneYear = "1y"
@@ -87,10 +87,16 @@ struct TrainingDevelopmentView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
 
-                FocusStackView(sections: sections, bottomReserve: 20, jump: jump)
+                FocusStackView(sections: sections, bottomReserve: 20)
             }
-            .scaleEffect(detailExercise == nil ? 1 : 0.96)
-            .opacity(detailExercise == nil ? 1 : 0.6)
+            .scaleEffect(detailExercise == nil && !showingStrength ? 1 : 0.96)
+            .opacity(detailExercise == nil && !showingStrength ? 1 : 0.6)
+
+            if showingStrength {
+                strengthPage(progressList: exerciseProgress)
+                    .transition(.move(edge: .trailing))
+                    .zIndex(1)
+            }
 
             if let name = detailExercise, let progress = exerciseProgress.first(where: { $0.name == name }) {
                 ExerciseDetailView(progress: progress, store: store) {
@@ -103,8 +109,7 @@ struct TrainingDevelopmentView: View {
         .background(AppPalette.bgApp.ignoresSafeArea())
     }
 
-    /// Bereiche im Fokus-Modus: Trends, Wochen-Diagramm, Kraft (Übersicht + gewählte Übung), Übungsliste,
-    /// neue Bestwerte und Herzfrequenzzonen. Zeitraum-Umschalter und Kopf bleiben fest oben.
+    /// Bereiche im Fokus-Modus: Trends, Wochen-Diagramm, Einstieg zur Kraft-Seite und Herzfrequenzzonen. Zeitraum-Umschalter und Kopf bleiben fest oben.
     private var sections: [FocusSection] {
         let entries = allEntries
         let current = entries.filter { $0.date >= periodStart && $0.date <= periodEnd }
@@ -120,8 +125,8 @@ struct TrainingDevelopmentView: View {
                 weeklyCard(entries: entries, current: current, previous: previous).fadeUp(3)
             },
         ]
-        let strengthIndex = list.count
-        list += strengthSections(progressList: progressList, strengthIndex: strengthIndex, color: color)
+        // Kraft-Fortschritt pro Übung liegt auf einer eigenen Seite (normales Scrollen).
+        list.append(FocusSection("Kraft", color: color) { strengthEntryCard(progressList: progressList).fadeUp(4) })
         list.append(FocusSection("Zonen", color: color) { heartRateZonesCard.fadeUp(5) })
         return list
     }
@@ -443,7 +448,44 @@ struct TrainingDevelopmentView: View {
     private func groupName(_ progress: ExerciseProgress) -> String { progress.group ?? "Weitere" }
 
     @ViewBuilder
-    private func strengthSections(progressList: [ExerciseProgress], strengthIndex: Int, color: Color) -> [FocusSection] {
+    /// Einstieg in die Kraft-Seite: kompakte Karte mit Kennzahlen, Tippen öffnet die Seite.
+    private func strengthEntryCard(progressList: [ExerciseProgress]) -> some View {
+        let active = activeExercises(progressList)
+        let bests = active.reduce(0) { $0 + $1.prCount(since: periodStart) }
+        return Button {
+            withAnimation(PremiumMotion.push) { showingStrength = true }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "dumbbell.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .frame(width: 44, height: 44)
+                    .background(AppPalette.fillSuccess.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Kraft · Fortschritt pro Übung")
+                        .font(AppPalette.font(16, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text(active.isEmpty
+                         ? "Noch keine Krafteinheiten \(period.within)"
+                         : "\(active.count) Übungen · \(bests) \(bests == 1 ? "neuer Bestwert" : "neue Bestwerte")")
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+            .padding(18)
+            .playfulCard(padding: 0)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    /// Eigene Seite "Kraft · Fortschritt pro Übung" mit normalem Scrollen: Kennzahlen, Gruppen-Chips,
+    /// gewählte Übung, Übungslisten je Gruppe und neue Bestwerte.
+    private func strengthPage(progressList: [ExerciseProgress]) -> some View {
         let active = activeExercises(progressList)
         let groups = active.reduce(into: [String]()) { result, progress in
             let name = groupName(progress)
@@ -452,78 +494,89 @@ struct TrainingDevelopmentView: View {
         let filtered = active.filter { groupFilter == nil || groupName($0) == groupFilter }
         let selected = filtered.first { $0.name == selectedExercise } ?? filtered.first
 
-        var list: [FocusSection] = [
-            FocusSection("Kraft", color: color) {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Kraft · Fortschritt pro Übung")
-                            .font(AppPalette.font(22, .bold))
-                            .tracking(-0.4)
-                            .foregroundStyle(AppPalette.textPrimary)
-                        Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
-                            .font(AppPalette.font(13))
-                            .foregroundStyle(AppPalette.textSecondary)
-                    }
-                    .padding(.horizontal, 4)
-
-                    if active.isEmpty {
-                        Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
-                            .font(AppPalette.font(14))
-                            .foregroundStyle(AppPalette.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .subTile(padding: 16)
-                    } else {
-                        summaryTiles(active)
-
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 8) {
-                                chip("Alle", isActive: groupFilter == nil) { groupFilter = nil }
-                                ForEach(groups, id: \.self) { group in
-                                    chip(group, isActive: groupFilter == group) { groupFilter = group }
-                                }
-                            }
-                            .padding(.horizontal, 1)
-                        }
-                        .scrollIndicators(.hidden)
-
-                        if let selected {
-                            selectedCard(selected)
-                        }
-                    }
+        return ZStack {
+            ScreenGlow(style: .home)
+            VStack(spacing: 0) {
+                DetailHeader(title: "Kraft", dateText: period.caption, info: .exercise) {
+                    withAnimation(PremiumMotion.pop) { showingStrength = false }
                 }
-                .animation(.premium(0.35), value: groupFilter)
-                .fadeUp(4)
-            },
-        ]
-        guard !active.isEmpty else { return list }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
 
-        list.append(FocusSection("Übungen", color: color) {
-            VStack(alignment: .leading, spacing: 14) {
-                ForEach(groups.filter { groupFilter == nil || $0 == groupFilter }, id: \.self) { group in
-                    VStack(alignment: .leading, spacing: 10) {
-                        PremiumLabel(text: group)
-                            .padding(.horizontal, 4)
-                        GroupList {
-                            let rows = filtered.filter { groupName($0) == group }
-                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, progress in
-                                if index > 0 { GroupDivider(inset: 18) }
-                                exerciseRow(progress, isSelected: progress.name == selected?.name) {
-                                    withAnimation(.premium(0.35)) { selectedExercise = progress.name }
-                                    // Zur Übungskarte im Bereich "Kraft".
-                                    jump.go(to: strengthIndex)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
+                                .font(AppPalette.font(13))
+                                .foregroundStyle(AppPalette.textSecondary)
+                                .padding(.horizontal, 4)
+
+                            if active.isEmpty {
+                                Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
+                                    .font(AppPalette.font(14))
+                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .subTile(padding: 16)
+                            } else {
+                                summaryTiles(active)
+
+                                ScrollView(.horizontal) {
+                                    HStack(spacing: 8) {
+                                        chip("Alle", isActive: groupFilter == nil) { groupFilter = nil }
+                                        ForEach(groups, id: \.self) { group in
+                                            chip(group, isActive: groupFilter == group) { groupFilter = group }
+                                        }
+                                    }
+                                    .padding(.horizontal, 1)
                                 }
+                                .scrollIndicators(.hidden)
+
+                                if let selected {
+                                    selectedCard(selected)
+                                        .id("exerciseCard")
+                                }
+
+                                ForEach(groups.filter { groupFilter == nil || $0 == groupFilter }, id: \.self) { group in
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        PremiumLabel(text: group)
+                                            .padding(.horizontal, 4)
+                                            .padding(.top, 6)
+                                        GroupList {
+                                            let rows = filtered.filter { groupName($0) == group }
+                                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, progress in
+                                                if index > 0 { GroupDivider(inset: 18) }
+                                                exerciseRow(progress, isSelected: progress.name == selected?.name) {
+                                                    withAnimation(.premium(0.35)) { selectedExercise = progress.name }
+                                                    withAnimation(PremiumMotion.ease(0.6)) { proxy.scrollTo("exerciseCard", anchor: .top) }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                newBestsSection(active)
                             }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 48)
+                        .animation(.premium(0.35), value: groupFilter)
                     }
+                    .scrollIndicators(.hidden)
                 }
             }
-            .animation(.premium(0.35), value: groupFilter)
-        })
-        // Nur mit neuen Bestwerten im Zeitraum – sonst wäre der Bereich leer.
-        if active.contains(where: { progress in progress.sessions.contains { $0.isPR && $0.date >= periodStart } }) {
-            list.append(FocusSection("Bestwerte", color: color) { newBestsSection(active) })
         }
-        return list
+        .background(AppPalette.bgApp.ignoresSafeArea())
+        // Vom linken Rand wischen = zurück (wie bei den übrigen Unterseiten).
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20, coordinateSpace: .global)
+                .onEnded { value in
+                    if value.startLocation.x < 30, value.translation.width > 80, abs(value.translation.height) < 90 {
+                        withAnimation(PremiumMotion.pop) { showingStrength = false }
+                    }
+                }
+        )
     }
 
     private func summaryTiles(_ list: [ExerciseProgress]) -> some View {

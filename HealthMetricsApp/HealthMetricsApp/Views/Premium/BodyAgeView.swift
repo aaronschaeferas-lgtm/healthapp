@@ -321,21 +321,19 @@ private struct BodyAgeContent {
 
     func sections(showRest: Bool) -> [FocusSection] {
         let color = AppPalette.age
-        var list = [FocusSection("AyriAge", color: color) { heroSection }]
-        guard showRest else { return list }
-        list.append(FocusSection("Tempo", color: color) { tempoCard.fadeUp(2) })
-        list.append(FocusSection("Verlauf", color: color) { BodyAgeHistoryCard(history: history).fadeUp(3) })
-        for (index, group) in BodyAgeCalculator.Group.allCases.enumerated() {
-            list.append(FocusSection(group.title, color: color) {
-                VStack(alignment: .leading, spacing: 16) {
-                    // Die Überschrift steht über der ersten Gruppe.
-                    if index == 0 {
-                        influenceHeading.fadeUp(4)
-                    }
-                    groupCard(group).fadeUp(5)
+        // Zahl und Alterungstempo bilden einen gemeinsamen Bereich (Tempo erst nach der Enthüllung).
+        var list = [FocusSection("AyriAge", color: color) {
+            VStack(spacing: 16) {
+                heroSection
+                if showRest {
+                    tempoCard.fadeUp(2)
                 }
-            })
-        }
+            }
+        }]
+        guard showRest else { return list }
+        list.append(FocusSection("Verlauf", color: color) { BodyAgeHistoryCard(history: history).fadeUp(3) })
+        // Schlaf, Fitness und Herz gemeinsam in einer Karte, Details zugeklappt.
+        list.append(FocusSection("Einflüsse", color: color) { BodyAgeInfluencesCard(result: result).fadeUp(4) })
         if let lever {
             list.append(FocusSection("Hebel", color: color) { leverCard(lever).fadeUp(6) })
         }
@@ -351,25 +349,12 @@ private struct BodyAgeContent {
         }
     }
 
-    private var influenceHeading: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("Was dein Alter bestimmt")
-                .font(AppPalette.font(20, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
-        }
-        .padding(.horizontal, 4)
-    }
-
     // MARK: Hero
 
     private var difference: Double { result.bodyAge - result.calendarAge }
 
     private var hero: some View {
         VStack(spacing: 14) {
-            PremiumLabel(text: "Dein AyriAge", color: AppPalette.age, size: 11)
             AnimatedNumber(value: result.bodyAge, decimals: 1)
                 .font(AppPalette.font(96, .ultraLight))
                 .tracking(-5.5)
@@ -465,7 +450,7 @@ private struct BodyAgeContent {
 
     // MARK: Faktoren
 
-    private static func groupIcon(_ group: BodyAgeCalculator.Group) -> (String, Color) {
+    static func groupIcon(_ group: BodyAgeCalculator.Group) -> (String, Color) {
         switch group {
         case .sleep: return ("moon", AppPalette.accentBlue)
         case .fitness: return ("figure.run", AppPalette.accentCoral)
@@ -482,65 +467,6 @@ private struct BodyAgeContent {
     static func yearsText(_ value: Double, short: Bool) -> String {
         let text = PremiumFormat.signed(value, decimals: 1)
         return short ? "\(text) J." : "\(text) Jahre"
-    }
-
-    @ViewBuilder
-    private func groupCard(_ group: BodyAgeCalculator.Group) -> some View {
-        let factors = result.factors.filter { $0.group == group }
-        if !factors.isEmpty {
-            let icon = Self.groupIcon(group)
-            let sum = result.groupEffect(group)
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 14) {
-                    Image(systemName: icon.0)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(icon.1)
-                        .frame(width: 36, height: 36)
-                        .background(icon.1.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    Text(group.title)
-                        .font(AppPalette.font(17, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Spacer()
-                    Text(Self.yearsText(sum, short: false))
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(Self.effectColor(sum))
-                        .monospacedDigit()
-                }
-                ForEach(Array(factors.enumerated()), id: \.element.id) { index, factor in
-                    if index > 0 {
-                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
-                    }
-                    factorRow(factor)
-                }
-            }
-            .playfulCard()
-        }
-    }
-
-    private func factorRow(_ factor: BodyAgeCalculator.Factor) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 10) {
-                Text(factor.label)
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer(minLength: 6)
-                Text(factor.valueText)
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .monospacedDigit()
-                Text(Self.yearsText(factor.effect, short: true))
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(Self.effectColor(factor.effect))
-                    .monospacedDigit()
-                    .frame(minWidth: 56, alignment: .trailing)
-            }
-            CenterBar(value: factor.effect / BodyAgeCalculator.maxEffect, color: factor.effect < 0 ? AppPalette.fillSuccess : AppPalette.gold)
-            if !factor.optimum.isEmpty {
-                Text(factor.optimum)
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-        }
     }
 
     // MARK: Größter Hebel
@@ -919,6 +845,116 @@ private struct BodyAgeSimulator: View {
                 .tint(color)
                 .frame(height: 32)
                 .sensoryFeedback(.selection, trigger: value.wrappedValue)
+        }
+    }
+}
+
+/// "Was dein Alter bestimmt": Schlaf, Fitness und Herz in einer Karte – je Gruppe eine Zeile mit der
+/// Summe ihrer Effekte, die Einzelwerte klappen per Tippen auf (standardmäßig zu).
+private struct BodyAgeInfluencesCard: View {
+    let result: BodyAgeCalculator.Result
+    @State private var expanded: Set<BodyAgeCalculator.Group> = []
+
+    private var groups: [BodyAgeCalculator.Group] {
+        BodyAgeCalculator.Group.allCases.filter { group in result.factors.contains { $0.group == group } }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Was dein Alter bestimmt")
+                    .font(AppPalette.font(19, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+            .padding(.bottom, 8)
+
+            ForEach(Array(groups.enumerated()), id: \.element) { index, group in
+                if index > 0 {
+                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                }
+                groupRow(group)
+            }
+        }
+        .playfulCard()
+    }
+
+    private func groupRow(_ group: BodyAgeCalculator.Group) -> some View {
+        let icon = BodyAgeContent.groupIcon(group)
+        let sum = result.groupEffect(group)
+        let isOpen = expanded.contains(group)
+        let factors = result.factors.filter { $0.group == group }
+        return VStack(alignment: .leading, spacing: 12) {
+            Button {
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                    if isOpen { expanded.remove(group) } else { expanded.insert(group) }
+                }
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: icon.0)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(icon.1)
+                        .frame(width: 36, height: 36)
+                        .background(icon.1.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Text(group.title)
+                        .font(AppPalette.font(16, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer()
+                    Text(BodyAgeContent.yearsText(sum, short: false))
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(BodyAgeContent.effectColor(sum))
+                        .monospacedDigit()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(group.title), \(BodyAgeContent.yearsText(sum, short: false)), \(isOpen ? "zuklappen" : "aufklappen")")
+
+            if isOpen {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(factors.enumerated()), id: \.element.id) { index, factor in
+                        if index > 0 {
+                            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                        }
+                        factorRow(factor)
+                    }
+                }
+                .padding(.bottom, 12)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    private func factorRow(_ factor: BodyAgeCalculator.Factor) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                Text(factor.label)
+                    .font(AppPalette.font(14.5, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer(minLength: 6)
+                Text(factor.valueText)
+                    .font(AppPalette.font(14, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .monospacedDigit()
+                Text(BodyAgeContent.yearsText(factor.effect, short: true))
+                    .font(AppPalette.font(13.5, .bold))
+                    .foregroundStyle(BodyAgeContent.effectColor(factor.effect))
+                    .monospacedDigit()
+                    .frame(minWidth: 56, alignment: .trailing)
+            }
+            CenterBar(value: factor.effect / BodyAgeCalculator.maxEffect, color: factor.effect < 0 ? AppPalette.fillSuccess : AppPalette.gold)
+            if !factor.optimum.isEmpty {
+                Text(factor.optimum)
+                    .font(AppPalette.font(11.5))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
         }
     }
 }

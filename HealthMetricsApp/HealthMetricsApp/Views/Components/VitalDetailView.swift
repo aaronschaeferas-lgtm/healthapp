@@ -17,6 +17,8 @@ struct VitalDetailView: View {
     /// ablenken – erst beim Antippen/Ziehen mit dem Finger auf dem Balken einblenden, danach wieder
     /// ausblenden, statt permanent sichtbar zu sein.
     @State private var isRangeBarTouched = false
+    /// "Letzte Nächte" im Verlauf – standardmäßig zugeklappt.
+    @State private var showsNights = false
 
     enum DetailRange: String, CaseIterable, Identifiable {
         case week, month
@@ -74,11 +76,16 @@ struct VitalDetailView: View {
                     FocusSection("Letzte Nacht", color: color) {
                         VStack(alignment: .leading, spacing: 14) {
                             lastNightCard
-                            verlaufCard
+                            einordnungCard
                         }
                     }
-                    FocusSection("Einordnung", color: color) { einordnungCard }
-                    FocusSection("Nächte", color: color) { lastNightsListCard }
+                    // Verlauf mit den letzten Nächten als aufklappbarem Teil (zugeklappt).
+                    FocusSection("Verlauf", color: color) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            verlaufCard
+                            lastNightsListCard
+                        }
+                    }
                 }
             }
         }
@@ -334,11 +341,29 @@ struct VitalDetailView: View {
         let nights = Array(recoveryHistory.suffix(7).reversed())
         if !nights.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Letzte Nächte")
-                    .font(AppPalette.font(15, .heavy))
-                    .foregroundStyle(GoalCardPalette.textPrimary)
-                    .padding(.bottom, 10)
+                Button {
+                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) { showsNights.toggle() }
+                } label: {
+                    HStack {
+                        Text("Letzte Nächte")
+                            .font(AppPalette.font(15, .heavy))
+                            .foregroundStyle(GoalCardPalette.textPrimary)
+                        Spacer()
+                        Text("\(nights.count)")
+                            .font(AppPalette.font(13, .semibold))
+                            .foregroundStyle(GoalCardPalette.textMuted)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(GoalCardPalette.textMuted)
+                            .rotationEffect(.degrees(showsNights ? 180 : 0))
+                    }
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showsNights ? "Letzte Nächte zuklappen" : "Letzte Nächte aufklappen")
 
+                if showsNights {
                 ForEach(Array(nights.enumerated()), id: \.offset) { index, entry in
                     if let value = entry[keyPath: metric.keyPath()] {
                         let state = baselineStatus?.state(for: value)
@@ -364,6 +389,8 @@ struct VitalDetailView: View {
                             if index < nights.count - 1 { DashedDivider() }
                         }
                     }
+                }
+                .transition(.opacity)
                 }
             }
             .goalGlassCard()

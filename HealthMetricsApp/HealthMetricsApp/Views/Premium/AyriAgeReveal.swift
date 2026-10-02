@@ -86,8 +86,6 @@ struct AyriAgeRevealHero: View {
                 .opacity(1 - out)
                 .offset(y: -8 * out)
                 .blur(radius: 4 * out)
-            PremiumLabel(text: "Dein AyriAge", color: Self.champagne)
-                .tourIn(t, 1.75)
         }
     }
 
