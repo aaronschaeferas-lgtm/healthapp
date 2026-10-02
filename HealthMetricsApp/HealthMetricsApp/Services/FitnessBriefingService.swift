@@ -225,15 +225,20 @@ enum FitnessBriefingService {
     /// Schnelles, leichtes Modell für Frag AyriAI – kurze Antworten brauchen kein großes Modell.
     static let liteModel = "gemini-flash-lite-latest"
     private static let fallbackModel = "gemini-flash-latest"
+    /// Das leichte Modell hat in dieser Sitzung schon abgelehnt → gleich das bisherige nehmen.
+    @MainActor private static var liteRejected = false
 
     /// Strukturierte Antwort als Stream (Server-Sent Events): `onPartial` bekommt den bisher empfangenen
     /// Rohtext, sobald er eintrifft – so erscheinen die ersten Worte nach ein bis zwei Sekunden. Ohne
-    /// Denkphase; bei "überlastet" (503/429) ein zweiter Versuch, ist das leichte Modell nicht verfügbar
-    /// (404), geht es mit dem bisherigen Modell weiter.
+    /// Denkphase; bei "überlastet" (503/429) ein zweiter Versuch. Lehnt das leichte Modell die Anfrage ab
+    /// (400 "invalid argument", z.B. weil es die Denkphasen-Einstellung nicht kennt) oder ist es nicht
+    /// verfügbar (404), geht es mit dem bisherigen Modell weiter – und das leichte Modell wird für den
+    /// Rest der Sitzung übersprungen.
     static func streamJSON(
-        prompt: String, apiKey: String, model: String = liteModel, maxOutputTokens: Int = 2500,
+        prompt: String, apiKey: String, model requested: String = liteModel, maxOutputTokens: Int = 2500,
         timeout: TimeInterval = 60, onPartial: @escaping @MainActor (String) -> Void
     ) async throws -> String {
+        let model = await (requested == liteModel && liteRejected) ? fallbackModel : requested
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
         guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse") else {
@@ -265,7 +270,8 @@ enum FitnessBriefingService {
                     var data = Data()
                     for try await byte in bytes { data.append(byte) }
                     let message = extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
-                    if http.statusCode == 404, model != fallbackModel {
+                    if http.statusCode == 400 || http.statusCode == 404, model != fallbackModel {
+                        await MainActor.run { liteRejected = true }
                         return try await streamJSON(prompt: prompt, apiKey: apiKey, model: fallbackModel,
                                                     maxOutputTokens: maxOutputTokens, timeout: timeout, onPartial: onPartial)
                     }
