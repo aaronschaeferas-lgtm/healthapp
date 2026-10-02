@@ -238,7 +238,8 @@ enum FitnessBriefingService {
         prompt: String, apiKey: String, model requested: String = liteModel, maxOutputTokens: Int = 2500,
         timeout: TimeInterval = 60, onPartial: @escaping @MainActor (String) -> Void
     ) async throws -> String {
-        let model = await (requested == liteModel && liteRejected) ? fallbackModel : requested
+        let rejected = await MainActor.run { liteRejected }
+        let model = requested == liteModel && rejected ? fallbackModel : requested
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
         guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse") else {
