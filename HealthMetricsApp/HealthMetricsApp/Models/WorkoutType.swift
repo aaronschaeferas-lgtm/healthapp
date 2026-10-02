@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Trainingsart, frei wählbar beim Eintragen eines Workouts (`WorkoutEntryView`) – ersetzt das frühere
+/// Trainingsart (Kraft oder eine der Cardio-Arten aus "Training starten") – ersetzt das frühere
 /// feste 4-Slot-System (`WorkoutCategory`, "Workout 1..3" + Cardio). 1:1 nach Referenzvorlage
 /// ("Workout-Bereich Redesign").
 enum WorkoutType: String, CaseIterable, Identifiable, Codable, Hashable {
@@ -21,7 +21,7 @@ enum WorkoutType: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Kurzform für die Typ-Auswahl-Kacheln in `WorkoutEntryView` (1:1 nach Referenzvorlage: "Kraft"
+    /// Kurzform für kleine Kacheln/Chips (1:1 nach Referenzvorlage: "Kraft"
     /// statt "Krafttraining").
     var shortLabel: String {
         switch self {
@@ -43,11 +43,13 @@ enum WorkoutType: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// 1:1 nach Referenzvorlage: Kraft grün, Mobility blau, alle übrigen (Cardio-artigen) Arten orange.
+    /// Kraft grün, Schwimmen/Mobility blau, HIIT rot, Sonstiges grau, Laufen/Rad/Gehen orange (Teil 14).
     var color: Color {
         switch self {
         case .kraft: return AppPalette.fillSuccess
-        case .yoga: return AppPalette.accentBlue
+        case .yoga, .schwimmen: return AppPalette.accentBlue
+        case .hiit: return AppPalette.accentRed
+        case .sonst: return AppPalette.textSecondary
         default: return AppPalette.accentCoral
         }
     }

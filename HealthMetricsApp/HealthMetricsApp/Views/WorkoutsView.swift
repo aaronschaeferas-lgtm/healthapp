@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Vollbild-Unterseite "Workouts" (1:1 nach Referenzvorlage): Wochenziel-Ring mit Serie, Statistik-
 /// Kacheln, Trainingsentwicklung-Verweis, "Meine Vorlagen" (horizontal scrollbar) und der nach Art
-/// filterbare, wochenweise gruppierte Trainingsverlauf (manuelle + automatisch aus Apple Health erkannte
-/// Einheiten, siehe `WorkoutDisplayEntry`).
+/// filterbare, wochenweise gruppierte Trainingsverlauf (in der App aufgezeichnete und früher importierte
+/// Einheiten, siehe `WorkoutDisplayEntry`). "Training starten" öffnet den Ablauf aus Teil 14.
 struct WorkoutsView: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
@@ -12,8 +12,8 @@ struct WorkoutsView: View {
     var maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()
 
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var training = ActiveWorkoutController.shared
     @State private var filter: FilterOption = .all
-    @State private var entryContext: EntryContext?
     @State private var showingDevelopment = false
     @State private var showingNewTemplate = false
     @State private var sessionPendingDelete: WorkoutSessionEntry?
@@ -41,28 +41,17 @@ struct WorkoutsView: View {
         }
     }
 
-    private enum EntryContext: Identifiable {
-        case blank
-        case template(WorkoutTemplate)
-        var id: String {
-            switch self {
-            case .blank: return "blank"
-            case .template(let t): return t.id.uuidString
-            }
-        }
-    }
-
     private var goal: Int { goalsStore.targetWeeklyWorkouts }
     private var doneCount: Int { store.doneCount() }
     private var streak: Int { store.activeWeekStreak(goal: goal) }
 
-    /// Alle Einheiten dieser Woche (manuell + automatisch aus Apple Health erkannt, siehe
+    /// Alle Einheiten dieser Woche (in der App aufgezeichnet bzw. früher importiert, siehe
     /// `WorkoutDisplayEntry`) – anders als `doneCount` (nur aufs Wochenziel angerechnete, rein manuelle
     /// Einheiten) für die allgemeinen Statistik-Kacheln gedacht, die JEDE Aktivität zeigen sollen.
     private var thisWeekRows: [WorkoutDisplayEntry] {
         let calendar = DateHelpers.mondayFirstCalendar
         guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return [] }
-        let allRows = WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
+        let allRows = WorkoutDisplayEntry.rows(store: store)
         return allRows.filter { calendar.isDate($0.date, equalTo: weekStart, toGranularity: .weekOfYear) }
     }
     private var thisWeekMinutes: Int { thisWeekRows.reduce(0) { $0 + $1.durationMinutes } }
@@ -103,14 +92,6 @@ struct WorkoutsView: View {
                 }
             }
         }
-        .fullScreenCover(item: $entryContext) { context in
-            switch context {
-            case .blank:
-                WorkoutEntryView(store: store, goalsStore: goalsStore, maxHeartRate: maxHeartRate)
-            case .template(let template):
-                WorkoutEntryView(store: store, goalsStore: goalsStore, initialTemplate: template, maxHeartRate: maxHeartRate)
-            }
-        }
         .fullScreenCover(isPresented: $showingDevelopment) {
             TrainingDevelopmentView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
                 .cardDestination("development", in: zoom)
@@ -140,11 +121,16 @@ struct WorkoutsView: View {
 
     private var addWorkoutButton: some View {
         Button {
-            entryContext = .blank
+            training.open()
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "plus").font(.system(size: 15, weight: .bold))
-                Text("Workout hinzufügen").font(AppPalette.font(16, .bold))
+                if training.workout != nil {
+                    Circle().fill(AppPalette.accentRed).frame(width: 9, height: 9)
+                    Text("Training fortsetzen").font(AppPalette.font(16, .bold))
+                } else {
+                    Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
+                    Text("Training starten").font(AppPalette.font(16, .bold))
+                }
             }
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
@@ -159,15 +145,16 @@ struct WorkoutsView: View {
             IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zur Übersicht") { dismiss() }
             Spacer()
             Button {
-                entryContext = .blank
+                training.open()
             } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .bold))
+                Image(systemName: training.workout != nil ? "record.circle" : "play.fill")
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(width: 44, height: 44)
                     .background(AppPalette.fillSuccess, in: Circle())
             }
             .buttonStyle(PlayfulPressStyle())
+            .accessibilityLabel(training.workout != nil ? "Training fortsetzen" : "Training starten")
         }
     }
 
@@ -252,7 +239,14 @@ struct WorkoutsView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(store.templates) { template in
-                        Button { entryContext = .template(template) } label: {
+                        Button {
+                            if template.type.isStrength {
+                                training.startStrength(template: template, store: store)
+                            } else {
+                                training.open()
+                                training.showSetup(template.type)
+                            }
+                        } label: {
                             VStack(alignment: .leading, spacing: 10) {
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 11, style: .continuous).fill(template.type.color.opacity(0.14))
@@ -291,7 +285,7 @@ struct WorkoutsView: View {
     }
 
     private var filteredRows: [WorkoutDisplayEntry] {
-        let all = WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
+        let all = WorkoutDisplayEntry.rows(store: store)
         return filter == .all ? all : all.filter { filter.matches($0.type) }
     }
 
@@ -514,8 +508,8 @@ private struct WorkoutHistoryRow: View {
                         .font(AppPalette.font(15.5, .semibold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
-                    if entry.isFromHealth {
-                        Text("Health")
+                    if entry.isImported {
+                        Text("Import")
                             .font(AppPalette.font(10.5, .semibold))
                             .foregroundStyle(AppPalette.textSecondary)
                             .padding(.horizontal, 6)
@@ -540,7 +534,7 @@ private struct WorkoutHistoryRow: View {
 }
 
 /// Kleines Formular zum Anlegen einer neuen Vorlage.
-private struct NewTemplateSheet: View {
+struct NewTemplateSheet: View {
     let onSave: (String, WorkoutType, [String]) -> Void
 
     @Environment(\.dismiss) private var dismiss

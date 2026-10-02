@@ -18,7 +18,7 @@ import Combine
 struct DashboardView: View {
     @StateObject var viewModel: DashboardViewModel
     // Hier statt in TrainingAvatarCard selbst gehalten, damit auch die Unterseiten (WorkoutsView,
-    // WorkoutEntryView, TrainingDevelopmentView) dieselbe Historie sehen (z.B. sofort nach dem Speichern
+    // Trainingsablauf, TrainingDevelopmentView) dieselbe Historie sehen (z.B. sofort nach dem Speichern
     // einer Trainingseinheit).
     @StateObject var trainingStore = TrainingAvatarStore()
     @StateObject var apiKeySettings = APIKeySettingsStore()
@@ -111,8 +111,6 @@ struct DashboardView: View {
     @State var weekPlanModel: WeekPlanFlowModel?
     /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).
     @State var nextWeekEventCount: Int?
-    /// Vorlage aus einer angetippten Trainings-Erinnerung → "Workout hinzufügen" mit dieser Vorlage.
-    @State var reminderTemplate: WorkoutTemplate?
     @AppStorage("hm.ai.sendEventTitles") var sendEventTitles = false
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
@@ -146,7 +144,7 @@ struct DashboardView: View {
     }
 
     var workoutRows: [WorkoutDisplayEntry] {
-        WorkoutDisplayEntry.combined(store: trainingStore, strainHistory: dataStore.strainHistory)
+        WorkoutDisplayEntry.rows(store: trainingStore)
     }
 
     var journalTags: JournalTagSource {
@@ -209,7 +207,7 @@ struct DashboardView: View {
             recoveryHistory: dataStore.recoveryHistory,
             strainHistory: dataStore.strainHistory,
             stressHistory: dataStore.stressHistory,
-            workoutRows: WorkoutDisplayEntry.combined(store: trainingStore, strainHistory: dataStore.strainHistory),
+            workoutRows: WorkoutDisplayEntry.rows(store: trainingStore),
             trainingDone: trainingStore.doneCount(inWeekOf: start),
             trainingGoal: fitnessGoalsStore.targetWeeklyWorkouts,
             checkIns: checkInStore.entries
@@ -350,7 +348,6 @@ struct DashboardView: View {
         }
         .task {
             await viewModel.requestAuthorizationAndLoad()
-            await viewModel.exportPendingLiveWorkouts(store: trainingStore)
             await rescheduleReminderIfNeeded()
             await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
             let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
@@ -390,7 +387,7 @@ struct DashboardView: View {
             now = date
             fitnessBriefingStore.expireIfStale(now: date)
         }
-        // Live-Krafttrainings warten auf den Puls der Uhr (siehe `exportPendingLiveWorkouts`) – bei jedem
+        // Bei jedem
         // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { backgroundedAt = Date() }
@@ -403,7 +400,6 @@ struct DashboardView: View {
                 Task { await viewModel.refresh() }
             }
             backgroundedAt = nil
-            Task { await viewModel.exportPendingLiveWorkouts(store: trainingStore) }
             // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
             if visitedTabs.contains(.plan) {
                 Task {
@@ -464,18 +460,25 @@ struct DashboardView: View {
         // Wochenplan: Status der Einheiten aus den absolvierten Workouts.
         .onAppear { weekPlans.refreshStatuses(workouts: workoutRows) }
         .onChange(of: workoutRows.count) { _, _ in weekPlans.refreshStatuses(workouts: workoutRows) }
-        // Angetippte Trainings-Erinnerung → "Workout hinzufügen" mit der Vorlage.
+        // Angetippte Trainings-Erinnerung → Training mit der Vorlage starten (Teil 14).
         .onReceive(notifications.$pendingTemplate) { name in
             guard let name else { return }
             notifications.pendingTemplate = nil
+            let training = ActiveWorkoutController.shared
+            guard training.workout == nil else { return training.open() }
             if let template = trainingStore.templates.first(where: { $0.name == name }) {
-                reminderTemplate = template
+                if template.type.isStrength {
+                    training.startStrength(template: template, store: trainingStore)
+                } else {
+                    training.open()
+                    training.showSetup(template.type)
+                }
+            } else {
+                training.open()
             }
         }
-        .fullScreenCover(item: $reminderTemplate) { template in
-            WorkoutEntryView(store: trainingStore, goalsStore: fitnessGoalsStore, initialTemplate: template,
-                             maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate())
-        }
+        // Teil 14: Trainingsfenster, laufendes Training wiederherstellen, alte Historie einmalig übernehmen.
+        .modifier(TrainingLifecycle(dataStore: dataStore, store: trainingStore, goalsStore: fitnessGoalsStore))
     }
 
     // MARK: - Check-in, Erinnerung, Wochenziel
@@ -553,4 +556,38 @@ final class DayValuesMemo {
 
     var key: Key?
     var values: (plan: SleepPlan, phase: PlannerPhaseInfo)?
+}
+
+
+/// Teil 14: Trainingsfenster einrichten, ein laufendes Training wiederherstellen, die alte Historie einmalig
+/// übernehmen und Profil/Gewicht/Ruhepuls/Erholung an die Aufzeichnung weitergeben.
+private struct TrainingLifecycle: ViewModifier {
+    @ObservedObject var dataStore: HealthKitDataStore
+    let store: TrainingAvatarStore
+    let goalsStore: FitnessGoalsStore
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                configure()
+                TrainingWindowPresenter.shared.install(store: store, goalsStore: goalsStore)
+                ActiveWorkoutController.shared.restore()
+                TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)
+            }
+            .onChange(of: dataStore.strainHistory.count) { _, _ in
+                TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)
+            }
+            .onChange(of: dataStore.recoveryHistory.count) { _, _ in configure() }
+            .onChange(of: dataStore.userProfile) { _, _ in configure() }
+    }
+
+    private func configure() {
+        let recovery = dataStore.recoveryHistory
+        ActiveWorkoutController.shared.configure(
+            profile: dataStore.userProfile,
+            weightKg: recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
+            restingHeartRate: recovery.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
+            recoveryScore: dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil }
+        )
+    }
 }

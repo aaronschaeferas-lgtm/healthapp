@@ -24,15 +24,12 @@ final class TrainingAvatarStore: ObservableObject {
         didSet { historyRevision &+= 1 }
     }
     /// Zählt jede Änderung an `history` – Schlüssel für zwischengespeicherte Auswertungen
-    /// (siehe `WorkoutDisplayEntry.combined(store:strainHistory:)`).
+    /// (siehe `WorkoutDisplayEntry.rows(store:)`).
     private(set) var historyRevision = 0
     @Published private(set) var templates: [WorkoutTemplate] {
         didSet { templatesRevision &+= 1 }
     }
     private(set) var templatesRevision = 0
-    /// Das gerade laufende Live-Training, falls eines gestartet und noch nicht beendet wurde (siehe
-    /// `LiveWorkoutDraft`) – überlebt App-Neustarts.
-    @Published private(set) var liveDraft: LiveWorkoutDraft?
     /// Ziele für die nächste Einheit je Übung (aus der Trainingsentwicklung "In Vorlage übernehmen").
     @Published private(set) var exerciseTargets: [String: ExerciseTarget]
     /// Freitext-Notiz je Übung ("Bank auf Stufe 3 …").
@@ -41,7 +38,6 @@ final class TrainingAvatarStore: ObservableObject {
     private let defaults: UserDefaults
     private static let historyKey = "trainingAvatar.history"
     private static let templatesKey = "trainingAvatar.templates"
-    private static let liveDraftKey = "trainingAvatar.liveDraft"
     private static let targetsKey = "trainingAvatar.exerciseTargets"
     private static let notesKey = "trainingAvatar.exerciseNotes"
 
@@ -50,12 +46,6 @@ final class TrainingAvatarStore: ObservableObject {
         self.exerciseTargets = defaults.data(forKey: Self.targetsKey)
             .flatMap { try? JSONDecoder().decode([String: ExerciseTarget].self, from: $0) } ?? [:]
         self.exerciseNotes = (defaults.dictionary(forKey: Self.notesKey) as? [String: String]) ?? [:]
-
-        if let draftData = defaults.data(forKey: Self.liveDraftKey) {
-            self.liveDraft = try? JSONDecoder().decode(LiveWorkoutDraft.self, from: draftData)
-        } else {
-            self.liveDraft = nil
-        }
 
         if let historyData = defaults.data(forKey: Self.historyKey),
            let decodedHistory = try? JSONDecoder().decode([WorkoutSessionEntry].self, from: historyData) {
@@ -152,28 +142,17 @@ final class TrainingAvatarStore: ObservableObject {
         persistHistory()
     }
 
-    // MARK: - Live-Training
+    // MARK: - Import (Teil 14)
 
-    func saveLiveDraft(_ draft: LiveWorkoutDraft) {
-        liveDraft = draft
-        if let encoded = try? JSONEncoder().encode(draft) {
-            defaults.set(encoded, forKey: Self.liveDraftKey)
+    /// Übernimmt früher automatisch aus Health erkannte Workouts einmalig als `import`-Einträge (siehe
+    /// `TrainingImportMigration`) und ergänzt bereits zugeordnete Einheiten um ihre Messwerte.
+    func applyImport(updated: [WorkoutSessionEntry], added: [WorkoutSessionEntry]) {
+        guard !updated.isEmpty || !added.isEmpty else { return }
+        for session in updated {
+            if let index = history.firstIndex(where: { $0.id == session.id }) { history[index] = session }
         }
-    }
-
-    func clearLiveDraft() {
-        liveDraft = nil
-        defaults.removeObject(forKey: Self.liveDraftKey)
-    }
-
-    /// Live aufgezeichnete Einheiten, die noch auf die Übertragung nach Apple Health warten.
-    var pendingHealthExports: [WorkoutSessionEntry] {
-        history.filter { $0.healthExport == .pending && $0.endedAt != nil }
-    }
-
-    func setHealthExport(_ state: HealthExportState, for sessionID: UUID) {
-        guard let index = history.firstIndex(where: { $0.id == sessionID }) else { return }
-        history[index].healthExport = state
+        history.append(contentsOf: added)
+        history.sort { $0.date > $1.date }
         persistHistory()
     }
 
@@ -190,33 +169,11 @@ final class TrainingAvatarStore: ObservableObject {
     }
 
     /// Ändert nachträglich, ob eine bereits erfasste Einheit auf das Wochenziel angerechnet wird (Schalter
-    /// "Zählt zum Wochenziel" aus `WorkoutDetailView`, nachträglich statt nur bei der Ersterfassung in
-    /// `WorkoutEntryView`).
+    /// "Zählt zum Wochenziel" aus `WorkoutDetailView`, nachträglich statt nur im Abschluss des Trainings).
     func setCountsTowardGoal(_ counts: Bool, for sessionID: UUID) {
         guard let index = history.firstIndex(where: { $0.id == sessionID }) else { return }
         history[index].countsTowardGoal = counts
         persistHistory()
-    }
-
-    /// Verwandelt einen rein automatisch aus Apple Health erkannten Workout (siehe `WorkoutDisplayEntry`,
-    /// `session == nil`) in eine vollwertige, auf das Wochenziel angerechnete Einheit, ohne dass Übungen
-    /// o.ä. nachträglich eingetragen werden müssen – Dauer/Distanz/Ø-Herzfrequenz werden 1:1 aus dem
-    /// Health-Workout übernommen. Der neue Eintrag matcht beim nächsten Rendern automatisch wieder mit
-    /// demselben Health-Workout (siehe `WorkoutMatcher`, 3-Stunden-Fenster), taucht in Listen also
-    /// weiterhin als EIN einzelner, mit "Health" markierter Eintrag auf statt doppelt.
-    @discardableResult
-    func promoteHealthActivity(_ activity: WorkoutSummary, type: WorkoutType) -> WorkoutSessionEntry {
-        let minutes = max(0, Int(activity.endDate.timeIntervalSince(activity.startDate) / 60))
-        let entry = WorkoutSessionEntry(
-            type: type,
-            date: activity.startDate,
-            name: activity.activityName,
-            durationMinutes: minutes,
-            distanceKm: activity.totalDistance.map { $0 / 1000 },
-            avgHeartRate: activity.averageHeartRate,
-            countsTowardGoal: true
-        )
-        return logSession(entry)
     }
 
     /// Bisherige Krafttraining-Sitzungen, neueste zuerst, für Übungs-Referenzwerte – anders als zuvor

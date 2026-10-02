@@ -1,4 +1,5 @@
 import Foundation
+import CoreLocation
 import HealthKit
 
 enum HealthKitError: LocalizedError {
@@ -22,7 +23,7 @@ enum HealthKitError: LocalizedError {
 /// Historie komplett über die noch sehr junge Google Health API abzufragen sprengte deren
 /// Standard-Kontingent). Konform zu `HealthDataProvider`, damit `DashboardViewModel` beide Quellen
 /// austauschbar behandeln kann. Zusätzlich der einzige Schreibpfad der App: manuell eingetragenes
-/// Gewicht landet über `saveBodyWeight`, live aufgezeichnete Krafttrainings über `saveStrengthWorkout`, die berechnete Herzfrequenzvariabilität über
+/// Gewicht landet über `saveBodyWeight`, in der App aufgezeichnete Trainings über `saveAppWorkout`, die berechnete Herzfrequenzvariabilität über
 /// `saveHeartRateVariabilityIfNeeded` und die Hauttemperatur über `saveWristTemperatureIfNeeded` auch in
 /// Apple Health (die Google Health API bleibt rein lesend angebunden). Klassische completion-basierte
 /// HK-APIs werden per `withCheckedThrowingContinuation` als async/await zugänglich gemacht.
@@ -46,13 +47,17 @@ final class HealthKitManager: HealthDataProvider {
     /// kann für einzelne Identifier auf manchen Geräten/OS-Ständen `nil` liefern – ein `!` würde dann bei
     /// JEDEM App-Start knallhart abstürzen, statt den einen Typ einfach wegzulassen.
     ///
-    /// Seit dem Live-Krafttraining zusätzlich: Workouts, Herzfrequenz und Aktivenergie – für das
-    /// vollständige Krafttraining-Workout, das nach einem Live-Training geschrieben wird (siehe
-    /// `saveStrengthWorkout`). Alles Standard-Typen, die jede Trainings-App schreiben darf.
+    /// Seit Teil 14 zusätzlich: Workouts, Herzfrequenz, Aktivenergie, Distanzen und Routen – für die in der
+    /// App aufgezeichneten Trainings (siehe `saveAppWorkout`). Alles Standard-Typen, die jede Trainings-App
+    /// schreiben darf.
     private var shareTypes: Set<HKSampleType> {
-        let identifiers: [HKQuantityTypeIdentifier] = [.bodyMass, .heartRateVariabilitySDNN, .heartRate, .activeEnergyBurned]
+        let identifiers: [HKQuantityTypeIdentifier] = [
+            .bodyMass, .heartRateVariabilitySDNN, .heartRate, .activeEnergyBurned,
+            .distanceWalkingRunning, .distanceCycling, .distanceSwimming,
+        ]
         var types = Set<HKSampleType>(identifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
         types.insert(HKObjectType.workoutType())
+        types.insert(HKSeriesType.workoutRoute())
         return types
     }
 
@@ -148,76 +153,80 @@ final class HealthKitManager: HealthDataProvider {
 
     // MARK: - Live-Krafttraining nach Health schreiben
 
-    /// Pulswerte eines Trainings, die es nur in Google Health gibt, nach Apple Health schreiben – damit sie
-    /// auch dort (und in anderen Apps) beim Training auftauchen. Wird nur aufgerufen, wenn Apple Health für
-    /// den Zeitraum gar keine Pulswerte hat; beim nächsten Laden sind sie dann da und es wird nichts doppelt
-    /// geschrieben. Höchstens ein Wert je 5 Sekunden.
-    func saveHeartRateSamples(_ samples: [HeartRateSample]) async throws {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRate),
-              healthStore.authorizationStatus(for: type) == .sharingAuthorized else { return }
-        var thinned: [HeartRateSample] = []
-        for sample in samples.sorted(by: { $0.date < $1.date }) {
-            if let last = thinned.last, sample.date.timeIntervalSince(last.date) < 5 { continue }
-            thinned.append(sample)
-        }
-        guard !thinned.isEmpty else { return }
-        let unit = HKUnit.count().unitDivided(by: .minute())
-        let objects = thinned.map {
-            HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: $0.bpm), start: $0.date, end: $0.date,
-                             metadata: ["VelaHealthSource": "GoogleHealth"])
-        }
-        try await healthStore.save(objects)
-    }
-
     /// Ob der Nutzer der App erlaubt hat, Workouts zu schreiben.
     var canWriteWorkouts: Bool {
         healthStore.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized
     }
 
-    /// Ob diese Einheit schon einmal als Workout gespeichert wurde (Kennung über `HKMetadataKeyExternalUUID`)
-    /// – schützt vor Doppelten, falls die App zwischen Speichern und Statusaktualisierung beendet wurde.
+    /// Ob diese Einheit schon einmal als Workout gespeichert wurde (Kennung über `HKMetadataKeyExternalUUID`).
     func hasExportedWorkout(sessionID: UUID) async throws -> Bool {
         let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [sessionID.uuidString])
         let found = try await runSampleQuery(type: HKObjectType.workoutType(), predicate: predicate)
         return !found.isEmpty
     }
 
-    /// Ob es für den Zeitraum bereits ein (fremdes) Workout in Apple Health gibt, z.B. von einer Uhr.
-    func hasWorkout(overlapping start: Date, end: Date) async throws -> Bool {
-        let found = try await runSampleQuery(type: HKObjectType.workoutType(), predicate: predicate(from: start, to: end, strict: false))
-        return !found.isEmpty
-    }
-
-    /// Speichert ein live aufgezeichnetes Krafttraining als vollständiges Workout ("Krafttraining") mit
-    /// Aktivenergie und – sofern die Pulswerte nicht ohnehin schon in Apple Health liegen – den Pulswerten
-    /// aus Google Health als eigene Herzfrequenz-Samples, die dem Workout zugeordnet werden.
-    func saveStrengthWorkout(sessionID: UUID, start: Date, end: Date, heartRates: [HeartRateSample], writeHeartRates: Bool, activeEnergyKcal: Double) async throws {
+    /// Teil 14: Speichert ein in der App aufgezeichnetes Training als vollständiges Workout – mit dem live
+    /// gemessenen Puls (höchstens ein Wert je 5 s), Aktivenergie, Distanz, Pausen und (draußen) der Route.
+    func saveAppWorkout(_ export: AppWorkoutExport) async throws {
+        guard canWriteWorkouts else { return }
+        if try await hasExportedWorkout(sessionID: export.sessionID) { return }
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .traditionalStrengthTraining
-        configuration.locationType = .indoor
+        configuration.activityType = export.activityType
+        configuration.locationType = export.indoor ? .indoor : .outdoor
+        if export.activityType == .swimming {
+            configuration.swimmingLocationType = .pool
+            configuration.lapLength = HKQuantity(unit: .meter(), doubleValue: Double(export.poolLength ?? 25))
+        }
         let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: configuration, device: .local())
-
-        try await performBuilderStep { builder.beginCollection(withStart: start, completion: $0) }
+        try await performBuilderStep { builder.beginCollection(withStart: export.start, completion: $0) }
 
         var samples: [HKSample] = []
-        if writeHeartRates, let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate) {
+        if let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate),
+           healthStore.authorizationStatus(for: heartRateType) == .sharingAuthorized {
             let unit = HKUnit.count().unitDivided(by: .minute())
-            samples += heartRates.map {
-                HKQuantitySample(type: heartRateType, quantity: HKQuantity(unit: unit, doubleValue: $0.bpm), start: $0.date, end: $0.date)
+            var lastDate: Date?
+            for sample in export.heartRates.sorted(by: { $0.date < $1.date }) {
+                if let lastDate, sample.date.timeIntervalSince(lastDate) < 5 { continue }
+                lastDate = sample.date
+                samples.append(HKQuantitySample(type: heartRateType, quantity: HKQuantity(unit: unit, doubleValue: sample.bpm), start: sample.date, end: sample.date))
             }
         }
-        if activeEnergyKcal > 0, let energyType = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
-            samples.append(HKQuantitySample(type: energyType, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: activeEnergyKcal), start: start, end: end))
+        if export.activeEnergyKcal > 0, let energyType = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
+           healthStore.authorizationStatus(for: energyType) == .sharingAuthorized {
+            samples.append(HKQuantitySample(type: energyType, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: export.activeEnergyKcal), start: export.start, end: export.end))
+        }
+        if export.distanceMeters > 0, let distanceType = export.distanceType,
+           healthStore.authorizationStatus(for: distanceType) == .sharingAuthorized {
+            samples.append(HKQuantitySample(type: distanceType, quantity: HKQuantity(unit: .meter(), doubleValue: export.distanceMeters), start: export.start, end: export.end))
         }
         if !samples.isEmpty {
             try await performBuilderStep { builder.add(samples, completion: $0) }
         }
-        let metadata: [String: Any] = [HKMetadataKeyExternalUUID: sessionID.uuidString, HKMetadataKeyIndoorWorkout: true]
+        let events = export.pauses.flatMap { pause -> [HKWorkoutEvent] in
+            var events = [HKWorkoutEvent(type: .pause, dateInterval: DateInterval(start: pause.start, duration: 0), metadata: nil)]
+            if let end = pause.end {
+                events.append(HKWorkoutEvent(type: .resume, dateInterval: DateInterval(start: end, duration: 0), metadata: nil))
+            }
+            return events
+        }
+        if !events.isEmpty {
+            try await performBuilderStep { builder.addWorkoutEvents(events, completion: $0) }
+        }
+        let metadata: [String: Any] = [HKMetadataKeyExternalUUID: export.sessionID.uuidString, HKMetadataKeyIndoorWorkout: export.indoor]
         try await performBuilderStep { builder.addMetadata(metadata, completion: $0) }
-        try await performBuilderStep { builder.endCollection(withEnd: end, completion: $0) }
+        try await performBuilderStep { builder.endCollection(withEnd: export.end, completion: $0) }
 
+        let workout: HKWorkout? = try await withCheckedThrowingContinuation { continuation in
+            builder.finishWorkout { workout, error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume(returning: workout) }
+            }
+        }
+        guard let workout, !export.route.isEmpty,
+              healthStore.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized else { return }
+        let routeBuilder = HKWorkoutRouteBuilder(healthStore: healthStore, device: .local())
+        try await performBuilderStep { routeBuilder.insertRouteData(export.route, completion: $0) }
         let _: Void = try await withCheckedThrowingContinuation { continuation in
-            builder.finishWorkout { _, error in
+            routeBuilder.finishRoute(with: workout, metadata: nil) { _, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             }
         }
@@ -621,7 +630,7 @@ struct RunDetails {
     let elevationGainMeters: Double?
 }
 
-/// Deutsche Anzeigenamen für `HKWorkoutActivityType` – Pendant zu `GoogleExerciseType+DisplayName.swift`.
+/// Deutsche Anzeigenamen für `HKWorkoutActivityType`.
 private extension HKWorkoutActivityType {
     var displayName: String {
         switch self {
@@ -646,5 +655,56 @@ private extension HKWorkoutActivityType {
         case .pilates: return "Pilates"
         default: return "Training"
         }
+    }
+}
+
+/// Teil 14: Alles, was für ein in der App aufgezeichnetes Training nach Apple Health geht.
+struct AppWorkoutExport {
+    let sessionID: UUID
+    let activityType: HKWorkoutActivityType
+    let indoor: Bool
+    let start: Date
+    let end: Date
+    let pauses: [WorkoutPause]
+    let heartRates: [HeartRateSample]
+    let activeEnergyKcal: Double
+    let distanceMeters: Double
+    let distanceType: HKQuantityType?
+    let poolLength: Int?
+    let route: [CLLocation]
+
+    init(workout: ActiveWorkout, end: Date, activeEnergyKcal: Double) {
+        sessionID = workout.id
+        start = workout.startedAt
+        self.end = end
+        pauses = workout.pauses
+        heartRates = workout.heartRate.map { HeartRateSample(date: $0.t, bpm: Double($0.bpm)) }
+        self.activeEnergyKcal = activeEnergyKcal
+        poolLength = workout.type == .schwimmen ? (workout.prefs?.poolLength ?? 25) : nil
+        let mode = workout.prefs?.mode
+        indoor = mode != .outdoor
+        switch workout.type {
+        case .kraft: activityType = .traditionalStrengthTraining
+        case .laufen: activityType = .running
+        case .rad: activityType = .cycling
+        case .gehen: activityType = .walking
+        case .schwimmen: activityType = .swimming
+        case .hiit: activityType = .highIntensityIntervalTraining
+        case .yoga: activityType = .flexibility
+        case .sonst: activityType = .other
+        }
+        switch workout.type {
+        case .laufen, .gehen: distanceType = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)
+        case .rad: distanceType = HKObjectType.quantityType(forIdentifier: .distanceCycling)
+        case .schwimmen: distanceType = HKObjectType.quantityType(forIdentifier: .distanceSwimming)
+        default: distanceType = nil
+        }
+        distanceMeters = distanceType == nil ? 0 : workout.distanceKm * 1000
+        route = mode == .outdoor ? workout.route.map { point in
+            CLLocation(
+                coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lon),
+                altitude: point.alt ?? 0, horizontalAccuracy: 5, verticalAccuracy: point.alt == nil ? -1 : 10, timestamp: point.t
+            )
+        } : []
     }
 }

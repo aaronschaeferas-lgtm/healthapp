@@ -38,9 +38,6 @@ final class DashboardViewModel: ObservableObject {
     /// schreibt sein Ergebnis dann nicht mehr in den Store.
     private var loadGeneration = 0
     private var backfillTask: Task<Void, Never>?
-    /// Google-Puls je Workout-Zeitraum, damit nicht jedes Laden/Pull-to-Refresh erneut anfragt (siehe
-    /// `googleWorkoutHeartRate`).
-    private var googleWorkoutHeartRateCache: [DateInterval: (fetchedAt: Date, samples: [HeartRateSample])] = [:]
 
     // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
     // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
@@ -91,74 +88,6 @@ final class DashboardViewModel: ObservableObject {
         var profile = dataStore.userProfile
         AppSettings.apply(to: &profile)
         if profile != dataStore.userProfile { dataStore.userProfile = profile }
-    }
-
-    // MARK: - Live-Krafttraining nach Apple Health
-
-    /// Überträgt beendete Live-Krafttrainings nach Apple Health – aber nur VOLLSTÄNDIG: mit lückenlosem
-    /// Pulsverlauf vom Anfang bis zum Ende. Der Puls kommt von der Uhr und erreicht Google Health (bzw.
-    /// Apple Health) erst mit Verzögerung, daher wird bei jedem Laden/Öffnen der App erneut geprüft:
-    /// - Pulswerte liegen schon lückenlos in Apple Health → nur das Workout + kcal schreiben (Puls nicht doppelt).
-    /// - Sonst lückenlos in Google Health → Workout + kcal + diese Pulswerte schreiben.
-    /// - Noch unvollständig → später erneut versuchen; nach 72 Stunden aufgeben (`.incomplete`).
-    /// Gibt es für den Zeitraum schon ein Workout in Apple Health (z.B. von einer Uhr), wird nichts doppelt
-    /// geschrieben. Fehler (z.B. keine Berechtigung, kein Netz) lassen die Einheit einfach wartend.
-    func exportPendingLiveWorkouts(store: TrainingAvatarStore) async {
-        let pending = store.pendingHealthExports
-        guard !pending.isEmpty, healthKitManager.canWriteWorkouts else { return }
-        let now = Date()
-
-        for session in pending {
-            guard let end = session.endedAt else { continue }
-            let start = session.date
-            // Kurzer Vorlauf, damit die Uhr überhaupt synchronisieren konnte.
-            guard now.timeIntervalSince(end) >= 5 * 60 else { continue }
-
-            do {
-                if try await healthKitManager.hasExportedWorkout(sessionID: session.id) {
-                    store.setHealthExport(.exported, for: session.id)
-                    continue
-                }
-                if try await healthKitManager.hasWorkout(overlapping: start, end: end) {
-                    store.setHealthExport(.alreadyInHealth, for: session.id)
-                    continue
-                }
-
-                let window = (start: start.addingTimeInterval(-60), end: end.addingTimeInterval(60))
-                var heartRates: [HeartRateSample]?
-                var writeHeartRates = false
-                let appleSamples = try await healthKitManager.fetchHeartRateSamples(from: window.start, to: window.end)
-                if WorkoutEnergyCalculator.isComplete(appleSamples, start: start, end: end) {
-                    heartRates = appleSamples
-                } else if googleHealthAuth.isConnected,
-                          let googleSamples = try? await googleHealthService.fetchHeartRateSamples(from: window.start, to: window.end),
-                          WorkoutEnergyCalculator.isComplete(googleSamples, start: start, end: end) {
-                    heartRates = googleSamples
-                    writeHeartRates = true
-                }
-
-                guard let heartRates else {
-                    if now.timeIntervalSince(end) > 72 * 3600 {
-                        store.setHealthExport(.incomplete, for: session.id)
-                    }
-                    continue
-                }
-
-                let inWorkout = heartRates.filter { $0.date >= start && $0.date <= end }
-                let weight = dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
-                let kcal = WorkoutEnergyCalculator.activeEnergy(samples: inWorkout, start: start, end: end, profile: dataStore.userProfile, weightKg: weight)
-                try await healthKitManager.saveStrengthWorkout(
-                    sessionID: session.id, start: start, end: end,
-                    heartRates: inWorkout, writeHeartRates: writeHeartRates, activeEnergyKcal: kcal
-                )
-                store.setHealthExport(.exported, for: session.id)
-            } catch {
-                #if DEBUG
-                print("[LiveWorkout] Übertragung nach Health fehlgeschlagen: \(error.localizedDescription)")
-                #endif
-                continue
-            }
-        }
     }
 
     /// Echtes Geburtsdatum/Geschlecht aus Apple Health (falls dort hinterlegt) – genauer als das aus dem
@@ -322,13 +251,9 @@ final class DashboardViewModel: ObservableObject {
             let sleepHistory = results.sleep
             let yesterdayStrain = results.strain.last?.strainScore
 
-            // Puls fehlender Trainings aus Google Health nur für die letzte Woche nachholen (Kontingent).
-            let daysAgo = calendar.dateComponents([.day], from: day, to: today).day ?? Int.max
-            let googleHeartRate = googleHealthAuth.isConnected && daysAgo <= 6
-
             // Sleep und Strain hängen nicht voneinander ab (Recovery aber vom Sleep-Score) – gleichzeitig starten.
             async let sleepTask = loadSleepMetrics(for: day, provider: dayProvider, history: sleepHistory, yesterdayStrain: yesterdayStrain)
-            async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR, googleHeartRateFallback: googleHeartRate)
+            async let strainTask = loadStrainMetrics(for: day, maxHeartRate: maxHR)
 
             let sleep = try await sleepTask
             results.sleep.append(sleep)
@@ -508,12 +433,8 @@ final class DashboardViewModel: ObservableObject {
     /// siehe `provider(for:)`): Der Strain-Score braucht durchgehende Herzfrequenz-Samples mit engen
     /// Abständen (siehe `HeartRateZoneCalculator`), Fitbit/Google Health liefert die außerhalb aktiver
     /// Trainings zu spärlich dafür – selbst mit großzügigerer Lücken-Toleranz blieb der Wert nahe 0.
-    ///
-    /// Ausnahme Trainings (`googleHeartRateFallback`): Hat Apple Health für ein Training keinen lückenlosen
-    /// Puls (z.B. weil die Sync-App nur das Training, nicht den Puls überträgt), kommen die Pulswerte für
-    /// genau diesen Zeitraum aus Google Health – dort misst die Uhr beim Sport dicht. Fehlten sie in Apple
-    /// Health ganz, werden sie dorthin geschrieben.
-    private func loadStrainMetrics(for day: Date, maxHeartRate: Double, googleHeartRateFallback: Bool = false) async throws -> StrainMetrics {
+    /// Die in der App aufgezeichneten Trainings (Teil 14) liegen samt Live-Puls ebenfalls in Apple Health.
+    private func loadStrainMetrics(for day: Date, maxHeartRate: Double) async throws -> StrainMetrics {
         let interval = DateHelpers.dayInterval(for: day)
         // Unabhängige Abfragen gleichzeitig statt nacheinander starten.
         async let heartRateSamplesTask = healthKitManager.fetchHeartRateSamples(from: interval.start, to: interval.end)
@@ -523,7 +444,7 @@ final class DashboardViewModel: ObservableObject {
         async let stepsTask = healthKitManager.fetchSteps(from: interval.start, to: interval.end)
         async let dietaryEnergyTask = healthKitManager.fetchDietaryEnergy(from: interval.start, to: interval.end)
 
-        var heartRateSamples = try await heartRateSamplesTask
+        let heartRateSamples = try await heartRateSamplesTask
         let workoutsRaw = try await workoutsRawTask
         let activeEnergy = try await activeEnergyTask
         let distance = try await distanceTask
@@ -533,34 +454,10 @@ final class DashboardViewModel: ObservableObject {
         // Pro Workout eine weitere Netzwerk-Anfrage (heartRateStatistics) – bewusst sequenziell (meist nur
         // 0-4 Workouts/Tag, der Löwenanteil der Wartezeit steckt in den obigen 5 Abfragen).
         var workoutSummaries: [WorkoutSummary] = []
-        var googleWindows: [DateInterval] = []
-        var googleSamples: [HeartRateSample] = []
         for workout in workoutsRaw {
-            var workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
-            var usesGoogle = false
-            if googleHeartRateFallback, workout.endDate > workout.startDate,
-               !WorkoutEnergyCalculator.isComplete(workoutHR, start: workout.startDate, end: workout.endDate),
-               let google = await googleWorkoutHeartRate(start: workout.startDate, end: workout.endDate) {
-                let inWindow = google.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }.sorted { $0.date < $1.date }
-                if inWindow.count >= 2, inWindow.count > workoutHR.count {
-                    if workoutHR.isEmpty {
-                        // Schreibfehler (z.B. keine Berechtigung) sollen das Laden nicht abbrechen.
-                        try? await healthKitManager.saveHeartRateSamples(inWindow)
-                    }
-                    workoutHR = inWindow
-                    usesGoogle = true
-                    googleWindows.append(DateInterval(start: workout.startDate, end: workout.endDate))
-                    googleSamples += inWindow
-                }
-            }
+            let workoutHR = heartRateSamples.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }
             let (workoutScore, workoutZones) = StrainScoreCalculator.score(forHeartRateSamples: workoutHR, maxHeartRate: maxHeartRate)
-            let avgMax: (average: Double?, max: Double?)
-            if usesGoogle {
-                avgMax = (Statistics.mean(workoutHR.map(\.bpm)), workoutHR.map(\.bpm).max())
-            } else {
-                let stats = try await healthKitManager.heartRateStatistics(from: workout.startDate, to: workout.endDate)
-                avgMax = (stats.average, stats.max)
-            }
+            let avgMax = try await healthKitManager.heartRateStatistics(from: workout.startDate, to: workout.endDate)
 
             workoutSummaries.append(WorkoutSummary(
                 id: UUID(),
@@ -576,12 +473,6 @@ final class DashboardViewModel: ObservableObject {
             ))
         }
 
-        // Pulswerte aus Google Health ersetzen in den Trainingszeiträumen die (lückenhaften) aus Apple Health –
-        // für Tages-Belastung, Pulskurve und Stress.
-        if !googleSamples.isEmpty {
-            heartRateSamples = (heartRateSamples.filter { sample in !googleWindows.contains { $0.contains(sample.date) } } + googleSamples)
-                .sorted { $0.date < $1.date }
-        }
         let (dayScore, dayZones) = StrainScoreCalculator.score(forHeartRateSamples: heartRateSamples, maxHeartRate: maxHeartRate)
 
         return StrainMetrics(
@@ -597,20 +488,6 @@ final class DashboardViewModel: ObservableObject {
             dietaryEnergyConsumed: dietaryEnergy,
             strainScore: dayScore
         )
-    }
-
-    /// Google-Puls für einen Workout-Zeitraum, zwischengespeichert: Ein Abruf gilt 15 Minuten (Google
-    /// synchronisiert die Uhr mit Verzögerung nach) – lag das Workout beim Abruf schon über 24 h zurück,
-    /// ist der Stand endgültig und wird nicht mehr neu angefragt.
-    private func googleWorkoutHeartRate(start: Date, end: Date) async -> [HeartRateSample]? {
-        let key = DateInterval(start: start, end: end)
-        if let cached = googleWorkoutHeartRateCache[key],
-           cached.fetchedAt.timeIntervalSince(end) > 24 * 3600 || Date().timeIntervalSince(cached.fetchedAt) < 15 * 60 {
-            return cached.samples
-        }
-        guard let samples = try? await googleHealthService.fetchHeartRateSamples(from: start, to: end) else { return nil }
-        googleWorkoutHeartRateCache[key] = (Date(), samples)
-        return samples
     }
 
     /// Zeitraum, für den die täglichen Erholungs-Biomarker direkt (am Stück) aus Google Health kommen –

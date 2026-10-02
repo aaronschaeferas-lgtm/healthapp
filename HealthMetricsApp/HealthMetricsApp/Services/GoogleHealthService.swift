@@ -242,25 +242,6 @@ final class GoogleHealthService: HealthDataProvider {
         return values.isEmpty ? nil : values.reduce(0, +)
     }
 
-    // MARK: - Workouts
-
-    func fetchWorkouts(from start: Date, to end: Date) async throws -> [HealthWorkoutSample] {
-        let filter = "exercise.interval.civil_start_time >= \"\(Self.civil(start))\" AND exercise.interval.civil_start_time < \"\(Self.civil(end))\""
-        let points = try await fetchAllDataPoints(dataType: "exercise", filter: filter)
-        return points.compactMap { point in
-            guard let exercise = point.exercise,
-                  let start = Self.parseDate(exercise.interval?.startTime),
-                  let end = Self.parseDate(exercise.interval?.endTime) else { return nil }
-            return HealthWorkoutSample(
-                activityName: (exercise.exerciseType ?? "OTHER").googleExerciseDisplayName,
-                startDate: start,
-                endDate: end,
-                totalEnergyBurned: exercise.metricsSummary?.caloriesKcal,
-                totalDistance: exercise.metricsSummary?.distanceMillimeters.map { $0 / 1000 }
-            )
-        }
-    }
-
     // MARK: - VO2max
 
     func fetchVO2Max(from start: Date, to end: Date) async throws -> Double? {
@@ -370,7 +351,8 @@ final class GoogleHealthService: HealthDataProvider {
     }
 }
 
-/// Provider-neutraler Ersatz für `HKWorkout` (das nicht außerhalb von HealthKit konstruierbar ist).
+/// Provider-neutraler Ersatz für `HKWorkout` (das nicht außerhalb von HealthKit konstruierbar ist) – nur
+/// noch für die Belastung aus Apple Health; Trainings kommen seit Teil 14 nicht mehr aus Google Health.
 struct HealthWorkoutSample {
     var activityName: String
     var startDate: Date
@@ -402,7 +384,6 @@ struct GoogleDataPoint: Decodable {
     let activeEnergyBurned: GoogleActiveEnergyBurned?
     let distance: GoogleDistance?
     let steps: GoogleSteps?
-    let exercise: GoogleExercise?
     let vo2Max: GoogleVO2Max?
 }
 
@@ -468,30 +449,6 @@ struct GoogleSteps: Decodable {
 
 struct GoogleVO2Max: Decodable {
     let vo2Max: Double?
-}
-
-struct GoogleExerciseInterval: Decodable {
-    let startTime: String?
-    let endTime: String?
-}
-
-struct GoogleExerciseMetricsSummary: Decodable {
-    let caloriesKcal: Double?
-    // Korrekt geschriebenes Feld laut aktuellem Discovery-Schema ("MetricsSummary.distanceMillimeters",
-    // number/double) – ein älteres Google-Codelab-Beispiel zeigte fälschlich "distanceMillimiters" (Tippfehler)
-    // als Ganzzahl; hier bewusst gegen das aktuelle, live geladene Schema statt das Codelab-Beispiel gebaut.
-    let distanceMillimeters: Double?
-    let steps: String?
-    let averagePaceSecondsPerMeter: Double?
-    let averageHeartRateBeatsPerMinute: String?
-    let activeZoneMinutes: String?
-}
-
-struct GoogleExercise: Decodable {
-    let interval: GoogleExerciseInterval?
-    let exerciseType: String?
-    let metricsSummary: GoogleExerciseMetricsSummary?
-    let displayName: String?
 }
 
 /// `google.type.Date` (Kalenderdatum in der Zeitzone des Nutzers) – das `date`-Feld der daily-*-Datentypen.

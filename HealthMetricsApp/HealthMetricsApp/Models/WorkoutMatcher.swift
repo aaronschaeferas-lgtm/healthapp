@@ -1,8 +1,8 @@
 import Foundation
 
 /// Ordnet manuell protokollierte Trainingseinheiten (`WorkoutSessionEntry`) den von Health automatisch
-/// erkannten Workouts (`WorkoutSummary`) zu – geteilte Logik für `WorkoutDisplayEntry.combined` (zeigt
-/// beide als EINE Einheit statt doppelt im Trainingsverlauf, siehe `WorkoutsView`).
+/// erkannten Workouts (`WorkoutSummary`) zu. Seit Teil 14 nur noch für die einmalige Übernahme der alten
+/// Historie (`TrainingImportMigration`) – neue Trainings werden ausschließlich in der App aufgezeichnet.
 ///
 /// Früher galt nur "Start liegt höchstens 3 h auseinander". Das hat oft nicht gereicht: Eine Einheit wird
 /// gern erst abends oder nach dem Duschen eingetragen, das Datum der manuellen Einheit war dann die

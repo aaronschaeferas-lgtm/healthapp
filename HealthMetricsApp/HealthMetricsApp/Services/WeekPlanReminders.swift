@@ -3,7 +3,7 @@ import Combine
 import UserNotifications
 
 /// Erinnerungen 30 Min. vor jeder geplanten Einheit (Teil 10). Die Mitteilung trägt den Vorlagennamen;
-/// Antippen öffnet "Workout hinzufügen" mit vorausgewählter Vorlage (`NotificationRouter`).
+/// Antippen startet das Training mit vorausgewählter Vorlage (`NotificationRouter`).
 enum WeekPlanReminders {
     private static let prefix = "hm.weekplan."
     static let templateKey = "template"
@@ -66,7 +66,7 @@ enum WeekPlanReminders {
 final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
 
-    /// Vorlagenname aus einer angetippten Trainings-Erinnerung (Dashboard öffnet damit "Workout hinzufügen").
+    /// Vorlagenname aus einer angetippten Trainings-Erinnerung (Dashboard startet damit das Training).
     /// Wird nur auf dem Main Thread gesetzt (`MainActor.run`).
     @Published var pendingTemplate: String?
 
@@ -75,7 +75,18 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let template = response.notification.request.content.userInfo[WeekPlanReminders.templateKey] as? String else { return }
+        let userInfo = response.notification.request.content.userInfo
+        // Teil 14: "Training noch aktiv?" → beim Antippen öffnen bzw. zur letzten Aktivität beenden.
+        if response.notification.request.content.categoryIdentifier == TrainingNotification.forgottenCategory {
+            let endAt = (userInfo["endAt"] as? Double).map { Date(timeIntervalSince1970: $0) }
+            let endNow = response.actionIdentifier == TrainingNotification.endAtLastActivityAction
+            await MainActor.run {
+                let controller = ActiveWorkoutController.shared
+                if endNow { controller.finish(at: endAt) } else { controller.open() }
+            }
+            return
+        }
+        guard let template = userInfo[WeekPlanReminders.templateKey] as? String else { return }
         await MainActor.run { self.pendingTemplate = template }
     }
 }

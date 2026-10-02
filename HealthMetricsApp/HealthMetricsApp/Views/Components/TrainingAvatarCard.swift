@@ -2,10 +2,9 @@ import SwiftUI
 
 /// Übersichtskarte für den Home-Screen – nach dem Teil-3-Redesign (Main): große Zahl "2/4" gegen das
 /// Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) mit Rang-Pille, sieben Tageskacheln, die Einheiten
-/// dieser Woche als gruppierte Liste und ein "Workout hinzufügen"-Button. Ersetzt das frühere feste 4-Slot-System (Push/Pull/Beine+Bauch/Cardio) durch die freie
-/// Workout-Erfassung (`WorkoutEntryView`). Die Vollbild-Unterseiten (`WorkoutsView`, `WorkoutEntryView`,
-/// `WorkoutDetailView`) hängen als `.fullScreenCover` daran; die Trainingsentwicklung ist über
-/// `WorkoutsView` erreichbar.
+/// dieser Woche als gruppierte Liste und "Training starten" (Teil 14, läuft eins: "Training fortsetzen").
+/// Die Vollbild-Unterseiten (`WorkoutsView`, `WorkoutDetailView`) hängen als `.fullScreenCover` daran;
+/// die Trainingsentwicklung ist über `WorkoutsView` erreichbar.
 struct TrainingAvatarCard: View {
     /// Wochenplan (Teil 10) für die geplanten Tage im Wochenstreifen.
     @ObservedObject private var weekPlans = WeekPlanStore.shared
@@ -16,8 +15,8 @@ struct TrainingAvatarCard: View {
     /// Für die Herzfrequenzzonen in der Workout-Detailansicht (siehe `UserProfile.estimatedMaxHeartRate`).
     var maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()
 
+    @ObservedObject private var training = ActiveWorkoutController.shared
     @State private var showingWorkouts = false
-    @State private var showingEntry = false
     /// Direkt aus der Übersicht angetippte Einheit – öffnet sofort deren Detailseite.
     @State private var detailEntry: WorkoutDisplayEntry?
     /// Teil 12: Zeile/Link wächst zur Seite (Zoom-Übergang).
@@ -27,23 +26,14 @@ struct TrainingAvatarCard: View {
     private var doneCount: Int { store.doneCount() }
     private var openCount: Int { max(0, goal - doneCount) }
 
-    /// Erst ALLE Einheiten (manuell + automatisch aus Apple Health erkannt) zusammenführen und DANACH auf
-    /// die laufende Montag–Sonntag-Woche filtern – nicht andersherum (`strainHistory.suffix(7)` wäre die
-    /// letzten 7 KALENDERtage, kein Wochenfenster, und hätte z.B. an einem Montag noch den Samstag davor
-    /// mitgezählt, obwohl der schon zur Vorwoche gehört).
+    /// Alle Einheiten auf die laufende Montag–Sonntag-Woche filtern.
     private var weekRows: [WorkoutDisplayEntry] {
         let calendar = DateHelpers.mondayFirstCalendar
-        let allRows = WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
+        let allRows = WorkoutDisplayEntry.rows(store: store)
         return allRows.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear) }
     }
 
     private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-
-    private static func elapsedLabel(since start: Date, now: Date) -> String {
-        let total = max(0, Int(now.timeIntervalSince(start)))
-        let h = total / 3600, m = (total % 3600) / 60, s = total % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
-    }
 
     /// Für jeden Wochentag (Mo–So) den Typ der ersten an diesem Tag auf das Ziel angerechneten Einheit
     /// (für die farbige Checkmark), ob der Tag "heute" ist, und ob er in der Zukunft liegt.
@@ -84,24 +74,22 @@ struct TrainingAvatarCard: View {
                 recentWorkoutsSection
             }
 
-            // Läuft gerade ein Live-Training (auch nach App-Neustart), führt der Button zurück hinein.
+            // Läuft gerade ein Training (auch nach App-Neustart), führt der Button direkt zurück in die Live-Ansicht.
             Button {
-                showingEntry = true
+                training.open()
             } label: {
                 HStack(spacing: 8) {
-                    if let draft = store.liveDraft {
+                    if let running = training.workout {
                         Circle().fill(AppPalette.accentRed).frame(width: 9, height: 9)
-                        Text("Training fortsetzen")
-                            .font(AppPalette.font(16, .bold))
-                        TimelineView(.periodic(from: draft.startedAt, by: 1)) { context in
-                            Text(Self.elapsedLabel(since: draft.startedAt, now: context.date))
+                        TimelineView(.periodic(from: running.startedAt, by: 1)) { context in
+                            Text("Training fortsetzen · \(TrainingMath.clock(running.activeTime(at: context.date)))")
                                 .font(AppPalette.font(16, .bold))
                                 .monospacedDigit()
                         }
                     } else {
-                        Image(systemName: "plus")
-                            .font(.system(size: 15, weight: .bold))
-                        Text("Workout hinzufügen")
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 14, weight: .bold))
+                        Text("Training starten")
                             .font(AppPalette.font(16, .bold))
                     }
                 }
@@ -117,9 +105,6 @@ struct TrainingAvatarCard: View {
         .fullScreenCover(isPresented: $showingWorkouts) {
             WorkoutsView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory, maxHeartRate: maxHeartRate)
                 .cardDestination("workouts", in: zoom)
-        }
-        .fullScreenCover(isPresented: $showingEntry) {
-            WorkoutEntryView(store: store, goalsStore: goalsStore, maxHeartRate: maxHeartRate)
         }
         .fullScreenCover(item: $detailEntry) { entry in
             WorkoutDetailView(
@@ -240,7 +225,7 @@ struct TrainingAvatarCard: View {
             Text("Noch nichts erfasst")
                 .font(AppPalette.font(16, .semibold))
                 .foregroundStyle(AppPalette.textPrimary)
-            Text("Füge dein erstes Workout hinzu – manuell, aus einer Vorlage oder automatisch aus Apple Health.")
+            Text("Starte dein erstes Training – Kraft aus einer Vorlage oder Cardio mit Live-Puls.")
                 .font(AppPalette.font(13.5))
                 .foregroundStyle(AppPalette.textSecondary)
                 .multilineTextAlignment(.center)

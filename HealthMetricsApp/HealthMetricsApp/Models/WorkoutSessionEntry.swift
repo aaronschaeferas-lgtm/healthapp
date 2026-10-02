@@ -9,13 +9,17 @@ struct SetEntry: Identifiable, Codable {
     var reps: Int?
     var isDone: Bool = false
     /// Zeitpunkt, zu dem der Satz während des Trainings abgehakt wurde – nur gesetzt, wenn die Einheit
-    /// live in der App mitgeschrieben wurde (siehe `WorkoutEntryView.save`). Grundlage für "Puls max" und
+    /// live in der App mitgeschrieben wurde (siehe `ActiveWorkoutController.completeSet`). Grundlage für "Puls max" und
     /// "Pause" je Satz in der Detailansicht und für die eindeutige Zuordnung zum Uhr-Workout
     /// (`WorkoutMatcher`). Optional, damit ältere gespeicherte Einheiten weiter dekodierbar bleiben.
     var completedAt: Date?
     /// Gewicht/Wiederholungen wurden beim Abhaken automatisch aus der letzten Einheit übernommen statt
     /// eingetippt – die Detailansicht markiert solche Sätze zum Bestätigen ("Werte übernommen").
     var isEstimated: Bool?
+    /// Teil 14: Satzbeginn (`t0`, Ende der vorigen Pause bzw. Übungsbeginn) – `completedAt` ist `t1`.
+    var startedAt: Date?
+    /// Teil 14: Pulsspitze des Satzes (`t0` bis `t1` + 15 s), live gemessen.
+    var peakHeartRate: Double?
 }
 
 /// Eine Übung innerhalb einer Trainingseinheit, mit ihren einzelnen Sätzen.
@@ -37,7 +41,7 @@ struct WorkoutSessionEntry: Identifiable, Codable {
     /// Dauer in Minuten – bei Krafttraining vom Nutzer geschätzt, bei Cardio-Einheiten aus Apple Health
     /// übernommen (siehe `WorkoutDisplayEntry`) oder frei eingetragen.
     var durationMinutes: Int
-    /// 1–10 (siehe RPE-Skala in `WorkoutEntryView`), `nil` wenn nicht angegeben.
+    /// 1–10 (RPE-Skala im Abschluss, `WorkoutSummaryView`), `nil` wenn nicht angegeben.
     var rpe: Int?
     /// Nur bei Krafttraining befüllt.
     var exercises: [ExerciseEntry]
@@ -47,11 +51,33 @@ struct WorkoutSessionEntry: Identifiable, Codable {
     var note: String
     /// Ob diese Einheit auf das Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) angerechnet wird.
     var countsTowardGoal: Bool
-    /// Nur bei live aufgezeichneten Einheiten ("Training live starten"): exaktes Trainingsende (`date` ist
-    /// dann der Start) – Grundlage für das Health-Workout und den Pulszeitraum.
+    /// Nur bei live aufgezeichneten Einheiten: exaktes Trainingsende (`date` ist dann der Start) –
+    /// Grundlage für das Health-Workout und den Pulszeitraum.
     var endedAt: Date?
-    /// Nur bei live aufgezeichneten Einheiten: Stand der Übertragung nach Apple Health.
-    var healthExport: HealthExportState?
+    /// Teil 14: Herkunft – `app` (in der App aufgezeichnet) oder `import` (früher aus Apple/Google Health
+    /// übernommen). Ältere Einträge ohne Angabe gelten als in der App erfasst.
+    var source: WorkoutSource?
+    /// Das früher automatisch erkannte Health-Workout eines importierten Eintrags (Zeitraum, kcal, Zonen).
+    var importedActivity: WorkoutSummary?
+    /// Live gemessen (Teil 14): Kalorien aus dem Puls, Max-Puls, Höhenmeter, Kadenz, Schritte, Bahnen.
+    var activeEnergyKcal: Double?
+    var maxHeartRate: Double?
+    var elevationGainMeters: Double?
+    var cadence: Int?
+    var steps: Int?
+    var poolLaps: Int?
+    /// Aktive Zeit ohne Pausen (Sekunden).
+    var activeSeconds: Double?
+    /// Aufzeichnungsart ("draußen", "Laufband", "Becken 25 m" …).
+    var modeLabel: String?
+    /// Puls-Erholung: Abfall in der ersten Minute nach dem Ende (bpm).
+    var heartRateRecovery: Double?
+    /// Rad Indoor: optional nachgetragene Leistung (Watt).
+    var watts: Int?
+    /// Laufen: schnellste Zeit (s) über 1/5/10 km innerhalb der Einheit (Schlüssel "1", "5", "10").
+    var bestEfforts: [String: Double]?
+
+    var isImported: Bool { source == .import }
 
     var displayTitle: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -95,4 +121,11 @@ struct ExerciseSnapshot {
             kg: doneSets.compactMap(\.kg).max() ?? 0
         )
     }
+}
+
+/// Herkunft einer Einheit (Teil 14): Trainings werden nur noch in der App aufgezeichnet; früher aus
+/// Health übernommene bleiben als `import` im Verlauf.
+enum WorkoutSource: String, Codable {
+    case app
+    case `import`
 }

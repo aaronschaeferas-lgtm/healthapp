@@ -35,6 +35,8 @@ struct AppSettingsView: View {
     @AppStorage(AppSettings.weekPlanReminderKey) private var weekPlanReminder = true
     @AppStorage(Feedback.soundsKey) private var soundsOn = true
     @AppStorage(Feedback.hapticsKey) private var hapticsOn = true
+    /// Teil 14: Bildschirm bleibt während eines Trainings an.
+    @AppStorage("hm.settings.keepScreenOn") private var keepScreenOn = true
     @AppStorage(AppSettings.autoMorningTourKey) private var autoMorningTour = true
     @AppStorage(AppSettings.autoEveningIntroKey) private var autoEveningIntro = true
     @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
@@ -224,6 +226,8 @@ struct AppSettingsView: View {
             toggleRow("sun.max", AppPalette.accentCoral, "Morgen-Tour automatisch", isOn: $autoMorningTour)
             divider
             toggleRow("moon", AppPalette.accentBlue, "Abend-Intro automatisch", isOn: $autoEveningIntro)
+            divider
+            toggleRow("iphone", AppPalette.fillSuccess, "Bildschirm an beim Training", isOn: $keepScreenOn)
         }
     }
 

@@ -70,10 +70,10 @@ struct TrainingDevelopmentView: View {
     private var periodStart: Date { calendar.date(byAdding: .day, value: -period.days, to: periodEnd) ?? periodEnd }
     private var previousPeriodStart: Date { calendar.date(byAdding: .day, value: -period.days, to: periodStart) ?? periodStart }
 
-    /// Manuell erfasste Einheiten UND automatisch aus Apple Health erkannte Workouts (siehe
+    /// Alle Einheiten aus dem Verlauf (siehe
     /// `WorkoutDisplayEntry`), damit z.B. Läufe der Uhr mitzählen.
     private var allEntries: [WorkoutDisplayEntry] {
-        WorkoutDisplayEntry.combined(store: store, strainHistory: strainHistory)
+        WorkoutDisplayEntry.rows(store: store)
     }
 
     var body: some View {

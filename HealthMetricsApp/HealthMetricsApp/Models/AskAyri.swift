@@ -577,7 +577,7 @@ final class AskAyriModel: ObservableObject {
 
         if has(.training), let training {
             let cutoff = calendar.date(byAdding: .day, value: -30, to: today) ?? today
-            let rows = WorkoutDisplayEntry.combined(history: training.history, activities: dataStore.strainHistory.flatMap(\.workouts))
+            let rows = WorkoutDisplayEntry.rows(history: training.history)
                 .filter { $0.date >= cutoff }
                 .prefix(20)
             root["trainings30Days"] = rows.map { row -> String in

@@ -1,21 +1,10 @@
 import Foundation
 
-/// Aktivenergie und Puls-Vollständigkeit für live aufgezeichnete Krafttrainings (siehe
-/// `DashboardViewModel.exportPendingLiveWorkouts`).
+/// Aktivenergie (ohne Grundumsatz) für in der App aufgezeichnete Trainings (siehe
+/// `ActiveWorkoutController.save`).
 enum WorkoutEnergyCalculator {
-    /// Größte erlaubte Lücke zwischen zwei Pulswerten, damit der Verlauf als vollständig gilt.
+    /// Größte Lücke zwischen zwei Pulswerten, die noch mitgerechnet wird.
     static let maxHeartRateGap: TimeInterval = 5 * 60
-    /// Wie weit der erste/letzte Pulswert vom Trainingsbeginn/-ende entfernt sein darf.
-    static let edgeTolerance: TimeInterval = 3 * 60
-
-    /// Vollständig = Werte vom Anfang bis zum Ende des Trainings, ohne Lücke über 5 Minuten. Nur dann wird
-    /// das Workout nach Apple Health geschrieben (ausdrücklicher Wunsch: nur vollständig).
-    static func isComplete(_ samples: [HeartRateSample], start: Date, end: Date) -> Bool {
-        let sorted = samples.filter { $0.date >= start.addingTimeInterval(-60) && $0.date <= end.addingTimeInterval(60) }.sorted { $0.date < $1.date }
-        guard sorted.count >= 2, let first = sorted.first, let last = sorted.last else { return false }
-        guard first.date <= start.addingTimeInterval(edgeTolerance), last.date >= end.addingTimeInterval(-edgeTolerance) else { return false }
-        return zip(sorted, sorted.dropFirst()).allSatisfy { $1.date.timeIntervalSince($0.date) <= maxHeartRateGap }
-    }
 
     /// Aktivenergie aus dem Pulsverlauf nach Keytel et al. (2005) – der etablierte Standard für
     /// pulsbasierte Kalorienschätzung (auch Grundlage vieler Wearables) –, abzüglich des Grundumsatzes

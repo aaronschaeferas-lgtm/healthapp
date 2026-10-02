@@ -165,7 +165,7 @@ enum MetricInfo: Identifiable {
             return [
                 Section(title: "So wird gezählt", lines: [
                     "Eingetragene Einheiten zählen auf das Wochenziel, solange „Zählt zum Wochenziel“ aktiv ist.",
-                    "Workouts aus Apple Health erscheinen automatisch und zählen, sobald du sie in der Detailansicht anrechnest.",
+                    "Trainings werden nur noch in der App aufgezeichnet („Training starten“) – mit Live-Puls von deinem Pulsmesser. Früher übernommene Workouts bleiben als „Import“ im Verlauf.",
                     "Rang nach Einheiten der Woche: 0–1 Beta · 2 Twink · 3 Sigma · ab 4 True Alpha Sigma.",
                 ]),
             ]

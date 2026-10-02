@@ -12,8 +12,10 @@ import SwiftUI
 /// Läufe `HealthKitManager.fetchRunDetails` (Splits/Kadenz/Höhenmeter). Alles, wofür keine Daten
 /// vorliegen, wird ausgeblendet statt mit erfundenen Werten gefüllt.
 ///
-/// Unten bleiben die bisherigen Funktionen erhalten: "Zählt zum Wochenziel" (auch nachträglich für reine
-/// Health-Einträge, siehe `TrainingAvatarStore.promoteHealthActivity`), RPE/Notiz und Löschen.
+/// Seit Teil 14 kommen Puls (1 Hz), Route und Splits einer in der App aufgezeichneten Einheit aus ihren
+/// Rohdaten (`WorkoutTrackStore`), Satzbeginn und Pulsspitze je Satz direkt aus dem Satz.
+///
+/// Unten bleiben die bisherigen Funktionen erhalten: "Zählt zum Wochenziel", RPE/Notiz und Löschen.
 struct WorkoutDetailView: View {
     let entry: WorkoutDisplayEntry
     @ObservedObject var store: TrainingAvatarStore
@@ -34,6 +36,8 @@ struct WorkoutDetailView: View {
     private let daySamples: [HeartRateSample]
     private let samples: [HeartRateSample]
     private let zoneDurations: [TimeInterval]
+    /// Rohdaten der Aufzeichnung (Teil 14), falls in der App aufgezeichnet.
+    private let track: WorkoutTrack?
 
     init(entry: WorkoutDisplayEntry, store: TrainingAvatarStore, strainHistory: [StrainMetrics] = [], maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate(), restingHeartRate: Double? = nil) {
         self.entry = entry
@@ -46,13 +50,20 @@ struct WorkoutDetailView: View {
 
         let interval = Self.trainingInterval(entry: entry)
         self.interval = interval
+        let track = entry.session.flatMap { WorkoutTrackStore.load($0.id) }
+        self.track = track
         let calendar = Calendar.current
-        let daySamples: [HeartRateSample] = interval.map { interval in
-            strainHistory
-                .filter { calendar.isDate($0.date, inSameDayAs: interval.start) || calendar.isDate($0.date, inSameDayAs: interval.end) }
-                .flatMap(\.heartRateSamples)
-                .sorted { $0.date < $1.date }
-        } ?? []
+        let daySamples: [HeartRateSample]
+        if let track, track.heartRate.count >= 2 {
+            daySamples = track.heartRate.map { HeartRateSample(date: $0.t, bpm: Double($0.bpm)) }
+        } else {
+            daySamples = interval.map { interval in
+                strainHistory
+                    .filter { calendar.isDate($0.date, inSameDayAs: interval.start) || calendar.isDate($0.date, inSameDayAs: interval.end) }
+                    .flatMap(\.heartRateSamples)
+                    .sorted { $0.date < $1.date }
+            } ?? []
+        }
         self.daySamples = daySamples
         let samples = interval.map { interval in daySamples.filter { $0.date >= interval.start && $0.date <= interval.end } } ?? []
         self.samples = samples
@@ -162,15 +173,15 @@ struct WorkoutDetailView: View {
         for (exerciseIndex, item) in doneSets.enumerated() {
             for (setIndex, set) in item.sets.enumerated() {
                 let end = set.completedAt
-                let start = end.map { $0.addingTimeInterval(-setDuration(set)) }
-                var peak: Double?
-                if let start, let end {
+                let start = set.startedAt ?? end.map { $0.addingTimeInterval(-setDuration(set)) }
+                var peak: Double? = set.peakHeartRate
+                if peak == nil, let start, let end {
                     peak = samples.filter { $0.date >= start.addingTimeInterval(-5) && $0.date <= end.addingTimeInterval(10) }.map(\.bpm).max()
                 }
                 var rest: TimeInterval?
                 var drop: Double?
                 if setIndex + 1 < item.sets.count, let end, let nextEnd = item.sets[setIndex + 1].completedAt {
-                    let nextStart = nextEnd.addingTimeInterval(-setDuration(item.sets[setIndex + 1]))
+                    let nextStart = item.sets[setIndex + 1].startedAt ?? nextEnd.addingTimeInterval(-setDuration(item.sets[setIndex + 1]))
                     if nextStart > end {
                         rest = nextStart.timeIntervalSince(end)
                         if let peak, let lowest = samples.filter({ $0.date >= end && $0.date <= nextStart }).map(\.bpm).min() {
@@ -237,7 +248,14 @@ struct WorkoutDetailView: View {
         guard let distanceKm, totalDuration > 0 else { return nil }
         return totalDuration / distanceKm
     }
-    private var fullSplits: [RunSplit] { (runDetails?.splits ?? []).filter { $0.distanceMeters >= 999 } }
+    /// Splits: aus der Aufzeichnung in der App, sonst aus Apple Health.
+    private var allSplits: [RunSplit] {
+        if let track, !track.splits.isEmpty {
+            return track.splits.map { RunSplit(distanceMeters: $0.meters, start: $0.endedAt.addingTimeInterval(-$0.seconds), end: $0.endedAt) }
+        }
+        return runDetails?.splits ?? []
+    }
+    private var fullSplits: [RunSplit] { allSplits.filter { $0.distanceMeters >= 999 } }
     private var isNegativeSplit: Bool {
         let paces = fullSplits.map(\.pace)
         guard paces.count >= 3 else { return false }
@@ -256,6 +274,7 @@ struct WorkoutDetailView: View {
 
     /// Pulsabfall in der ersten Minute nach Ende (Herzfrequenz-Erholung).
     private var heartRateRecovery: Double? {
+        if let measured = session?.heartRateRecovery { return measured }
         guard let interval, let endHR = samples.last(where: { $0.date >= interval.end.addingTimeInterval(-30) })?.bpm ?? samples.last?.bpm else { return nil }
         let after = daySamples.filter { $0.date >= interval.end.addingTimeInterval(45) && $0.date <= interval.end.addingTimeInterval(90) }
         guard let afterHR = after.first?.bpm else { return nil }
@@ -353,7 +372,10 @@ struct WorkoutDetailView: View {
                     if isStrength && !doneSets.isEmpty {
                         FocusSection("Sätze", color: color) { setsCard }
                     }
-                    if isCardio && !(runDetails?.splits.isEmpty ?? true) {
+                    if let route = track?.route, route.count > 1 {
+                        FocusSection("Route", color: color) { routeCard(route) }
+                    }
+                    if isCardio && !allSplits.isEmpty {
                         FocusSection("Splits", color: color) { splitsCard }
                     }
                     if let effects = trainingEffects {
@@ -367,7 +389,7 @@ struct WorkoutDetailView: View {
             }
         }
         .task {
-            guard isCardio, distanceKm != nil, let interval else { return }
+            guard isCardio, distanceKm != nil, let interval, (track?.splits.isEmpty ?? true) else { return }
             runDetails = try? await HealthKitManager.shared.fetchRunDetails(from: interval.start, to: interval.end)
         }
         .alert("Workout löschen?", isPresented: $showingDeleteConfirm, actions: {
@@ -453,10 +475,10 @@ struct WorkoutDetailView: View {
                 GlassLabel(whenLabel)
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
-                    Circle().fill(entry.isFromHealth ? Tone.good : Tone.muted).frame(width: 6, height: 6)
-                    Text(entry.isFromHealth ? "Automatisch erkannt" : "Manuell erfasst")
+                    Circle().fill(sourceIsApp ? Tone.good : Tone.muted).frame(width: 6, height: 6)
+                    Text(sourceLabel)
                         .font(AppPalette.font(10.5, .bold))
-                        .foregroundStyle(entry.isFromHealth ? Tone.good : Tone.muted)
+                        .foregroundStyle(sourceIsApp ? Tone.good : Tone.muted)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -483,7 +505,7 @@ struct WorkoutDetailView: View {
 
             HStack(spacing: 8) {
                 CenterStatBox(value: totalDuration > 0 ? Self.clock(totalDuration) : "–", label: "Dauer", color: Tone.text)
-                CenterStatBox(value: entry.activity?.totalEnergyBurned.map { Self.num($0) } ?? "–", label: "kcal", color: Tone.coral)
+                CenterStatBox(value: (session?.activeEnergyKcal ?? entry.activity?.totalEnergyBurned).map { Self.num($0) } ?? "–", label: "kcal", color: Tone.coral)
                 CenterStatBox(value: avgHeartRate.map { Self.num($0) } ?? "–", label: "Ø bpm", color: Tone.text)
                 CenterStatBox(value: peakHeartRate.map { Self.num($0) } ?? "–", label: "Max bpm", color: Tone.bad)
             }
@@ -859,7 +881,7 @@ struct WorkoutDetailView: View {
     // MARK: Kilometer-Splits
 
     private var splitsCard: some View {
-        let splits = runDetails?.splits ?? []
+        let splits = allSplits
         let paces = splits.map(\.pace)
         let fastest = paces.min() ?? 0
         let slowest = paces.max() ?? 0
@@ -903,7 +925,7 @@ struct WorkoutDetailView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 LeftStatBox(label: "Ø Pace", value: averagePace.map { "\(Self.clock($0)) /km" } ?? "–")
                 LeftStatBox(label: "Kadenz", value: cadenceLabel)
-                LeftStatBox(label: "Höhenmeter", value: runDetails?.elevationGainMeters.map { "↑ \(Self.num($0)) m" } ?? "–")
+                LeftStatBox(label: "Höhenmeter", value: (session?.elevationGainMeters ?? runDetails?.elevationGainMeters).map { "↑ \(Self.num($0)) m" } ?? "–")
                 if let averagePace, let previousRunPace {
                     let diff = averagePace - previousRunPace
                     LeftStatBox(label: "vs. letzter Lauf", value: "\(diff > 0 ? "+" : diff < 0 ? "−" : "±")\(Self.num(abs(diff))) s /km", valueColor: diff <= 0 ? Tone.good : Tone.bad)
@@ -917,6 +939,7 @@ struct WorkoutDetailView: View {
     }
 
     private var cadenceLabel: String {
+        if let cadence = session?.cadence, cadence > 0 { return "\(cadence) spm" }
         guard let steps = runDetails?.steps, steps > 0, totalDuration > 0 else { return "–" }
         return "\(Self.num(steps / (totalDuration / 60))) spm"
     }
@@ -1041,21 +1064,6 @@ struct WorkoutDetailView: View {
                     .onChange(of: countsTowardGoal) { _, newValue in applyCountsTowardGoal(newValue) }
             }
 
-            if let export = session?.healthExport {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: export == .exported ? "heart.text.square.fill" : export == .pending ? "hourglass" : "exclamationmark.circle")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(export == .exported ? Tone.good : export == .pending ? Tone.coral : Tone.muted)
-                    VStack(alignment: .leading, spacing: 3) {
-                        GlassLabel("Apple Health")
-                        Text(export.label)
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(Color(hex: "#D4D4DC"))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-
             if let rpe = session?.rpe {
                 HStack {
                     GlassLabel("Intensität (RPE)")
@@ -1088,12 +1096,27 @@ struct WorkoutDetailView: View {
     }
 
     private func applyCountsTowardGoal(_ newValue: Bool) {
-        if let sessionID = linkedSessionID {
-            store.setCountsTowardGoal(newValue, for: sessionID)
-        } else if newValue, let activity = entry.activity {
-            let created = store.promoteHealthActivity(activity, type: entry.type)
-            linkedSessionID = created.id
+        guard let sessionID = linkedSessionID else { return }
+        store.setCountsTowardGoal(newValue, for: sessionID)
+    }
+
+    // MARK: Herkunft & Route (Teil 14)
+
+    private var sourceIsApp: Bool { session?.source == .app }
+
+    private var sourceLabel: String {
+        if entry.isImported { return "Importiert" }
+        if sourceIsApp { return "In der App aufgezeichnet" }
+        return session?.endedAt != nil ? "Live erfasst" : "Manuell erfasst"
+    }
+
+    private func routeCard(_ route: [RoutePoint]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GlassLabel("Route · Farbe = Pulszone")
+            RouteCanvas(route: route, maxHeartRate: maxHeartRate)
+                .frame(height: 220)
         }
+        .playfulCard(padding: 18)
     }
 }
 

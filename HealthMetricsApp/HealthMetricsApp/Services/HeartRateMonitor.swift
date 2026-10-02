@@ -27,8 +27,8 @@ enum HeartRateMeasurement {
     }
 }
 
-/// Live-Puls über den Bluetooth-Standarddienst für Herzfrequenz (0x180D) – nur für Live-Cardio-Einheiten
-/// (`WorkoutEntryView`). Funktioniert mit allem, was den Puls so sendet: Fitbit Air/Charge 6 mit
+/// Live-Puls über den Bluetooth-Standarddienst für Herzfrequenz (0x180D) – nur für Trainings in der App
+/// (`ActiveWorkoutController`). Funktioniert mit allem, was den Puls so sendet: Fitbit Air/Charge 6 mit
 /// "Herzfrequenz teilen", Brustgurte (Polar, Garmin, Wahoo), Garmin-Uhren mit "HF senden".
 ///
 /// Bluetooth wird erst beim ersten "Verbinden" angefragt (kein Berechtigungsdialog beim App-Start). Das
@@ -46,8 +46,10 @@ final class HeartRateMonitor: NSObject, ObservableObject {
 
     @Published private(set) var state: State = .idle
     @Published private(set) var deviceName: String?
-    /// Alle Werte seit `resetSamples()` (ca. einer pro Sekunde).
+    /// Werte der letzten 30 Min. (ca. einer pro Sekunde).
     @Published private(set) var samples: [HeartRatePoint] = []
+    /// Jeder neue Wert (auch im Hintergrund) – für die Trainingsaufzeichnung.
+    var onSample: ((HeartRatePoint) -> Void)?
 
     private var central: CBCentralManager?
     private var peripheral: CBPeripheral?
@@ -226,7 +228,13 @@ final class HeartRateMonitor: NSObject, ObservableObject {
 
     private func receive(_ data: Data) {
         guard let value = HeartRateMeasurement.bpm(from: data) else { return }
-        samples.append(HeartRatePoint(date: Date(), bpm: value))
+        let point = HeartRatePoint(date: Date(), bpm: value)
+        // Nur die letzten 30 Min. behalten – die Aufzeichnung selbst führt `ActiveWorkoutController`.
+        if let first = samples.first, point.date.timeIntervalSince(first.date) > 1800 {
+            samples.removeFirst(min(samples.count, 300))
+        }
+        samples.append(point)
+        onSample?(point)
         if state != .connected { state = .connected }
     }
 

@@ -66,19 +66,25 @@ targets:
         # dafür), alle anderen Werte nur für Tage älter als "gestern" – siehe
         # DashboardViewModel.provider(for:)/GoogleHealthConfig für den Hintergrund dazu.
         NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
-        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität sowie live aufgezeichnete Krafttrainings (mit Herzfrequenz und aktiven Kalorien) nach Apple Health."
+        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität sowie die in der App aufgezeichneten Trainings (mit Herzfrequenz, aktiven Kalorien, Distanz und Route) nach Apple Health."
         # Planer (Teil 3): Termine fürs Los-Check/Zeitleiste und Wetter (Regen → Regenschirm) am Standort.
         NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus), deine Tageszeitleiste und die Wochenplanung mit AyriAI. Geplante Trainings werden nur auf deinen Wunsch in den Kalender eingetragen."
         NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
         # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI diktieren kannst, wird deine Sprache in Text umgewandelt."
         NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du eine Frage an AyriAI diktierst."
-        NSLocationWhenInUseUsageDescription: "Dein ungefährer Standort wird nur genutzt, um das Wetter für heute und morgen abzurufen (z.B. Regenschirm in die Packliste)."
-        # Live-Puls (nur Live-Cardio-Einheiten): Bluetooth-Herzfrequenz von Fitbit Air/Pulsgurt, auch bei
+        NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft."
+        # Teil 14: Schritte/Kadenz (Laufband, schwaches GPS) und Höhenmeter beim Cardio-Training.
+        NSMotionUsageDescription: "Während eines Cardio-Trainings werden Schritte, Kadenz und Höhenmeter gemessen – auf dem Laufband auch die Distanz."
+        # Live-Puls während eines Trainings: Bluetooth-Herzfrequenz von Fitbit Air/Pulsgurt, auch bei
         # gesperrtem Bildschirm (Hintergrundmodus bluetooth-central).
-        NSBluetoothAlwaysUsageDescription: "Bluetooth wird nur während einer Live-Cardio-Einheit genutzt, um deinen Puls live von deiner Fitbit Air oder einem Pulsgurt zu empfangen."
+        NSBluetoothAlwaysUsageDescription: "Bluetooth wird nur während eines Trainings genutzt, um deinen Puls live von deiner Fitbit Air oder einem Pulsgurt zu empfangen."
+        # Teil 14: Aufzeichnung läuft auch im Hintergrund weiter – Puls (Bluetooth), Route (Standort) und
+        # Sprachansagen (Audio).
         UIBackgroundModes:
           - bluetooth-central
+          - location
+          - audio
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als
         # Ressourcen im App-Bundle; ohne diese Liste kennt iOS die Schrift nicht und `Font.custom` fiele

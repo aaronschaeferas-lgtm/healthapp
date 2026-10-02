@@ -193,7 +193,6 @@ extension DashboardView {
                     }
                     Task {
                         await viewModel.refresh()
-                        await viewModel.exportPendingLiveWorkouts(store: trainingStore)
                         await rescheduleReminderIfNeeded()
                         withAnimation(.default) {
                             isRefreshing = false
@@ -209,7 +208,6 @@ extension DashboardView {
     func pullRefresh() async {
         pullRefreshing = true
         await viewModel.refresh()
-        await viewModel.exportPendingLiveWorkouts(store: trainingStore)
         await rescheduleReminderIfNeeded()
         if tab == .plan {
             await calendarService.refresh(trainingNames: trainingStore.templates.map(\.name))

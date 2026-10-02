@@ -17,6 +17,5 @@ protocol HealthDataProvider {
     func fetchActiveEnergy(from start: Date, to end: Date) async throws -> Double?
     func fetchDistance(from start: Date, to end: Date) async throws -> Double?
     func fetchSteps(from start: Date, to end: Date) async throws -> Double?
-    func fetchWorkouts(from start: Date, to end: Date) async throws -> [HealthWorkoutSample]
     func fetchVO2Max(from start: Date, to end: Date) async throws -> Double?
 }
