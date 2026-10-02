@@ -269,12 +269,20 @@ struct AskAyriView: View {
 
             HStack(alignment: .top, spacing: 10) {
                 // Avatare stehen still, nur die gerade denkende Antwort dreht sich.
-                AuroraOrb(size: 28, showsHalo: false, paused: message.state != .thinking)
+                AuroraOrb(size: 28, showsHalo: false, paused: !message.isPending)
                     .padding(.top, 2)
                 switch message.state {
                 case .thinking:
                     ThinkingDots()
                         .padding(.top, 10)
+                case .streaming(let text):
+                    // Text erscheint, während AyriAI schreibt; Grafik, Ursachen und Folgefragen folgen am Ende.
+                    Text(text.replacingOccurrences(of: "**", with: ""))
+                        .font(AppPalette.font(15.5))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
                 case .answer(let answer):
                     AskAnswerView(answer: answer, model: model, onFollowUp: { send($0) })
                 case .failed(let reason):
@@ -379,12 +387,12 @@ private struct AskAnswerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // Ohne Einblenden: der Text stand während des Streamings schon da.
             Text(Self.styled(answer.text))
                 .font(AppPalette.font(15.5))
                 .foregroundStyle(AppPalette.textPrimary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
-                .fadeUp(0)
 
             if let chart = answer.chart {
                 let points = model.series(metric: chart.metric, days: chart.days)

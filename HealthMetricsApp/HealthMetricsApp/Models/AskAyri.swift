@@ -63,6 +63,8 @@ struct AskAnswer: Equatable {
 struct AskMessage: Identifiable, Equatable {
     enum State: Equatable {
         case thinking
+        /// Antworttext, während er eintrifft (Streaming).
+        case streaming(String)
         case answer(AskAnswer)
         case failed(String)
     }
@@ -71,6 +73,14 @@ struct AskMessage: Identifiable, Equatable {
     let question: String
     let topic: AskTopic?
     var state: State
+
+    /// Wartet noch auf (den Rest der) Antwort.
+    var isPending: Bool {
+        switch state {
+        case .thinking, .streaming: return true
+        case .answer, .failed: return false
+        }
+    }
 }
 
 /// Vorschlag im Leerzustand (passend zur aktuellen Lage).
@@ -118,7 +128,7 @@ final class AskAyriModel: ObservableObject {
         self.apiKeys = apiKeys
     }
 
-    var isThinking: Bool { messages.contains { $0.state == .thinking } }
+    var isThinking: Bool { messages.contains { $0.isPending } }
 
     // MARK: Fragen
 
@@ -143,11 +153,12 @@ final class AskAyriModel: ObservableObject {
         Task { [weak self] in
             let state: AskMessage.State
             do {
-                // Ohne Denkphase (deutlich schneller), großzügige Wartezeit, keine Wiederholung nach Zeitüberschreitung.
-                let raw = try await FitnessBriefingService.generateJSON(
-                    prompt: prompt, apiKey: key, maxOutputTokens: 2500,
-                    thinkingBudget: 0, timeout: 60, retryOnTimeout: false
-                )
+                // Schnelles Modell ohne Denkphase, als Stream: der Text erscheint, während er geschrieben wird.
+                let raw = try await FitnessBriefingService.streamJSON(prompt: prompt, apiKey: key) { [weak self] partial in
+                    guard let self, let text = Self.partialText(in: partial), !text.isEmpty,
+                          let index = self.messages.firstIndex(where: { $0.id == message.id }) else { return }
+                    self.messages[index].state = .streaming(text)
+                }
                 if let answer = Self.parse(raw) {
                     state = .answer(answer)
                 } else {
@@ -288,9 +299,18 @@ final class AskAyriModel: ObservableObject {
             guard case .answer(let answer) = message.state else { return nil }
             return "Frage: \(message.question)\nAntwort: \(answer.text) \(answer.closing ?? "")"
         }
-        // Folgefragen erben den Trainingsbezug der Unterhaltung.
-        let includeTraining = needsTraining(question, topic: topic)
-            || previous.contains { needsTraining($0.question, topic: $0.topic) }
+        // Nur passende Daten: Themen der Frage plus die der bisherigen Unterhaltung (Folgefragen).
+        var dataTopics = topics(for: question, topic: topic)
+        if dataTopics != nil {
+            for message in previous {
+                guard let earlierTopics = topics(for: message.question, topic: message.topic) else {
+                    dataTopics = nil
+                    break
+                }
+                dataTopics?.formUnion(earlierTopics)
+            }
+        }
+        let included = dataTopics.map { set in DataTopic.allCases.filter { set.contains($0) }.map(\.label).joined(separator: ", ") }
         var pageContext = ""
         if let topic {
             switch topic {
@@ -314,8 +334,9 @@ final class AskAyriModel: ObservableObject {
         \(pageContext.isEmpty ? "" : "- " + pageContext)
 
         DATEN (JSON; Spalten = Listen in der Reihenfolge von "date" bzw. "from", null = kein Wert; \
-        die letzten 14 Tage im Detail, 90 Tage als Wochenmittel\(includeTraining ? ", dazu Trainings und Übungen" : "; Trainingsdetails sind nicht enthalten")):
-        \(contextJSON(includeTraining: includeTraining))
+        die letzten 14 Tage im Detail, 90 Tage als Wochenmittel. \
+        \(included.map { "Passend zur Frage enthalten: Erholung, Schlafscore, Belastung, " + $0 + ". Fehlt etwas für die Antwort, sag es kurz." } ?? "Alle Bereiche enthalten.")):
+        \(contextJSON(topics: dataTopics))
 
         \(earlier.isEmpty ? "" : "BISHERIGE UNTERHALTUNG:\n" + earlier.joined(separator: "\n\n") + "\n")
         FRAGE: \(question)
@@ -355,28 +376,97 @@ final class AskAyriModel: ObservableObject {
         return formatter
     }()
 
-    /// Geht es (auch) ums Training? Dann kommen Trainings- und Übungsdetails mit, sonst bleiben sie weg
-    /// (der Großteil der Fragen dreht sich um Schlaf, Erholung, Stress oder Gewicht).
-    private func needsTraining(_ question: String, topic: AskTopic?) -> Bool {
-        if case .exercise = topic { return true }
-        let text = question.lowercased()
-        let keywords = ["train", "übung", "uebung", "kraft", "workout", "einheit", "bestwert", "satz", "sätze",
-                        "wiederholung", "e1rm", "lauf", "rad", "push", "pull", "bein", "bank", "kniebeuge",
-                        "kreuzheb", "stagn", "muskel", "gewichte", "sport", "fitness", "zone", "cardio", "rudern"]
-        if keywords.contains(where: { text.contains($0) }) { return true }
-        guard let training else { return false }
-        let names = Set(training.templates.map { $0.name.lowercased() }
-            + training.history.prefix(30).flatMap { $0.exercises.map { $0.name.lowercased() } })
-        return names.contains { !$0.isEmpty && text.contains($0) }
+    // MARK: Nur passende Daten
+
+    /// Datenblöcke, die je nach Frage mitgeschickt werden.
+    enum DataTopic: String, CaseIterable {
+        case sleep, recovery, vitals, strain, stress, weight, nutrition, steps, training, checkIns
+
+        /// Benennung im Prompt, damit AyriAI weiß, was enthalten ist.
+        var label: String {
+            switch self {
+            case .sleep: return "Schlaf"
+            case .recovery: return "Erholung"
+            case .vitals: return "HRV/Ruhepuls/Atemfrequenz"
+            case .strain: return "Belastung"
+            case .stress: return "Stress"
+            case .weight: return "Gewicht"
+            case .nutrition: return "Kalorien"
+            case .steps: return "Schritte"
+            case .training: return "Trainings und Übungen"
+            case .checkIns: return "Check-ins"
+            }
+        }
+
+        fileprivate var keywords: [String] {
+            switch self {
+            case .sleep: return ["schlaf", "geschlafen", "nacht", "bett", "aufwach", "wecker", "müde", "muede", "einschlaf", "tiefschlaf", "rem"]
+            case .recovery: return ["erholung", "erholt", "recovery", "regener", "tagesform", "bereit"]
+            case .vitals: return ["hrv", "variabil", "ruhepuls", "puls", "herz", "atem", "sauerstoff", "spo2", "temperatur", "vital"]
+            case .strain: return ["belastung", "strain", "anstreng", "intensiv", "überlast", "ueberlast"]
+            case .stress: return ["stress", "gestresst", "anspannung", "nervös", "nervoes", "entspann"]
+            case .weight: return ["gewicht", "kilo", " kg", "abnehm", "zunehm", "waage", "bmi", "körperfett"]
+            case .nutrition: return ["kalorie", "kcal", "essen", "ernähr", "ernaehr", "gegessen", "protein", "makro", "mahlzeit", "diät", "diaet"]
+            case .steps: return ["schritt", "gehen", "spazier", "laufen am tag", "aktiv"]
+            case .training: return ["train", "übung", "uebung", "kraft", "workout", "einheit", "bestwert", "satz", "sätze",
+                                    "wiederholung", "e1rm", "lauf", "rad", "push", "pull", "bein", "bank", "kniebeuge",
+                                    "kreuzheb", "stagn", "muskel", "gewichte", "sport", "fitness", "zone", "cardio", "rudern"]
+            case .checkIns: return ["check-in", "checkin", "gefühl", "gefuehl", "stimmung", "muskelkater", "laune", "befinden"]
+            }
+        }
+
+        /// Was zu einer Frage zu diesem Thema zusätzlich dazugehört.
+        fileprivate var related: Set<DataTopic> {
+            switch self {
+            case .sleep: return [.sleep, .strain, .stress, .checkIns]
+            case .recovery: return [.recovery, .sleep, .strain, .vitals, .checkIns]
+            case .vitals: return [.vitals, .recovery, .sleep]
+            case .strain: return [.strain, .recovery, .training, .sleep]
+            case .stress: return [.stress, .sleep, .recovery, .checkIns]
+            case .weight: return [.weight, .nutrition, .steps]
+            case .nutrition: return [.nutrition, .weight, .steps]
+            case .steps: return [.steps, .strain]
+            case .training: return [.training, .strain, .recovery]
+            case .checkIns: return [.checkIns, .sleep, .recovery]
+            }
+        }
     }
 
-    /// Kompakte Zusammenfassung als Spalten (je Kennzahl eine Liste, Reihenfolge wie `date`) statt je Tag
-    /// alle Feldnamen zu wiederholen: 14 Tage im Detail, 13 Wochenmittel, Profil & Ziele, Check-ins der
-    /// letzten 7 Tage; Trainings und Übungen nur bei Trainingsfragen. Termintitel werden nie mitgeschickt.
-    private func contextJSON(includeTraining: Bool) -> String {
+    /// Themen einer Frage (samt dazugehöriger Blöcke). `nil` = nichts erkannt → alles mitschicken.
+    private func topics(for question: String, topic: AskTopic?) -> Set<DataTopic>? {
+        var found = Set<DataTopic>()
+        switch topic {
+        case .sleep: found.insert(.sleep)
+        case .recovery: found.insert(.recovery)
+        case .strain: found.insert(.strain)
+        case .stress: found.insert(.stress)
+        case .exercise: found.insert(.training)
+        case .briefing: found.formUnion([.recovery, .sleep, .strain, .checkIns])
+        case .ayriAge: return nil            // AyriAge setzt sich aus allem zusammen
+        case nil: break
+        }
+        let text = " " + question.lowercased()
+        if text.contains("ayriage") || text.contains("körperalter") || text.contains("biologisch") { return nil }
+        for candidate in DataTopic.allCases where candidate.keywords.contains(where: { text.contains($0) }) {
+            found.insert(candidate)
+        }
+        if !found.contains(.training), let training {
+            let names = Set(training.templates.map { $0.name.lowercased() }
+                + training.history.prefix(30).flatMap { $0.exercises.map { $0.name.lowercased() } })
+            if names.contains(where: { !$0.isEmpty && text.contains($0) }) { found.insert(.training) }
+        }
+        guard !found.isEmpty else { return nil }
+        return found.reduce(into: Set<DataTopic>()) { $0.formUnion($1.related) }
+    }
+
+    /// Kompakte Zusammenfassung als Spalten (je Kennzahl eine Liste, Reihenfolge wie `date`). Immer dabei:
+    /// Datum, Erholung, Schlafscore und Belastung der letzten 14 Tage, Wochenmittel dazu sowie Profil & Ziele.
+    /// Alles Weitere nur, wenn es zu den Themen der Frage gehört (`nil` = alles). Termintitel nie.
+    private func contextJSON(topics: Set<DataTopic>?) -> String {
         guard let dataStore else { return "{}" }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
+        func has(_ topic: DataTopic) -> Bool { topics?.contains(topic) ?? true }
         func round(_ value: Double?, _ decimals: Int = 1) -> Any {
             guard let value else { return NSNull() }
             if decimals == 0 { return Int(value.rounded()) }
@@ -399,34 +489,42 @@ final class AskAyriModel: ObservableObject {
         let recoveries: [RecoveryMetrics?] = dates.map { recoveryByDay[key($0)] }
         let strains: [StrainMetrics?] = dates.map { strainByDay[key($0)] }
 
+        // Grundstock
         var days: [String: Any] = [:]
         days["date"] = dates.map { key($0) + " " + PremiumFormat.weekdayShort($0) }
         days["recovery"] = recoveries.map { round($0?.recoveryScore, 0) }
-        days["hrv"] = recoveries.map { round($0?.heartRateVariability, 0) }
-        days["rhr"] = recoveries.map { round($0?.restingHeartRate, 0) }
-        days["resp"] = recoveries.map { round($0?.respiratoryRate) }
-        days["weight"] = recoveries.map { round($0?.bodyWeightKg) }
         days["sleepScore"] = sleeps.map { round($0?.sleepPerformanceScore, 0) }
-        days["sleepH"] = sleeps.map { round($0.map { $0.timeAsleep / 3600 }) }
-        days["needH"] = sleeps.map { round($0.map { $0.sleepNeed / 3600 }) }
-        days["bed"] = sleeps.map { sleep -> Any in
-            guard let bed = sleep?.bedTime else { return NSNull() }
-            return Self.clock.string(from: bed)
-        }
-        days["wake"] = sleeps.map { sleep -> Any in
-            guard let wake = sleep?.wakeTime else { return NSNull() }
-            return Self.clock.string(from: wake)
-        }
-        days["deepPct"] = sleeps.map { round($0.map { $0.deepPercentage * 100 }, 0) }
-        days["remPct"] = sleeps.map { round($0.map { $0.remPercentage * 100 }, 0) }
         days["strain"] = strains.map { round($0?.strainScore) }
-        days["steps"] = strains.map { round($0?.steps, 0) }
-        days["kcalIn"] = strains.map { round($0?.reliableDietaryEnergyConsumed, 0) }
-        days["stress"] = dates.map { round(stressByDay[key($0)]?.average) }
-        days["workouts"] = strains.map { strain -> Any in
-            let names = strain?.workouts.map(\.activityName) ?? []
-            if names.isEmpty { return NSNull() }
-            return names.joined(separator: ", ")
+
+        if has(.vitals) {
+            days["hrv"] = recoveries.map { round($0?.heartRateVariability, 0) }
+            days["rhr"] = recoveries.map { round($0?.restingHeartRate, 0) }
+            days["resp"] = recoveries.map { round($0?.respiratoryRate) }
+        }
+        if has(.weight) { days["weight"] = recoveries.map { round($0?.bodyWeightKg) } }
+        if has(.sleep) {
+            days["sleepH"] = sleeps.map { round($0.map { $0.timeAsleep / 3600 }) }
+            days["needH"] = sleeps.map { round($0.map { $0.sleepNeed / 3600 }) }
+            days["bed"] = sleeps.map { sleep -> Any in
+                guard let bed = sleep?.bedTime else { return NSNull() }
+                return Self.clock.string(from: bed)
+            }
+            days["wake"] = sleeps.map { sleep -> Any in
+                guard let wake = sleep?.wakeTime else { return NSNull() }
+                return Self.clock.string(from: wake)
+            }
+            days["deepPct"] = sleeps.map { round($0.map { $0.deepPercentage * 100 }, 0) }
+            days["remPct"] = sleeps.map { round($0.map { $0.remPercentage * 100 }, 0) }
+        }
+        if has(.steps) { days["steps"] = strains.map { round($0?.steps, 0) } }
+        if has(.nutrition) { days["kcalIn"] = strains.map { round($0?.reliableDietaryEnergyConsumed, 0) } }
+        if has(.stress) { days["stress"] = dates.map { round(stressByDay[key($0)]?.average) } }
+        if has(.training) || has(.strain) {
+            days["workouts"] = strains.map { strain -> Any in
+                let names = strain?.workouts.map(\.activityName) ?? []
+                if names.isEmpty { return NSNull() }
+                return names.joined(separator: ", ")
+            }
         }
 
         // 13 Wochen (90 Tage) als Mittelwerte, älteste zuerst.
@@ -442,13 +540,15 @@ final class AskAyriModel: ObservableObject {
             func mean(_ values: [Double]) -> Double? { values.isEmpty ? nil : Statistics.mean(values) }
             weekStarts.append(short(start))
             weekly["recovery", default: []].append(round(mean(recovery.map(\.recoveryScore)), 0))
-            weekly["hrv", default: []].append(round(mean(recovery.compactMap(\.heartRateVariability)), 0))
-            weekly["rhr", default: []].append(round(mean(recovery.compactMap(\.restingHeartRate)), 0))
-            weekly["sleepH", default: []].append(round(mean(sleep.map { $0.timeAsleep / 3600 })))
             weekly["sleepScore", default: []].append(round(mean(sleep.map(\.sleepPerformanceScore)), 0))
             weekly["strain", default: []].append(round(mean(strain.map(\.strainScore))))
-            weekly["steps", default: []].append(round(mean(strain.compactMap(\.steps)), 0))
-            weekly["weight", default: []].append(round(recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg))
+            if has(.vitals) {
+                weekly["hrv", default: []].append(round(mean(recovery.compactMap(\.heartRateVariability)), 0))
+                weekly["rhr", default: []].append(round(mean(recovery.compactMap(\.restingHeartRate)), 0))
+            }
+            if has(.sleep) { weekly["sleepH", default: []].append(round(mean(sleep.map { $0.timeAsleep / 3600 }))) }
+            if has(.steps) { weekly["steps", default: []].append(round(mean(strain.compactMap(\.steps)), 0)) }
+            if has(.weight) { weekly["weight", default: []].append(round(recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg)) }
         }
         var weeks: [String: Any] = ["from": weekStarts]
         for (field, values) in weekly { weeks[field] = values }
@@ -457,17 +557,17 @@ final class AskAyriModel: ObservableObject {
 
         var profile: [String: Any] = ["sex": dataStore.userProfile.biologicalSex.rawValue]
         if let age = dataStore.userProfile.age { profile["age"] = age }
-        profile["sleepNeedBaseH"] = round(dataStore.userProfile.baselineSleepNeed / 3600)
+        if has(.sleep) { profile["sleepNeedBaseH"] = round(dataStore.userProfile.baselineSleepNeed / 3600) }
         if let goals {
-            profile["goalWeightKg"] = goals.targetWeightKg
-            profile["goalSteps"] = goals.targetSteps
-            profile["goalWorkoutsPerWeek"] = goals.targetWeeklyWorkouts
-            profile["goalSleepH"] = goals.targetSleepHours
+            if has(.weight) { profile["goalWeightKg"] = goals.targetWeightKg }
+            if has(.steps) { profile["goalSteps"] = goals.targetSteps }
+            if has(.training) { profile["goalWorkoutsPerWeek"] = goals.targetWeeklyWorkouts }
+            if has(.sleep) { profile["goalSleepH"] = goals.targetSleepHours }
         }
-        if let calories = nutrition?.calorieGoal { profile["goalKcal"] = Int(calories) }
+        if has(.nutrition), let calories = nutrition?.calorieGoal { profile["goalKcal"] = Int(calories) }
         root["profile"] = profile
 
-        if let checkIns {
+        if has(.checkIns), let checkIns {
             let cutoff = calendar.date(byAdding: .day, value: -7, to: today) ?? today
             let recent = checkIns.entries.filter { $0.savedAt >= cutoff }
             if !recent.isEmpty {
@@ -475,7 +575,7 @@ final class AskAyriModel: ObservableObject {
             }
         }
 
-        if includeTraining, let training {
+        if has(.training), let training {
             let cutoff = calendar.date(byAdding: .day, value: -30, to: today) ?? today
             let rows = WorkoutDisplayEntry.combined(history: training.history, activities: dataStore.strainHistory.flatMap(\.workouts))
                 .filter { $0.date >= cutoff }
@@ -502,6 +602,44 @@ final class AskAyriModel: ObservableObject {
     }
 
     // MARK: Antwort lesen
+
+    /// Bisher empfangener Wert von "text" aus einer noch unvollständigen JSON-Antwort (fürs Streaming).
+    static func partialText(in raw: String) -> String? {
+        guard let key = raw.range(of: "\"text\""),
+              let colon = raw[key.upperBound...].firstIndex(of: ":"),
+              let quote = raw[raw.index(after: colon)...].firstIndex(of: "\""),
+              raw[raw.index(after: colon)..<quote].allSatisfy(\.isWhitespace) else { return nil }
+        var result = ""
+        var index = raw.index(after: quote)
+        var escaping = false
+        while index < raw.endIndex {
+            let character = raw[index]
+            if escaping {
+                escaping = false
+                switch character {
+                case "n": result.append("\n")
+                case "t": result.append("\t")
+                case "u":
+                    // \uXXXX – nur übernehmen, wenn alle vier Stellen schon da sind.
+                    let hexStart = raw.index(after: index)
+                    guard let hexEnd = raw.index(hexStart, offsetBy: 4, limitedBy: raw.endIndex),
+                          let value = UInt32(raw[hexStart..<hexEnd], radix: 16),
+                          let scalar = Unicode.Scalar(value) else { return result }
+                    result.unicodeScalars.append(scalar)
+                    index = raw.index(before: hexEnd)
+                default: result.append(character)
+                }
+            } else if character == "\\" {
+                escaping = true
+            } else if character == "\"" {
+                break
+            } else {
+                result.append(character)
+            }
+            index = raw.index(after: index)
+        }
+        return result
+    }
 
     static func parse(_ raw: String) -> AskAnswer? {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)

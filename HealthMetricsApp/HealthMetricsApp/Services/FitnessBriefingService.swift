@@ -220,6 +220,92 @@ enum FitnessBriefingService {
         throw lastError
     }
 
+    // MARK: Streaming (Frag AyriAI)
+
+    /// Schnelles, leichtes Modell für Frag AyriAI – kurze Antworten brauchen kein großes Modell.
+    static let liteModel = "gemini-flash-lite-latest"
+    private static let fallbackModel = "gemini-flash-latest"
+
+    /// Strukturierte Antwort als Stream (Server-Sent Events): `onPartial` bekommt den bisher empfangenen
+    /// Rohtext, sobald er eintrifft – so erscheinen die ersten Worte nach ein bis zwei Sekunden. Ohne
+    /// Denkphase; bei "überlastet" (503/429) ein zweiter Versuch, ist das leichte Modell nicht verfügbar
+    /// (404), geht es mit dem bisherigen Modell weiter.
+    static func streamJSON(
+        prompt: String, apiKey: String, model: String = liteModel, maxOutputTokens: Int = 2500,
+        timeout: TimeInterval = 60, onPartial: @escaping @MainActor (String) -> Void
+    ) async throws -> String {
+        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
+        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse") else {
+            throw FitnessBriefingError.empty
+        }
+        let requestBody: [String: Any] = [
+            "contents": [["parts": [["text": prompt]]]],
+            "generationConfig": [
+                "maxOutputTokens": maxOutputTokens,
+                "responseMimeType": "application/json",
+                "thinkingConfig": ["thinkingBudget": 0],
+            ],
+        ]
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = timeout
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
+        request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
+
+        let attempts = 2
+        for attempt in 1...attempts {
+            do {
+                let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                guard let http = response as? HTTPURLResponse else {
+                    throw FitnessBriefingError.network(URLError(.badServerResponse))
+                }
+                guard (200..<300).contains(http.statusCode) else {
+                    var data = Data()
+                    for try await byte in bytes { data.append(byte) }
+                    let message = extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
+                    if http.statusCode == 404, model != fallbackModel {
+                        return try await streamJSON(prompt: prompt, apiKey: apiKey, model: fallbackModel,
+                                                    maxOutputTokens: maxOutputTokens, timeout: timeout, onPartial: onPartial)
+                    }
+                    if http.statusCode == 503 || http.statusCode == 429, attempt < attempts {
+                        try await Task.sleep(nanoseconds: 1_000_000_000)
+                        continue
+                    }
+                    throw FitnessBriefingError.apiError(message)
+                }
+
+                var text = ""
+                for try await line in bytes.lines {
+                    guard line.hasPrefix("data:") else { continue }
+                    let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+                    guard let data = payload.data(using: .utf8),
+                          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let candidate = (json["candidates"] as? [[String: Any]])?.first,
+                          let content = candidate["content"] as? [String: Any],
+                          let parts = content["parts"] as? [[String: Any]] else { continue }
+                    let chunk = parts.compactMap { $0["text"] as? String }.joined()
+                    guard !chunk.isEmpty else { continue }
+                    text += chunk
+                    await onPartial(text)
+                }
+                let result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !result.isEmpty else { throw FitnessBriefingError.empty }
+                return result
+            } catch let error as FitnessBriefingError {
+                throw error
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                let timedOut = (error as? URLError)?.code == .timedOut
+                if attempt == attempts || timedOut { throw FitnessBriefingError.network(error) }
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
+        throw FitnessBriefingError.empty
+    }
+
     /// Schneidet einen abgebrochenen Text nach dem letzten vollständigen Satz ab (sofern dabei nicht mehr als
     /// die Hälfte verloren geht).
     static func completeSentences(_ text: String) -> String {
