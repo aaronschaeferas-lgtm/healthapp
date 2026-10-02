@@ -60,12 +60,14 @@ struct MetricSummaryCard: View {
                 InfoButton(info: .dayForm, values: dayFormInfoValues, size: 28)
                     .padding(.vertical, -8)
             }
+            .tourTarget(.tagesformHead)
 
             HStack(spacing: 8) {
                 recoveryGauge
                 sleepGauge
                 strainGauge
             }
+            .tourTarget(.tagesformGauges)
 
             StressSummaryBlock(day: stressToday) { onOpen(.stress) }
 
@@ -80,6 +82,7 @@ struct MetricSummaryCard: View {
                 store: briefingStore,
                 apiKeySettings: apiKeySettings
             )
+            .tourTarget(.briefingRow)
         }
         .playfulCard()
     }

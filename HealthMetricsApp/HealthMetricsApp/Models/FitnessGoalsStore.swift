@@ -3,7 +3,7 @@ import Foundation
 /// Persistiert die Fitness-Ziele (Zielgewicht, Ziel-Schlafdauer, Ziel-Trainingseinheiten/Woche,
 /// Schritteziel) in UserDefaults, analog zu `FitnessBriefingStore`. Die aktuellen Werte werden in der
 /// "Ziele"-Karte (`TrendCard`) angezeigt, editiert werden die Zielgrößen selbst in den Einstellungen
-/// (`APIKeySettingsSheet`).
+/// (`AppSettingsView`).
 @MainActor
 final class FitnessGoalsStore: ObservableObject {
     @Published var targetWeightKg: Double {

@@ -30,6 +30,29 @@ enum WeekPlanReminders {
         return true
     }
 
+    /// Wöchentliche Erinnerung "Nächste Woche planen" (sonntags 18:00, Einstellungen → Mitteilungen).
+    /// Ohne `requestPermission` wird nur geplant, wenn Mitteilungen schon erlaubt sind.
+    private static let sundayID = "hm.weekprompt.sunday"
+
+    static func scheduleSundayPrompt(enabled: Bool, requestPermission: Bool) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [sundayID])
+        guard enabled else { return }
+        if requestPermission {
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            guard granted else { return }
+        } else {
+            let settings = await center.notificationSettings()
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+        }
+        let content = UNMutableNotificationContent()
+        content.title = "Nächste Woche planen"
+        content.body = "AyriAI hat einen Vorschlag für deine Trainingswoche – in einer Minute geplant."
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 18, minute: 0, weekday: 1), repeats: true)
+        try? await center.add(UNNotificationRequest(identifier: sundayID, content: content, trigger: trigger))
+    }
+
     static func removeAll() async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()

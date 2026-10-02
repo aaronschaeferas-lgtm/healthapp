@@ -98,8 +98,10 @@ struct FocusStackView: View {
     var bottomReserve: CGFloat = 82
     /// Sprung zu einem Bereich von außen.
     var jump = FocusJump()
+    /// Ziel der App-Tour (Teil 11) für die Leiste rechts – nur auf der Startseite.
+    var railTourTarget: TourTarget?
 
-    init(sections: [FocusSection], resetToken: Int = 0, bottomReserve: CGFloat = 82, jump: FocusJump = FocusJump()) {
+    init(sections: [FocusSection], resetToken: Int = 0, bottomReserve: CGFloat = 82, jump: FocusJump = FocusJump(), railTourTarget: TourTarget? = nil) {
         self.sections = sections.enumerated().map { index, section in
             var section = section
             section.id = index
@@ -108,6 +110,7 @@ struct FocusStackView: View {
         self.resetToken = resetToken
         self.bottomReserve = bottomReserve
         self.jump = jump
+        self.railTourTarget = railTourTarget
     }
 
     init(resetToken: Int = 0, bottomReserve: CGFloat = 82, @FocusSectionsBuilder content: () -> [FocusSection]) {
@@ -165,6 +168,7 @@ struct FocusStackView: View {
                 if sections.count > 1 {
                     // Viele Bereiche (z.B. AyriAge) auf kleinen Geräten: Markierungen rücken zusammen.
                     rail(step: max(24, min(44, (usable - 150) / CGFloat(sections.count))))
+                        .tourTarget(railTourTarget)
                         .position(x: geo.size.width - 14, y: usable / 2)
                         .transition(.opacity)
                 }

@@ -43,6 +43,7 @@ final class DashboardViewModel: ObservableObject {
             applyHealthCharacteristics()
             await applyGoogleProfileToUser()
             await applyHeightToUser()
+            applySettingsToProfile()
             await loadHistory()
         } catch {
             errorMessage = error.localizedDescription
@@ -62,7 +63,15 @@ final class DashboardViewModel: ObservableObject {
     }
 
     func refresh() async {
+        applySettingsToProfile()
         await loadHistory()
+    }
+
+    /// Werte aus den Einstellungen (Teil 11) haben Vorrang: Grundbedarf, Größe, Geburtsdatum.
+    func applySettingsToProfile() {
+        var profile = dataStore.userProfile
+        AppSettings.apply(to: &profile)
+        if profile != dataStore.userProfile { dataStore.userProfile = profile }
     }
 
     // MARK: - Live-Krafttraining nach Apple Health

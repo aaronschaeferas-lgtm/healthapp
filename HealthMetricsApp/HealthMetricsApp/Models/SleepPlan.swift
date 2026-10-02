@@ -60,7 +60,8 @@ struct SleepPlan: Equatable {
 
     /// Nächster Wecker: nach Mitternacht (bis 03:59) heute, sonst morgen – zur typischen Aufwachzeit.
     private static func wakeDate(sleepHistory: [SleepMetrics], now: Date, calendar: Calendar) -> Date {
-        let minutes = typicalWakeMinutes(sleepHistory: sleepHistory, calendar: calendar)
+        // Feste Weckzeit aus den Einstellungen (Teil 11) hat Vorrang vor der typischen Aufwachzeit.
+        let minutes = AppSettings.wakeMinutes ?? typicalWakeMinutes(sleepHistory: sleepHistory, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         let dayOffset = calendar.component(.hour, from: now) < 4 ? 0 : 1
         let day = calendar.date(byAdding: .day, value: dayOffset, to: today) ?? today

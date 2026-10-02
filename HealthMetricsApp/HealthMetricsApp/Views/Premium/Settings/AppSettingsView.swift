@@ -1,0 +1,656 @@
+import SwiftUI
+import UIKit
+
+/// Einstellungen (Teil 11, `4_einstellungen.png`) als Vollbild-Ebene von unten: Profil, Ziele, Schlaf,
+/// Kalender & AyriAI, Datenquelle, Mitteilungen und Hilfe (App-Tour). Ersetzt das frühere Einstellungs-
+/// Sheet; alle Werte wirken direkt in der App (Ziele-/Training-Karte, Wochenplanung, Schlafplan …).
+struct AppSettingsView: View {
+    /// Direkt anspringen (aus "Startklar" der Tour).
+    enum Section: String {
+        case goals, sleep, calendar
+    }
+
+    let focus: Section?
+    @ObservedObject var goalsStore: FitnessGoalsStore
+    @ObservedObject var nutritionGoalStore: NutritionGoalStore
+    @ObservedObject var apiKeySettings: APIKeySettingsStore
+    @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
+    @ObservedObject var planner: PlannerStore
+    @ObservedObject var preferences: PremiumPreferences
+    @ObservedObject var calendar: CalendarService
+    /// Typische Aufwachzeit der letzten Nächte (für "Automatisch").
+    let typicalWakeMinutes: Int
+    let onSetWindDownReminder: (Bool) -> Void
+    /// Erinnerungen neu planen (Los-Check, Bettzeit hängt am Schlafplan).
+    let onRemindersChanged: () -> Void
+    /// Profilwerte geändert (Grundbedarf, Größe, Geburtsdatum) → neu berechnen.
+    let onProfileChanged: () -> Void
+    let onStartTour: () -> Void
+    let onClose: () -> Void
+
+    @AppStorage(AppSettings.userNameKey) private var userName = ""
+    @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
+    @AppStorage(AppSettings.sleepNeedMinutesKey) private var sleepNeedMinutes = AppSettings.defaultSleepNeedMinutes
+    @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
+    @AppStorage(AppSettings.weekPlanReminderKey) private var weekPlanReminder = true
+    @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
+    @AppStorage(AppSettings.sleepSetKey) private var sleepSet = false
+
+    @State private var editor: Editor?
+
+    enum Editor: String, Identifiable {
+        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, tips, about
+        var id: String { rawValue }
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            ScreenGlow(style: .home)
+            VStack(spacing: 0) {
+                header
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 22) {
+                            profileCard
+                            goalsGroup.id(Section.goals)
+                            sleepGroup.id(Section.sleep)
+                            calendarGroup.id(Section.calendar)
+                            dataSourceGroup
+                            notificationsGroup
+                            helpGroup
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 40)
+                    }
+                    .scrollIndicators(.hidden)
+                    .onAppear {
+                        guard let focus else { return }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            withAnimation(PremiumMotion.ease(0.6)) { proxy.scrollTo(focus, anchor: .top) }
+                        }
+                    }
+                }
+            }
+        }
+        .sheet(item: $editor, onDismiss: {
+            onProfileChanged()
+            onRemindersChanged()
+        }) { item in
+            editorView(item)
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    private var header: some View {
+        ZStack {
+            Text("Einstellungen")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            HStack {
+                Spacer()
+                Button("Fertig", action: onClose)
+                    .font(AppPalette.font(16, .bold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .frame(minHeight: 44)
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: Gruppen
+
+    private var profileCard: some View {
+        Button { editor = .profile } label: {
+            HStack(spacing: 14) {
+                AuroraOrb(size: 52, showsHalo: false)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(userName.trimmed.isEmpty ? "Dein Profil" : userName.trimmed)
+                        .font(AppPalette.font(18, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Profil, Geburtsdatum, Größe")
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                Spacer()
+                chevron
+            }
+            .padding(16)
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private var goalsGroup: some View {
+        group("Ziele") {
+            row("scope", AppPalette.fillSuccess, "Training pro Woche", "\(goalsStore.targetWeeklyWorkouts)×") { editor = .workouts }
+            divider
+            row("scalemass", AppPalette.fillSuccess, "Zielgewicht", "\(Self.decimal(goalsStore.targetWeightKg)) kg") { editor = .weight }
+            divider
+            row("figure.walk", AppPalette.accentBlue, "Schritte am Tag", PremiumFormat.num(Double(goalsStore.targetSteps))) { editor = .steps }
+            divider
+            row("flame", AppPalette.accentCoral, "Kalorien am Tag", "\(Int(nutritionGoalStore.calorieGoal)) kcal") { editor = .calories }
+        }
+    }
+
+    private var sleepGroup: some View {
+        group("Schlaf") {
+            row("alarm", AppPalette.accentBlue, "Weckzeit", wakeMinutes >= 0 ? WeekPlan.timeText(wakeMinutes) : "Auto · \(WeekPlan.timeText(typicalWakeMinutes))") { editor = .wake }
+            divider
+            row("moon", AppPalette.lilac, "Grundbedarf", "\(sleepNeedMinutes / 60):\(String(format: "%02d", sleepNeedMinutes % 60)) h") { editor = .sleepNeed }
+        }
+    }
+
+    private var calendarGroup: some View {
+        group("Kalender & AyriAI", footnote: "Aus: AyriAI sieht nur, wann du belegt bist – nicht, was du vorhast.") {
+            row("calendar", AppPalette.age, "Kalender verbinden", calendarStatus) { connectCalendar() }
+            divider
+            toggleRow("lock", AppPalette.lilac, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
+            if !apiKeySettings.hasGeminiKey {
+                divider
+                row("sparkle", AppPalette.lilac, "AyriAI-Schlüssel", "hinterlegen") { editor = .aiKey }
+            }
+        }
+    }
+
+    private var dataSourceGroup: some View {
+        group("Datenquelle", footnote: "Google Health (Fitbit-/Wear-OS-Uhr) liefert Schlaf, Puls, Vitalwerte und Workouts; konsumierte Kalorien kommen aus Apple Health.") {
+            row("heart.text.square", AppPalette.accentRed, "Google Health", googleHealthAuth.isConnected ? "Verbunden" : "Verbinden") {
+                if googleHealthAuth.isConnected {
+                    googleHealthAuth.disconnect()
+                } else {
+                    googleHealthAuth.startLogin()
+                }
+            }
+        }
+    }
+
+    private var notificationsGroup: some View {
+        group("Mitteilungen") {
+            toggleRow("bell", AppPalette.accentCoral, "Los-Check", isOn: Binding(
+                get: { planner.routines.remindDeparture },
+                set: { value in
+                    planner.routines.remindDeparture = value
+                    onRemindersChanged()
+                }
+            ))
+            divider
+            toggleRow("bell", AppPalette.lilac, "Abendroutine", isOn: Binding(
+                get: { preferences.windDownReminder },
+                set: { onSetWindDownReminder($0) }
+            ))
+            divider
+            toggleRow("bell", AppPalette.fillSuccess, "Wochenplanung am Sonntag", isOn: Binding(
+                get: { weekPlanReminder },
+                set: { value in
+                    weekPlanReminder = value
+                    Task { await WeekPlanReminders.scheduleSundayPrompt(enabled: value, requestPermission: true) }
+                }
+            ))
+        }
+    }
+
+    private var helpGroup: some View {
+        group("Hilfe", footnote: "Die App-Tour zeigt dir in einer Minute die wichtigsten Bereiche.") {
+            Button(action: onStartTour) {
+                HStack(spacing: 14) {
+                    iconTile("sparkle", AppPalette.fillSuccess)
+                    Text("App-Tour ansehen")
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(AppPalette.fillSuccess)
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            divider
+            row("questionmark.circle", AppPalette.textSecondary, "Tipps & Erklärungen", nil) { editor = .tips }
+            divider
+            row("info.circle", AppPalette.textSecondary, "Über Vela Health", AppSettings.appVersion) { editor = .about }
+        }
+    }
+
+    // MARK: Bausteine
+
+    private func group<Content: View>(_ title: String, footnote: String? = nil, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased())
+                .font(AppPalette.font(10.5, .heavy))
+                .tracking(1.4)
+                .foregroundStyle(AppPalette.textMuted)
+                .padding(.leading, 6)
+            VStack(spacing: 0) {
+                content()
+            }
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            if let footnote {
+                Text(footnote)
+                    .font(AppPalette.font(12))
+                    .foregroundStyle(AppPalette.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+            }
+        }
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 58)
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(AppPalette.textMuted)
+    }
+
+    private func iconTile(_ icon: String, _ color: Color) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: 30, height: 30)
+            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+
+    private func row(_ icon: String, _ color: Color, _ title: String, _ value: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                iconTile(icon, color)
+                Text(title)
+                    .font(AppPalette.font(15, .medium))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer(minLength: 8)
+                if let value {
+                    Text(value)
+                        .font(AppPalette.font(14))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                chevron
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func toggleRow(_ icon: String, _ color: Color, _ title: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 14) {
+            iconTile(icon, color)
+            Toggle(isOn: isOn) {
+                Text(title)
+                    .font(AppPalette.font(15, .medium))
+                    .foregroundStyle(AppPalette.textPrimary)
+            }
+            .tint(AppPalette.fillSuccess)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 52)
+    }
+
+    private var calendarStatus: String {
+        switch calendar.access {
+        case .granted: return "Verbunden"
+        case .denied: return "In iOS erlauben"
+        case .unknown: return "Verbinden"
+        }
+    }
+
+    /// Fragt nach dem Zugriff (EventKit – enthält auch abonnierte iCloud-/Google-Kalender) bzw. öffnet die
+    /// iOS-Einstellungen, wenn der Zugriff abgelehnt wurde.
+    private func connectCalendar() {
+        switch calendar.access {
+        case .unknown:
+            Task { await calendar.refresh() }
+        case .denied:
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        case .granted:
+            break
+        }
+    }
+
+    static func decimal(_ value: Double) -> String {
+        value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
+    // MARK: Bearbeiten
+
+    @ViewBuilder
+    private func editorView(_ item: Editor) -> some View {
+        switch item {
+        case .profile:
+            SettingsProfileEditor()
+                .presentationDetents([.medium, .large])
+        case .workouts:
+            SettingsStepperEditor(title: "Training pro Woche", value: "\(goalsStore.targetWeeklyWorkouts)×",
+                                  caption: "Wirkt auf Ziele, Training-Karte und Wochenplanung.") { step in
+                goalsStore.adjustTargetWeeklyWorkouts(by: step)
+                goalsSet = true
+            }
+            .presentationDetents([.height(300)])
+        case .weight:
+            SettingsStepperEditor(title: "Zielgewicht", value: "\(Self.decimal(goalsStore.targetWeightKg)) kg",
+                                  caption: "In 0,5-kg-Schritten.") { step in
+                goalsStore.adjustTargetWeight(by: 0.5 * Double(step))
+                goalsSet = true
+            }
+            .presentationDetents([.height(300)])
+        case .steps:
+            SettingsStepperEditor(title: "Schritte am Tag", value: PremiumFormat.num(Double(goalsStore.targetSteps)),
+                                  caption: "In 500er-Schritten.") { step in
+                goalsStore.adjustTargetSteps(by: 500 * step)
+                goalsSet = true
+            }
+            .presentationDetents([.height(300)])
+        case .calories:
+            SettingsStepperEditor(title: "Kalorien am Tag", value: "\(Int(nutritionGoalStore.calorieGoal)) kcal",
+                                  caption: "Für die Ernährungs- und Energiebilanz.") { step in
+                nutritionGoalStore.adjustGoal(by: 50 * Double(step))
+                goalsSet = true
+            }
+            .presentationDetents([.height(300)])
+        case .wake:
+            SettingsWakeEditor(wakeMinutes: $wakeMinutes, typicalWakeMinutes: typicalWakeMinutes) { sleepSet = true }
+                .presentationDetents([.medium])
+        case .sleepNeed:
+            SettingsStepperEditor(title: "Grundbedarf", value: "\(sleepNeedMinutes / 60):\(String(format: "%02d", sleepNeedMinutes % 60)) h",
+                                  caption: "Dein Schlafbedarf ohne Zuschläge für Belastung und Schlafschuld. Wirkt auf Bettzeit, Abend-Intro und Schlafleistung.") { step in
+                sleepNeedMinutes = min(10 * 60, max(5 * 60, sleepNeedMinutes + 15 * step))
+                sleepSet = true
+            }
+            .presentationDetents([.height(320)])
+        case .aiKey:
+            SettingsAIKeyEditor(settings: apiKeySettings)
+                .presentationDetents([.medium])
+        case .tips:
+            SettingsTipsView()
+                .presentationDetents([.large])
+        case .about:
+            SettingsAboutView()
+                .presentationDetents([.medium])
+        }
+    }
+}
+
+// MARK: - Editoren
+
+/// Großer Wert mit − / + (z.B. Training pro Woche, Zielgewicht, Grundbedarf).
+private struct SettingsStepperEditor: View {
+    let title: String
+    let value: String
+    let caption: String
+    let onStep: (Int) -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text(title)
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .padding(.top, 24)
+            HStack(spacing: 22) {
+                stepButton("minus") { onStep(-1) }
+                Text(value)
+                    .font(AppPalette.font(34, .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .frame(minWidth: 140)
+                stepButton("plus") { onStep(1) }
+            }
+            Text(caption)
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 28)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .background(AppPalette.surface.ignoresSafeArea())
+        .animation(.snappy, value: value)
+    }
+
+    private func stepButton(_ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .frame(width: 52, height: 52)
+                .background(Color.white.opacity(0.08), in: Circle())
+        }
+        .buttonStyle(PlayfulPressStyle())
+    }
+}
+
+/// Weckzeit: automatisch (typische Aufwachzeit) oder fest.
+private struct SettingsWakeEditor: View {
+    @Binding var wakeMinutes: Int
+    let typicalWakeMinutes: Int
+    let onChange: () -> Void
+
+    private var automatic: Binding<Bool> {
+        Binding(
+            get: { wakeMinutes < 0 },
+            set: { isAuto in
+                wakeMinutes = isAuto ? -1 : typicalWakeMinutes
+                onChange()
+            }
+        )
+    }
+
+    private var time: Binding<Date> {
+        Binding(
+            get: {
+                let minutes = wakeMinutes >= 0 ? wakeMinutes : typicalWakeMinutes
+                return Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(minutes) * 60)
+            },
+            set: { date in
+                let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+                wakeMinutes = (components.hour ?? 7) * 60 + (components.minute ?? 0)
+                onChange()
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Weckzeit")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            Toggle(isOn: automatic) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Automatisch")
+                        .font(AppPalette.font(15, .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Typische Aufwachzeit der letzten Nächte: \(WeekPlan.timeText(typicalWakeMinutes))")
+                        .font(AppPalette.font(12.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+            }
+            .tint(AppPalette.fillSuccess)
+            if wakeMinutes >= 0 {
+                DatePicker("Weckzeit", selection: time, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "de_DE"))
+                    .frame(maxWidth: .infinity)
+            }
+            Text("Wirkt auf Bettzeit, Abend-Intro und Abendroutine.")
+                .font(AppPalette.font(12.5))
+                .foregroundStyle(AppPalette.textMuted)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 24)
+        .background(AppPalette.surface.ignoresSafeArea())
+    }
+}
+
+/// Profil: Name (Begrüßungen), Geburtsdatum (AyriAge, Maximalpuls), Größe (BMI, Grundumsatz).
+private struct SettingsProfileEditor: View {
+    @AppStorage(AppSettings.userNameKey) private var userName = ""
+    @AppStorage(AppSettings.birthDateKey) private var birthDate: Double = 0
+    @AppStorage(AppSettings.heightCmKey) private var heightCm: Double = 0
+
+    private var birthBinding: Binding<Date> {
+        Binding(
+            get: { birthDate > 0 ? Date(timeIntervalSince1970: birthDate) : (Calendar.current.date(byAdding: .year, value: -30, to: Date()) ?? Date()) },
+            set: { birthDate = $0.timeIntervalSince1970 }
+        )
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("Profil")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 24)
+
+                field("Name") {
+                    TextField("Dein Vorname (für Begrüßungen)", text: $userName)
+                        .font(AppPalette.font(15))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                }
+                field("Geburtsdatum") {
+                    DatePicker("Geburtsdatum", selection: birthBinding, in: ...Date(), displayedComponents: .date)
+                        .labelsHidden()
+                        .environment(\.locale, Locale(identifier: "de_DE"))
+                }
+                field("Größe") {
+                    Stepper(value: Binding(get: { heightCm > 0 ? heightCm : 175 }, set: { heightCm = $0 }), in: 120...220, step: 1) {
+                        Text(heightCm > 0 ? "\(Int(heightCm)) cm" : "aus Apple Health")
+                            .font(AppPalette.font(15, .semibold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .monospacedDigit()
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .background(AppPalette.surface.ignoresSafeArea())
+    }
+
+    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            PremiumLabel(text: title)
+            content()
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+}
+
+/// Gemini-Schlüssel einmalig hinterlegen (danach verschwindet die Zeile).
+private struct SettingsAIKeyEditor: View {
+    @ObservedObject var settings: APIKeySettingsStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("AyriAI-Schlüssel")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            Text("Für Briefing, Morgen-Tour und Wochenplanung wird ein kostenloser Gemini-Schlüssel aus Google AI Studio (aistudio.google.com) benötigt. Er bleibt nur im Schlüsselbund dieses Geräts.")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            SecureField("Gemini-API-Schlüssel", text: $draft)
+                .font(AppPalette.font(15))
+                .foregroundStyle(AppPalette.textPrimary)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 14)
+                .frame(height: 48)
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            WeekPlanPrimaryButton(title: "Schlüssel speichern", icon: "checkmark") {
+                settings.geminiApiKey = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                dismiss()
+            }
+            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 24)
+        .background(AppPalette.surface.ignoresSafeArea())
+    }
+}
+
+/// Alle Erklärungen der ⓘ-Symbole an einem Ort.
+private struct SettingsTipsView: View {
+    private static let topics: [MetricInfo] = [
+        .dayForm, .recovery, .sleep, .strain, .stress, .vitals, .goals,
+        .trainingWeek, .development, .exercise, .ayriAge, .bedtime, .departure,
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List(Self.topics) { topic in
+                NavigationLink {
+                    MetricInfoSheet(info: topic, values: [])
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(topic.title)
+                            .font(AppPalette.font(15, .semibold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text(topic.summary)
+                            .font(AppPalette.font(12.5))
+                            .foregroundStyle(AppPalette.textSecondary)
+                            .lineLimit(2)
+                    }
+                    .padding(.vertical, 4)
+                }
+                .listRowBackground(Color.white.opacity(0.04))
+            }
+            .scrollContentBackground(.hidden)
+            .background(AppPalette.surface.ignoresSafeArea())
+            .navigationTitle("Tipps & Erklärungen")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct SettingsAboutView: View {
+    var body: some View {
+        VStack(spacing: 14) {
+            AuroraOrb(size: 72)
+                .padding(.top, 32)
+            Text("Vela Health")
+                .font(AppPalette.font(22, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            Text("Version \(AppSettings.appVersion)")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .monospacedDigit()
+            Text("Erholung, Schlaf, Belastung und dein Tag – mit AyriAI als Coach. Gesundheitsdaten bleiben auf deinem Gerät; an AyriAI gehen nur kompakte Zusammenfassungen.")
+                .font(AppPalette.font(13.5))
+                .foregroundStyle(AppPalette.textSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 28)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .background(AppPalette.surface.ignoresSafeArea())
+    }
+}

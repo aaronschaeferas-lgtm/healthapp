@@ -29,7 +29,16 @@ struct DashboardView: View {
     @StateObject private var googleHealthAuth: GoogleHealthAuthManager
     @State private var isRefreshing = false
     @Environment(\.scenePhase) private var scenePhase
-    @State private var showingAPIKeySettings = false
+    /// Einstellungen (Teil 11) als Vollbild-Ebene; `settingsFocus` springt direkt zu einer Gruppe.
+    @State private var showingSettings = false
+    @State private var settingsFocus: AppSettingsView.Section?
+    /// App-Tour (Teil 11): beim allerersten Start nach der Start-Animation, danach nur über die Einstellungen.
+    @State private var onboarding: OnboardingStage?
+    @State private var onboardingPending: Bool
+    @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
+    @AppStorage(AppSettings.sleepSetKey) private var sleepSet = false
+    /// Sprung der Startseite (Tour-Demo der Bereichs-Leiste).
+    @State private var homeJump = FocusJump()
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State private var screen: PremiumScreen?
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
@@ -94,6 +103,13 @@ struct DashboardView: View {
         _googleHealthAuth = StateObject(wrappedValue: auth)
         let planner = PlannerStore()
         _plannerStore = StateObject(wrappedValue: planner)
+        // Erster Start: Das Onboarding ersetzt heute Morgen-Tour und Abend-Intro.
+        let onboardingDue = AppSettings.onboardingDue
+        if onboardingDue {
+            UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.tourDayKey)
+            UserDefaults.standard.set(CheckInDay.key(Self.eveningDay(Date())), forKey: Self.eveningDayKey)
+        }
+        _onboardingPending = State(initialValue: onboardingDue)
         _launch = State(initialValue: Self.initialLaunch(planner: planner))
         _homeRevealed = State(initialValue: false)
         _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
@@ -261,6 +277,11 @@ struct DashboardView: View {
             IslandRing(isLoading: viewModel.isLoading && launch == .idle)
                 .zIndex(4)
         }
+        // App-Tour über allem (misst ihre Ziele per Anker), darüber nur noch die Einstellungen.
+        .overlayPreferenceValue(TourTargetKey.self) { anchors in
+            onboardingLayer(anchors)
+        }
+        .overlay { settingsLayer }
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
             Button("OK") { viewModel.errorMessage = nil }
         }, message: {
@@ -279,14 +300,13 @@ struct DashboardView: View {
                 Button("Fertig") { KeyboardDismiss.now() }
             }
         }
-        .sheet(isPresented: $showingAPIKeySettings) {
-            APIKeySettingsSheet(settings: apiKeySettings, goalsStore: fitnessGoalsStore, nutritionGoalStore: nutritionGoalStore, googleHealthAuth: googleHealthAuth)
-        }
         .task {
             await viewModel.requestAuthorizationAndLoad()
             await viewModel.exportPendingLiveWorkouts(store: trainingStore)
             await rescheduleReminderIfNeeded()
             await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
+            let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
+            await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
         }
         .onAppear {
             visitedTabs.insert(tab)
@@ -369,6 +389,13 @@ struct DashboardView: View {
                 .modifier(RootVisibility(isActive: tab == .plan))
             }
         }
+        // Erster Start: nach der Start-Animation das Onboarding (danach nie wieder automatisch).
+        .onChange(of: launch) { _, mode in
+            guard mode == .idle, onboardingPending else { return }
+            onboardingPending = false
+            UserDefaults.standard.set(true, forKey: AppSettings.onboardingDoneKey)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { setOnboarding(.welcome) }
+        }
         // Wochenplan: Status der Einheiten aus den absolvierten Workouts.
         .onAppear { weekPlans.refreshStatuses(workouts: workoutRows) }
         .onChange(of: workoutRows.count) { _, _ in weekPlans.refreshStatuses(workouts: workoutRows) }
@@ -382,6 +409,129 @@ struct DashboardView: View {
         }
         .fullScreenCover(item: $reminderTemplate) { template in
             WorkoutEntryView(store: trainingStore, goalsStore: fitnessGoalsStore, initialTemplate: template)
+        }
+    }
+
+    // MARK: - App-Tour & Einstellungen (Teil 11)
+
+    @ViewBuilder
+    private func onboardingLayer(_ anchors: [TourTarget: Anchor<CGRect>]) -> some View {
+        if let onboarding {
+            GeometryReader { safe in
+                GeometryReader { full in
+                    OnboardingOverlay(
+                        stage: onboarding,
+                        targets: anchors.mapValues { full[$0] },
+                        safeArea: safe.safeAreaInsets,
+                        setup: OnboardingSetupState(goals: goalsSet, sleep: sleepSet, calendar: calendarService.access == .granted),
+                        onStartTour: { goToStation(0) },
+                        onSkip: skipOnboarding,
+                        onNext: nextStation,
+                        onBack: previousStation,
+                        onEndTour: { setOnboarding(.ready) },
+                        onFinish: finishOnboarding,
+                        onOpenSetting: { section in openSettings(section) }
+                    )
+                }
+                .ignoresSafeArea()
+            }
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private var settingsLayer: some View {
+        if showingSettings {
+            AppSettingsView(
+                focus: settingsFocus,
+                goalsStore: fitnessGoalsStore,
+                nutritionGoalStore: nutritionGoalStore,
+                apiKeySettings: apiKeySettings,
+                googleHealthAuth: googleHealthAuth,
+                planner: plannerStore,
+                preferences: preferences,
+                calendar: calendarService,
+                typicalWakeMinutes: SleepPlan.typicalWakeMinutes(sleepHistory: dataStore.sleepHistory),
+                onSetWindDownReminder: setReminder,
+                onRemindersChanged: rescheduleAllReminders,
+                onProfileChanged: { viewModel.applySettingsToProfile() },
+                onStartTour: startTourFromSettings,
+                onClose: closeSettings
+            )
+            .transition(.move(edge: .bottom))
+        }
+    }
+
+    private func setOnboarding(_ stage: OnboardingStage?) {
+        withAnimation(.easeOut(duration: 0.35)) { onboarding = stage }
+    }
+
+    /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform, Station 4
+    /// zeigt kurz das Prinzip der Leiste (springt zu "Ziele" und zurück).
+    private func goToStation(_ index: Int) {
+        if tab != .today { tabRaw = RootTab.today.rawValue }
+        if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
+        if index <= 2 { homeResetToken += 1 }
+        setOnboarding(.station(index))
+        guard index == 3 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+            guard onboarding == .station(3) else { return }
+            homeJump.go(to: 1)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+                guard onboarding == .station(3) else { return }
+                homeJump.go(to: 0)
+            }
+        }
+    }
+
+    private func nextStation() {
+        guard case .station(let index) = onboarding else { return }
+        if index + 1 < TourStation.all.count {
+            goToStation(index + 1)
+        } else {
+            setOnboarding(.ready)
+        }
+    }
+
+    private func previousStation() {
+        guard case .station(let index) = onboarding else { return }
+        goToStation(max(0, index - 1))
+    }
+
+    private func skipOnboarding() {
+        setOnboarding(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            toast.show("Die Tour findest du jederzeit in den Einstellungen")
+        }
+    }
+
+    /// "Los geht's": Schleier weg, die Startseite baut sich mit der gewohnten Staffelung neu auf.
+    private func finishOnboarding() {
+        setOnboarding(nil)
+        homeResetToken += 1
+        homeRevealed = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { homeRevealed = true }
+    }
+
+    private func openSettings(_ section: AppSettingsView.Section?) {
+        settingsFocus = section
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { showingSettings = true }
+    }
+
+    private func closeSettings() {
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) { showingSettings = false }
+    }
+
+    /// "App-Tour ansehen": Einstellungen schließen, Tour ab Station 1.
+    private func startTourFromSettings() {
+        closeSettings()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { goToStation(0) }
+    }
+
+    private func rescheduleAllReminders() {
+        Task {
+            await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
+            await rescheduleReminderIfNeeded()
         }
     }
 
@@ -505,7 +655,7 @@ struct DashboardView: View {
                 .padding(.bottom, 10)
                 .fadeUp(0)
 
-            FocusStackView(sections: homeSections, resetToken: homeResetToken)
+            FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail)
         }
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
             // Tab "Heute" erneut tippen → Bereich 1.
@@ -646,8 +796,9 @@ struct DashboardView: View {
 
             HStack(spacing: 10) {
                 IconCircleButton(systemImage: "slider.horizontal.3", accessibilityLabel: "Einstellungen") {
-                    showingAPIKeySettings = true
+                    openSettings(nil)
                 }
+                .tourTarget(.settingsButton)
 
                 // Rotation läuft imperativ über withAnimation (repeatForever), solange neu geladen wird.
                 IconCircleButton(systemImage: "arrow.clockwise", accessibilityLabel: "Aktualisieren", rotation: isRefreshing ? 360 : 0) {

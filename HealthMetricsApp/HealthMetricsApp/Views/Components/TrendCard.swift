@@ -172,7 +172,7 @@ private func trendStatTile(value: String, label: String) -> some View {
 /// `NutritionGoalStore`) – 1:1 im dunklen Karten-Look einer vom Nutzer bereitgestellten Referenzvorlage
 /// umgesetzt (siehe `GoalCardPalette.swift`), bewusst unabhängig vom sonstigen `AppPalette.theme`. Rein
 /// lesend mit Fortschrittsanzeige – die Zielwerte selbst bleiben in den Einstellungen editierbar
-/// (`APIKeySettingsSheet`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst keine eigene Zeile mehr
+/// (`AppSettingsView`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst keine eigene Zeile mehr
 /// haben (nur noch in den Einstellungen sichtbar). Tippen auf eine Zeile öffnet die zugehörige
 /// Vollbild-Detailansicht (`GoalDetailView`).
 struct TrendCard: View {
@@ -1178,7 +1178,7 @@ private struct TrendChartView: View {
 }
 
 /// Eine Zeile in der "Ziele"-Karte: farbiges Icon-Badge, Label, aktueller Wert vs. Ziel, Verlaufsbalken.
-/// Bearbeitet wird das Ziel selbst in den Einstellungen (`APIKeySettingsSheet`) – Tippen auf die Zeile
+/// Bearbeitet wird das Ziel selbst in den Einstellungen (`AppSettingsView`) – Tippen auf die Zeile
 /// öffnet stattdessen die zugehörige Vollbild-Detailansicht (`GoalDetailView`), daher der immer
 /// sichtbare Pfeil rechts.
 private struct GoalRow: View {

@@ -4,7 +4,7 @@ import SwiftUI
 /// 4.1). Lässt per Gemini (Google AI Studio, `FitnessBriefingService`) einen kurzen, persönlichen
 /// Rückblick + Empfehlung aus den aktuellen Werten erstellen. Ist der heutige Morgen-Check-in erledigt,
 /// steht ein Satz aus den Antworten davor, und der Coach bekommt die Antworten mit in den Prompt. Der
-/// Gemini-API-Schlüssel wird zentral über die Einstellungen verwaltet (`APIKeySettingsSheet`).
+/// Gemini-API-Schlüssel wird zentral über die Einstellungen verwaltet (`AppSettingsView`).
 struct FitnessBriefingRow: View {
     let sleep: SleepMetrics?
     let recovery: RecoveryMetrics?

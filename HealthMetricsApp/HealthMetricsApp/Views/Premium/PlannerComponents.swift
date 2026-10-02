@@ -70,6 +70,7 @@ struct RootTabBar: View {
                 .buttonStyle(PlayfulPressStyle())
                 .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(isActive ? .isSelected : [])
+                .tourTarget(tab == .age ? .tabAge : (tab == .plan ? .tabPlan : nil))
             }
         }
         .padding(6)

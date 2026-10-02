@@ -4,7 +4,7 @@ import Foundation
 /// `KeychainStore`), nie im Code oder in Git:
 /// - `geminiApiKey` (Google AI Studio): Fitness-Briefing (Gemini, siehe `FitnessBriefingService`) –
 ///   kostenlos unter aistudio.google.com erstellbar.
-/// Wird einmalig in den Einstellungen eingegeben; danach blendet `APIKeySettingsSheet` den Bereich aus.
+/// Wird einmalig in den Einstellungen eingegeben; danach blendet `AppSettingsView` den Bereich aus.
 @MainActor
 final class APIKeySettingsStore: ObservableObject {
     @Published var geminiApiKey: String {
