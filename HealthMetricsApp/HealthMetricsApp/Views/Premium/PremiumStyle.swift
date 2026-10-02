@@ -61,7 +61,8 @@ struct ScreenGlow: View {
 // MARK: - Atmosphäre (Teil 12)
 
 /// Leuchtfarben der Root-Screens (Heute, AyriAge, Planer) nach Tageszeit: Morgen, Tag, Abend, Nacht mit
-/// je 60 Min. weichem Übergang um die Phasengrenzen (05, 11, 17, 22 Uhr). Die Erholung tönt die
+/// je 60 Min. weichem Übergang um die Phasengrenzen (05, 11, 17, 22 Uhr). Abend und Nacht folgen der
+/// Planer-Phase (Teil 13), damit Planer und Startseite gleichzeitig umschlagen. Die Erholung tönt die
 /// Hauptfarbe dezent mit (höchstens 30 %): niedrig wärmer/gedämpft, hoch frischer/grüner.
 enum Atmosphere {
     private struct RGBA {
@@ -83,7 +84,7 @@ enum Atmosphere {
     ]
     private static let blendMinutes = 60
 
-    static func colors(now: Date, recovery: Double?) -> (Color, Color) {
+    static func colors(now: Date, recovery: Double?, phase: PlannerPhase? = nil) -> (Color, Color) {
         // Auf 5 Minuten gerundet – passend zu `key`, damit sich die Farbe nur mit dem Überblenden ändert.
         let rounded = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 300).rounded(.down) * 300)
         let components = Calendar.current.dateComponents([.hour, .minute], from: rounded)
@@ -100,14 +101,35 @@ enum Atmosphere {
 
         var glow1 = current.glow1
         var glow2 = current.glow2
-        if sinceStart < half {
-            let t = 0.5 + sinceStart / Double(blendMinutes)
-            glow1 = previous.glow1.mixed(with: current.glow1, t)
-            glow2 = previous.glow2.mixed(with: current.glow2, t)
-        } else if untilNext < half {
-            let t = 0.5 - untilNext / Double(blendMinutes)
-            glow1 = current.glow1.mixed(with: next.glow1, t)
-            glow2 = current.glow2.mixed(with: next.glow2, t)
+        // Weicher Übergang um die festen Phasengrenzen.
+        func blend() {
+            if sinceStart < half {
+                let t = 0.5 + sinceStart / Double(blendMinutes)
+                glow1 = previous.glow1.mixed(with: current.glow1, t)
+                glow2 = previous.glow2.mixed(with: current.glow2, t)
+            } else if untilNext < half {
+                let t = 0.5 - untilNext / Double(blendMinutes)
+                glow1 = current.glow1.mixed(with: next.glow1, t)
+                glow2 = current.glow2.mixed(with: next.glow2, t)
+            }
+        }
+        switch phase {
+        case .evening:
+            glow1 = phases[2].glow1
+            glow2 = phases[2].glow2
+        case .night:
+            glow1 = phases[3].glow1
+            glow2 = phases[3].glow2
+        case .morning, .day:
+            // Feste Zeiten, aber nie schon Abend/Nacht, solange der Planer noch Tag zeigt.
+            if index >= 2 || minute < phases[0].start {
+                glow1 = phases[1].glow1
+                glow2 = phases[1].glow2
+            } else {
+                blend()
+            }
+        case nil:
+            blend()
         }
 
         if let recovery {
@@ -123,8 +145,8 @@ enum Atmosphere {
     }
 
     /// Ändert sich nur alle 5 Minuten bzw. bei neuer Erholung – Schlüssel fürs weiche Überblenden.
-    static func key(now: Date, recovery: Double?) -> String {
-        "\(Int(now.timeIntervalSince1970 / 300))-\(Int((recovery ?? -1).rounded()))"
+    static func key(now: Date, recovery: Double?, phase: PlannerPhase? = nil) -> String {
+        "\(Int(now.timeIntervalSince1970 / 300))-\(Int((recovery ?? -1).rounded()))-\(phase?.rawValue ?? "")"
     }
 }
 

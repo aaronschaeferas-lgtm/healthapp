@@ -11,6 +11,8 @@ struct PlannerTask: Codable, Identifiable, Equatable {
     var done = false
     /// Aus dem Vorabend übernommen ("Was nimmst du dir für morgen vor?" bzw. "Kopf leeren → Morgen").
     var fromYesterday = false
+    /// Zeitpunkt des Abhakens (Teil 13: "erledigt 09:40" in der Tag-Phase).
+    var doneAt: Date?
 }
 
 /// Ein Gedanke aus "Kopf leeren".
@@ -164,7 +166,6 @@ final class PlannerStore: ObservableObject {
     private let defaults: UserDefaults
     private static let daysKey = "hm.plan.days"
     private static let routinesKey = "hm.plan.routines"
-    private static let modeKey = "hm.planMode"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -265,26 +266,6 @@ final class PlannerStore: ObservableObject {
             day = previous
         }
         return count
-    }
-
-    // MARK: Modus Morgen/Abend
-
-    /// Automatisch 04:00–14:59 Morgen, sonst Abend – außer der Nutzer hat heute manuell umgeschaltet.
-    func isMorningMode(now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        if let stored = defaults.string(forKey: Self.modeKey) {
-            let parts = stored.split(separator: "|")
-            if parts.count == 2, String(parts[0]) == CheckInDay.key(now) {
-                return parts[1] == "morning"
-            }
-        }
-        let hour = calendar.component(.hour, from: now)
-        return hour >= 4 && hour < 15
-    }
-
-    /// Manuelle Wahl gilt bis Mitternacht.
-    func setMode(morning: Bool, now: Date = Date()) {
-        defaults.set("\(CheckInDay.key(now))|\(morning ? "morning" : "evening")", forKey: Self.modeKey)
-        objectWillChange.send()
     }
 
     // MARK: Persistenz

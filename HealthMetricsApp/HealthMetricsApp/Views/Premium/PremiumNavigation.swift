@@ -152,14 +152,6 @@ enum PremiumInsights {
         return 0...8
     }
 
-    /// Headline der Tagesform-Karte.
-    static func dayHeadline(recovery: Double?) -> String {
-        guard let recovery else { return "Deine Werte werden geladen." }
-        if recovery >= 67 { return "Bereit für eine intensive Einheit." }
-        if recovery >= 34 { return "Moderat trainieren – Technik vor Tempo." }
-        return "Heute zählt Erholung."
-    }
-
     static func recoveryStatus(_ value: Double?) -> String {
         guard let value else { return "Keine Daten" }
         if value >= 67 { return "Gut erholt" }

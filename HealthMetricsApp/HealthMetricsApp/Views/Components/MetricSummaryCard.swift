@@ -47,14 +47,17 @@ struct MetricSummaryCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 8) {
-                    PremiumLabel(text: dayForm.map { "Tagesform · \($0)" } ?? "Tagesform", color: AppPalette.fillSuccess)
-                    Text(PremiumInsights.dayHeadline(recovery: recoveryMetrics?.recoveryScore))
-                        .font(AppPalette.font(24, .semibold))
+            // Nur "Tagesform" und der Wert, groß (ohne Satz darunter).
+            HStack(alignment: .center, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("Tagesform")
+                        .font(AppPalette.font(24, .bold))
                         .tracking(-0.48)
+                        .foregroundStyle(AppPalette.fillSuccess)
+                    AnimatedNumber(value: dayForm.map(Double.init))
+                        .font(AppPalette.font(30, .semibold))
+                        .tracking(-0.6)
                         .foregroundStyle(AppPalette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 InfoButton(info: .dayForm, values: dayFormInfoValues, size: 28)

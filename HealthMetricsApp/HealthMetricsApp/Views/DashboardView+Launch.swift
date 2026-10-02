@@ -11,8 +11,8 @@ extension DashboardView {
         return stored != CheckInDay.key(now) && Calendar.current.component(.hour, from: now) < 14
     }
 
-    /// Welche Start-Ebene: Morgen-Tour (vor 14 Uhr, erster Start), Abend-Intro (ab 20 Uhr, erster Start am
-    /// Abend) oder die normale Start-Animation.
+    /// Welche Start-Ebene: Morgen-Tour (vor 14 Uhr, erster Start), Abend-Intro (erster Start in der
+    /// Planer-Phase Abend) oder die normale Start-Animation.
     static func launchMode(planner: PlannerStore, now: Date = Date()) -> Launch {
         if tourDue(UserDefaults.standard.string(forKey: tourDayKey), now: now) { return .tour }
         if eveningDue(planner: planner, now: now) { return .evening }
@@ -21,18 +21,18 @@ extension DashboardView {
 
     static func initialLaunch(planner: PlannerStore) -> Launch { launchMode(planner: planner) }
 
-    /// Der Kalendertag, zu dem der Abend gehört (bis 03:59 der Vortag).
+    /// Der logische Tag, zu dem der Abend gehört (bis Wecker − 90 Min. noch der Vortag, Teil 13).
     static func eveningDay(_ now: Date = Date()) -> Date {
-        let calendar = Calendar.current
-        return calendar.component(.hour, from: now) < 4 ? (calendar.date(byAdding: .day, value: -1, to: now) ?? now) : now
+        PlannerPhaseCalculator.current(now: now).logicalDay
     }
 
-    /// Abend-Intro fällig: 20:00–03:59, an diesem Abend noch nicht gezeigt, Tag nicht abgeschlossen und
-    /// Abendroutine nicht komplett (Startargument `-forceEvening` erzwingt es).
+    /// Abend-Intro fällig: Planer-Phase Abend (Teil 13), an diesem Abend noch nicht gezeigt, Tag nicht
+    /// abgeschlossen und Abendroutine nicht komplett (Startargument `-forceEvening` erzwingt es).
     static func eveningDue(planner: PlannerStore, now: Date = Date()) -> Bool {
         if ProcessInfo.processInfo.arguments.contains("-forceEvening") { return true }
-        guard AppSettings.autoEveningIntro, SleepPlan.isEvening(now) else { return false }
-        let day = eveningDay(now)
+        let phase = PlannerPhaseCalculator.current(now: now)
+        guard AppSettings.autoEveningIntro, phase.phase == .evening else { return false }
+        let day = phase.logicalDay
         guard UserDefaults.standard.string(forKey: eveningDayKey) != CheckInDay.key(day) else { return false }
         let state = planner.state(for: day)
         let steps = planner.routines.evening
@@ -43,7 +43,7 @@ extension DashboardView {
     var eveningIntroContent: EveningIntroView.Content {
         let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
         let plan = sleepPlan
-        let state = plannerStore.state(for: Self.eveningDay(now))
+        let state = plannerStore.state(for: plannerPhase.logicalDay)
         let strain = dataStore.todayStrain
         let progress = eveningRoutineProgress
         return EveningIntroView.Content(
@@ -65,7 +65,6 @@ extension DashboardView {
         homeResetToken += 1
         switch choice {
         case .planner:
-            plannerStore.setMode(morning: false)
             visitedTabs.insert(.plan)
             tabRaw = RootTab.plan.rawValue
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
@@ -79,14 +78,15 @@ extension DashboardView {
         }
     }
 
-    /// Abendroutine-Kasten: ab 20 Uhr, solange die Routine offen und der Tag nicht abgeschlossen ist.
+    /// Abendroutine-Kasten: ab Beginn der Planer-Phase Abend, solange die Routine offen und der Tag nicht
+    /// abgeschlossen ist.
     var showsEveningBox: Bool {
         guard isEvening else { return false }
         // Sonntagabend ersetzt die Wochenplanungs-Karte den Kasten, bis die Woche geplant ist.
         if Calendar.current.component(.weekday, from: now) == 1, weekPlans.needsPlanning(now: now) != nil { return false }
         let progress = eveningRoutineProgress
         guard progress.total > 0, progress.done < progress.total else { return false }
-        return !plannerStore.state(for: Self.eveningDay(now)).closed
+        return !plannerStore.state(for: plannerPhase.logicalDay).closed
     }
 
     /// Morgenroutine = Los-Check des Planers (immer dabei + heute automatisch ergänzt) und die Abfahrtszeit.

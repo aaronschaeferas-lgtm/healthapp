@@ -11,17 +11,15 @@ extension DashboardView {
         withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.24)) { tabRaw = target.rawValue }
     }
 
-    /// In den Planer wechseln (z.B. von der Abend-Karte oder nach dem Check-in) und den Modus setzen.
-    func openPlanner(morning: Bool) {
-        plannerStore.setMode(morning: morning)
+    /// In den Planer wechseln (z.B. von der Abend-Karte oder nach dem Check-in) – er zeigt immer die Phase,
+    /// die zur Uhrzeit passt (Teil 13).
+    func openPlanner() {
         if screen != nil { close() }
         selectTab(.plan)
     }
 
     var eveningRoutineProgress: (done: Int, total: Int) {
-        let calendar = Calendar.current
-        let day = calendar.component(.hour, from: now) < 4 ? (calendar.date(byAdding: .day, value: -1, to: now) ?? now) : now
-        let state = plannerStore.state(for: day)
+        let state = plannerStore.state(for: plannerPhase.logicalDay)
         let steps = plannerStore.routines.evening
         return (steps.filter { state.checks["e:" + $0.id.uuidString] == true }.count, steps.count)
     }
@@ -114,7 +112,7 @@ extension DashboardView {
                     total: eveningRoutineProgress.total,
                     time: sleepPlan.bedtime,
                     now: now,
-                    action: { openPlanner(morning: false) }
+                    action: { openPlanner() }
                 )
                 .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
             }
@@ -127,7 +125,7 @@ extension DashboardView {
                     total: morning.total,
                     time: morning.departure,
                     now: now,
-                    action: { openPlanner(morning: true) }
+                    action: { openPlanner() }
                 )
                 .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
             }
@@ -301,7 +299,7 @@ extension DashboardView {
                         finishTour(true)
                         homeRevealed = true
                     }
-                    openPlanner(morning: true)
+                    openPlanner()
                 }
             )
         case .journal:

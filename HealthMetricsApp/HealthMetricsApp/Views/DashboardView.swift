@@ -139,7 +139,7 @@ struct DashboardView: View {
         switch tab {
         case .today: return isEvening ? .homeEvening : .home
         case .age: return .age
-        case .plan: return plannerStore.isMorningMode(now: now) ? .plannerMorning : .plannerEvening
+        case .plan: return plannerPhase.phase == .morning || plannerPhase.phase == .day ? .plannerMorning : .plannerEvening
         }
     }
 
@@ -150,8 +150,13 @@ struct DashboardView: View {
     var journalTags: JournalTagSource {
         JournalTagSource(workoutRows: workoutRows, checkIns: checkInStore.entries)
     }
-    var isEvening: Bool { SleepPlan.isEvening(now) }
-    var atmosphereKey: String { Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore) }
+    /// Teil 13: Phase des Planers (Morgen/Tag/Abend/Nacht) aus Weck- und Bettzeit – auch die Startseite
+    /// richtet Abendmodus, Abendroutine-Kasten und Atmosphäre danach.
+    var plannerPhase: PlannerPhaseInfo { PlannerPhaseCalculator.current(now: now, plan: sleepPlan) }
+    var isEvening: Bool { plannerPhase.phase == .evening || plannerPhase.phase == .night }
+    var atmosphereKey: String {
+        Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase)
+    }
 
     var dateText: String { PremiumFormat.headerDate(now) }
 
@@ -172,7 +177,7 @@ struct DashboardView: View {
     /// Stress-Durchschnitt des Tages, zu dem der Abend gehört (nach Mitternacht: der Vortag).
     var eveningStressAverage: Double? {
         let calendar = Calendar.current
-        let reference = calendar.component(.hour, from: now) < 4 ? calendar.date(byAdding: .day, value: -1, to: now) ?? now : now
+        let reference = plannerPhase.logicalDay
         return dataStore.stressHistory.last { calendar.isDate($0.date, inSameDayAs: reference) }?.average
     }
 
@@ -202,7 +207,7 @@ struct DashboardView: View {
         ZStack {
             // Teil 12: Leuchten nach Tageszeit und Erholung, alle 5 Min. neu, weich überblendet (2 s).
             ZStack {
-                ScreenGlow(style: glowStyle, colors: Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore))
+                ScreenGlow(style: glowStyle, colors: Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase))
                     .id(atmosphereKey)
                     .transition(.opacity)
             }
@@ -264,7 +269,6 @@ struct DashboardView: View {
                     routineDone: morningRoutineProgress.done,
                     routineTotal: morningRoutineProgress.total,
                     onOpenPlanner: {
-                        plannerStore.setMode(morning: true)
                         visitedTabs.insert(.plan)
                         tabRaw = RootTab.plan.rawValue
                     },
@@ -427,7 +431,10 @@ struct DashboardView: View {
                     onToast: { toast.show($0) },
                     onOpen: openScreen,
                     onToggleReminder: setReminder,
-                    onRefresh: pullRefresh
+                    onRefresh: pullRefresh,
+                    onOpenSleepSettings: { openSettings(.sleep) },
+                    onPlanWeek: openWeekPlan,
+                    weekPlanSubtitle: weekPlanSubtitle
                 )
                 .modifier(RootVisibility(isActive: tab == .plan))
             }

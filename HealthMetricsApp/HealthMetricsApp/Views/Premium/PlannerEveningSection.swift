@@ -7,23 +7,22 @@ struct PlannerEveningSection: View {
     @ObservedObject var calendar: CalendarService
     @ObservedObject var weather: WeatherService
     @ObservedObject var dataStore: HealthKitDataStore
+    /// Logischer Tag des Abends (Teil 13: bis Wecker − 90 Min. noch der Vortag).
+    let day: Date
     let reminderOn: Bool
     let onToggleReminder: (Bool) -> Void
     let onToast: (String) -> Void
     let onOpen: (PremiumScreen) -> Void
     /// Erhöhen → zurück zum ersten Bereich (Tab erneut getippt).
     var resetToken: Int = 0
+    /// Sonntags oben die Karte "Woche planen" (Teil 10), solange noch kein Plan übernommen wurde.
+    var onPlanWeek: (() -> Void)? = nil
+    var weekPlanSubtitle: String = ""
 
     @State private var newThought = ""
     @FocusState private var thoughtFocused: Bool
     @State private var confirmingClose = false
-
-    /// Der Abend gehört bis 03:59 noch zum Vortag.
-    private var day: Date {
-        let now = Date()
-        let hour = Calendar.current.component(.hour, from: now)
-        return hour < 4 ? (Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now) : now
-    }
+    @ObservedObject private var weekPlans = WeekPlanStore.shared
 
     private var state: PlannerDayState { planner.state(for: day) }
     private var plan: SleepPlan {
@@ -39,6 +38,17 @@ struct PlannerEveningSection: View {
         let tomorrow = tomorrowContext
         let color = AppPalette.accentBlue
         FocusStackView(resetToken: resetToken) {
+            if let onPlanWeek, Calendar.current.component(.weekday, from: Date()) == 1,
+               let weekStart = weekPlans.needsPlanning() {
+                FocusSection("Woche", color: color) {
+                    WeekPlanCard(
+                        weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
+                        subtitle: weekPlanSubtitle,
+                        action: onPlanWeek
+                    )
+                    .fadeUp(0)
+                }
+            }
             FocusSection("Abendroutine", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
                     routineCard(plan).fadeUp(1)
@@ -52,7 +62,7 @@ struct PlannerEveningSection: View {
                     if state.closed {
                         closedRow.fadeUp(3)
                     } else {
-                        reviewCard.fadeUp(3)
+                        PlannerReviewCard(planner: planner, day: day, onOpen: onOpen).fadeUp(3)
                     }
                     closeButton(plan).fadeUp(4)
                 }
@@ -185,84 +195,6 @@ struct PlannerEveningSection: View {
 
     // MARK: Tagesrückblick
 
-    private static let moodWords = ["Schwer", "Mäßig", "Okay", "Gut", "Super"]
-
-    private var reviewCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Tagesrückblick")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Button { onOpen(.journal) } label: {
-                    HStack(spacing: 4) {
-                        Text("Journal").font(AppPalette.font(14.5, .bold))
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
-                    }
-                    .foregroundStyle(AppPalette.fillSuccess)
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .cardFrame("plan/screen-journal")
-            }
-            Text("Wie war dein Tag?")
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            HStack(spacing: 6) {
-                ForEach(1...5, id: \.self) { mood in
-                    moodButton(mood)
-                }
-            }
-            question("Was lief heute gut?", initial: state.good, id: "good") { text in planner.update(day) { $0.good = text } }
-            question("Wofür bist du dankbar?", initial: state.grateful, id: "grateful") { text in planner.update(day) { $0.grateful = text } }
-            question("Was nimmst du dir für morgen vor?", initial: state.tomorrow, id: "tomorrow") { text in planner.update(day) { $0.tomorrow = text } }
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
-                Text("wird zu deinen Top 3 von morgen").font(AppPalette.font(12.5, .semibold))
-            }
-            .foregroundStyle(AppPalette.fillSuccess)
-        }
-        .playfulCard()
-    }
-
-    private func moodButton(_ mood: Int) -> some View {
-        let isSelected = state.mood == mood
-        let dot = CGFloat(8 + mood * 4)
-        return Button {
-            withAnimation(.premium(0.3)) { planner.update(day) { $0.mood = mood } }
-        } label: {
-            VStack(spacing: 8) {
-                Circle()
-                    .fill(isSelected ? AppPalette.age : Color.white.opacity(0.25))
-                    .frame(width: dot, height: dot)
-                    .shadow(color: AppPalette.age.opacity(isSelected ? 0.6 : 0), radius: 8)
-                    .frame(height: 30)
-                Text(Self.moodWords[mood - 1])
-                    .font(AppPalette.font(11.5, .bold))
-                    .foregroundStyle(isSelected ? AppPalette.textPrimary : AppPalette.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 76)
-            .background(isSelected ? AppPalette.age.opacity(0.14) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(isSelected ? AppPalette.age.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1))
-        }
-        .buttonStyle(PlayfulPressStyle())
-        .appHaptic(.selection, trigger: isSelected)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private func question(_ title: String, initial: String, id: String, onSave: @escaping (String) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            DebouncedTextField(placeholder: "Ein, zwei Sätze …", initial: initial, onSave: onSave)
-                .id("\(id)-\(CheckInDay.key(day))")
-        }
-    }
-
     private var closedRow: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
@@ -275,7 +207,7 @@ struct PlannerEveningSection: View {
                         .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                     if let mood = state.mood {
-                        Text("Stimmung: \(Self.moodWords[mood - 1])")
+                        Text("Stimmung: \(PlannerReviewCard.moodWords[mood - 1])")
                             .font(AppPalette.font(12.5))
                             .foregroundStyle(AppPalette.textSecondary)
                     }
@@ -489,5 +421,95 @@ enum EveningCountdown {
         if remaining > 60 { return "in \(PremiumFormat.longDuration(remaining))" }
         if remaining > -60 { return "jetzt" }
         return "seit \(PremiumFormat.longDuration(-remaining))"
+    }
+}
+
+/// Tagesrückblick (Stimmung + drei Fragen) – im Abend des Planers und als Blatt "Kurz nachtragen" in der
+/// Nacht (Teil 13); speichert immer beim übergebenen logischen Tag.
+struct PlannerReviewCard: View {
+    @ObservedObject var planner: PlannerStore
+    let day: Date
+    let onOpen: (PremiumScreen) -> Void
+
+    private var state: PlannerDayState { planner.state(for: day) }
+
+    var body: some View { reviewCard }
+
+    static let moodWords = ["Schwer", "Mäßig", "Okay", "Gut", "Super"]
+
+    private var reviewCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Tagesrückblick")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                Button { onOpen(.journal) } label: {
+                    HStack(spacing: 4) {
+                        Text("Journal").font(AppPalette.font(14.5, .bold))
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .cardFrame("plan/screen-journal")
+            }
+            Text("Wie war dein Tag?")
+                .font(AppPalette.font(15, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            HStack(spacing: 6) {
+                ForEach(1...5, id: \.self) { mood in
+                    moodButton(mood)
+                }
+            }
+            question("Was lief heute gut?", initial: state.good, id: "good") { text in planner.update(day) { $0.good = text } }
+            question("Wofür bist du dankbar?", initial: state.grateful, id: "grateful") { text in planner.update(day) { $0.grateful = text } }
+            question("Was nimmst du dir für morgen vor?", initial: state.tomorrow, id: "tomorrow") { text in planner.update(day) { $0.tomorrow = text } }
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
+                Text("wird zu deinen Top 3 von morgen").font(AppPalette.font(12.5, .semibold))
+            }
+            .foregroundStyle(AppPalette.fillSuccess)
+        }
+        .playfulCard()
+    }
+
+    private func moodButton(_ mood: Int) -> some View {
+        let isSelected = state.mood == mood
+        let dot = CGFloat(8 + mood * 4)
+        return Button {
+            withAnimation(.premium(0.3)) { planner.update(day) { $0.mood = mood } }
+        } label: {
+            VStack(spacing: 8) {
+                Circle()
+                    .fill(isSelected ? AppPalette.age : Color.white.opacity(0.25))
+                    .frame(width: dot, height: dot)
+                    .shadow(color: AppPalette.age.opacity(isSelected ? 0.6 : 0), radius: 8)
+                    .frame(height: 30)
+                Text(Self.moodWords[mood - 1])
+                    .font(AppPalette.font(11.5, .bold))
+                    .foregroundStyle(isSelected ? AppPalette.textPrimary : AppPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 76)
+            .background(isSelected ? AppPalette.age.opacity(0.14) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(isSelected ? AppPalette.age.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
+        .appHaptic(.selection, trigger: isSelected)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func question(_ title: String, initial: String, id: String, onSave: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(AppPalette.font(15, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            DebouncedTextField(placeholder: "Ein, zwei Sätze …", initial: initial, onSave: onSave)
+                .id("\(id)-\(CheckInDay.key(day))")
+        }
     }
 }

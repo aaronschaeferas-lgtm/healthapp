@@ -18,6 +18,8 @@ enum Feedback {
         case tick
         /// Fehler: nur Haptik (Warnung), kein Ton.
         case error
+        /// Phasenwechsel im Planer (Teil 13): sanfter Impuls.
+        case soft
     }
 
     static let soundsKey = "hm.settings.sounds"
@@ -48,6 +50,8 @@ enum Feedback {
             UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.7)
         case .error:
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        case .soft:
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         }
     }
 }
@@ -75,7 +79,7 @@ private final class ToneSynth {
             case .success: self = .success
             case .pr: self = .pr
             case .plan: self = .plan
-            case .tick, .error: return nil
+            case .tick, .error, .soft: return nil
             }
         }
 
