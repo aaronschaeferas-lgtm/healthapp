@@ -69,8 +69,8 @@ enum FitnessBriefingService {
 
             \(summary)
 
-            Schreibe ein kurzes, persönliches Abend-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
-            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
+            Schreibe ein kurzes, persönliches Abend-Briefing auf Deutsch (höchstens 70 Wörter – lieber knapp und vollständig, KEIN \
+            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2 kurzen Absätzen, jeder Satz zu Ende):
             1. Ein knapper Rückblick auf den HEUTIGEN Tag bisher (Belastung/Aktivität) und die letzte Nacht.
             2. Eine konkrete Empfehlung für den restlichen Abend und die kommende Nacht (z.B. noch \
             Sport, Regeneration, Schlafenszeit), damit die Erholung für morgen passt.
@@ -84,8 +84,8 @@ enum FitnessBriefingService {
 
             \(summary)
 
-            Schreibe ein kurzes, persönliches Morgen-Briefing auf Deutsch (maximal ca. 120 Wörter, KEIN \
-            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2-3 kurzen Absätzen):
+            Schreibe ein kurzes, persönliches Morgen-Briefing auf Deutsch (höchstens 70 Wörter – lieber knapp und vollständig, KEIN \
+            Markdown, keine Überschriften oder Aufzählungszeichen, nur Fließtext in 2 kurzen Absätzen, jeder Satz zu Ende):
             1. Ein knapper Rückblick auf den GESTRIGEN Tag (Belastung/Aktivität) und die letzte Nacht (Schlaf, Erholung).
             2. Eine konkrete, umsetzbare Empfehlung für HEUTE (z.B. Trainingsintensität, Regeneration, Schlaf).
             Sprich den Nutzer direkt an ("Du"), freundlich und motivierend, aber ehrlich – falls die Werte \
@@ -98,7 +98,9 @@ enum FitnessBriefingService {
                 ["parts": [["text": prompt]]]
             ],
             "generationConfig": [
-                "maxOutputTokens": 600,
+                // Großzügig: Manche Modell-Versionen zählen ihre (nicht abschaltbare) Denkphase mit – bei 600
+                // brach der Text sonst mitten im Satz ab. Die Länge steuert der Prompt.
+                "maxOutputTokens": 1500,
                 // Ein kurzes Fließtext-Briefing braucht kein Reasoning – ohne diese Bremse hängt sich
                 // Gemini teils lange in unsichtbaren "Denk"-Tokens auf, was nur Latenz kostet.
                 "thinkingConfig": ["thinkingBudget": 0],
@@ -126,11 +128,15 @@ enum FitnessBriefingService {
             throw FitnessBriefingError.empty
         }
 
-        let text = parts
+        var text = parts
             .compactMap { $0["text"] as? String }
             .joined()
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
+        // Trotzdem am Limit abgebrochen → beim letzten vollständigen Satz enden statt mitten im Wort.
+        if (firstCandidate["finishReason"] as? String) == "MAX_TOKENS" {
+            text = completeSentences(text)
+        }
         guard !text.isEmpty else { throw FitnessBriefingError.empty }
         return text
     }
@@ -212,6 +218,14 @@ enum FitnessBriefingService {
             }
         }
         throw lastError
+    }
+
+    /// Schneidet einen abgebrochenen Text nach dem letzten vollständigen Satz ab (sofern dabei nicht mehr als
+    /// die Hälfte verloren geht).
+    static func completeSentences(_ text: String) -> String {
+        guard let end = text.lastIndex(where: { ".!?".contains($0) }) else { return text }
+        let trimmed = String(text[...end])
+        return trimmed.count >= text.count / 2 ? trimmed : text
     }
 
     private static func extractErrorMessage(from data: Data) -> String? {

@@ -83,7 +83,8 @@ private struct CardClipShape: Shape {
 }
 
 /// `progress` 0 = Form der Ausgangskarte, 1 = ganze Seite. Der Seiteninhalt blendet ab etwa 20 % ein,
-/// darunter ist bis dahin die Kartenfläche zu sehen.
+/// darunter liegt eine Kartenfläche. Diese ist nahe der Kartenform durchsichtig, damit dort die echte Karte
+/// der Startseite mit ihrem Inhalt durchscheint – beim Öffnen wie beim Zurückschrumpfen.
 struct CardRevealModifier: ViewModifier, Animatable {
     var progress: Double
     let source: CGRect
@@ -108,9 +109,11 @@ struct CardRevealModifier: ViewModifier, Animatable {
             )
             let radius = AppPalette.radiusCard * (1 - p)
             let contentOpacity = min(1, max(0, (progress - 0.18) / 0.3))
+            let surfaceOpacity = min(1, max(0, progress / 0.3))
 
             ZStack(alignment: .topLeading) {
                 AppPalette.surface
+                    .opacity(surfaceOpacity)
                     .frame(width: rect.width, height: rect.height)
                     .position(x: rect.midX, y: rect.midY)
                 content
