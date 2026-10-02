@@ -698,8 +698,8 @@ struct TourAnswerStep: View {
             RoutineChoiceCard(
                 kind: .morning,
                 subtitle: routineTotal > 0
-                    ? "Morgenroutine \(routineDone)/\(routineTotal) · Top 3 · Wasser & Supplements"
-                    : "Top 3 · Wasser & Supplements · Notiz für heute",
+                    ? "Morgenroutine \(routineDone)/\(routineTotal) · Top 3 · Supplements"
+                    : "Top 3 · Supplements · Notiz für heute",
                 action: onMorning
             )
             GlassDashboardButton(action: onDashboard)

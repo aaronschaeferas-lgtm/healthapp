@@ -374,7 +374,9 @@ private struct PlannerMorningSection: View {
                 }
             })
         }
-        list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(6) })
+        if !planner.routines.supplements.isEmpty {
+            list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(6) })
+        }
         list.append(FocusSection("Notiz", color: color) { noteCard.fadeUp(7) })
         return list
     }
@@ -772,11 +774,15 @@ private struct PlannerMorningSection: View {
     /// Tag-Phase: Als Nächstes, Zeitleiste mit Jetzt-Linie, Top 3, Körper, Heute Morgen + Notiz, Ausblick.
     private func daySections(context: PlannerDayContext) -> [FocusSection] {
         let color = AppPalette.fillSuccess
-        return [
+        var list: [FocusSection] = [
             FocusSection("Jetzt", color: color) { dayHeroCard(context).fadeUp(1) },
             FocusSection("Heute", color: color) { timelineCard(context).fadeUp(2) },
             FocusSection("Top 3", color: color) { top3Section.fadeUp(3) },
-            FocusSection("Körper", color: color) { bodyCard.fadeUp(4) },
+        ]
+        if !planner.routines.supplements.isEmpty {
+            list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(4) })
+        }
+        list += [
             FocusSection("Notiz", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
                     morningSummaryRow.fadeUp(5)
@@ -785,6 +791,7 @@ private struct PlannerMorningSection: View {
             },
             FocusSection("Ausblick", color: color) { outlookCard.fadeUp(7) },
         ]
+        return list
     }
 
     /// Nächster Termin oder nächstes Training, das noch nicht vorbei ist.
@@ -794,7 +801,6 @@ private struct PlannerMorningSection: View {
 
     private func dayHeroCard(_ context: PlannerDayContext) -> some View {
         let tasks = state.top3
-        let goalLiters = Double(planner.routines.waterGoalMl) / 1000
         return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 18) {
                 ProgressRing(done: tasks.filter(\.done).count, total: tasks.count, color: AppPalette.fillSuccess, caption: "Top 3")
@@ -825,8 +831,6 @@ private struct PlannerMorningSection: View {
                 if let departedAt = state.departedAt {
                     chip(icon: "checkmark", color: AppPalette.fillSuccess, text: "Los-Check \(PremiumFormat.time(departedAt))")
                 }
-                chip(icon: "drop", color: AppPalette.accentBlue,
-                     text: "\(PremiumFormat.fix(Double(state.waterGlasses) * 0.25, 1)) / \(PremiumFormat.fix(goalLiters, 1)) l")
                 if let today = weather.today {
                     chip(icon: today.symbol, color: AppPalette.accentBlue, text: today.rainFrom.map { "Regen ab \(Calendar.current.component(.hour, from: $0)) Uhr" } ?? "\(today.temperature)° · \(today.summary)")
                 }
@@ -992,53 +996,15 @@ private struct PlannerMorningSection: View {
 
     // MARK: Körper & Notiz
 
+    /// Supplements des Tages (nur sichtbar, wenn in den Routinen welche angelegt sind).
     private var bodyCard: some View {
-        let goalGlasses = max(1, planner.routines.waterGoalMl / 250)
-        let glasses = state.waterGlasses
-        return VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("Für deinen Körper")
                 .font(AppPalette.font(17, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
-            HStack {
-                Image(systemName: "drop").font(.system(size: 14, weight: .semibold)).foregroundStyle(AppPalette.accentBlue)
-                Text("Wasser").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Text(PremiumFormat.fix(Double(glasses) * 0.25, 2))
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .monospacedDigit()
-                + Text(" / \(PremiumFormat.fix(Double(planner.routines.waterGoalMl) / 1000)) l")
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-            HStack(spacing: 6) {
-                ForEach(0..<goalGlasses, id: \.self) { index in
-                    Button {
-                        withAnimation(.premium(0.3)) {
-                            planner.update { $0.waterGlasses = glasses == index + 1 ? index : index + 1 }
-                        }
-                    } label: {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(index < glasses ? AppPalette.accentBlue : Color.white.opacity(0.06))
-                            .frame(height: 30)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Button("+ 250 ml") {
-                withAnimation(.premium(0.3)) { planner.update { $0.waterGlasses = min($0.waterGlasses + 1, 40) } }
-            }
-            .font(AppPalette.font(14.5, .bold))
-            .foregroundStyle(AppPalette.accentBlue)
-            .frame(minHeight: 44)
-            .appHaptic(.increase, trigger: glasses)
-
-            if !planner.routines.supplements.isEmpty {
-                Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                    ForEach(planner.routines.supplements) { supplement in
-                        supplementButton(supplement)
-                    }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                ForEach(planner.routines.supplements) { supplement in
+                    supplementButton(supplement)
                 }
             }
         }

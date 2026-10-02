@@ -3,11 +3,12 @@ import UserNotifications
 
 /// Lokale Erinnerungen des Planers (Routinen-Seite): Los-Check 20 Min. vor Abfahrt (täglich), Abendroutine
 /// zur Runterfahr-Zeit und Tagesrückblick 15 Min. danach (jeweils für den laufenden Abend neu geplant, da
-/// sich die Zeiten täglich ändern) sowie Wasser alle 2 Std. zwischen 9 und 19 Uhr.
+/// sich die Zeiten täglich ändern).
 enum PlannerReminders {
     private static let departureID = "hm.plan.departure"
     private static let eveningID = "hm.plan.evening"
     private static let reviewID = "hm.plan.review"
+    /// Frühere Wasser-Erinnerungen (entfernt) – werden beim Neuplanen weiterhin gelöscht.
     private static let waterIDs = (0..<6).map { "hm.plan.water.\($0)" }
 
     /// Plant alle eingeschalteten Erinnerungen neu. `false`, wenn Mitteilungen nicht erlaubt sind.
@@ -15,7 +16,7 @@ enum PlannerReminders {
     static func reschedule(routines: PlannerRoutines, windDown: Date) async -> Bool {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [departureID, eveningID, reviewID] + waterIDs)
-        let anyOn = routines.remindDeparture || routines.remindEvening || routines.remindReview || routines.remindWater
+        let anyOn = routines.remindDeparture || routines.remindEvening || routines.remindReview
         guard anyOn else { return true }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return false }
@@ -36,13 +37,6 @@ enum PlannerReminders {
             await add(center, id: reviewID, title: "Tagesrückblick",
                       body: "Wie war dein Tag? Zwei Minuten für deinen Rückblick.",
                       components: components(of: reviewTime), repeats: false)
-        }
-        if routines.remindWater {
-            for (index, hour) in [9, 11, 13, 15, 17, 19].enumerated() {
-                await add(center, id: waterIDs[index], title: "Wasser",
-                          body: "Ein Glas Wasser zwischendurch? 💧",
-                          components: DateComponents(hour: hour, minute: 0), repeats: true)
-            }
         }
         return true
     }

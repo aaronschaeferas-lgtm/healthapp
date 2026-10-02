@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Planer-Einstellungen ("Routinen & Listen", Teil 3, Abschnitt 5): Abfahrt & Wegzeit, Wasserziel,
+/// Planer-Einstellungen ("Routinen & Listen", Teil 3, Abschnitt 5): Abfahrt & Wegzeit,
 /// Immer dabei, automatische Regeln, Abendroutine, Supplements und Erinnerungen. Antippen eines Eintrags
 /// öffnet den Editor (Name, Details, Symbol, Bedingung bzw. Zeitpunkt, Löschen); im Sortieren-Modus lassen
 /// sich Einträge mit ↑/↓ verschieben und direkt löschen.
@@ -88,7 +88,7 @@ struct RoutinesScreen: View {
             }
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Abfahrt, Wasserziel und Erinnerungen bleiben unverändert.")
+            Text("Abfahrt, Wegzeit und Erinnerungen bleiben unverändert.")
         }
     }
 
@@ -121,10 +121,6 @@ struct RoutinesScreen: View {
             Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
             stepperRow(title: "Wegzeit zum ersten Termin", value: "\(planner.routines.commuteMinutes) Min.") { delta in
                 planner.routines.commuteMinutes = max(0, min(120, planner.routines.commuteMinutes + delta * 5))
-            }
-            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
-            stepperRow(title: "Wasserziel", value: "\(PremiumFormat.fix(Double(planner.routines.waterGoalMl) / 1000)) l") { delta in
-                planner.routines.waterGoalMl = max(1000, min(5000, planner.routines.waterGoalMl + delta * 250))
             }
         }
         .padding(.horizontal, 16)
@@ -452,9 +448,6 @@ struct RoutinesScreen: View {
                 GroupDivider(inset: 52)
                 reminderRow(icon: "book.closed", title: "Tagesrückblick", subtitle: "nach der Abendroutine",
                             isOn: Binding(get: { planner.routines.remindReview }, set: { planner.routines.remindReview = $0; reschedule() }))
-                GroupDivider(inset: 52)
-                reminderRow(icon: "drop", title: "Wasser-Erinnerung", subtitle: "alle 2 Std. zwischen 9 und 19 Uhr",
-                            isOn: Binding(get: { planner.routines.remindWater }, set: { planner.routines.remindWater = $0; reschedule() }))
             }
         }
     }

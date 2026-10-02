@@ -1,6 +1,6 @@
 import Foundation
 
-// Planer (Teil 3 des Premium-Updates): Tageszustand je Kalendertag (Los-Check, Top 3, Wasser,
+// Planer (Teil 3 des Premium-Updates): Tageszustand je Kalendertag (Los-Check, Top 3,
 // Supplements, Notiz, Tagesrückblick, Kopf leeren) und die frei bearbeitbaren Routinen & Listen.
 // Alles bleibt lokal auf dem Gerät (UserDefaults).
 
@@ -26,8 +26,6 @@ struct PlannerDayState: Codable, Equatable {
     /// Abgehakte Gegenstände/Schritte (Los-Check + Abendroutine), Schlüssel = ID des Eintrags.
     var checks: [String: Bool] = [:]
     var top3: [PlannerTask] = []
-    /// Getrunkene Gläser à 250 ml.
-    var waterGlasses = 0
     var supplements: [String: Bool] = [:]
     var note = ""
     /// Stimmung 1 (Schwer) … 5 (Super).
@@ -117,13 +115,11 @@ struct PlannerRoutines: Codable, Equatable {
     var rules: [PackItem]
     var evening: [EveningStep]
     var supplements: [Supplement]
-    var waterGoalMl = 2500
 
     // Erinnerungen
     var remindDeparture = false
     var remindEvening = false
     var remindReview = false
-    var remindWater = false
 
     static let `default` = PlannerRoutines(
         always: [
