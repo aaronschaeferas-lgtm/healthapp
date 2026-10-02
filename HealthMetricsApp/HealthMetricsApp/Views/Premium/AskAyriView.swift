@@ -41,7 +41,8 @@ struct AskAyriButton: View {
 
     var body: some View {
         Button { askAyri?() } label: {
-            AuroraOrb(size: 24, showsHalo: false)
+            // Statisch, damit die Startseite keine Dauer-Animation im Kopf hat.
+            AuroraOrb(size: 24, showsHalo: false, paused: true)
                 .frame(width: 44, height: 44)
                 .background(Color.white.opacity(0.06), in: Circle())
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
@@ -144,7 +145,7 @@ struct AskAyriView: View {
         ZStack {
             if !model.messages.isEmpty {
                 HStack(spacing: 8) {
-                    AuroraOrb(size: 26, showsHalo: false)
+                    AuroraOrb(size: 26, showsHalo: false, paused: !model.isThinking)
                     AyriAIWordmark(size: 14, showsIcon: false)
                 }
                 .transition(.opacity)
@@ -267,7 +268,8 @@ struct AskAyriView: View {
             }
 
             HStack(alignment: .top, spacing: 10) {
-                AuroraOrb(size: 28, showsHalo: false)
+                // Avatare stehen still, nur die gerade denkende Antwort dreht sich.
+                AuroraOrb(size: 28, showsHalo: false, paused: message.state != .thinking)
                     .padding(.top, 2)
                 switch message.state {
                 case .thinking:

@@ -332,3 +332,30 @@ struct ExerciseProgress: Identifiable {
         return []
     }
 }
+
+extension ExerciseProgress {
+    /// Wie `build`, aber zwischengespeichert und app-weit geteilt (Trainingsentwicklung, Frag AyriAI,
+    /// Wochenplanung): neu berechnet nur, wenn sich Einheiten oder Vorlagen geändert haben.
+    @MainActor
+    static func cached(store: TrainingAvatarStore) -> [ExerciseProgress] {
+        ExerciseProgressCache.shared.progress(store: store)
+    }
+}
+
+@MainActor
+private final class ExerciseProgressCache {
+    static let shared = ExerciseProgressCache()
+
+    private var key: (store: ObjectIdentifier, history: Int, templates: Int)?
+    private var cached: [ExerciseProgress] = []
+
+    func progress(store: TrainingAvatarStore) -> [ExerciseProgress] {
+        let id = ObjectIdentifier(store)
+        if let key, key.store == id, key.history == store.historyRevision, key.templates == store.templatesRevision {
+            return cached
+        }
+        cached = ExerciseProgress.build(history: store.history, templates: store.templates)
+        key = (id, store.historyRevision, store.templatesRevision)
+        return cached
+    }
+}

@@ -200,7 +200,8 @@ struct TourHintRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                AuroraOrb(size: 28, showsHalo: false)
+                // Statisch: Eine dauerhaft drehende Kugel in einer Zeile kostet nur Akku.
+                AuroraOrb(size: 28, showsHalo: false, paused: true)
                 Text("Deine Tagesübersicht ansehen")
                     .font(AppPalette.font(14.5, .bold))
                     .foregroundStyle(AppPalette.textPrimary)

@@ -62,7 +62,7 @@ extension DashboardView {
         let evening: ClosedRange<Int> = 18 * 60...20 * 60
         let preferred = morningCount > eveningCount ? [morning, evening] : [evening, morning]
 
-        let stagnating = ExerciseProgress.build(history: trainingStore.history, templates: trainingStore.templates)
+        let stagnating = ExerciseProgress.cached(store: trainingStore)
             .filter { $0.status == .stagnant }
             .map(\.name)
         let target = fitnessGoalsStore.targetWeightKg

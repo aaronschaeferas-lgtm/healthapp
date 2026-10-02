@@ -187,7 +187,7 @@ final class AskAyriModel: ObservableObject {
             }
         }
         if let training {
-            let progress = ExerciseProgress.build(history: training.history, templates: training.templates)
+            let progress = ExerciseProgress.cached(store: training)
             if let stagnant = progress.first(where: { $0.status == .stagnant }) {
                 list.append(AskSuggestion(icon: "dumbbell", color: AppPalette.age, text: "Warum stagniert „\(stagnant.name)“?"))
             } else if let recent = progress.max(by: { ($0.last?.date ?? .distantPast) < ($1.last?.date ?? .distantPast) }) {
@@ -242,7 +242,7 @@ final class AskAyriModel: ObservableObject {
         if metric.hasPrefix("e1rm:") {
             let name = String(metric.dropFirst(5)).trimmingCharacters(in: .whitespaces)
             guard let training,
-                  let progress = ExerciseProgress.build(history: training.history, templates: training.templates)
+                  let progress = ExerciseProgress.cached(store: training)
                     .first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) else { return [] }
             return points(progress.sessions, date: \.date, value: { $0.primaryValue })
         }
@@ -485,7 +485,7 @@ final class AskAyriModel: ObservableObject {
                 if let rpe = row.rpe { text += " RPE \(rpe)" }
                 return text
             }
-            let exercises = ExerciseProgress.build(history: training.history, templates: training.templates)
+            let exercises = ExerciseProgress.cached(store: training)
                 .sorted { ($0.last?.date ?? .distantPast) > ($1.last?.date ?? .distantPast) }
                 .prefix(8)
             root["exercises"] = exercises.map { progress -> String in

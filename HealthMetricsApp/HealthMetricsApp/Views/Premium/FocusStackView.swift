@@ -195,8 +195,10 @@ struct FocusStackView: View {
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .mask(edgeFade(height: geo.size.height))
             .overlay(alignment: .topLeading) {
-                if refreshAction != nil {
+                // Nur während Zug/Laden vorhanden – sonst liefe die Kugel unsichtbar mit 30 Bildern/s weiter.
+                if refreshAction != nil, refreshPhase != .idle {
                     refreshOrb(pull: state.pull, centerX: (geo.size.width - 14) / 2)
+                        .transition(.opacity.combined(with: .offset(y: -40)))
                 }
             }
             .contentShape(Rectangle())

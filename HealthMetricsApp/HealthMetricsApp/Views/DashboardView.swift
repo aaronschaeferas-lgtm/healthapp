@@ -58,6 +58,8 @@ struct DashboardView: View {
     /// Sichtbarer Bereich in Bildschirm-Koordinaten (Ausgangskarten außerhalb zählen nicht).
     @State var viewport: CGRect = .zero
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    /// Zwischenspeicher für `dayValues`.
+    @State var dayMemo = DayValuesMemo()
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
     @State var now = Date()
     /// Aktiver Bereich (Heute / AyriAge / Planer), zuletzt gewählter bleibt gemerkt.
@@ -152,7 +154,7 @@ struct DashboardView: View {
     }
     /// Teil 13: Phase des Planers (Morgen/Tag/Abend/Nacht) aus Weck- und Bettzeit – auch die Startseite
     /// richtet Abendmodus, Abendroutine-Kasten und Atmosphäre danach.
-    var plannerPhase: PlannerPhaseInfo { PlannerPhaseCalculator.current(now: now, plan: sleepPlan) }
+    var plannerPhase: PlannerPhaseInfo { dayValues.phase }
     var isEvening: Bool { plannerPhase.phase == .evening || plannerPhase.phase == .night }
     var atmosphereKey: String {
         Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase)
@@ -170,8 +172,21 @@ struct DashboardView: View {
         }
     }
 
-    var sleepPlan: SleepPlan {
-        SleepPlan.make(profile: dataStore.userProfile, sleepHistory: dataStore.sleepHistory, strainHistory: dataStore.strainHistory, now: now)
+    var sleepPlan: SleepPlan { dayValues.plan }
+
+    /// Schlafplan und Planer-Phase werden pro Zeichnen an vielen Stellen gebraucht (Abendmodus,
+    /// Atmosphäre, Kästen, Erinnerungen) – einmal je Minute bzw. Datenstand berechnet statt jedes Mal neu.
+    var dayValues: (plan: SleepPlan, phase: PlannerPhaseInfo) {
+        let key = DayValuesMemo.Key(
+            now: now, revision: dataStore.historyRevision, profile: dataStore.userProfile,
+            wake: AppSettings.wakeMinutes, need: AppSettings.sleepNeed
+        )
+        if let cached = dayMemo.values, dayMemo.key == key { return cached }
+        let plan = SleepPlan.make(profile: dataStore.userProfile, sleepHistory: dataStore.sleepHistory, strainHistory: dataStore.strainHistory, now: now)
+        let values = (plan: plan, phase: PlannerPhaseCalculator.current(now: now, plan: plan))
+        dayMemo.key = key
+        dayMemo.values = values
+        return values
     }
 
     /// Stress-Durchschnitt des Tages, zu dem der Abend gehört (nach Mitternacht: der Vortag).
@@ -523,4 +538,18 @@ private struct RootVisibility: ViewModifier {
             .accessibilityHidden(!isActive)
             .zIndex(isActive ? 1 : 0)
     }
+}
+
+/// Referenztyp im `@State`: Schreiben beim Zeichnen löst kein erneutes Zeichnen aus.
+final class DayValuesMemo {
+    struct Key: Equatable {
+        let now: Date
+        let revision: Int
+        let profile: UserProfile
+        let wake: Int?
+        let need: TimeInterval
+    }
+
+    var key: Key?
+    var values: (plan: SleepPlan, phase: PlannerPhaseInfo)?
 }
