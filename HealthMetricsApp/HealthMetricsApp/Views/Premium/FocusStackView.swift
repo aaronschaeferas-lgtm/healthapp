@@ -174,14 +174,7 @@ struct FocusStackView: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-            .mask(
-                LinearGradient(stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: .black, location: 18 / geo.size.height),
-                    .init(color: .black, location: max(18 / geo.size.height + 0.01, (geo.size.height - bottomReserve + 14) / geo.size.height)),
-                    .init(color: .clear, location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-            )
+            .mask(edgeFade(height: geo.size.height))
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12)
@@ -363,6 +356,22 @@ struct FocusStackView: View {
             inner = coming ? -10_000 : 0
             focus = index
         }
+    }
+
+    // MARK: Ausblendung oben/unten
+
+    /// Weiche Kanten oben (18 pt) und unten (über der Navigationsleiste). Die Stopps werden geklemmt, damit
+    /// sie auch bei sehr kleiner oder noch nicht gemessener Höhe (0 pt beim ersten Layout) aufsteigend bleiben.
+    private func edgeFade(height: CGFloat) -> LinearGradient {
+        let h = max(height, 1)
+        let top = min(18 / h, 0.45)
+        let bottom = min(1, max(top + 0.01, (h - bottomReserve + 14) / h))
+        return LinearGradient(stops: [
+            .init(color: .clear, location: 0),
+            .init(color: .black, location: top),
+            .init(color: .black, location: bottom),
+            .init(color: .clear, location: 1),
+        ], startPoint: .top, endPoint: .bottom)
     }
 
     // MARK: Leiste

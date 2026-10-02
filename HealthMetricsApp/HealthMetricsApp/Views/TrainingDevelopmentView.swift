@@ -449,7 +449,6 @@ struct TrainingDevelopmentView: View {
 
     private func groupName(_ progress: ExerciseProgress) -> String { progress.group ?? "Weitere" }
 
-    @ViewBuilder
     /// Einstieg in die Kraft-Seite: kompakte Karte mit Kennzahlen, Tippen öffnet die Seite.
     private func strengthEntryCard(progressList: [ExerciseProgress]) -> some View {
         let active = activeExercises(progressList)

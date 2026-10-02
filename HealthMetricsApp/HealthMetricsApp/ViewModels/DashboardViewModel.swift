@@ -307,9 +307,11 @@ final class DashboardViewModel: ObservableObject {
     private func computeDays(from first: Date, through last: Date, seed: DayResults, googleVitals: GoogleDailyVitalsBatch?, today: Date, calendar: Calendar) async throws -> DayResults {
         var results = seed
         let maxHR = dataStore.userProfile.estimatedMaxHeartRate()
-        var day = first
-        while day <= last {
+        var nextDay = first
+        while nextDay <= last {
             try Task.checkCancellation()
+            // Unveränderliche Kopie – `async let` darf keine veränderliche Variable einfangen.
+            let day = nextDay
             #if DEBUG
             let dayStart = Date()
             #endif
@@ -334,7 +336,7 @@ final class DashboardViewModel: ObservableObject {
             #endif
 
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
+            nextDay = next
         }
         return results
     }

@@ -203,7 +203,7 @@ final class HealthKitManager: HealthDataProvider {
     }
 
     /// Macht einen completion-basierten `HKWorkoutBuilder`-Schritt awaitbar.
-    private func performBuilderStep(_ step: (@escaping (Bool, Error?) -> Void) -> Void) async throws {
+    private func performBuilderStep(_ step: (@escaping @Sendable (Bool, Error?) -> Void) -> Void) async throws {
         let _: Void = try await withCheckedThrowingContinuation { continuation in
             step { success, error in
                 if let error {
@@ -364,7 +364,7 @@ final class HealthKitManager: HealthDataProvider {
     /// den letzten statt eines gemittelten Werts nimmt.
     func fetchBodyWeight(from start: Date, to end: Date) async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .bodyMass)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .discreteMostRecent)
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .mostRecent)
         return stats?.mostRecentQuantity()?.doubleValue(for: .gramUnit(with: .kilo))
     }
 
@@ -471,7 +471,7 @@ final class HealthKitManager: HealthDataProvider {
     func fetchHeight() async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .height)!
         let tenYearsAgo = Calendar.current.date(byAdding: .year, value: -10, to: Date()) ?? .distantPast
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: tenYearsAgo, to: Date(), strict: false), options: .discreteMostRecent)
+        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: tenYearsAgo, to: Date(), strict: false), options: .mostRecent)
         return stats?.mostRecentQuantity()?.doubleValue(for: .meterUnit(with: .centi))
     }
 
