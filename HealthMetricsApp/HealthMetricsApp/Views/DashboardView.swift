@@ -76,6 +76,17 @@ struct DashboardView: View {
     @State private var eveningMoonTarget: CGRect = .zero
     @AppStorage("hm.userName") private var userName = ""
 
+    // Wochenplanung (Teil 10)
+    @ObservedObject private var weekPlans = WeekPlanStore.shared
+    @ObservedObject private var notifications = NotificationRouter.shared
+    /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
+    @State private var weekPlanModel: WeekPlanFlowModel?
+    /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).
+    @State private var nextWeekEventCount: Int?
+    /// Vorlage aus einer angetippten Trainings-Erinnerung → "Workout hinzufügen" mit dieser Vorlage.
+    @State private var reminderTemplate: WorkoutTemplate?
+    @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
+
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
     // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
     init(viewModel: DashboardViewModel? = nil, googleHealthAuth: GoogleHealthAuthManager? = nil) {
@@ -189,6 +200,12 @@ struct DashboardView: View {
                     .zIndex(2)
             }
 
+            if let weekPlanModel {
+                WeekPlanFlowView(model: weekPlanModel, onClose: closeWeekPlan)
+                    .transition(.move(edge: .bottom))
+                    .zIndex(2.5)
+            }
+
             ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
 
@@ -230,6 +247,7 @@ struct DashboardView: View {
                     content: eveningIntroContent,
                     dataReady: dataLoaded,
                     dashboardTarget: eveningMoonTarget,
+                    weekPlan: eveningWeekPlanOption,
                     onChoose: chooseEvening,
                     onFinished: { launch = .idle }
                 )
@@ -351,6 +369,105 @@ struct DashboardView: View {
                 .modifier(RootVisibility(isActive: tab == .plan))
             }
         }
+        // Wochenplan: Status der Einheiten aus den absolvierten Workouts.
+        .onAppear { weekPlans.refreshStatuses(workouts: workoutRows) }
+        .onChange(of: workoutRows.count) { _, _ in weekPlans.refreshStatuses(workouts: workoutRows) }
+        // Angetippte Trainings-Erinnerung → "Workout hinzufügen" mit der Vorlage.
+        .onReceive(notifications.$pendingTemplate) { name in
+            guard let name else { return }
+            notifications.pendingTemplate = nil
+            if let template = trainingStore.templates.first(where: { $0.name == name }) {
+                reminderTemplate = template
+            }
+        }
+        .fullScreenCover(item: $reminderTemplate) { template in
+            WorkoutEntryView(store: trainingStore, goalsStore: fitnessGoalsStore, initialTemplate: template)
+        }
+    }
+
+    // MARK: - Wochenplanung (Teil 10)
+
+    private var weekPlanSubtitle: String {
+        let goal = fitnessGoalsStore.targetWeeklyWorkouts
+        if let count = nextWeekEventCount, count > 0 {
+            return "\(goal) Einheiten um \(count) Termine"
+        }
+        return "\(goal) Einheiten um deinen Kalender"
+    }
+
+    /// Dritter Button im Abend-Intro: sonntags ab 19 Uhr, solange die Woche nicht geplant ist.
+    private var eveningWeekPlanOption: EveningIntroView.WeekPlanOption? {
+        let sundayEvening = Calendar.current.component(.weekday, from: now) == 1 && Calendar.current.component(.hour, from: now) >= 19
+        guard sundayEvening || ProcessInfo.processInfo.arguments.contains("-forceWeekPlan"),
+              let weekStart = weekPlans.needsPlanning(now: now) else { return nil }
+        return EveningIntroView.WeekPlanOption(
+            weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
+            subtitle: weekPlanSubtitle
+        )
+    }
+
+    private func openWeekPlan() {
+        guard weekPlanModel == nil else { return }
+        let weekStart = WeekPlanStore.planningWeekStart(now: now) ?? WeekPlan.weekStart(of: now)
+        let model = WeekPlanFlowModel(
+            input: weekPlanInput(weekStart: weekStart),
+            calendar: calendarService,
+            planner: plannerStore,
+            apiKey: apiKeySettings.geminiApiKey
+        )
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5)) { weekPlanModel = model }
+    }
+
+    private func closeWeekPlan() {
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { weekPlanModel = nil }
+        homeResetToken += 1
+    }
+
+    /// Kontext für AyriAI und den Fallback-Planer.
+    private func weekPlanInput(weekStart: Date) -> WeekPlanInput {
+        let recovery = dataStore.recoveryHistory
+        let strain = dataStore.strainHistory
+        func mean(_ values: [Double]) -> Double? { values.isEmpty ? nil : Statistics.mean(values) }
+        func trend(_ recent: [Double], _ before: [Double], threshold: Double) -> String {
+            guard let a = mean(recent), let b = mean(before) else { return "flat" }
+            if a - b > threshold { return "up" }
+            if b - a > threshold { return "down" }
+            return "flat"
+        }
+        let last7 = Array(recovery.suffix(7))
+        let previous7 = Array(recovery.dropLast(7).suffix(7))
+
+        // Bevorzugte Zeiten aus den bisherigen Einheiten (morgens zuerst, wenn meist morgens trainiert).
+        let hours = trainingStore.history.suffix(30).map { Calendar.current.component(.hour, from: $0.date) }
+        let morningCount = hours.filter { $0 < 11 }.count
+        let eveningCount = hours.filter { $0 >= 16 }.count
+        let morning: ClosedRange<Int> = 7 * 60...8 * 60
+        let evening: ClosedRange<Int> = 18 * 60...20 * 60
+        let preferred = morningCount > eveningCount ? [morning, evening] : [evening, morning]
+
+        let stagnating = ExerciseProgress.build(history: trainingStore.history, templates: trainingStore.templates)
+            .filter { $0.status == .stagnant }
+            .map(\.name)
+        let target = fitnessGoalsStore.targetWeightKg
+
+        return WeekPlanInput(
+            weekStart: weekStart,
+            sessionsPerWeek: fitnessGoalsStore.targetWeeklyWorkouts,
+            targetWeightKg: target > 0 ? target : nil,
+            currentWeightKg: recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
+            stepsPerDay: fitnessGoalsStore.targetSteps,
+            averageSteps: mean(strain.suffix(7).compactMap(\.steps)),
+            templates: trainingStore.templates.map { WeekPlanInput.Template(name: $0.name, type: $0.type, exerciseNames: $0.exerciseNames) },
+            history: workoutRows.map { WeekPlanInput.HistoryItem(date: $0.date, type: $0.type, title: $0.title, minutes: $0.durationMinutes, rpe: $0.rpe) },
+            recoveryAverage7: mean(last7.map(\.recoveryScore)),
+            recoveryTrend: trend(last7.map(\.recoveryScore), previous7.map(\.recoveryScore), threshold: 3),
+            hrvTrend: trend(last7.compactMap(\.heartRateVariability), previous7.compactMap(\.heartRateVariability), threshold: 2),
+            stagnating: stagnating,
+            busy: nil,
+            preferredTimes: preferred,
+            lastWeekLoad: strain.isEmpty ? nil : strain.suffix(7).reduce(0) { $0 + $1.strainScore },
+            sendTitles: sendEventTitles
+        )
     }
 
     private func selectTab(_ target: RootTab) {
@@ -438,6 +555,20 @@ struct DashboardView: View {
     /// Bereich 1: Tagesform samt der Kästen darüber (Tour-Zeile, Routine, Wochenrückblick, Check-in).
     private var dayFormSection: some View {
         VStack(alignment: .leading, spacing: 16) {
+            // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist.
+            if let weekStart = weekPlans.needsPlanning(now: now) {
+                WeekPlanCard(
+                    weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
+                    subtitle: weekPlanSubtitle,
+                    action: openWeekPlan
+                )
+                .transition(.opacity)
+                .task(id: weekStart) {
+                    nextWeekEventCount = await calendarService.busyDays(weekStart: weekStart, requestAccess: false)
+                        .map { days in days.reduce(0) { $0 + $1.slots.count + $1.allDayTitles.count } }
+                }
+            }
+
             // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
             if tourDate != CheckInDay.key(now) && launch == .idle {
                 TourHintRow(action: startTourManually)
@@ -678,12 +809,18 @@ struct DashboardView: View {
         case .dashboard:
             tabRaw = RootTab.today.rawValue
             homeRevealed = true
+        case .weekPlan:
+            tabRaw = RootTab.today.rawValue
+            homeRevealed = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { openWeekPlan() }
         }
     }
 
     /// Abendroutine-Kasten: ab 20 Uhr, solange die Routine offen und der Tag nicht abgeschlossen ist.
     private var showsEveningBox: Bool {
         guard isEvening else { return false }
+        // Sonntagabend ersetzt die Wochenplanungs-Karte den Kasten, bis die Woche geplant ist.
+        if Calendar.current.component(.weekday, from: now) == 1, weekPlans.needsPlanning(now: now) != nil { return false }
         let progress = eveningRoutineProgress
         guard progress.total > 0, progress.done < progress.total else { return false }
         return !plannerStore.state(for: Self.eveningDay(now)).closed

@@ -74,6 +74,99 @@ final class CalendarService: ObservableObject {
         tomorrow = events.filter { $0.start >= tomorrowStart || ($0.isAllDay && $0.end > tomorrowStart) }
     }
 
+    // MARK: Wochenplanung (Teil 10)
+
+    /// Kennzeichnung der von AyriAI eingetragenen Termine (Notiz) – zählen beim Neuplanen nicht als belegt.
+    static let planMarker = "Geplant von AyriAI"
+
+    /// Belegte Zeiten Mo–So der Woche ab `weekStart`. Fragt beim ersten Mal nach dem Zugriff; `nil`, wenn
+    /// kein Zugriff besteht.
+    func busyDays(weekStart: Date, requestAccess: Bool = true) async -> [BusyDay]? {
+        if access == .unknown, requestAccess {
+            let granted = (try? await store.requestFullAccessToEvents()) ?? false
+            access = granted ? .granted : .denied
+        } else {
+            access = Self.currentAccess()
+        }
+        guard access == .granted else { return nil }
+        let calendar = Calendar.current
+        return (0..<7).compactMap { offset -> BusyDay? in
+            guard let dayStart = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: weekStart)),
+                  let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return nil }
+            let events = store.events(matching: store.predicateForEvents(withStart: dayStart, end: dayEnd, calendars: nil))
+                .filter { $0.status != .canceled && !($0.notes ?? "").hasPrefix(Self.planMarker) }
+            var day = BusyDay(date: dayStart, slots: [])
+            for event in events {
+                let title = event.title ?? "Termin"
+                if event.isAllDay {
+                    day.allDayTitles.append(title)
+                    continue
+                }
+                let start = max(0, Int(event.startDate.timeIntervalSince(dayStart) / 60))
+                let end = min(24 * 60, Int(event.endDate.timeIntervalSince(dayStart) / 60))
+                guard end > start else { continue }
+                day.slots.append(BusySlot(start: start, end: end, title: title))
+            }
+            day.slots.sort { $0.start < $1.start }
+            return day
+        }
+    }
+
+    /// Trägt die Einheiten (und Spaziergänge) des Plans in den Standardkalender ein und gibt den Plan mit
+    /// den Termin-IDs zurück. Vorher eingetragene Termine desselben Plans werden ersetzt.
+    func writePlan(_ plan: WeekPlan) async -> WeekPlan {
+        if access != .granted {
+            let granted = (try? await store.requestFullAccessToEvents()) ?? false
+            access = granted ? .granted : .denied
+        }
+        guard access == .granted, let target = store.defaultCalendarForNewEvents else { return plan }
+        var result = removePlanEvents(plan)
+        for index in result.sessions.indices where result.sessions[index].status != .moved {
+            let session = result.sessions[index]
+            let event = EKEvent(eventStore: store)
+            event.calendar = target
+            event.title = "\(session.template) · Training"
+            event.startDate = session.start
+            event.endDate = session.end
+            event.notes = "\(Self.planMarker) · Vorlage \(session.template) · \(session.durationMin) Min.\n\(session.reason)"
+            if (try? store.save(event, span: .thisEvent)) != nil {
+                result.sessions[index].calendarEventID = event.eventIdentifier
+            }
+        }
+        for index in result.extras.indices {
+            let extra = result.extras[index]
+            let event = EKEvent(eventStore: store)
+            event.calendar = target
+            event.title = extra.title
+            event.startDate = extra.start
+            event.endDate = extra.start.addingTimeInterval(Double(extra.durationMin) * 60)
+            event.notes = "\(Self.planMarker) · für dein Schritte-Ziel"
+            if (try? store.save(event, span: .thisEvent)) != nil {
+                result.extras[index].calendarEventID = event.eventIdentifier
+            }
+        }
+        return result
+    }
+
+    /// Entfernt die zuvor eingetragenen Termine eines Plans.
+    func removePlanEvents(_ plan: WeekPlan) -> WeekPlan {
+        var result = plan
+        guard access == .granted else { return result }
+        for index in result.sessions.indices {
+            if let id = result.sessions[index].calendarEventID, let event = store.event(withIdentifier: id) {
+                try? store.remove(event, span: .thisEvent)
+            }
+            result.sessions[index].calendarEventID = nil
+        }
+        for index in result.extras.indices {
+            if let id = result.extras[index].calendarEventID, let event = store.event(withIdentifier: id) {
+                try? store.remove(event, span: .thisEvent)
+            }
+            result.extras[index].calendarEventID = nil
+        }
+        return result
+    }
+
     private static func makeEvent(_ event: EKEvent, trainingNames: [String]) -> PlannerEvent {
         let title = event.title ?? "Termin"
         let location = event.location?.trimmed

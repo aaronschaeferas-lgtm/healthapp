@@ -7,6 +7,8 @@ import SwiftUI
 /// `WorkoutDetailView`) hängen als `.fullScreenCover` daran; die Trainingsentwicklung ist über
 /// `WorkoutsView` erreichbar.
 struct TrainingAvatarCard: View {
+    /// Wochenplan (Teil 10) für die geplanten Tage im Wochenstreifen.
+    @ObservedObject private var weekPlans = WeekPlanStore.shared
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
     let strainHistory: [StrainMetrics]
@@ -43,17 +45,29 @@ struct TrainingAvatarCard: View {
 
     /// Für jeden Wochentag (Mo–So) den Typ der ersten an diesem Tag auf das Ziel angerechneten Einheit
     /// (für die farbige Checkmark), ob der Tag "heute" ist, und ob er in der Zukunft liegt.
-    private var weekDayStates: [(label: String, type: WorkoutType?, isToday: Bool, isFuture: Bool)] {
+    private var weekDayStates: [DayState] {
         let calendar = DateHelpers.mondayFirstCalendar
         let today = calendar.startOfDay(for: Date())
         guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
         let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)
+        // Wochenplan (Teil 10): geplante Tage als gestrichelte Kapsel in Typ-Farbe, erledigt → gefüllt.
+        let plan = weekPlans.plan(containing: today).flatMap { $0.adoptedAt == nil ? nil : $0 }
 
-        return (0..<7).compactMap { offset -> (String, WorkoutType?, Bool, Bool)? in
+        return (0..<7).compactMap { offset -> DayState? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
             let type = sessions.first { calendar.isDate($0.date, inSameDayAs: day) }?.type
-            return (Self.weekdaySymbols[offset], type, calendar.isDate(day, inSameDayAs: today), day > today)
+            let planned = plan?.sessions(on: day).first?.type
+            return DayState(label: Self.weekdaySymbols[offset], type: type, planned: planned,
+                            isToday: calendar.isDate(day, inSameDayAs: today), isFuture: day > today)
         }
+    }
+
+    private struct DayState {
+        let label: String
+        let type: WorkoutType?
+        let planned: WorkoutType?
+        let isToday: Bool
+        let isFuture: Bool
     }
 
     var body: some View {
@@ -179,7 +193,7 @@ struct TrainingAvatarCard: View {
     }
 
     @ViewBuilder
-    private func dayTile(_ day: (label: String, type: WorkoutType?, isToday: Bool, isFuture: Bool)) -> some View {
+    private func dayTile(_ day: DayState) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         if let type = day.type {
             Image(systemName: type.systemImage)
@@ -189,6 +203,14 @@ struct TrainingAvatarCard: View {
                 .background(type.color.opacity(0.14), in: shape)
                 .overlay(shape.strokeBorder(type.color.opacity(0.4), lineWidth: 1))
                 .shadow(color: type.color.opacity(0.14), radius: 7)
+        } else if let planned = day.planned, day.isFuture || day.isToday {
+            // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe.
+            Image(systemName: planned.systemImage)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(planned.color.opacity(0.75))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(planned.color.opacity(0.05), in: shape)
+                .overlay(shape.strokeBorder(planned.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
         } else if day.isToday {
             PulsingDot(color: AppPalette.fillSuccess, size: 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

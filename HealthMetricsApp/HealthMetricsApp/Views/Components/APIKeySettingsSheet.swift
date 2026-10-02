@@ -14,6 +14,8 @@ struct APIKeySettingsSheet: View {
     @State private var geminiDraft: String = ""
     /// Vorname für die Begrüßung der Morgen-Tour ("Guten Morgen, …").
     @AppStorage("hm.userName") private var userName = ""
+    /// Wochenplanung (Teil 10): Termintitel an AyriAI senden – Standard aus (nur belegte Zeiten).
+    @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
 
     var body: some View {
         ScrollView {
@@ -40,6 +42,10 @@ struct APIKeySettingsSheet: View {
                 DashedDivider()
 
                 dataSourceSection
+
+                DashedDivider()
+
+                privacySection
 
                 if !settings.hasGeminiKey {
                     DashedDivider()
@@ -184,6 +190,30 @@ struct APIKeySettingsSheet: View {
                     .font(AppPalette.body(12))
                     .foregroundStyle(AppPalette.danger)
             }
+        }
+    }
+
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("DATENSCHUTZ")
+                .font(AppPalette.body(11, weight: .semibold))
+                .tracking(0.3)
+                .foregroundStyle(AppPalette.textMuted)
+            Toggle(isOn: $sendEventTitles) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Termintitel an AyriAI senden")
+                        .font(AppPalette.body(13.5, weight: .semibold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Für die Wochenplanung. Aus: AyriAI sieht nur, wann du belegt bist – nicht, was ansteht.")
+                        .font(AppPalette.body(11.5))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(AppPalette.fillSuccess)
+            .padding(12)
+            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
         }
     }
 

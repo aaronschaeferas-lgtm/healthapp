@@ -8,6 +8,15 @@ struct PlannerDayContext {
     let weather: DayWeather?
     let routines: PlannerRoutines
 
+    /// Kalendertermine plus übernommene Einheiten aus dem Wochenplan (Teil 10) – so zeigen Zeitleiste,
+    /// Los-Check (Sporttasche, Flasche) und die Vorschau auf morgen die geplante Einheit automatisch.
+    init(date: Date, events: [PlannerEvent], weather: DayWeather?, routines: PlannerRoutines) {
+        self.date = date
+        self.events = WeekPlanStorage.merged(events, on: date)
+        self.weather = weather
+        self.routines = routines
+    }
+
     struct PackEntry: Identifiable {
         let item: PackItem
         let reason: (text: String, color: Color)?

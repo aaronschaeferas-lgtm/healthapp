@@ -287,9 +287,19 @@ struct MorningTourData {
 
         var rows: [Row] = []
         if let training {
+            // Einheit aus dem Wochenplan (Teil 10): bei deutlich schlechterer Erholung lieber verschieben.
+            let fromPlan = training.id.hasPrefix("weekplan-")
+            let subtitle: String
+            if fromPlan, let recovery, recovery < 34 {
+                subtitle = "Aus deinem Wochenplan – bei \(Int(recovery.rounded())) % Erholung lieber verschieben oder leichter"
+            } else if fromPlan {
+                subtitle = "Aus deinem Wochenplan"
+            } else {
+                subtitle = "Vorschlag aus deiner Erholung"
+            }
             rows.append(Row(id: "training", icon: "dumbbell", color: AppPalette.fillSuccess,
                             title: "\(PlannerDayContext.shortTitle(training.title)) · \(PremiumFormat.time(training.start))",
-                            subtitle: "Vorschlag aus deiner Erholung"))
+                            subtitle: subtitle))
         } else if let recovery {
             rows.append(Row(id: "training", icon: "dumbbell", color: AppPalette.fillSuccess,
                             title: "Kein Training geplant",

@@ -135,6 +135,45 @@ enum FitnessBriefingService {
         return text
     }
 
+    /// Strukturierte Antwort (JSON) über dieselbe Gemini-Anbindung – genutzt von der Wochenplanung
+    /// (Teil 10). Gibt den rohen JSON-Text zurück; Prüfung übernimmt der Aufrufer.
+    static func generateJSON(prompt: String, apiKey: String, maxOutputTokens: Int = 3000) async throws -> String {
+        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
+
+        let requestBody: [String: Any] = [
+            "contents": [
+                ["parts": [["text": prompt]]]
+            ],
+            "generationConfig": [
+                "maxOutputTokens": maxOutputTokens,
+                "responseMimeType": "application/json",
+                // Etwas Denkzeit hilft beim Einhalten der Regeln, bleibt aber knapp (Analyse-Schritt wartet).
+                "thinkingConfig": ["thinkingBudget": 512],
+            ],
+        ]
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
+        request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
+
+        let data = try await performRequestWithRetry(request)
+        guard
+            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let candidates = json["candidates"] as? [[String: Any]],
+            let content = candidates.first?["content"] as? [String: Any],
+            let parts = content["parts"] as? [[String: Any]]
+        else {
+            throw FitnessBriefingError.empty
+        }
+        let text = parts.compactMap { $0["text"] as? String }.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw FitnessBriefingError.empty }
+        return text
+    }
+
     /// Ruft die Gemini-API auf und wiederholt bei 503 ("Model overloaded", im Test tatsächlich
     /// aufgetreten) bzw. 429 (Rate-Limit) mit exponentiellem Backoff – gleiches Muster wie
     /// `GoogleHealthService.performRequestWithRetry`. Alle anderen Fehler werfen sofort.

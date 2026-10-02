@@ -173,6 +173,22 @@ struct WeeklyReviewScreen: View {
                         .foregroundStyle(AppPalette.textPrimary)
                 }
             }
+            // Wochenplan (Teil 10): wie viele der geplanten Einheiten wirklich stattfanden.
+            if let plan = WeekPlanStorage.load(weekStart: review.weekStart), plan.adoptedAt != nil, !plan.activeSessions.isEmpty {
+                let planned = plan.activeSessions
+                let done = planned.filter { $0.status == .done }.count
+                HStack(spacing: 10) {
+                    Image(systemName: "calendar.badge.checkmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(AppPalette.lilac)
+                        .frame(width: 36, height: 36)
+                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Text("Plan eingehalten: \(done) von \(planned.count) Einheiten")
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer(minLength: 0)
+                }
+            }
             ForEach(review.trainingByType) { share in
                 HStack(spacing: 14) {
                     Image(systemName: share.type.systemImage)

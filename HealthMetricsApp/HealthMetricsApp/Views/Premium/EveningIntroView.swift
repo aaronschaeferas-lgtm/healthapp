@@ -19,12 +19,20 @@ struct EveningIntroView: View {
         let routineTotal: Int
     }
 
-    enum Choice { case planner, dashboard }
+    enum Choice { case planner, dashboard, weekPlan }
+
+    /// Dritter Button "Woche planen" (Teil 10, sonntags ab 19 Uhr).
+    struct WeekPlanOption {
+        let weekNumber: Int
+        let subtitle: String
+    }
 
     let content: Content
     let dataReady: Bool
     /// Position des Mond-Symbols im Abendroutine-Kasten (Ziel bei "Zum Dashboard").
     let dashboardTarget: CGRect
+    /// Wochenplanung anbieten (`nil` = nur Abend vorbereiten / Dashboard).
+    var weekPlan: WeekPlanOption? = nil
     /// Auswahl getroffen – Ziel öffnen (die Ebene animiert danach selbst aus).
     let onChoose: (Choice) -> Void
     /// Vollständig ausgeblendet.
@@ -214,7 +222,7 @@ struct EveningIntroView: View {
         var exitOpacity = 1.0
         if let choice {
             switch choice {
-            case .planner:
+            case .planner, .weekPlan:
                 let e = UnitBezier(0.7, 0, 0.84, 0).solve(exit)
                 offset = CGSize(width: -size.width * 0.32 * e, height: -center.y * 1.1 * e)
                 exitScale = 1 + 1.6 * e
@@ -382,6 +390,12 @@ struct EveningIntroView: View {
             )
             .opacity(up1)
             .offset(y: 40 * (1 - up1))
+
+            if let weekPlan {
+                WeekPlanCard(weekNumber: weekPlan.weekNumber, subtitle: weekPlan.subtitle) { choose(.weekPlan) }
+                    .opacity(up2)
+                    .offset(y: 40 * (1 - up2))
+            }
 
             GlassDashboardButton { choose(.dashboard) }
                 .opacity(up2)
