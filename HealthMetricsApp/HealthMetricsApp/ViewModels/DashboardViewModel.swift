@@ -38,6 +38,9 @@ final class DashboardViewModel: ObservableObject {
     /// schreibt sein Ergebnis dann nicht mehr in den Store.
     private var loadGeneration = 0
     private var backfillTask: Task<Void, Never>?
+    /// Google-Puls je Workout-Zeitraum, damit nicht jedes Laden/Pull-to-Refresh erneut anfragt (siehe
+    /// `googleWorkoutHeartRate`).
+    private var googleWorkoutHeartRateCache: [DateInterval: (fetchedAt: Date, samples: [HeartRateSample])] = [:]
 
     // `dataStore` ist standardmäßig `nil` statt `= HealthKitDataStore()`, weil ein Default-Parameter-Ausdruck
     // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
@@ -537,7 +540,7 @@ final class DashboardViewModel: ObservableObject {
             var usesGoogle = false
             if googleHeartRateFallback, workout.endDate > workout.startDate,
                !WorkoutEnergyCalculator.isComplete(workoutHR, start: workout.startDate, end: workout.endDate),
-               let google = try? await googleHealthService.fetchHeartRateSamples(from: workout.startDate, to: workout.endDate) {
+               let google = await googleWorkoutHeartRate(start: workout.startDate, end: workout.endDate) {
                 let inWindow = google.filter { $0.date >= workout.startDate && $0.date <= workout.endDate }.sorted { $0.date < $1.date }
                 if inWindow.count >= 2, inWindow.count > workoutHR.count {
                     if workoutHR.isEmpty {
@@ -594,6 +597,20 @@ final class DashboardViewModel: ObservableObject {
             dietaryEnergyConsumed: dietaryEnergy,
             strainScore: dayScore
         )
+    }
+
+    /// Google-Puls für einen Workout-Zeitraum, zwischengespeichert: Ein Abruf gilt 15 Minuten (Google
+    /// synchronisiert die Uhr mit Verzögerung nach) – lag das Workout beim Abruf schon über 24 h zurück,
+    /// ist der Stand endgültig und wird nicht mehr neu angefragt.
+    private func googleWorkoutHeartRate(start: Date, end: Date) async -> [HeartRateSample]? {
+        let key = DateInterval(start: start, end: end)
+        if let cached = googleWorkoutHeartRateCache[key],
+           cached.fetchedAt.timeIntervalSince(end) > 24 * 3600 || Date().timeIntervalSince(cached.fetchedAt) < 15 * 60 {
+            return cached.samples
+        }
+        guard let samples = try? await googleHealthService.fetchHeartRateSamples(from: start, to: end) else { return nil }
+        googleWorkoutHeartRateCache[key] = (Date(), samples)
+        return samples
     }
 
     /// Zeitraum, für den die täglichen Erholungs-Biomarker direkt (am Stück) aus Google Health kommen –

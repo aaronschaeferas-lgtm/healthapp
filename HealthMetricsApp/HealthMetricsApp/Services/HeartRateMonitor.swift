@@ -32,7 +32,8 @@ enum HeartRateMeasurement {
 /// "Herzfrequenz teilen", Brustgurte (Polar, Garmin, Wahoo), Garmin-Uhren mit "HF senden".
 ///
 /// Bluetooth wird erst beim ersten "Verbinden" angefragt (kein Berechtigungsdialog beim App-Start). Das
-/// zuletzt genutzte Gerät wird gemerkt und beim nächsten Mal direkt verbunden. Bricht die Verbindung ab,
+/// zuletzt genutzte Gerät wird gemerkt und beim nächsten Mal direkt verbunden – meldet es sich nicht
+/// (z.B. neue Bluetooth-Adresse), wird nach 8 s ein anderes gefundenes Gerät genommen. Bricht die Verbindung ab,
 /// wird automatisch neu verbunden, solange die Einheit läuft. Dank Hintergrundmodus "bluetooth-central"
 /// kommen die Werte auch bei gesperrtem Bildschirm weiter an.
 @MainActor
@@ -44,7 +45,6 @@ final class HeartRateMonitor: NSObject, ObservableObject {
     }
 
     @Published private(set) var state: State = .idle
-    @Published private(set) var bpm: Int?
     @Published private(set) var deviceName: String?
     /// Alle Werte seit `resetSamples()` (ca. einer pro Sekunde).
     @Published private(set) var samples: [HeartRatePoint] = []
@@ -53,6 +53,10 @@ final class HeartRateMonitor: NSObject, ObservableObject {
     private var peripheral: CBPeripheral?
     private var wantsConnection = false
     private var searchTimeout: Task<Void, Never>?
+    /// Ausweich-Suche, solange das gemerkte Gerät nicht antwortet.
+    private var fallbackTask: Task<Void, Never>?
+    private var fallbackArmed = false
+    private var fallbackCandidate: CBPeripheral?
 
     private static let serviceID = CBUUID(string: "180D")
     private static let measurementID = CBUUID(string: "2A37")
@@ -100,10 +104,10 @@ final class HeartRateMonitor: NSObject, ObservableObject {
     func disconnect() {
         wantsConnection = false
         searchTimeout?.cancel()
+        endFallback()
         central?.stopScan()
         if let peripheral { central?.cancelPeripheralConnection(peripheral) }
         peripheral = nil
-        bpm = nil
         state = .idle
     }
 
@@ -138,6 +142,14 @@ final class HeartRateMonitor: NSObject, ObservableObject {
         // 1. Gemerktes Gerät direkt verbinden (wartet, bis es in Reichweite ist und sendet).
         if let id = savedDeviceID, let known = central.retrievePeripherals(withIdentifiers: [id]).first {
             attach(known)
+            // Parallel suchen – meldet sich das gemerkte Gerät nicht, nach 8 s ein gefundenes nehmen.
+            central.scanForPeripherals(withServices: [Self.serviceID])
+            fallbackTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(8))
+                guard !Task.isCancelled, let self else { return }
+                self.fallbackArmed = true
+                self.switchToFallback()
+            }
             return
         }
         // 2. Schon mit dem iPhone verbunden (z.B. über eine andere App)?
@@ -167,6 +179,43 @@ final class HeartRateMonitor: NSObject, ObservableObject {
         central?.connect(found)
     }
 
+    private func discovered(_ found: CBPeripheral) {
+        guard let current = peripheral else {
+            attach(found)
+            return
+        }
+        guard found.identifier != current.identifier else { return }
+        fallbackCandidate = found
+        if fallbackArmed { switchToFallback() }
+    }
+
+    private func switchToFallback() {
+        guard state == .connecting, let candidate = fallbackCandidate else { return }
+        if let pending = peripheral { central?.cancelPeripheralConnection(pending) }
+        peripheral = nil
+        endFallback()
+        attach(candidate)
+    }
+
+    private func endFallback() {
+        fallbackTask?.cancel()
+        fallbackTask = nil
+        fallbackArmed = false
+        fallbackCandidate = nil
+    }
+
+    private func didConnect(_ connected: CBPeripheral) {
+        guard connected.identifier == peripheral?.identifier else {
+            // Verspätet verbundenes, bereits verworfenes Gerät wieder trennen.
+            central?.cancelPeripheralConnection(connected)
+            return
+        }
+        central?.stopScan()
+        endFallback()
+        remember(connected)
+        connected.discoverServices([Self.serviceID])
+    }
+
     private func remember(_ connected: CBPeripheral) {
         UserDefaults.standard.set(connected.identifier.uuidString, forKey: Self.savedDeviceKey)
         if let name = connected.name, !name.isEmpty {
@@ -177,14 +226,12 @@ final class HeartRateMonitor: NSObject, ObservableObject {
 
     private func receive(_ data: Data) {
         guard let value = HeartRateMeasurement.bpm(from: data) else { return }
-        bpm = value
         samples.append(HeartRatePoint(date: Date(), bpm: value))
         if state != .connected { state = .connected }
     }
 
     private func lostConnection(_ lost: CBPeripheral) {
         guard lost.identifier == peripheral?.identifier else { return }
-        bpm = nil
         guard wantsConnection else {
             peripheral = nil
             state = .idle
@@ -204,17 +251,11 @@ extension HeartRateMonitor: CBCentralManagerDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
-        MainActor.assumeIsolated {
-            guard self.peripheral == nil else { return }
-            self.attach(peripheral)
-        }
+        MainActor.assumeIsolated { self.discovered(peripheral) }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        MainActor.assumeIsolated {
-            self.remember(peripheral)
-            peripheral.discoverServices([Self.serviceID])
-        }
+        MainActor.assumeIsolated { self.didConnect(peripheral) }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
