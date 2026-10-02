@@ -14,6 +14,9 @@ struct AyriAgeRevealHero: View {
     let start: Date
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Nach 5 s ist alles im Endzustand – dann hält die Zeitleiste an (sonst liefe sie, solange der
+    /// Bereich existiert, auch ausgeblendet weiter).
+    @State private var settled = false
 
     private static let champagne = AppPalette.age
     private static let cream = Color(hex: "FFF6DE")
@@ -22,11 +25,18 @@ struct AyriAgeRevealHero: View {
     private var younger: Bool { bodyAge <= calendarAge }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: false)) { context in
+        TimelineView(.animation(minimumInterval: nil, paused: settled)) { context in
             let raw = context.date.timeIntervalSince(start)
             let t = reduceMotion ? 99 : raw
             content(t: t)
                 .opacity(reduceMotion ? min(1, raw / 0.4) : 1)
+        }
+        .task(id: start) {
+            settled = false
+            let remaining = 5 - Date().timeIntervalSince(start)
+            if remaining > 0 { try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000)) }
+            guard !Task.isCancelled else { return }
+            settled = true
         }
     }
 

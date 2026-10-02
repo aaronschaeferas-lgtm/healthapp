@@ -15,6 +15,10 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
+    # Tests laufen mit ⌘U im App-Schema.
+    scheme:
+      testTargets:
+        - HealthMetricsAppTests
     sources:
       - path: HealthMetricsApp
         excludes:
@@ -112,3 +116,18 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+
+  # Unit-Tests der reinen Logik (Wochenplaner, Schlafplan, AyriAge, Plan-Hilfen) – ⌘U in Xcode.
+  HealthMetricsAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: HealthMetricsAppTests
+    dependencies:
+      - target: HealthMetricsApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.Tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"

@@ -1,0 +1,215 @@
+import SwiftUI
+
+// Start-Ablauf: Start-Animation, Morgen-Tour (Teil 7) und Abend-Intro (Teil 8).
+extension DashboardView {
+    // MARK: - Start-Animation & Morgen-Tour
+
+    /// Tour fällig: heute noch nicht gesehen und vor 14 Uhr (Startargument `-forceTour` erzwingt sie).
+    static func tourDue(_ stored: String?, now: Date = Date()) -> Bool {
+        if ProcessInfo.processInfo.arguments.contains("-forceTour") { return true }
+        guard AppSettings.autoMorningTour else { return false }
+        return stored != CheckInDay.key(now) && Calendar.current.component(.hour, from: now) < 14
+    }
+
+    /// Welche Start-Ebene: Morgen-Tour (vor 14 Uhr, erster Start), Abend-Intro (ab 20 Uhr, erster Start am
+    /// Abend) oder die normale Start-Animation.
+    static func launchMode(planner: PlannerStore, now: Date = Date()) -> Launch {
+        if tourDue(UserDefaults.standard.string(forKey: tourDayKey), now: now) { return .tour }
+        if eveningDue(planner: planner, now: now) { return .evening }
+        return .splash
+    }
+
+    static func initialLaunch(planner: PlannerStore) -> Launch { launchMode(planner: planner) }
+
+    /// Der Kalendertag, zu dem der Abend gehört (bis 03:59 der Vortag).
+    static func eveningDay(_ now: Date = Date()) -> Date {
+        let calendar = Calendar.current
+        return calendar.component(.hour, from: now) < 4 ? (calendar.date(byAdding: .day, value: -1, to: now) ?? now) : now
+    }
+
+    /// Abend-Intro fällig: 20:00–03:59, an diesem Abend noch nicht gezeigt, Tag nicht abgeschlossen und
+    /// Abendroutine nicht komplett (Startargument `-forceEvening` erzwingt es).
+    static func eveningDue(planner: PlannerStore, now: Date = Date()) -> Bool {
+        if ProcessInfo.processInfo.arguments.contains("-forceEvening") { return true }
+        guard AppSettings.autoEveningIntro, SleepPlan.isEvening(now) else { return false }
+        let day = eveningDay(now)
+        guard UserDefaults.standard.string(forKey: eveningDayKey) != CheckInDay.key(day) else { return false }
+        let state = planner.state(for: day)
+        let steps = planner.routines.evening
+        let complete = !steps.isEmpty && steps.allSatisfy { state.checks["e:" + $0.id.uuidString] == true }
+        return !state.closed && !complete
+    }
+
+    var eveningIntroContent: EveningIntroView.Content {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EEEE, d. MMMM"
+        let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let plan = sleepPlan
+        let state = plannerStore.state(for: Self.eveningDay(now))
+        let strain = dataStore.todayStrain
+        let progress = eveningRoutineProgress
+        return EveningIntroView.Content(
+            dateText: formatter.string(from: now),
+            greeting: name.isEmpty ? "Guten Abend" : "Guten Abend, \(name)",
+            bedtime: plan.bedtime,
+            windDown: plan.windDown,
+            wake: plan.wake,
+            steps: strain?.steps.map { PremiumFormat.num($0) } ?? "–",
+            strain: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–",
+            top3: state.top3.isEmpty ? "–" : "\(state.top3.filter(\.done).count)/\(state.top3.count)",
+            routineDone: progress.done,
+            routineTotal: progress.total
+        )
+    }
+
+    func chooseEvening(_ choice: EveningIntroView.Choice) {
+        eveningDate = CheckInDay.key(Self.eveningDay(now))
+        homeResetToken += 1
+        switch choice {
+        case .planner:
+            plannerStore.setMode(morning: false)
+            visitedTabs.insert(.plan)
+            tabRaw = RootTab.plan.rawValue
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
+        case .dashboard:
+            tabRaw = RootTab.today.rawValue
+            homeRevealed = true
+        case .weekPlan:
+            tabRaw = RootTab.today.rawValue
+            homeRevealed = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { openWeekPlan() }
+        }
+    }
+
+    /// Abendroutine-Kasten: ab 20 Uhr, solange die Routine offen und der Tag nicht abgeschlossen ist.
+    var showsEveningBox: Bool {
+        guard isEvening else { return false }
+        // Sonntagabend ersetzt die Wochenplanungs-Karte den Kasten, bis die Woche geplant ist.
+        if Calendar.current.component(.weekday, from: now) == 1, weekPlans.needsPlanning(now: now) != nil { return false }
+        let progress = eveningRoutineProgress
+        guard progress.total > 0, progress.done < progress.total else { return false }
+        return !plannerStore.state(for: Self.eveningDay(now)).closed
+    }
+
+    /// Morgenroutine = Los-Check des Planers (immer dabei + heute automatisch ergänzt) und die Abfahrtszeit.
+    var morningRoutineProgress: (done: Int, total: Int, departure: Date, departed: Bool) {
+        let context = PlannerDayContext(date: now, events: calendarService.today, weather: weatherService.today, routines: plannerStore.routines)
+        let state = plannerStore.state(for: now)
+        let entries = context.allEntries
+        let done = entries.filter { state.checks[$0.id.uuidString] == true }.count
+        return (done, entries.count, context.departure, state.departedAt != nil)
+    }
+
+    /// Morgenroutine-Kasten: 04:00–13:59, solange der Los-Check offen ist und "Los" noch nicht gedrückt wurde.
+    var showsMorningBox: Bool {
+        let hour = Calendar.current.component(.hour, from: now)
+        guard hour >= 4, hour < 14 else { return false }
+        let progress = morningRoutineProgress
+        return progress.total > 0 && progress.done < progress.total && !progress.departed
+    }
+
+    /// Splash bzw. Tour neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).
+    func beginLaunch(_ mode: Launch) {
+        launchToken += 1
+        screen = nil
+        homeRevealed = false
+        dataLoaded = false
+        splashSince = Date()
+        splashReadyAt = nil
+        splashExitAt = nil
+        launch = mode
+        if mode == .tour { refreshTourContext() }
+        if mode == .splash { armSplashTimeout() }
+    }
+
+    /// Nach 8 s ohne Daten trotzdem zur Startseite; der Island-Ring übernimmt das Weiterladen.
+    func armSplashTimeout() {
+        let token = launchToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
+            splashReady()
+        }
+    }
+
+    /// Daten da: mindestens 700 ms Ladeanimation, dann Bögen schließen (ready), 450 ms später Ausflug (exit).
+    func splashReady() {
+        guard launch == .splash, splashReadyAt == nil else { return }
+        let token = launchToken
+        let wait = max(0, 0.7 - Date().timeIntervalSince(splashSince))
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+            guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
+            splashReadyAt = Date()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                guard token == launchToken else { return }
+                splashExitAt = Date()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    guard token == launchToken else { return }
+                    homeRevealed = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                    guard token == launchToken else { return }
+                    launch = .idle
+                }
+            }
+        }
+    }
+
+    /// Kalender und Wetter für "Dein Tag" laden – nur, wenn die Freigaben schon erteilt sind.
+    func refreshTourContext() {
+        Task {
+            await calendarService.refreshIfAuthorized(trainingNames: trainingStore.templates.map(\.name))
+            await weatherService.refreshIfAuthorized()
+        }
+    }
+
+    var tourData: MorningTourData {
+        MorningTourData.make(
+            name: userName,
+            dataStore: dataStore,
+            sleepPlan: sleepPlan,
+            events: calendarService.today,
+            calendarGranted: calendarService.access == .granted,
+            weather: weatherService.today,
+            planner: plannerStore,
+            now: now
+        )
+    }
+
+    /// Tour manuell starten ("Deine Tagesübersicht ansehen").
+    func startTourManually() {
+        dataLoaded = true
+        refreshTourContext()
+        withAnimation(.easeOut(duration: 0.3)) { launch = .tour }
+    }
+
+    func finishTour(_ completed: Bool) {
+        if completed { tourDate = CheckInDay.key(Date()) }
+        homeResetToken += 1
+        tourCheckInActive = false
+        homeRevealed = true
+        launch = .idle
+    }
+
+    /// Ohne Daten (Fehler oder leer) direkt zur Startseite – die Tour bleibt für heute offen.
+    func abortTour() {
+        homeRevealed = true
+        withAnimation(.easeOut(duration: 0.4)) { launch = .idle }
+    }
+
+    /// AyriAI: dieselbe Anfrage wie "Neu erstellen" im Fitness-Briefing; das Ergebnis wird heutiges Briefing.
+    func generateAyriBriefing() async throws -> String {
+        let text = try await FitnessBriefingService.generateForNow(
+            sleep: dataStore.today,
+            recovery: dataStore.todayRecovery,
+            todayStrain: dataStore.todayStrain,
+            yesterdayStrain: dataStore.strainHistory.dropLast().last,
+            recentRecovery: Array(dataStore.recoveryHistory.suffix(7)),
+            recentStrain: Array(dataStore.strainHistory.suffix(7)),
+            checkIn: checkInStore.todayEntry,
+            apiKey: apiKeySettings.geminiApiKey
+        )
+        fitnessBriefingStore.save(text)
+        return text
+    }
+}

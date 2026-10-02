@@ -10,9 +10,12 @@ struct AuroraOrb: View {
     var paused = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: paused || reduceMotion)) { context in
+        // Langsame Drehung (7 s) und Atmen (3 s): 30 Bilder/s reichen sichtbar aus und halbieren auf
+        // ProMotion-Geräten die Last gegenüber 60/120 Hz. Außerhalb des Vordergrunds steht sie still.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused || reduceMotion || scenePhase != .active)) { context in
             let clock = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             orb(swirl: clock.truncatingRemainder(dividingBy: 7) / 7 * 360)
                 .background {

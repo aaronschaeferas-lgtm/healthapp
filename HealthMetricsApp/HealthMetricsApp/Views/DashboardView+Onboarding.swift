@@ -1,0 +1,127 @@
+import SwiftUI
+
+// App-Tour (Teil 11) und Einstellungen: Ebenen über der Oberfläche und ihre Abläufe.
+extension DashboardView {
+    // MARK: - App-Tour & Einstellungen (Teil 11)
+
+    @ViewBuilder
+    func onboardingLayer(_ anchors: [TourTarget: Anchor<CGRect>]) -> some View {
+        if let onboarding {
+            GeometryReader { safe in
+                GeometryReader { full in
+                    OnboardingOverlay(
+                        stage: onboarding,
+                        targets: anchors.mapValues { full[$0] },
+                        safeArea: safe.safeAreaInsets,
+                        setup: OnboardingSetupState(goals: goalsSet, sleep: sleepSet, calendar: calendarService.access == .granted),
+                        onStartTour: { goToStation(0) },
+                        onSkip: skipOnboarding,
+                        onNext: nextStation,
+                        onBack: previousStation,
+                        onEndTour: { setOnboarding(.ready) },
+                        onFinish: finishOnboarding,
+                        onOpenSetting: { section in openSettings(section) }
+                    )
+                }
+                .ignoresSafeArea()
+            }
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    var settingsLayer: some View {
+        if showingSettings {
+            AppSettingsView(
+                focus: settingsFocus,
+                goalsStore: fitnessGoalsStore,
+                nutritionGoalStore: nutritionGoalStore,
+                apiKeySettings: apiKeySettings,
+                googleHealthAuth: googleHealthAuth,
+                planner: plannerStore,
+                preferences: preferences,
+                calendar: calendarService,
+                typicalWakeMinutes: SleepPlan.typicalWakeMinutes(sleepHistory: dataStore.sleepHistory),
+                onSetWindDownReminder: setReminder,
+                onRemindersChanged: rescheduleAllReminders,
+                onProfileChanged: { viewModel.applySettingsToProfile() },
+                onStartTour: startTourFromSettings,
+                onClose: closeSettings
+            )
+            .transition(.move(edge: .bottom))
+        }
+    }
+
+    func setOnboarding(_ stage: OnboardingStage?) {
+        withAnimation(.easeOut(duration: 0.35)) { onboarding = stage }
+    }
+
+    /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform, Station 4
+    /// zeigt kurz das Prinzip der Leiste (springt zu "Ziele" und zurück).
+    func goToStation(_ index: Int) {
+        if tab != .today { tabRaw = RootTab.today.rawValue }
+        if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
+        if index <= 2 { homeResetToken += 1 }
+        setOnboarding(.station(index))
+        guard index == 3 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+            guard onboarding == .station(3) else { return }
+            homeJump.go(to: 1)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+                guard onboarding == .station(3) else { return }
+                homeJump.go(to: 0)
+            }
+        }
+    }
+
+    func nextStation() {
+        guard case .station(let index) = onboarding else { return }
+        if index + 1 < TourStation.all.count {
+            goToStation(index + 1)
+        } else {
+            setOnboarding(.ready)
+        }
+    }
+
+    func previousStation() {
+        guard case .station(let index) = onboarding else { return }
+        goToStation(max(0, index - 1))
+    }
+
+    func skipOnboarding() {
+        setOnboarding(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            toast.show("Die Tour findest du jederzeit in den Einstellungen")
+        }
+    }
+
+    /// "Los geht's": Schleier weg, die Startseite baut sich mit der gewohnten Staffelung neu auf.
+    func finishOnboarding() {
+        setOnboarding(nil)
+        homeResetToken += 1
+        homeRevealed = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { homeRevealed = true }
+    }
+
+    func openSettings(_ section: AppSettingsView.Section?) {
+        settingsFocus = section
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { showingSettings = true }
+    }
+
+    func closeSettings() {
+        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) { showingSettings = false }
+    }
+
+    /// "App-Tour ansehen": Einstellungen schließen, Tour ab Station 1.
+    func startTourFromSettings() {
+        closeSettings()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { goToStation(0) }
+    }
+
+    func rescheduleAllReminders() {
+        Task {
+            await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
+            await rescheduleReminderIfNeeded()
+        }
+    }
+}

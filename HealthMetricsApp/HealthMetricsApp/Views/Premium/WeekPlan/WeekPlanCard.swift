@@ -9,6 +9,7 @@ struct WeekPlanCard: View {
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     private static let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
 
@@ -59,7 +60,8 @@ struct WeekPlanCard: View {
 
     /// Aurora-Rand (dreht in 6 s) und Lichtreflex (3,2 s, ab 1,2 s) – eine gemeinsame Zeitleiste.
     private var animatedChrome: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { context in
+        // Dekorative Dauerschleife: 30 Bilder/s, im Hintergrund angehalten.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active)) { context in
             let clock = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             ZStack {
                 Self.shape

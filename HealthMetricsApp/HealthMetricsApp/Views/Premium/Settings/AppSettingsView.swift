@@ -33,6 +33,8 @@ struct AppSettingsView: View {
     @AppStorage(AppSettings.sleepNeedMinutesKey) private var sleepNeedMinutes = AppSettings.defaultSleepNeedMinutes
     @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
     @AppStorage(AppSettings.weekPlanReminderKey) private var weekPlanReminder = true
+    @AppStorage(AppSettings.autoMorningTourKey) private var autoMorningTour = true
+    @AppStorage(AppSettings.autoEveningIntroKey) private var autoEveningIntro = true
     @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
     @AppStorage(AppSettings.sleepSetKey) private var sleepSet = false
 
@@ -57,6 +59,7 @@ struct AppSettingsView: View {
                             calendarGroup.id(Section.calendar)
                             dataSourceGroup
                             notificationsGroup
+                            flowsGroup
                             helpGroup
                         }
                         .padding(.horizontal, 16)
@@ -193,6 +196,15 @@ struct AppSettingsView: View {
                     Task { await WeekPlanReminders.scheduleSundayPrompt(enabled: value, requestPermission: true) }
                 }
             ))
+        }
+    }
+
+    /// Morgen-Tour und Abend-Intro lassen sich abwählen – dann bleibt der Start schlicht.
+    private var flowsGroup: some View {
+        group("Abläufe", footnote: "Aus: Die App startet direkt. Die Morgen-Tour bleibt über die Zeile auf der Startseite erreichbar.") {
+            toggleRow("sun.max", AppPalette.accentCoral, "Morgen-Tour automatisch", isOn: $autoMorningTour)
+            divider
+            toggleRow("moon", AppPalette.accentBlue, "Abend-Intro automatisch", isOn: $autoEveningIntro)
         }
     }
 

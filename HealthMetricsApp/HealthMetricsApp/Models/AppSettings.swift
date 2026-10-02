@@ -17,6 +17,9 @@ enum AppSettings {
     static let birthDateKey = "hm.birthDate"
     // Mitteilungen
     static let weekPlanReminderKey = "hm.settings.notifyWeekPlan"
+    // Abläufe: automatisch zeigen (Standard an)
+    static let autoMorningTourKey = "hm.settings.autoMorningTour"
+    static let autoEveningIntroKey = "hm.settings.autoEveningIntro"
     // Onboarding & "Startklar"
     static let onboardingDoneKey = "hm.onboardingDone"
     static let goalsSetKey = "hm.setup.goals"
@@ -34,6 +37,9 @@ enum AppSettings {
         let minutes = UserDefaults.standard.object(forKey: sleepNeedMinutesKey) as? Int ?? defaultSleepNeedMinutes
         return Double(minutes) * 60
     }
+
+    static var autoMorningTour: Bool { UserDefaults.standard.object(forKey: autoMorningTourKey) as? Bool ?? true }
+    static var autoEveningIntro: Bool { UserDefaults.standard.object(forKey: autoEveningIntroKey) as? Bool ?? true }
 
     static var heightCm: Double? {
         let value = UserDefaults.standard.double(forKey: heightCmKey)
