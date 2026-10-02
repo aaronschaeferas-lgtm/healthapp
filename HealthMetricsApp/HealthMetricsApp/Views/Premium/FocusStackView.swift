@@ -58,6 +58,7 @@ struct PremiumFocusScaffold<Header: View>: View {
     var resetToken: Int = 0
     @ViewBuilder let header: () -> Header
     @FocusSectionsBuilder let sections: () -> [FocusSection]
+    @Environment(\.edgeSwipeHandled) private var edgeSwipeHandled
 
     var body: some View {
         ZStack {
@@ -76,7 +77,9 @@ struct PremiumFocusScaffold<Header: View>: View {
                     if value.startLocation.x < 30, value.translation.width > 80, abs(value.translation.height) < 90 {
                         onClose()
                     }
-                }
+                },
+            // Schließt die umgebende Ebene interaktiv (Teil 12), entfällt die einfache Geste hier.
+            including: edgeSwipeHandled ? .subviews : .all
         )
     }
 }

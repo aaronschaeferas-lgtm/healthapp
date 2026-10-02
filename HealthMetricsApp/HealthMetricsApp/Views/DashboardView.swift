@@ -48,6 +48,18 @@ struct DashboardView: View {
     @State var homeJump = FocusJump()
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State var screen: PremiumScreen?
+    // Teil 12: Übergänge der Unterseiten.
+    /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
+    @State var screenSource: CGRect?
+    /// Geöffnet über den fliegenden Bogen (geteiltes Element).
+    @State var screenOpenedWithHero = false
+    @State var heroFlight: HeroFlight?
+    @State var heroLanded = false
+    /// Fortschritt der Wischgeste vom linken Rand (0…1) – die Startseite tritt dabei wieder hervor.
+    @State var screenEdgeProgress: CGFloat = 0
+    /// Sichtbarer Bereich in Bildschirm-Koordinaten (Ausgangskarten außerhalb zählen nicht).
+    @State var viewport: CGRect = .zero
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
     @State var now = Date()
     /// Aktiver Bereich (Heute / AyriAge / Planer), zuletzt gewählter bleibt gemerkt.
@@ -200,8 +212,9 @@ struct DashboardView: View {
 
             if homeRevealed {
                 rootScreens
-                    .scaleEffect(screen == nil ? 1 : 0.96)
-                    .opacity(screen == nil ? 1 : 0.6)
+                    .scaleEffect(screen == nil ? 1 : rootRecede.scale)
+                    .opacity(screen == nil ? 1 : rootRecede.opacity)
+                    .blur(radius: screen != nil && screenOpenedWithHero ? 6 * (1 - screenEdgeProgress) : 0)
                     .allowsHitTesting(screen == nil)
             }
 
@@ -220,8 +233,23 @@ struct DashboardView: View {
 
             if let screen {
                 premiumScreen(screen)
-                    .transition(.move(edge: .bottom))
+                    .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: close))
+                    .transition(screenTransition)
                     .zIndex(2)
+            }
+
+            // Geteiltes Element: der Bogen fliegt von der Tagesform auf die Detailseite.
+            if let heroFlight {
+                HeroFlightLayer(flight: heroFlight)
+                    .ignoresSafeArea()
+                    .zIndex(2.2)
+                    .task(id: heroFlight.start) {
+                        try? await Task.sleep(for: .seconds(CardMotion.heroDuration))
+                        withAnimation(.easeOut(duration: 0.25)) { heroLanded = true }
+                        try? await Task.sleep(for: .milliseconds(260))
+                        self.heroFlight = nil
+                        heroLanded = false
+                    }
             }
 
             if let weekPlanModel {
@@ -285,6 +313,15 @@ struct DashboardView: View {
             IslandRing(isLoading: viewModel.isLoading && launch == .idle && !pullRefreshing)
                 .zIndex(4)
         }
+        .environment(\.heroFlightID, heroFlight != nil && !heroLanded ? heroFlight?.screen.id : nil)
+        .background(
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { viewport = proxy.frame(in: .global) }
+                    .onChange(of: proxy.frame(in: .global)) { _, frame in viewport = frame }
+            }
+            .ignoresSafeArea()
+        )
         // App-Tour über allem (misst ihre Ziele per Anker), darüber nur noch die Einstellungen.
         .overlayPreferenceValue(TourTargetKey.self) { anchors in
             onboardingLayer(anchors)

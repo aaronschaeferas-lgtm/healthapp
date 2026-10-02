@@ -20,6 +20,8 @@ struct TrainingAvatarCard: View {
     @State private var showingEntry = false
     /// Direkt aus der Übersicht angetippte Einheit – öffnet sofort deren Detailseite.
     @State private var detailEntry: WorkoutDisplayEntry?
+    /// Teil 12: Zeile/Link wächst zur Seite (Zoom-Übergang).
+    @Namespace private var zoom
 
     private var goal: Int { goalsStore.targetWeeklyWorkouts }
     private var doneCount: Int { store.doneCount() }
@@ -114,6 +116,7 @@ struct TrainingAvatarCard: View {
         .playfulCard()
         .fullScreenCover(isPresented: $showingWorkouts) {
             WorkoutsView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory, maxHeartRate: maxHeartRate)
+                .cardDestination("workouts", in: zoom)
         }
         .fullScreenCover(isPresented: $showingEntry) {
             WorkoutEntryView(store: store, goalsStore: goalsStore)
@@ -123,6 +126,7 @@ struct TrainingAvatarCard: View {
                 entry: entry, store: store, strainHistory: strainHistory, maxHeartRate: maxHeartRate,
                 restingHeartRate: recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate
             )
+            .cardDestination("workout-\(entry.id)", in: zoom)
         }
     }
 
@@ -140,6 +144,7 @@ struct TrainingAvatarCard: View {
                 .frame(minHeight: 32)
             }
             .buttonStyle(PlayfulPressStyle())
+            .cardSource("workouts", in: zoom)
             InfoButton(info: .trainingWeek, size: 28)
                 .padding(.vertical, -6)
         }
@@ -256,6 +261,7 @@ struct TrainingAvatarCard: View {
                     Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 66)
                 }
                 WorkoutMiniRow(entry: row) { detailEntry = row }
+                    .cardSource("workout-\(row.id)", in: zoom)
             }
         }
         .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))

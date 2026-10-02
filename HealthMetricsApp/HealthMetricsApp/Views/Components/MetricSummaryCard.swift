@@ -70,6 +70,7 @@ struct MetricSummaryCard: View {
             .tourTarget(.tagesformGauges)
 
             StressSummaryBlock(day: stressToday) { onOpen(.stress) }
+                .cardFrame("today/screen-stress")
 
             FitnessBriefingRow(
                 sleep: sleepMetrics,
@@ -92,7 +93,7 @@ struct MetricSummaryCard: View {
     private var recoveryGauge: some View {
         let value = recoveryMetrics?.recoveryScore
         return GaugeTile(
-            title: "Erholung", value: value, decimals: 0, unit: "%",
+            heroID: "recovery", title: "Erholung", value: value, decimals: 0, unit: "%",
             fraction: value.map { $0 / 100 }, color: AppPalette.fillSuccess,
             delta: delta(value, yesterdayRecovery?.recoveryScore, decimals: 0)
         ) { onOpen(.recovery) }
@@ -101,7 +102,7 @@ struct MetricSummaryCard: View {
     private var sleepGauge: some View {
         let value = sleepMetrics?.sleepPerformanceScore
         return GaugeTile(
-            title: "Schlaf", value: value, decimals: 0, unit: "%",
+            heroID: "sleep", title: "Schlaf", value: value, decimals: 0, unit: "%",
             fraction: value.map { $0 / 100 }, color: AppPalette.accentBlue,
             delta: delta(value, yesterdaySleep?.sleepPerformanceScore, decimals: 0)
         ) { onOpen(.sleep) }
@@ -111,7 +112,7 @@ struct MetricSummaryCard: View {
         let value = strainMetrics?.strainScore
         let target = PremiumInsights.strainTarget(forRecovery: recoveryMetrics?.recoveryScore)
         return GaugeTile(
-            title: "Belastung", value: value, decimals: 1, unit: "von 21",
+            heroID: "strain", title: "Belastung", value: value, decimals: 1, unit: "von 21",
             fraction: value.map { $0 / 21 }, color: AppPalette.accentCoral,
             band: (target.lowerBound / 21)...(target.upperBound / 21),
             delta: delta(value, yesterdayStrain?.strainScore, decimals: 1)
@@ -128,6 +129,8 @@ struct MetricSummaryCard: View {
 /// Eine der drei Gauge-Kacheln: 86-pt-Bogen (r 36, Strich 6), Wert in der Mitte, Name und Veränderung
 /// zu gestern darunter. Antippen öffnet die jeweilige Unterseite.
 private struct GaugeTile: View {
+    /// `PremiumScreen.id` der Zielseite – Schlüssel für Karten-Rahmen und fliegenden Bogen (Teil 12).
+    let heroID: String
     let title: String
     let value: Double?
     let decimals: Int
@@ -137,6 +140,7 @@ private struct GaugeTile: View {
     var band: ClosedRange<Double>? = nil
     let delta: Double?
     let action: () -> Void
+    @Environment(\.heroFlightID) private var heroFlightID
 
     var body: some View {
         Button(action: action) {
@@ -144,6 +148,7 @@ private struct GaugeTile: View {
                 ZStack {
                     ArcGauge(fraction: fraction, color: color, lineWidth: 6, band: band, inset: 7)
                         .frame(width: 86, height: 86)
+                        .cardFrame("today/hero-" + heroID)
                     VStack(spacing: 0) {
                         AnimatedNumber(value: value, decimals: decimals)
                             .font(AppPalette.font(22, .medium))
@@ -157,6 +162,8 @@ private struct GaugeTile: View {
                     }
                     .frame(width: 62)
                 }
+                // Während der Bogen fliegt, ist er hier unsichtbar.
+                .opacity(heroFlightID == heroID ? 0 : 1)
                 Text(title)
                     .font(AppPalette.font(12.5, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
@@ -169,6 +176,7 @@ private struct GaugeTile: View {
             .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .cardFrame("today/screen-" + heroID)
         }
         .buttonStyle(PlayfulPressStyle())
         .accessibilityLabel("\(title) \(value.map { PremiumFormat.fix($0, decimals) } ?? "keine Daten") – Details öffnen")

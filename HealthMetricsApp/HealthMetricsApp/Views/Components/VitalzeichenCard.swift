@@ -11,6 +11,8 @@ struct VitalzeichenCard: View {
     let recoveryHistory: [RecoveryMetrics]
 
     @State private var selectedDetail: TrendMetricKey?
+    /// Teil 12: Kachel wächst zur Detailseite (Zoom-Übergang).
+    @Namespace private var zoom
 
     /// Reihenfolge im Kachel-Grid (2 Spalten) – 1:1 nach Referenz-Screenshot.
     static let gridOrder: [TrendMetricKey] = [.rhr, .hrv, .respiratoryRate, .bloodOxygen, .skinTemperature, .vo2max]
@@ -123,12 +125,14 @@ struct VitalzeichenCard: View {
                         baselineValues: baselineHistory.compactMap { $0[keyPath: key.keyPath()] }
                     )
                     .onTapGesture { selectedDetail = key }
+                    .cardSource("vital-\(key)", in: zoom)
                 }
             }
         }
         .playfulCard()
         .fullScreenCover(item: $selectedDetail) { key in
             VitalDetailView(metric: key, recoveryHistory: recoveryHistory)
+                .cardDestination("vital-\(key)", in: zoom)
         }
     }
 }

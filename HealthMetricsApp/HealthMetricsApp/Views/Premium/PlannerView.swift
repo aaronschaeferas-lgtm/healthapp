@@ -82,6 +82,7 @@ struct PlannerView: View {
                     }
                     .buttonStyle(PlayfulPressStyle())
                     .accessibilityLabel("Planer-Einstellungen")
+                    .cardFrame("plan/screen-routines")
                 }
                 HStack(alignment: .center, spacing: 12) {
                     Text(isMorning ? "Dein Tag" : "Dein Abend")

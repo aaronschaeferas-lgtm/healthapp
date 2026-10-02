@@ -24,6 +24,9 @@ struct TrainingDevelopmentView: View {
     @State private var detailExercise: String?
     /// Eigene Seite "Kraft · Fortschritt pro Übung".
     @State private var showingStrength = false
+    /// Teil 12: Bildschirm-Rahmen der angetippten Karte/Zeile ("Karte wird Seite").
+    @State private var strengthSource: CGRect?
+    @State private var detailSource: CGRect?
     /// Zwischengespeicherter Kraft-Fortschritt – neu nur, wenn sich Einheiten oder Vorlagen ändern.
     @State private var progressMemo = ExerciseProgressMemo()
 
@@ -96,15 +99,15 @@ struct TrainingDevelopmentView: View {
 
             if showingStrength {
                 strengthPage(progressList: exerciseProgress)
-                    .transition(.move(edge: .trailing))
+                    .transition(strengthSource.map { AnyTransition.cardReveal(from: $0) } ?? .move(edge: .trailing))
                     .zIndex(1)
             }
 
             if let name = detailExercise, let progress = exerciseProgress.first(where: { $0.name == name }) {
                 ExerciseDetailView(progress: progress, store: store) {
-                    withAnimation(PremiumMotion.pop) { detailExercise = nil }
+                    withAnimation(detailSource == nil ? PremiumMotion.pop : CardMotion.close) { detailExercise = nil }
                 }
-                .transition(.move(edge: .trailing))
+                .transition(detailSource.map { AnyTransition.cardReveal(from: $0) } ?? .move(edge: .trailing))
                 .zIndex(2)
             }
         }
@@ -442,6 +445,12 @@ struct TrainingDevelopmentView: View {
         progressMemo.progress(store: store)
     }
 
+    /// Übungs-Detailseite öffnen – sie wächst aus der angetippten Zeile (Teil 12).
+    private func openExercise(_ name: String, from sourceID: String) {
+        detailSource = CardFrames.shared.frames[sourceID]
+        withAnimation(detailSource == nil ? PremiumMotion.push : CardMotion.open) { detailExercise = name }
+    }
+
     /// Übungen mit mindestens einer Einheit im Zeitraum.
     private func activeExercises(_ list: [ExerciseProgress]) -> [ExerciseProgress] {
         list.filter { ($0.last?.date ?? .distantPast) >= periodStart }
@@ -454,7 +463,8 @@ struct TrainingDevelopmentView: View {
         let active = activeExercises(progressList)
         let bests = active.reduce(0) { $0 + $1.prCount(since: periodStart) }
         return Button {
-            withAnimation(PremiumMotion.push) { showingStrength = true }
+            strengthSource = CardFrames.shared.frames["dev/strength"]
+            withAnimation(strengthSource == nil ? PremiumMotion.push : CardMotion.open) { showingStrength = true }
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "dumbbell.fill")
@@ -482,6 +492,7 @@ struct TrainingDevelopmentView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .cardFrame("dev/strength")
     }
 
     /// Eigene Seite "Kraft · Fortschritt pro Übung" mit normalem Scrollen: Kennzahlen, Gruppen-Chips,
@@ -499,7 +510,7 @@ struct TrainingDevelopmentView: View {
             ScreenGlow(style: .home)
             VStack(spacing: 0) {
                 DetailHeader(title: "Kraft", dateText: period.caption, info: .exercise) {
-                    withAnimation(PremiumMotion.pop) { showingStrength = false }
+                    withAnimation(strengthSource == nil ? PremiumMotion.pop : CardMotion.close) { showingStrength = false }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -574,7 +585,7 @@ struct TrainingDevelopmentView: View {
             DragGesture(minimumDistance: 20, coordinateSpace: .global)
                 .onEnded { value in
                     if value.startLocation.x < 30, value.translation.width > 80, abs(value.translation.height) < 90 {
-                        withAnimation(PremiumMotion.pop) { showingStrength = false }
+                        withAnimation(strengthSource == nil ? PremiumMotion.pop : CardMotion.close) { showingStrength = false }
                     }
                 }
         )
@@ -656,7 +667,7 @@ struct TrainingDevelopmentView: View {
                 }
                 Spacer()
                 Button {
-                    withAnimation(PremiumMotion.push) { detailExercise = progress.name }
+                    openExercise(progress.name, from: "dev/details")
                 } label: {
                     HStack(spacing: 4) {
                         Text("Details").font(AppPalette.font(14, .bold))
@@ -666,6 +677,7 @@ struct TrainingDevelopmentView: View {
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                .cardFrame("dev/details")
             }
 
             FullWidthSegmented(
@@ -828,7 +840,7 @@ struct TrainingDevelopmentView: View {
                     ForEach(Array(bests.enumerated()), id: \.offset) { index, entry in
                         if index > 0 { GroupDivider(inset: 18) }
                         Button {
-                            withAnimation(PremiumMotion.push) { detailExercise = entry.0 }
+                            openExercise(entry.0, from: "dev/best-\(index)")
                         } label: {
                             HStack(spacing: 14) {
                                 Image(systemName: "arrow.up")
@@ -855,6 +867,7 @@ struct TrainingDevelopmentView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .cardFrame("dev/best-\(index)")
                     }
                 }
             }

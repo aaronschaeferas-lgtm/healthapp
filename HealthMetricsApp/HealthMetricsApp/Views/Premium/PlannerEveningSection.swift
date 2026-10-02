@@ -203,6 +203,7 @@ struct PlannerEveningSection: View {
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                .cardFrame("plan/screen-journal")
             }
             Text("Wie war dein Tag?")
                 .font(AppPalette.font(15, .bold))
@@ -289,6 +290,7 @@ struct PlannerEveningSection: View {
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                .cardFrame("plan/screen-journal")
             }
             ForEach(Array([("Was lief heute gut?", state.good), ("Wofür bist du dankbar?", state.grateful), ("Was nimmst du dir für morgen vor?", state.tomorrow)].enumerated()), id: \.offset) { _, item in
                 if !item.1.trimmed.isEmpty {

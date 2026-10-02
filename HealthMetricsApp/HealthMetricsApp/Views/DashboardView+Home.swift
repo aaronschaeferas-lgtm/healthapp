@@ -138,6 +138,7 @@ extension DashboardView {
                     subtitle: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
                     action: { openScreen(.review) }
                 )
+                .cardFrame("today/screen-review")
             }
 
             if !isEvening && checkInStore.showsBanner(now: now) && screen != .checkIn {
@@ -218,15 +219,80 @@ extension DashboardView {
 
     // MARK: - Unterseiten
 
+    /// Öffnet eine Unterseite (Teil 12): Gibt es einen fliegenden Bogen (Erholung, Schlaf, Belastung aus der
+    /// Tagesform), wandert er an seinen Platz; sonst wächst die angetippte Karte zur Seite. Ohne bekannte
+    /// Ausgangskarte (und für den Check-in als Blatt) fährt die Seite wie bisher von unten ein.
     func openScreen(_ target: PremiumScreen) {
         if target == .review {
             preferences.reviewSeenWeek = WeeklyReview.weekKey(for: WeeklyReview.reviewWeekStart(now: now))
         }
-        withAnimation(PremiumMotion.push) { screen = target }
+        screenEdgeProgress = 0
+        let frames = CardFrames.shared
+        // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
+        let prefix = tab.rawValue + "/"
+        let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: viewport)
+        screenSource = source
+
+        if !reduceMotion, let hero = heroSpec(for: target), let from = frames.visibleFrame(prefix + "hero-" + target.id, in: viewport) {
+            frames.set(nil, for: "hero-target")
+            screenOpenedWithHero = true
+            heroLanded = false
+            heroFlight = HeroFlight(
+                screen: target, from: from, fraction: hero.fraction, color: hero.color,
+                band: hero.band, valueText: hero.text, start: Date()
+            )
+            withAnimation(CardMotion.open) { screen = target }
+            return
+        }
+        screenOpenedWithHero = false
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.15) : (source == nil ? PremiumMotion.push : CardMotion.open)
+        withAnimation(animation) { screen = target }
+    }
+
+    /// Übergang der Unterseiten-Ebene: Karte wird Seite, nach einem Bogen-Flug nur Einblenden (zurück in
+    /// die Kachel), mit "Bewegung reduzieren" nur Überblenden, sonst von unten.
+    var screenTransition: AnyTransition {
+        if reduceMotion { return .opacity }
+        guard let source = screenSource else { return .move(edge: .bottom) }
+        if screenOpenedWithHero { return .asymmetric(insertion: .opacity, removal: .cardReveal(from: source)) }
+        return .cardReveal(from: source)
+    }
+
+    /// Startseite tritt zurück (Karte: 92 %, Bogen-Flug: 94 % + Unschärfe, sonst wie bisher 96 %) und kommt
+    /// beim Wischen vom linken Rand wieder hervor.
+    var rootRecede: (scale: CGFloat, opacity: Double) {
+        let p = screenEdgeProgress
+        if screenSource != nil || screenOpenedWithHero {
+            let scale: CGFloat = screenOpenedWithHero ? 0.94 : 0.92
+            return (scale + (1 - scale) * p, Double(p))
+        }
+        return (0.96 + 0.04 * p, 0.6 + 0.4 * Double(p))
+    }
+
+    /// Werte des kleinen Bogens für den Flug (nur Erholung, Schlaf, Belastung mit Wert).
+    func heroSpec(for target: PremiumScreen) -> (fraction: Double, color: Color, band: ClosedRange<Double>?, text: String)? {
+        switch target {
+        case .recovery:
+            guard let value = dataStore.todayRecovery?.recoveryScore else { return nil }
+            return (value / 100, AppPalette.fillSuccess, nil, PremiumFormat.fix(value, 0))
+        case .sleep:
+            guard let value = dataStore.today?.sleepPerformanceScore else { return nil }
+            return (value / 100, AppPalette.accentBlue, nil, PremiumFormat.fix(value, 0))
+        case .strain:
+            guard let value = dataStore.todayStrain?.strainScore else { return nil }
+            let band = PremiumInsights.strainTarget(forRecovery: dataStore.todayRecovery?.recoveryScore)
+            return (value / 21, AppPalette.accentCoral, (band.lowerBound / 21)...(band.upperBound / 21), PremiumFormat.fix(value, 1))
+        default:
+            return nil
+        }
     }
 
     func close() {
-        withAnimation(PremiumMotion.pop) { screen = nil }
+        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.15) : (screenSource != nil ? CardMotion.close : PremiumMotion.pop)
+        withAnimation(animation) {
+            screen = nil
+            screenEdgeProgress = 0
+        }
         // Check-in aus der Tour heraus beendet → zurück in die Tour, Einschätzung startet automatisch.
         if tourCheckInActive {
             tourCheckInActive = false

@@ -23,6 +23,8 @@ struct TrendCard: View {
     let onSaveWeight: (Double) async -> Void
 
     @State private var activeDetail: GoalCardPalette.Accent?
+    /// Teil 12: Zeile wächst zur Detailseite (Zoom-Übergang).
+    @Namespace private var zoom
 
     private var currentWeightKg: Double? {
         recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
@@ -55,6 +57,7 @@ struct TrendCard: View {
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { activeDetail = .weight }
+                .cardSource("goal-weight", in: zoom)
 
                 GoalRow(
                     accent: .steps,
@@ -64,6 +67,7 @@ struct TrendCard: View {
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { activeDetail = .steps }
+                .cardSource("goal-steps", in: zoom)
 
                 GoalRow(
                     accent: .calories,
@@ -73,6 +77,7 @@ struct TrendCard: View {
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { activeDetail = .calories }
+                .cardSource("goal-calories", in: zoom)
             }
         }
         .goalGlassCard()
@@ -86,6 +91,7 @@ struct TrendCard: View {
                 nutritionGoalStore: nutritionGoalStore,
                 onSaveWeight: onSaveWeight
             )
+            .cardDestination("goal-\(accent)", in: zoom)
         }
     }
 }

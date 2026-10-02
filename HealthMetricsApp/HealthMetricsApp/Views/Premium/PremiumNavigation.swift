@@ -30,6 +30,7 @@ struct PremiumScreenScaffold<Content: View>: View {
     let glow: ScreenGlowStyle
     let onClose: () -> Void
     @ViewBuilder let content: () -> Content
+    @Environment(\.edgeSwipeHandled) private var edgeSwipeHandled
 
     var body: some View {
         ZStack {
@@ -50,7 +51,9 @@ struct PremiumScreenScaffold<Content: View>: View {
                     if value.startLocation.x < 30, value.translation.width > 80, abs(value.translation.height) < 90 {
                         onClose()
                     }
-                }
+                },
+            // Schließt die umgebende Ebene interaktiv (Teil 12), entfällt die einfache Geste hier.
+            including: edgeSwipeHandled ? .subviews : .all
         )
     }
 }
@@ -69,6 +72,8 @@ struct DetailHero: View {
     var unit: String? = nil
     let caption: String
     let sentence: String
+    /// Teil 12: Solange der Bogen von der Startseite herfliegt, ist der Hero unsichtbar und blendet danach ein.
+    @Environment(\.heroFlightID) private var heroFlightID
 
     /// Gauge 224 pt (Bogen r ≈ 99). Status + Wert sitzen leicht über der Mitte, die Zusatzzeile unten in
     /// der offenen Lücke des Bogens – so bleibt überall Luft zwischen Schrift und Ring.
@@ -77,6 +82,7 @@ struct DetailHero: View {
             ZStack {
                 ArcGauge(fraction: fraction, color: color, lineWidth: 10, band: band, glowRadius: 14, inset: 13)
                     .frame(width: 224, height: 224)
+                    .cardFrame("hero-target")
                 VStack(spacing: 0) {
                     HStack(spacing: 7) {
                         if showsPulse {
@@ -123,6 +129,7 @@ struct DetailHero: View {
                 .frame(maxWidth: .infinity)
         }
         .padding(.top, 6)
+        .opacity(heroFlightID == nil ? 1 : 0)
     }
 }
 

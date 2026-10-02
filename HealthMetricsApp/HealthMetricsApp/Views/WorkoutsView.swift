@@ -18,6 +18,8 @@ struct WorkoutsView: View {
     @State private var showingNewTemplate = false
     @State private var sessionPendingDelete: WorkoutSessionEntry?
     @State private var detailEntry: WorkoutDisplayEntry?
+    /// Teil 12: Zeile/Link wächst zur Seite (Zoom-Übergang).
+    @Namespace private var zoom
     /// Alle Wochen außer der laufenden sind standardmäßig eingeklappt (nur Kopfzeile mit Anzahl/Dauer) und
     /// öffnen sich erst durch Antippen – sonst wird der Verlauf endlos lang. "Diese Woche" ist immer
     /// aufgeklappt. Enthält die `weeksAgo`-Werte der manuell aufgeklappten älteren Wochen.
@@ -111,12 +113,14 @@ struct WorkoutsView: View {
         }
         .fullScreenCover(isPresented: $showingDevelopment) {
             TrainingDevelopmentView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory)
+                .cardDestination("development", in: zoom)
         }
         .fullScreenCover(item: $detailEntry) { entry in
             WorkoutDetailView(
                 entry: entry, store: store, strainHistory: strainHistory, maxHeartRate: maxHeartRate,
                 restingHeartRate: recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate
             )
+            .cardDestination("workout-\(entry.id)", in: zoom)
         }
         .sheet(isPresented: $showingNewTemplate) {
             NewTemplateSheet { name, type, exercises in
@@ -236,6 +240,7 @@ struct WorkoutsView: View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
+        .cardSource("development", in: zoom)
     }
 
     private var templatesSection: some View {
@@ -388,6 +393,7 @@ struct WorkoutsView: View {
                                         WorkoutHistoryRow(entry: row)
                                     }
                                     .buttonStyle(PlayfulPressStyle(scale: 0.99))
+                                    .cardSource("workout-\(row.id)", in: zoom)
                                     .contextMenu {
                                         if let session = row.session {
                                             Button(role: .destructive) { sessionPendingDelete = session } label: {
