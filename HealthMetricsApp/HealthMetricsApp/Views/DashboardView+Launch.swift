@@ -181,7 +181,10 @@ extension DashboardView {
     }
 
     func finishTour(_ completed: Bool) {
-        if completed { tourDate = CheckInDay.key(Date()) }
+        if completed {
+            tourDate = CheckInDay.key(Date())
+            Feedback.play(.plan)
+        }
         homeResetToken += 1
         tourCheckInActive = false
         homeRevealed = true

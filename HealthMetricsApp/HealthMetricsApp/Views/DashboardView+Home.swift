@@ -37,7 +37,7 @@ extension DashboardView {
                 .padding(.bottom, 10)
                 .fadeUp(0)
 
-            FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail)
+            FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail, onRefresh: pullRefresh)
         }
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
             // Tab "Heute" erneut tippen → Bereich 1.
@@ -51,6 +51,7 @@ extension DashboardView {
             let total = eveningRoutineProgress.total
             guard isEvening, total > 0, new == total, old < total else { return }
             toast.show("Abendroutine erledigt – gute Nacht")
+            Feedback.play(.success)
         }
         .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
         .animation(.easeInOut(duration: 0.4), value: showsMorningBox)
@@ -200,6 +201,19 @@ extension DashboardView {
             }
         }
         .padding(.top, 12)
+    }
+
+    /// Teil 12: Zug nach unten auf dem ersten Bereich (Startseite, AyriAge, Planer).
+    func pullRefresh() async {
+        pullRefreshing = true
+        await viewModel.refresh()
+        await viewModel.exportPendingLiveWorkouts(store: trainingStore)
+        await rescheduleReminderIfNeeded()
+        if tab == .plan {
+            await calendarService.refresh(trainingNames: trainingStore.templates.map(\.name))
+            await weatherService.refresh()
+        }
+        pullRefreshing = false
     }
 
     // MARK: - Unterseiten

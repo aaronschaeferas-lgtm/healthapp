@@ -146,6 +146,7 @@ struct CheckInFlowView: View {
         if hasAnswers {
             store.save(entry)
             saved = entry
+            Feedback.play(.success)
         }
     }
 

@@ -248,7 +248,7 @@ struct PlannerEveningSection: View {
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(isSelected ? AppPalette.age.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
-        .sensoryFeedback(.selection, trigger: isSelected)
+        .appHaptic(.selection, trigger: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

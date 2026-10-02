@@ -8,6 +8,8 @@ struct AuroraOrb: View {
     var showsHalo = true
     /// Hält Drehung und Atmen an (z.B. wenn die Tour pausiert ist).
     var paused = false
+    /// Dauer einer Umdrehung des Innenlebens (beim Laden schneller, Teil 12).
+    var period: Double = 7
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -17,7 +19,7 @@ struct AuroraOrb: View {
         // ProMotion-Geräten die Last gegenüber 60/120 Hz. Außerhalb des Vordergrunds steht sie still.
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused || reduceMotion || scenePhase != .active)) { context in
             let clock = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-            orb(swirl: clock.truncatingRemainder(dividingBy: 7) / 7 * 360)
+            orb(swirl: clock.truncatingRemainder(dividingBy: period) / period * 360)
                 .background {
                     if showsHalo {
                         let breathe = (1 - cos(2 * .pi * clock / 3)) / 2

@@ -78,7 +78,7 @@ struct ColumnChart: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: selected)
-        .sensoryFeedback(.selection, trigger: selected)
+        .appHaptic(.selection, trigger: selected)
     }
 
     @ViewBuilder
@@ -164,7 +164,7 @@ struct DualColumnChart: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: selected)
-        .sensoryFeedback(.selection, trigger: selected)
+        .appHaptic(.selection, trigger: selected)
     }
 
     @ViewBuilder
@@ -311,7 +311,7 @@ struct StackedBar: View {
             }
         }
         .animation(.easeOut(duration: 0.18), value: selected)
-        .sensoryFeedback(.selection, trigger: selected)
+        .appHaptic(.selection, trigger: selected)
     }
 }
 
@@ -432,7 +432,7 @@ struct LineAreaChart: View {
                 )
             }
         }
-        .sensoryFeedback(.selection, trigger: selected)
+        .appHaptic(.selection, trigger: selected)
         .onAppear {
             guard reveal == 0 else { return }
             if reduceMotion { reveal = 1 } else {
@@ -541,7 +541,7 @@ struct HypnogramBlocks: View {
                 }
             }
         }
-        .sensoryFeedback(.selection, trigger: selectedSample?.id)
+        .appHaptic(.selection, trigger: selectedSample?.id)
     }
 }
 

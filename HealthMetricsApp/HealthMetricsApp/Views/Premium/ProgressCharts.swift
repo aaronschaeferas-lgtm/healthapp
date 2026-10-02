@@ -136,7 +136,7 @@ struct ProgressLineChart: View {
                         )
                     }
                 }
-                .sensoryFeedback(.selection, trigger: selected)
+                .appHaptic(.selection, trigger: selected)
             xLabels
         }
         .onAppear {
@@ -295,7 +295,7 @@ struct FullWidthSegmented<Value: Hashable>: View {
         .padding(3)
         .background(Color.white.opacity(0.05), in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
-        .sensoryFeedback(.selection, trigger: selection)
+        .appHaptic(.selection, trigger: selection)
     }
 }
 

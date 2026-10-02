@@ -400,7 +400,7 @@ private struct BedtimeDotsChart: View {
             }
             .frame(height: 28 * CGFloat(days.count))
             .chartScrub($scrub, axis: .vertical)
-            .sensoryFeedback(.selection, trigger: selected)
+            .appHaptic(.selection, trigger: selected)
             .animation(.easeOut(duration: 0.18), value: selected)
 
             HStack {

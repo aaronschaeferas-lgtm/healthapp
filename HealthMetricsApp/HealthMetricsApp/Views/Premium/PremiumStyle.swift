@@ -32,11 +32,13 @@ enum ScreenGlowStyle {
 /// `radial-gradient(90% 380px at 100% 0, glow2, transparent 70%)`.
 struct ScreenGlow: View {
     var style: ScreenGlowStyle = .home
+    /// Eigene Leuchtfarben statt der Stil-Tabelle (Teil 12: `Atmosphere` der Root-Screens).
+    var colors: (Color, Color)? = nil
 
     var body: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let colors = style.colors
+            let colors = self.colors ?? style.colors
             ZStack(alignment: .topLeading) {
                 AppPalette.bgApp
                 glow(colors.0, radiusX: width * 1.2, radiusY: 420, center: CGPoint(x: width * 0.2, y: -60))
@@ -53,6 +55,76 @@ struct ScreenGlow: View {
             .frame(width: radiusX * 2, height: radiusX * 2)
             .scaleEffect(x: 1, y: radiusY / max(radiusX, 1))
             .position(x: center.x, y: center.y)
+    }
+}
+
+// MARK: - Atmosphäre (Teil 12)
+
+/// Leuchtfarben der Root-Screens (Heute, AyriAge, Planer) nach Tageszeit: Morgen, Tag, Abend, Nacht mit
+/// je 60 Min. weichem Übergang um die Phasengrenzen (05, 11, 17, 22 Uhr). Die Erholung tönt die
+/// Hauptfarbe dezent mit (höchstens 30 %): niedrig wärmer/gedämpft, hoch frischer/grüner.
+enum Atmosphere {
+    private struct RGBA {
+        var r: Double, g: Double, b: Double, a: Double
+
+        func mixed(with other: RGBA, _ t: Double) -> RGBA {
+            RGBA(r: r + (other.r - r) * t, g: g + (other.g - g) * t, b: b + (other.b - b) * t, a: a + (other.a - a) * t)
+        }
+
+        var color: Color { Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: a) }
+    }
+
+    /// (Beginn in Minuten, glow1, glow2) – Morgen, Tag, Abend, Nacht.
+    private static let phases: [(start: Int, glow1: RGBA, glow2: RGBA)] = [
+        (5 * 60, RGBA(r: 253, g: 178, b: 126, a: 0.38), RGBA(r: 242, g: 212, b: 146, a: 0.20)),
+        (11 * 60, RGBA(r: 92, g: 240, b: 192, a: 0.28), RGBA(r: 143, g: 212, b: 255, a: 0.16)),
+        (17 * 60, RGBA(r: 143, g: 212, b: 255, a: 0.30), RGBA(r: 183, g: 156, b: 240, a: 0.26)),
+        (22 * 60, RGBA(r: 110, g: 100, b: 220, a: 0.22), RGBA(r: 60, g: 60, b: 140, a: 0.16)),
+    ]
+    private static let blendMinutes = 60
+
+    static func colors(now: Date, recovery: Double?) -> (Color, Color) {
+        // Auf 5 Minuten gerundet – passend zu `key`, damit sich die Farbe nur mit dem Überblenden ändert.
+        let rounded = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 300).rounded(.down) * 300)
+        let components = Calendar.current.dateComponents([.hour, .minute], from: rounded)
+        let minute = (components.hour ?? 12) * 60 + (components.minute ?? 0)
+        let count = phases.count
+        // Aktuelle Phase: letzte, deren Beginn erreicht ist (vor 05:00 noch die Nacht).
+        let index = phases.lastIndex { $0.start <= minute } ?? count - 1
+        let current = phases[index]
+        let previous = phases[(index + count - 1) % count]
+        let next = phases[(index + 1) % count]
+        let half = Double(blendMinutes) / 2
+        let sinceStart = Double((minute - current.start + 1440) % 1440)
+        let untilNext = Double((next.start - minute + 1440) % 1440)
+
+        var glow1 = current.glow1
+        var glow2 = current.glow2
+        if sinceStart < half {
+            let t = 0.5 + sinceStart / Double(blendMinutes)
+            glow1 = previous.glow1.mixed(with: current.glow1, t)
+            glow2 = previous.glow2.mixed(with: current.glow2, t)
+        } else if untilNext < half {
+            let t = 0.5 - untilNext / Double(blendMinutes)
+            glow1 = current.glow1.mixed(with: next.glow1, t)
+            glow2 = current.glow2.mixed(with: next.glow2, t)
+        }
+
+        if let recovery {
+            if recovery < 34 {
+                let tint = RGBA(r: 232, g: 184, b: 75, a: glow1.a * 0.85)
+                glow1 = glow1.mixed(with: tint, 0.3 * min(1, (34 - recovery) / 20))
+            } else if recovery > 66 {
+                let tint = RGBA(r: 92, g: 240, b: 192, a: glow1.a)
+                glow1 = glow1.mixed(with: tint, 0.3 * min(1, (recovery - 66) / 20))
+            }
+        }
+        return (glow1.color, glow2.color)
+    }
+
+    /// Ändert sich nur alle 5 Minuten bzw. bei neuer Erholung – Schlüssel fürs weiche Überblenden.
+    static func key(now: Date, recovery: Double?) -> String {
+        "\(Int(now.timeIntervalSince1970 / 300))-\(Int((recovery ?? -1).rounded()))"
     }
 }
 
@@ -170,6 +242,7 @@ struct MetricTile: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .rollingNumber(value)
             if let caption {
                 Text(caption)
                     .font(AppPalette.font(11.5, .semibold))

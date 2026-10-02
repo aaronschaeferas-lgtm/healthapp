@@ -13,6 +13,8 @@ struct BodyAgeView: View {
     /// Enthüllung läuft (Navigationsleiste blendet erst danach ein).
     var onRevealChange: (Bool) -> Void = { _ in }
     let onToast: (String) -> Void
+    /// Teil 12: Pull-to-Refresh am oberen Ende.
+    var onRefresh: (() async -> Void)? = nil
 
     /// Tag ("yyyy-MM-dd") der letzten AyriAge-Enthüllung.
     @AppStorage("hm.ageRevealDate") private var ageRevealDate = ""
@@ -50,7 +52,9 @@ struct BodyAgeView: View {
 
             FocusStackView(
                 sections: sections(values),
-                resetToken: scrollToTopToken
+                resetToken: scrollToTopToken,
+                // Während der Enthüllung kein Aktualisieren.
+                onRefresh: showRest ? onRefresh : nil
             )
         }
         .contentShape(Rectangle())
@@ -736,7 +740,7 @@ private struct BodyAgeChart: View {
                     )
                 }
             }
-            .sensoryFeedback(.selection, trigger: selected)
+            .appHaptic(.selection, trigger: selected)
 
             HStack {
                 ForEach(monthLabels.indices, id: \.self) { index in
@@ -865,7 +869,7 @@ private struct BodyAgeSimulator: View {
             Slider(value: value, in: range, step: step)
                 .tint(color)
                 .frame(height: 32)
-                .sensoryFeedback(.selection, trigger: value.wrappedValue)
+                .appHaptic(.selection, trigger: value.wrappedValue)
         }
     }
 }

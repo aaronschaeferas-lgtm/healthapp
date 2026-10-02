@@ -341,7 +341,7 @@ struct TrainingDevelopmentView: View {
                     )
                 }
             }
-            .sensoryFeedback(.selection, trigger: selected)
+            .appHaptic(.selection, trigger: selected)
             .animation(.easeOut(duration: 0.18), value: selected)
 
             if compact {
@@ -628,7 +628,7 @@ struct TrainingDevelopmentView: View {
                 .overlay(Capsule().strokeBorder(isActive ? AppPalette.fillSuccess.opacity(0.45) : Color.white.opacity(0.08), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
-        .sensoryFeedback(.selection, trigger: isActive)
+        .appHaptic(.selection, trigger: isActive)
     }
 
     // MARK: Ausgewählte Übung

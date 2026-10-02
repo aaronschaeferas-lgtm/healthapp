@@ -260,7 +260,7 @@ struct StressSummaryBlock: View {
                             )
                         }
                     }
-                    .sensoryFeedback(.selection, trigger: selected)
+                    .appHaptic(.selection, trigger: selected)
                 HStack {
                     Text("06:00")
                     Spacer()

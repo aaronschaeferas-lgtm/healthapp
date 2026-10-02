@@ -186,6 +186,7 @@ final class WeekPlanFlowModel: ObservableObject {
         plan.reminds = reminds
         plan.preparesPlanner = preparesPlanner
         plan.adoptedAt = Date()
+        Feedback.play(.plan)
         // Neu übernommen (z.B. nach erneutem Planen): alte Kalendereinträge derselben Woche ersetzen.
         if let previous = WeekPlanStorage.load(weekStart: plan.weekStart) {
             _ = calendar.removePlanEvents(previous)

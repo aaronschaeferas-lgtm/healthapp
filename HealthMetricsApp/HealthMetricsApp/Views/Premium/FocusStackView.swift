@@ -100,8 +100,10 @@ struct FocusStackView: View {
     var jump = FocusJump()
     /// Ziel der App-Tour (Teil 11) für die Leiste rechts – nur auf der Startseite.
     var railTourTarget: TourTarget?
+    /// Teil 12: Zug nach unten auf dem ersten Bereich aktualisiert (Tropfen-Kugel). `nil` = Gummiband wie bisher.
+    var onRefresh: (() async -> Void)?
 
-    init(sections: [FocusSection], resetToken: Int = 0, bottomReserve: CGFloat = 82, jump: FocusJump = FocusJump(), railTourTarget: TourTarget? = nil) {
+    init(sections: [FocusSection], resetToken: Int = 0, bottomReserve: CGFloat = 82, jump: FocusJump = FocusJump(), railTourTarget: TourTarget? = nil, onRefresh: (() async -> Void)? = nil) {
         self.sections = sections.enumerated().map { index, section in
             var section = section
             section.id = index
@@ -111,6 +113,7 @@ struct FocusStackView: View {
         self.bottomReserve = bottomReserve
         self.jump = jump
         self.railTourTarget = railTourTarget
+        self.onRefresh = onRefresh
     }
 
     init(resetToken: Int = 0, bottomReserve: CGFloat = 82, @FocusSectionsBuilder content: () -> [FocusSection]) {
@@ -118,6 +121,9 @@ struct FocusStackView: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Aktualisieren von außen gesetzt (z.B. Planer mit zwei Stapeln für Morgen/Abend).
+    @Environment(\.focusRefresh) private var environmentRefresh
+    private var refreshAction: (() async -> Void)? { onRefresh ?? environmentRefresh }
 
     @State private var focus = 0
     @State private var heights: [Int: CGFloat] = [:]
@@ -136,6 +142,16 @@ struct FocusStackView: View {
     @State private var unblockGeneration = 0
     /// Die Geste begann waagerecht (z.B. Scrubben in einem Diagramm) – dann bewegt sie die Spur nicht.
     @State private var horizontalLock = false
+
+    // Pull-to-Refresh (Teil 12)
+    enum RefreshPhase { case idle, pulling, armed, loading, finishing }
+    @State private var refreshPhase: RefreshPhase = .idle
+    /// Inhalt bleibt während des Ladens 64 pt unten.
+    @State private var refreshHold: CGFloat = 0
+    /// Schnapp-Federung der Kugel an der Schwelle (1,18 → 0,86 → 1).
+    @State private var orbSnap: CGFloat = 1
+    private static let refreshThreshold: CGFloat = 72
+    private static let refreshHoldDistance: CGFloat = 64
 
     private static let spacing: CGFloat = 16
     /// Abstand oben bei `.top` (knapp unter dem weichen Ausblenden am oberen Rand).
@@ -162,7 +178,7 @@ struct FocusStackView: View {
                 .padding(.trailing, 30)
                 .frame(width: geo.size.width, alignment: .topLeading)
                 .fixedSize(horizontal: false, vertical: true)
-                .offset(y: state.offset)
+                .offset(y: state.offset + refreshHold)
 
                 // Nur ein Bereich (z.B. während der AyriAge-Enthüllung) → keine Leiste.
                 if sections.count > 1 {
@@ -175,6 +191,11 @@ struct FocusStackView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             .mask(edgeFade(height: geo.size.height))
+            .overlay(alignment: .topLeading) {
+                if refreshAction != nil {
+                    refreshOrb(pull: state.pull, centerX: (geo.size.width - 14) / 2)
+                }
+            }
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12)
@@ -194,17 +215,24 @@ struct FocusStackView: View {
                             tapsBlocked = true
                         }
                         drag = value.translation.height - dragStart
+                        updateRefresh(pull: dragState(usable: usable).pull)
                     }
                     .onEnded { value in
                         guard isDragging else { return }
+                        let armed = refreshPhase == .armed
                         finishDrag(translation: value.translation.height - dragStart, velocity: value.velocity.height, usable: usable)
+                        if armed {
+                            startRefresh()
+                        } else if refreshPhase == .pulling {
+                            withAnimation(trackAnimation) { refreshPhase = .idle }
+                        }
                     }
             )
             .onPreferenceChange(FocusHeightKey.self) { newHeights in
                 if newHeights != heights { heights = newHeights }
             }
         }
-        .sensoryFeedback(.selection, trigger: focus)
+        .appHaptic(.selection, trigger: focus)
         .onChange(of: resetToken) { _, _ in go(to: 0) }
         .onChange(of: jump) { _, target in go(to: target.index) }
         .onChange(of: touching) { _, active in
@@ -223,6 +251,8 @@ struct FocusStackView: View {
 
     private func card(_ section: FocusSection, emphasis: Double) -> some View {
         section.content
+            // Verschachtelte Stapel (Unterseiten) erben das Aktualisieren nicht.
+            .environment(\.focusRefresh, nil)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 GeometryReader { proxy in
@@ -299,7 +329,7 @@ struct FocusStackView: View {
         return max(1, height(index) / 2 + Self.spacing + height(neighbor) / 2)
     }
 
-    private func dragState(usable: CGFloat) -> (offset: CGFloat, progress: Double) {
+    private func dragState(usable: CGFloat) -> (offset: CGFloat, progress: Double, pull: CGFloat) {
         let index = focus
         let t = isDragging ? drag : 0
         var innerNow = inner
@@ -314,9 +344,16 @@ struct FocusStackView: View {
             over = target - innerNow
         }
         let atEdge = (over > 0 && index == 0) || (over < 0 && index == sections.count - 1)
-        let extra: CGFloat = atEdge ? (over > 0 ? 1 : -1) * min(60, abs(over) * 0.35) : over * 0.6
+        // Oben am ersten Bereich mit Aktualisieren: weiterer Zug mit Widerstand statt kurzem Gummiband.
+        let pulls = refreshAction != nil && over > 0 && index == 0 && refreshPhase != .loading && refreshPhase != .finishing
+        let extra: CGFloat
+        if pulls {
+            extra = min(150, over * 0.55)
+        } else {
+            extra = atEdge ? (over > 0 ? 1 : -1) * min(60, abs(over) * 0.35) : over * 0.6
+        }
         let progress = atEdge || extra == 0 ? 0 : Double(-extra / step(from: index, down: extra < 0))
-        return (baseOffset(index, usable: usable, innerOffset: innerNow) + extra, max(-1, min(1, progress)))
+        return (baseOffset(index, usable: usable, innerOffset: innerNow) + extra, max(-1, min(1, progress)), pulls ? extra : 0)
     }
 
     private func finishDrag(translation: CGFloat, velocity: CGFloat, usable: CGFloat) {
@@ -356,6 +393,90 @@ struct FocusStackView: View {
             inner = coming ? -10_000 : 0
             focus = index
         }
+    }
+
+    // MARK: Pull-to-Refresh (Teil 12)
+
+    private func updateRefresh(pull: CGFloat) {
+        guard refreshAction != nil, refreshPhase != .loading, refreshPhase != .finishing else { return }
+        if pull >= Self.refreshThreshold {
+            guard refreshPhase != .armed else { return }
+            // Schwelle: der Hals reißt ab, die Kugel schnappt rund.
+            refreshPhase = .armed
+            Feedback.play(.tick)
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.12)) { orbSnap = 1.18 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                withAnimation(.easeInOut(duration: 0.12)) { orbSnap = 0.86 }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { orbSnap = 1 }
+            }
+        } else if pull > 0 {
+            refreshPhase = .pulling
+        } else if refreshPhase == .pulling || refreshPhase == .armed {
+            refreshPhase = .idle
+        }
+    }
+
+    /// Laden (mindestens 800 ms), kurzes Aufblähen, dann steigt die Kugel in den Kopf und der Inhalt federt zurück.
+    private func startRefresh() {
+        guard let onRefresh = refreshAction else { return }
+        withAnimation(trackAnimation) {
+            refreshPhase = .loading
+            refreshHold = Self.refreshHoldDistance
+        }
+        Task { @MainActor in
+            let start = Date()
+            await onRefresh()
+            let elapsed = Date().timeIntervalSince(start)
+            if elapsed < 0.8 { try? await Task.sleep(for: .milliseconds(Int((0.8 - elapsed) * 1000))) }
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { refreshPhase = .finishing }
+            try? await Task.sleep(for: .milliseconds(260))
+            withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.6)) {
+                refreshPhase = .idle
+                refreshHold = 0
+            }
+        }
+    }
+
+    /// Aurora-Kugel als Tropfen: streckt sich mit dem Zug (bis 1,5-fach, oben verankert) und hängt an einem
+    /// feinen blauen Hals zur Kopfzeile; ab der Schwelle rund, beim Laden mit schnellerem Innenleben und
+    /// kreisendem Ring, am Ende bläht sie kurz auf und steigt in den Kopf.
+    private func refreshOrb(pull: CGFloat, centerX: CGFloat) -> some View {
+        let size: CGFloat = 44
+        let phase = refreshPhase
+        let gap = phase == .loading || phase == .finishing ? Self.refreshHoldDistance : pull
+        let stretch = phase == .pulling ? 1 + 0.5 * min(1, pull / Self.refreshThreshold) : 1
+        let centerY = phase == .idle ? -size : Self.topInset + max(size / 2, gap / 2)
+        let neck = max(0, centerY - size / 2)
+        let opacity: Double = switch phase {
+        case .idle: 0
+        case .pulling: min(1, Double(pull / 40))
+        default: 1
+        }
+
+        return ZStack(alignment: .topLeading) {
+            // Hals zur Kopfzeile, nur solange die Schwelle nicht erreicht ist.
+            if phase == .pulling {
+                Capsule()
+                    .fill(LinearGradient(colors: [AppPalette.accentBlue.opacity(0), AppPalette.accentBlue.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 2, height: neck + 2)
+                    .position(x: centerX, y: (neck + 2) / 2)
+            }
+            ZStack {
+                if phase == .loading {
+                    RefreshLoadingRing(size: size + 16)
+                }
+                AuroraOrb(size: size, showsHalo: phase != .pulling, period: phase == .loading ? 1.1 : 7)
+                    .scaleEffect(x: 1, y: stretch, anchor: .top)
+            }
+            .scaleEffect(phase == .finishing ? 1.12 : orbSnap)
+            .position(x: centerX, y: centerY)
+        }
+        .opacity(opacity)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // MARK: Ausblendung oben/unten
@@ -455,5 +576,36 @@ private struct FocusHeightKey: PreferenceKey {
     static let defaultValue: [Int: CGFloat] = [:]
     static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
         value.merge(nextValue()) { $1 }
+    }
+}
+
+/// Aurora-Ring, der beim Aktualisieren um die Kugel kreist.
+private struct RefreshLoadingRing: View {
+    let size: CGFloat
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
+            let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.9) / 0.9
+            Circle()
+                .trim(from: 0, to: 0.32)
+                .stroke(
+                    AngularGradient(colors: [AppPalette.fillSuccess, AppPalette.accentBlue, AppPalette.lilac, AppPalette.fillSuccess], center: .center),
+                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
+                )
+                .frame(width: size, height: size)
+                .rotationEffect(.degrees(turn * 360))
+        }
+    }
+}
+
+private struct FocusRefreshKey: EnvironmentKey {
+    static let defaultValue: (() async -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Teil 12: Pull-to-Refresh für alle `FocusStackView`s darunter.
+    var focusRefresh: (() async -> Void)? {
+        get { self[FocusRefreshKey.self] }
+        set { self[FocusRefreshKey.self] = newValue }
     }
 }

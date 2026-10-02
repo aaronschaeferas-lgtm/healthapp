@@ -123,6 +123,8 @@ final class TrainingAvatarStore: ObservableObject {
     func logSession(_ entry: WorkoutSessionEntry, fromTemplate templateID: UUID? = nil) -> WorkoutSessionEntry {
         history.insert(entry, at: 0)
         persistHistory()
+        // Teil 12: neuer Bestwert in dieser Einheit → eigener Klang, sonst der normale Erfolg.
+        Feedback.play(Self.setsRecord(entry, in: history, templates: templates) ? .pr : .success)
         // Gemerkte Ziele gelten nur bis zur nächsten Einheit der Übung.
         let trained = Set(entry.exercises.filter { $0.sets.contains(where: \.isDone) }.map(\.name))
         if !trained.isEmpty, exerciseTargets.keys.contains(where: trained.contains) {
@@ -134,6 +136,15 @@ final class TrainingAvatarStore: ObservableObject {
             persistTemplates()
         }
         return entry
+    }
+
+    /// Ob `entry` für mindestens eine Übung einen neuen Bestwert gegenüber allen früheren Einheiten hält.
+    private static func setsRecord(_ entry: WorkoutSessionEntry, in history: [WorkoutSessionEntry], templates: [WorkoutTemplate]) -> Bool {
+        guard entry.type.isStrength else { return false }
+        let names = Set(entry.exercises.map(\.name))
+        return ExerciseProgress.build(history: history, templates: templates).contains { progress in
+            names.contains(progress.name) && progress.sessions.contains { $0.id == entry.id && $0.isPR }
+        }
     }
 
     func deleteSession(_ entry: WorkoutSessionEntry) {

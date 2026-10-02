@@ -280,7 +280,7 @@ struct StressTimelineChart: View {
                 )
             }
         }
-        .sensoryFeedback(.selection, trigger: selected)
+        .appHaptic(.selection, trigger: selected)
     }
 
     private func tooltipLine(for bucket: (start: Date, value: Double?)) -> TooltipLine {

@@ -202,7 +202,7 @@ struct ExerciseDetailView: View {
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(done)
-            .sensoryFeedback(.success, trigger: adopted)
+            .appHaptic(.success, trigger: adopted)
             .padding(.top, 4)
         }
         .padding(20)

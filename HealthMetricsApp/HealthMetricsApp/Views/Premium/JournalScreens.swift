@@ -439,7 +439,7 @@ private struct MoodRecoveryChart: View {
                 )
             }
         }
-        .sensoryFeedback(.selection, trigger: selected)
+        .appHaptic(.selection, trigger: selected)
     }
 }
 

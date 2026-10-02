@@ -15,6 +15,8 @@ struct PlannerView: View {
     let onOpen: (PremiumScreen) -> Void
     /// Schalter "Erinnerung um …" der Abendroutine (früher in der Abend-Karte der Startseite).
     var onToggleReminder: (Bool) -> Void = { _ in }
+    /// Teil 12: Pull-to-Refresh am oberen Ende (Morgen- und Abend-Stapel).
+    var onRefresh: (() async -> Void)? = nil
 
     private var isMorning: Bool { planner.isMorningMode() }
 
@@ -49,6 +51,7 @@ struct PlannerView: View {
                 }
             }
             .animation(.premium(0.35), value: isMorning)
+            .environment(\.focusRefresh, onRefresh)
         }
         .task {
             planner.carryOverIfNeeded()
@@ -616,7 +619,7 @@ private struct PlannerMorningSection: View {
             .font(AppPalette.font(14.5, .bold))
             .foregroundStyle(AppPalette.accentBlue)
             .frame(minHeight: 44)
-            .sensoryFeedback(.increase, trigger: glasses)
+            .appHaptic(.increase, trigger: glasses)
 
             if !planner.routines.supplements.isEmpty {
                 Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)

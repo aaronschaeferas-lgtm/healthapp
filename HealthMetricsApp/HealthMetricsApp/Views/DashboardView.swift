@@ -33,6 +33,8 @@ struct DashboardView: View {
     @StateObject var weatherService = WeatherService()
     @StateObject var googleHealthAuth: GoogleHealthAuthManager
     @State var isRefreshing = false
+    /// Pull-to-Refresh läuft (Teil 12) – dann zeigt nur die Tropfen-Kugel das Laden, nicht der Island-Ring.
+    @State var pullRefreshing = false
     @Environment(\.scenePhase) var scenePhase
     /// Einstellungen (Teil 11) als Vollbild-Ebene; `settingsFocus` springt direkt zu einer Gruppe.
     @State var showingSettings = false
@@ -139,6 +141,7 @@ struct DashboardView: View {
         JournalTagSource(workoutRows: workoutRows, checkIns: checkInStore.entries)
     }
     var isEvening: Bool { SleepPlan.isEvening(now) }
+    var atmosphereKey: String { Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore) }
 
     var dateText: String { PremiumFormat.headerDate(now) }
 
@@ -187,8 +190,13 @@ struct DashboardView: View {
         // Bewusst kein NavigationStack: Detailansichten laufen über .fullScreenCover() bzw. (Premium-
         // Unterseiten) als eigene Ebene in diesem ZStack.
         ZStack {
-            ScreenGlow(style: glowStyle)
-                .animation(.easeInOut(duration: 0.3), value: tab)
+            // Teil 12: Leuchten nach Tageszeit und Erholung, alle 5 Min. neu, weich überblendet (2 s).
+            ZStack {
+                ScreenGlow(style: glowStyle, colors: Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore))
+                    .id(atmosphereKey)
+                    .transition(.opacity)
+            }
+            .animation(.easeInOut(duration: 2), value: atmosphereKey)
 
             if homeRevealed {
                 rootScreens
@@ -274,7 +282,7 @@ struct DashboardView: View {
             // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
             // Beim Kaltstart läuft nur die Start-Animation; der Ring übernimmt danach (Aktualisieren,
             // Briefing, Weiterladen nach Zeitüberschreitung des Splashs).
-            IslandRing(isLoading: viewModel.isLoading && launch == .idle)
+            IslandRing(isLoading: viewModel.isLoading && launch == .idle && !pullRefreshing)
                 .zIndex(4)
         }
         // App-Tour über allem (misst ihre Ziele per Anker), darüber nur noch die Einstellungen.
@@ -329,6 +337,7 @@ struct DashboardView: View {
         }
         .onChange(of: viewModel.errorMessage) { _, message in
             guard message != nil else { return }
+            Feedback.play(.error)
             dataLoaded = true
             if launch == .splash { splashReady() }
             if launch == .tour { abortTour() }
@@ -376,7 +385,8 @@ struct DashboardView: View {
                     scrollToTopToken: scrollTokens[.age] ?? 0,
                     isActive: tab == .age && homeRevealed,
                     onRevealChange: { ageRevealActive = $0 },
-                    onToast: { toast.show($0) }
+                    onToast: { toast.show($0) },
+                    onRefresh: pullRefresh
                 )
                 .modifier(RootVisibility(isActive: tab == .age))
             }
@@ -391,7 +401,8 @@ struct DashboardView: View {
                     scrollToTopToken: scrollTokens[.plan] ?? 0,
                     onToast: { toast.show($0) },
                     onOpen: openScreen,
-                    onToggleReminder: setReminder
+                    onToggleReminder: setReminder,
+                    onRefresh: pullRefresh
                 )
                 .modifier(RootVisibility(isActive: tab == .plan))
             }

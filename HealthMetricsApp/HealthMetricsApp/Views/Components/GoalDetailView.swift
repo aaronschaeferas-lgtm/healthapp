@@ -859,7 +859,7 @@ private struct GoalWeightChartView: View {
                     tooltip(for: hoverIndex, size: size)
                 }
             }
-            .sensoryFeedback(.selection, trigger: hoverIndex)
+            .appHaptic(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
             .scrubGesture { location in
                 guard values.count >= 2, size.width > 0 else { return }
@@ -971,7 +971,7 @@ private struct WeeklyBarChartView: View {
                         tooltip(for: hoverIndex, size: size)
                     }
                 }
-                .sensoryFeedback(.selection, trigger: hoverIndex)
+                .appHaptic(.selection, trigger: hoverIndex)
                 .contentShape(Rectangle())
                 .scrubGesture { location in
                     guard !points.isEmpty, size.width > 0 else { return }
@@ -1054,7 +1054,7 @@ private struct HourlyStepsChartView: View {
                         tooltip(for: hoverIndex, size: size)
                     }
                 }
-                .sensoryFeedback(.selection, trigger: hoverIndex)
+                .appHaptic(.selection, trigger: hoverIndex)
                 .contentShape(Rectangle())
                 .scrubGesture { location in
                     guard !points.isEmpty, size.width > 0 else { return }

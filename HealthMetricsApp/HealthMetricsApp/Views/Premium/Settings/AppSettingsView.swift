@@ -33,6 +33,8 @@ struct AppSettingsView: View {
     @AppStorage(AppSettings.sleepNeedMinutesKey) private var sleepNeedMinutes = AppSettings.defaultSleepNeedMinutes
     @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
     @AppStorage(AppSettings.weekPlanReminderKey) private var weekPlanReminder = true
+    @AppStorage(Feedback.soundsKey) private var soundsOn = true
+    @AppStorage(Feedback.hapticsKey) private var hapticsOn = true
     @AppStorage(AppSettings.autoMorningTourKey) private var autoMorningTour = true
     @AppStorage(AppSettings.autoEveningIntroKey) private var autoEveningIntro = true
     @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
@@ -194,6 +196,23 @@ struct AppSettingsView: View {
                 set: { value in
                     weekPlanReminder = value
                     Task { await WeekPlanReminders.scheduleSundayPrompt(enabled: value, requestPermission: true) }
+                }
+            ))
+            divider
+            // Teil 12: Klang- & Haptik-Signatur.
+            toggleRow("speaker.wave.2", AppPalette.accentBlue, "Töne", isOn: Binding(
+                get: { soundsOn },
+                set: { value in
+                    soundsOn = value
+                    if value { Feedback.play(.success) }
+                }
+            ))
+            divider
+            toggleRow("iphone.radiowaves.left.and.right", AppPalette.age, "Haptik", isOn: Binding(
+                get: { hapticsOn },
+                set: { value in
+                    hapticsOn = value
+                    if value { Feedback.play(.tick) }
                 }
             ))
         }

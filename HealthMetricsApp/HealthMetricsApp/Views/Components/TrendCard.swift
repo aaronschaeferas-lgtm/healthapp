@@ -120,6 +120,7 @@ private struct GoalRow: View {
                     .font(AppPalette.font(16, .bold))
                     .foregroundStyle(accent.bright)
                     .monospacedDigit()
+                    .rollingNumber(currentText)
                 Text(targetText)
                     .font(AppPalette.font(13))
                     .foregroundStyle(AppPalette.textMuted)

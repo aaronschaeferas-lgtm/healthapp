@@ -13,6 +13,31 @@ enum PremiumMotion {
     /// Unterseite öffnen (iOS-Sheet-Gefühl) bzw. schließen.
     static let push = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.48)
     static let pop = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.36)
+    /// Teil 12: rollende Zahlen, `cubic-bezier(.65,0,.35,1)` über 900 ms.
+    static let roll = Animation.timingCurve(0.65, 0, 0.35, 1, duration: 0.9)
+}
+
+// MARK: - Rollende Zahlen (Teil 12)
+
+/// Ändert sich ein angezeigter Wert durch neue Daten, rollt er Ziffer für Ziffer zum neuen Wert (aufwärts
+/// bei steigendem, abwärts bei fallendem Wert) – über den systemeigenen Zahlen-Übergang, der auch
+/// Dezimal- und Tausenderpunkt sowie neu hinzukommende Stellen beherrscht. Beim ersten Anzeigen passiert
+/// nichts (dort zählt die Einblend-Animation hoch).
+private struct RollingNumberModifier<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .contentTransition(.numericText())
+            .animation(reduceMotion ? nil : PremiumMotion.roll, value: value)
+    }
+}
+
+extension View {
+    func rollingNumber<Value: Equatable>(_ value: Value) -> some View {
+        modifier(RollingNumberModifier(value: value))
+    }
 }
 
 // MARK: - Karten-Einblendung
@@ -118,12 +143,18 @@ struct AnimatedNumber: View {
 
     @State private var shown: Double = 0
     @State private var didIntro = false
+    /// Nach dem ersten Hochzählen rollen spätere Änderungen Ziffer für Ziffer (Teil 12).
+    @State private var rolling = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
             if value == nil {
                 Text(placeholder)
+            } else if rolling {
+                Text(String(format: "%.\(decimals)f", shown))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: shown))
             } else {
                 CountingText(value: shown, decimals: decimals)
             }
@@ -137,10 +168,15 @@ struct AnimatedNumber: View {
         if reduceMotion {
             shown = target
             didIntro = true
+            rolling = true
         } else if !didIntro {
             didIntro = true
             shown = 0
             withAnimation(PremiumMotion.countUp.delay(0.1)) { shown = target }
+            // Nach dem Hochzählen auf den rollenden Text umschalten (gleiche Darstellung, kein Sprung).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { rolling = true }
+        } else if rolling {
+            withAnimation(PremiumMotion.roll) { shown = target }
         } else {
             withAnimation(PremiumMotion.ease(0.5)) { shown = target }
         }

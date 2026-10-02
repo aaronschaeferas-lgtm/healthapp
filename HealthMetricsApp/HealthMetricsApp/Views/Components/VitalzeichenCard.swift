@@ -228,6 +228,7 @@ private struct VitalTileView: View {
                         .font(AppPalette.font(24, .regular))
                         .foregroundStyle(AppPalette.textPrimary)
                         .monospacedDigit()
+                        .rollingNumber(today)
                     Text(key.unit)
                         .font(AppPalette.font(11))
                         .foregroundStyle(AppPalette.textMuted)

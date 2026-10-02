@@ -1322,7 +1322,7 @@ struct WorkoutHeartRateChart: View {
                 )
             }
         }
-        .sensoryFeedback(.selection, trigger: scrub.flatMap { nearestSample(to: interval.start.addingTimeInterval(interval.duration * $0)) }?.id)
+        .appHaptic(.selection, trigger: scrub.flatMap { nearestSample(to: interval.start.addingTimeInterval(interval.duration * $0)) }?.id)
     }
 
     private func nearestSample(to date: Date) -> HeartRateSample? {

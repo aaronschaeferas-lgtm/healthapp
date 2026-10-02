@@ -493,7 +493,7 @@ private struct VitalHistoryChartView: View {
                     tooltip(for: hoverIndex, size: size)
                 }
             }
-            .sensoryFeedback(.selection, trigger: hoverIndex)
+            .appHaptic(.selection, trigger: hoverIndex)
             .contentShape(Rectangle())
             .scrubGesture { location in
                 guard values.count >= 2, size.width > 0 else { return }
