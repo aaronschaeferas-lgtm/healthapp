@@ -371,6 +371,13 @@ struct AskAyriView: View {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !model.isThinking else { return }
         if dictation.isRecording { dictation.stop() }
+        // Teil 14b: "Ich war gestern von 18 bis 19 Uhr laufen" → Training nachtragen statt Frage beantworten.
+        if TrainingLogParser.looksLikeLog(trimmed) {
+            ActiveWorkoutController.shared.openLog(text: trimmed)
+            input = ""
+            inputFocused = false
+            return
+        }
         // Seiten-Kontext gilt für die erste Frage; Folgefragen bauen auf der Unterhaltung auf.
         model.ask(trimmed, topic: model.messages.isEmpty ? topic : nil)
         input = ""

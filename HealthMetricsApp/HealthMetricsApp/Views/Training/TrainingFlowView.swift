@@ -55,6 +55,9 @@ struct TrainingFlowView: View {
             }
         case .summary:
             WorkoutSummaryView(controller: controller, store: store, goalsStore: goalsStore)
+        case .log:
+            TrainingLogView(controller: controller, store: store)
+                .transition(.move(edge: .trailing).combined(with: .opacity))
         }
     }
 
@@ -119,6 +122,7 @@ struct TrainingPickerView: View {
                     strengthSection
                     cardioSection
                     if let repeatInfo { repeatSection(repeatInfo) }
+                    logCard
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 18)
@@ -463,6 +467,41 @@ struct TrainingPickerView: View {
             .padding(16)
             .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+        }
+    }
+
+    // MARK: Nachtragen
+
+    private var logCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PremiumLabel(text: "Nachtragen", color: AppPalette.textMuted, size: 12)
+            Button { controller.openLog() } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(AppPalette.lilac)
+                        .frame(width: 50, height: 50)
+                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Training nachtragen")
+                            .font(AppPalette.font(17, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text("Sag AyriAI, was du wann gemacht hast – Puls kommt aus Google Health.")
+                            .font(AppPalette.font(13))
+                            .foregroundStyle(AppPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(AppPalette.textMuted)
+                }
+                .padding(16)
+                .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.22), lineWidth: 1))
+            }
+            .buttonStyle(PlayfulPressStyle())
         }
     }
 

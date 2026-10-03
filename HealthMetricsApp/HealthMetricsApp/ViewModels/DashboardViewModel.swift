@@ -90,6 +90,18 @@ final class DashboardViewModel: ObservableObject {
         if profile != dataStore.userProfile { dataStore.userProfile = profile }
     }
 
+    /// Puls für ein nachgetragenes Training (Teil 14b): zuerst Google Health (dort misst die Uhr beim Sport
+    /// dicht), sonst Apple Health. `fromGoogle` sagt, ob die Werte nach Apple Health geschrieben werden sollen.
+    func heartRateSamples(from start: Date, to end: Date) async -> (samples: [HeartRateSample], fromGoogle: Bool) {
+        if googleHealthAuth.isConnected,
+           let google = try? await googleHealthService.fetchHeartRateSamples(from: start, to: end) {
+            let inWindow = google.filter { $0.date >= start && $0.date <= end }.sorted { $0.date < $1.date }
+            if inWindow.count >= 2 { return (inWindow, true) }
+        }
+        let apple = (try? await healthKitManager.fetchHeartRateSamples(from: start, to: end)) ?? []
+        return (apple.filter { $0.date >= start && $0.date <= end }.sorted { $0.date < $1.date }, false)
+    }
+
     /// Echtes Geburtsdatum/Geschlecht aus Apple Health (falls dort hinterlegt) – genauer als das aus dem
     /// Google-Alter abgeleitete Datum, wichtig fürs Körperalter (Kalenderalter auf die Nachkommastelle).
     private func applyHealthCharacteristics() {

@@ -478,7 +478,7 @@ struct DashboardView: View {
             }
         }
         // Teil 14: Trainingsfenster, laufendes Training wiederherstellen, alte Historie einmalig übernehmen.
-        .modifier(TrainingLifecycle(dataStore: dataStore, store: trainingStore, goalsStore: fitnessGoalsStore))
+        .modifier(TrainingLifecycle(viewModel: viewModel, dataStore: dataStore, store: trainingStore, goalsStore: fitnessGoalsStore))
     }
 
     // MARK: - Check-in, Erinnerung, Wochenziel
@@ -562,6 +562,7 @@ final class DayValuesMemo {
 /// Teil 14: Trainingsfenster einrichten, ein laufendes Training wiederherstellen, die alte Historie einmalig
 /// übernehmen und Profil/Gewicht/Ruhepuls/Erholung an die Aufzeichnung weitergeben.
 private struct TrainingLifecycle: ViewModifier {
+    let viewModel: DashboardViewModel
     @ObservedObject var dataStore: HealthKitDataStore
     let store: TrainingAvatarStore
     let goalsStore: FitnessGoalsStore
@@ -570,6 +571,10 @@ private struct TrainingLifecycle: ViewModifier {
         content
             .onAppear {
                 configure()
+                // Teil 14b: Puls für nachgetragene Trainings (Google Health, sonst Apple Health).
+                ActiveWorkoutController.shared.heartRateLookup = { [weak viewModel] start, end in
+                    await viewModel?.heartRateSamples(from: start, to: end) ?? (samples: [], fromGoogle: false)
+                }
                 TrainingWindowPresenter.shared.install(store: store, goalsStore: goalsStore)
                 ActiveWorkoutController.shared.restore()
                 TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)

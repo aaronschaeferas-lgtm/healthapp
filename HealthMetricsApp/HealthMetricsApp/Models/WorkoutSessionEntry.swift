@@ -128,4 +128,6 @@ struct ExerciseSnapshot {
 enum WorkoutSource: String, Codable {
     case app
     case `import`
+    /// Nachgetragen (Formular bzw. AyriAI), Puls aus Google/Apple Health.
+    case manual
 }

@@ -181,7 +181,7 @@ final class HealthKitManager: HealthDataProvider {
         try await performBuilderStep { builder.beginCollection(withStart: export.start, completion: $0) }
 
         var samples: [HKSample] = []
-        if let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate),
+        if export.writeHeartRates, let heartRateType = HKObjectType.quantityType(forIdentifier: .heartRate),
            healthStore.authorizationStatus(for: heartRateType) == .sharingAuthorized {
             let unit = HKUnit.count().unitDivided(by: .minute())
             var lastDate: Date?
@@ -667,6 +667,8 @@ struct AppWorkoutExport {
     let end: Date
     let pauses: [WorkoutPause]
     let heartRates: [HeartRateSample]
+    /// Puls mitschreiben – nicht, wenn er ohnehin schon aus Apple Health stammt.
+    let writeHeartRates: Bool
     let activeEnergyKcal: Double
     let distanceMeters: Double
     let distanceType: HKQuantityType?
@@ -679,26 +681,13 @@ struct AppWorkoutExport {
         self.end = end
         pauses = workout.pauses
         heartRates = workout.heartRate.map { HeartRateSample(date: $0.t, bpm: Double($0.bpm)) }
+        writeHeartRates = true
         self.activeEnergyKcal = activeEnergyKcal
         poolLength = workout.type == .schwimmen ? (workout.prefs?.poolLength ?? 25) : nil
         let mode = workout.prefs?.mode
         indoor = mode != .outdoor
-        switch workout.type {
-        case .kraft: activityType = .traditionalStrengthTraining
-        case .laufen: activityType = .running
-        case .rad: activityType = .cycling
-        case .gehen: activityType = .walking
-        case .schwimmen: activityType = .swimming
-        case .hiit: activityType = .highIntensityIntervalTraining
-        case .yoga: activityType = .flexibility
-        case .sonst: activityType = .other
-        }
-        switch workout.type {
-        case .laufen, .gehen: distanceType = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)
-        case .rad: distanceType = HKObjectType.quantityType(forIdentifier: .distanceCycling)
-        case .schwimmen: distanceType = HKObjectType.quantityType(forIdentifier: .distanceSwimming)
-        default: distanceType = nil
-        }
+        activityType = Self.hkActivityType(workout.type)
+        distanceType = Self.hkDistanceType(workout.type)
         distanceMeters = distanceType == nil ? 0 : workout.distanceKm * 1000
         route = mode == .outdoor ? workout.route.map { point in
             CLLocation(
@@ -706,5 +695,45 @@ struct AppWorkoutExport {
                 altitude: point.alt ?? 0, horizontalAccuracy: 5, verticalAccuracy: point.alt == nil ? -1 : 10, timestamp: point.t
             )
         } : []
+    }
+
+    /// Nachgetragenes Training (Teil 14b).
+    init(sessionID: UUID, type: WorkoutType, start: Date, end: Date, heartRates: [HeartRateSample],
+         writeHeartRates: Bool, activeEnergyKcal: Double, distanceKm: Double?) {
+        self.sessionID = sessionID
+        activityType = Self.hkActivityType(type)
+        indoor = ![.laufen, .rad, .gehen].contains(type)
+        self.start = start
+        self.end = end
+        pauses = []
+        self.heartRates = heartRates
+        self.writeHeartRates = writeHeartRates
+        self.activeEnergyKcal = activeEnergyKcal
+        distanceType = Self.hkDistanceType(type)
+        distanceMeters = distanceType == nil ? 0 : (distanceKm ?? 0) * 1000
+        poolLength = type == .schwimmen ? 25 : nil
+        route = []
+    }
+
+    private static func hkActivityType(_ type: WorkoutType) -> HKWorkoutActivityType {
+        switch type {
+        case .kraft: return .traditionalStrengthTraining
+        case .laufen: return .running
+        case .rad: return .cycling
+        case .gehen: return .walking
+        case .schwimmen: return .swimming
+        case .hiit: return .highIntensityIntervalTraining
+        case .yoga: return .flexibility
+        case .sonst: return .other
+        }
+    }
+
+    private static func hkDistanceType(_ type: WorkoutType) -> HKQuantityType? {
+        switch type {
+        case .laufen, .gehen: return HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)
+        case .rad: return HKObjectType.quantityType(forIdentifier: .distanceCycling)
+        case .schwimmen: return HKObjectType.quantityType(forIdentifier: .distanceSwimming)
+        default: return nil
+        }
     }
 }

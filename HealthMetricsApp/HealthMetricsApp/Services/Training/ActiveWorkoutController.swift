@@ -25,6 +25,8 @@ final class ActiveWorkoutController: ObservableObject {
         case countdown
         case live
         case summary
+        /// Training nachtragen (Formular bzw. AyriAI).
+        case log
     }
 
     /// Setup → Countdown: gewählte Cardio-Art samt Einstellungen.
@@ -49,6 +51,11 @@ final class ActiveWorkoutController: ObservableObject {
     @Published private(set) var currentSpeed: Double?
     /// Ziel erreicht (einmal je Einheit).
     @Published private(set) var goalReached = false
+    /// Nachtragen: Text, den AyriAI direkt auswerten soll (z. B. aus Frag AyriAI).
+    @Published var logText: String?
+
+    /// Puls für einen Zeitraum (Google Health, sonst Apple Health) – von der Startseite gesetzt.
+    var heartRateLookup: ((Date, Date) async -> (samples: [HeartRateSample], fromGoogle: Bool))?
 
     let location: LocationTracker
     private let motion: MotionTracker
@@ -117,6 +124,70 @@ final class ActiveWorkoutController: ObservableObject {
             screen = .picker
         }
         isPresented = true
+    }
+
+    /// "Training nachtragen" – optional mit Text für AyriAI.
+    func openLog(text: String? = nil) {
+        logText = text
+        screen = .log
+        isPresented = true
+    }
+
+    /// Nachtragen schließen: zurück zum laufenden Training bzw. ganz zu.
+    func closeLog() {
+        logText = nil
+        if workout != nil {
+            screen = workout?.endedAt == nil ? .live : .summary
+            isPresented = false
+        } else {
+            close()
+        }
+    }
+
+    /// Nachgetragenes Training sichern: Eintrag mit Puls-Kennzahlen, Rohdaten und Apple-Health-Workout.
+    func saveLog(_ draft: TrainingLogDraft, heartRates: [HeartRateSample], fromGoogle: Bool, store: TrainingAvatarStore) {
+        let points = heartRates.map { HRPoint(t: $0.date, bpm: Int($0.bpm.rounded())) }
+        let beats = points.map(\.bpm)
+        let kcal = TrainingMath.calories(points, weightKg: weightKg ?? 75, age: Double(profile.age ?? 30), sex: profile.biologicalSex)
+        let id = UUID()
+        let exercises = draft.exercises.map { exercise in
+            ExerciseEntry(name: exercise.name, sets: (0..<max(exercise.sets, 1)).map { _ in
+                SetEntry(kg: exercise.kg ?? 0, reps: exercise.reps, isDone: true)
+            })
+        }
+        var entry = WorkoutSessionEntry(
+            id: id, type: draft.type, date: draft.start, name: draft.name,
+            durationMinutes: max(1, Int((draft.duration / 60).rounded())), rpe: draft.rpe,
+            exercises: draft.type.isStrength ? exercises : [],
+            distanceKm: draft.type.isStrength ? nil : draft.distanceKm,
+            avgHeartRate: beats.isEmpty ? nil : Double(beats.reduce(0, +)) / Double(beats.count),
+            note: draft.note.trimmingCharacters(in: .whitespacesAndNewlines), countsTowardGoal: true
+        )
+        entry.endedAt = draft.end
+        entry.source = .manual
+        entry.activeSeconds = draft.duration
+        entry.activeEnergyKcal = kcal > 0 ? kcal : nil
+        entry.maxHeartRate = beats.max().map(Double.init)
+        if !points.isEmpty {
+            WorkoutTrackStore.save(WorkoutTrack(heartRate: points, route: [], splits: [], pauses: [], laps: []), for: id)
+        }
+        withAnimation(.premium(0.6)) { _ = store.logSession(entry, fromTemplate: store.templates.first { $0.name == draft.name }?.id) }
+
+        let netKcal = WorkoutEnergyCalculator.activeEnergy(samples: heartRates, start: draft.start, end: draft.end, profile: profile, weightKg: weightKg)
+        let export = AppWorkoutExport(
+            sessionID: id, type: draft.type, start: draft.start, end: draft.end, heartRates: heartRates,
+            writeHeartRates: fromGoogle, activeEnergyKcal: netKcal, distanceKm: draft.distanceKm
+        )
+        Task {
+            do {
+                try await HealthKitManager.shared.saveAppWorkout(export)
+            } catch {
+                #if DEBUG
+                print("[Training] Apple Health (nachgetragen): \(error.localizedDescription)")
+                #endif
+            }
+        }
+        closeLog()
     }
 
     /// Kraft-Live "Minimieren": Das Training läuft weiter.

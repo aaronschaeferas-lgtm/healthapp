@@ -1106,6 +1106,7 @@ struct WorkoutDetailView: View {
 
     private var sourceLabel: String {
         if entry.isImported { return "Importiert" }
+        if session?.source == .manual { return "Nachgetragen" }
         if sourceIsApp { return "In der App aufgezeichnet" }
         return session?.endedAt != nil ? "Live erfasst" : "Manuell erfasst"
     }
