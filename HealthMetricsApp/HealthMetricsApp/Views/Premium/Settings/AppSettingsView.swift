@@ -26,7 +26,10 @@ struct AppSettingsView: View {
     /// Profilwerte geändert (Grundbedarf, Größe, Geburtsdatum) → neu berechnen.
     let onProfileChanged: () -> Void
     let onStartTour: () -> Void
+    /// Teil 15: Bearbeiten-Modus der Startseite öffnen.
+    let onCustomizeHome: () -> Void
     let onClose: () -> Void
+    @ObservedObject var homeLayout = HomeLayoutStore.shared
 
     @AppStorage(AppSettings.userNameKey) private var userName = ""
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
@@ -58,6 +61,7 @@ struct AppSettingsView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 22) {
                             profileCard
+                            generalGroup
                             goalsGroup.id(Section.goals)
                             sleepGroup.id(Section.sleep)
                             calendarGroup.id(Section.calendar)
@@ -132,6 +136,12 @@ struct AppSettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private var generalGroup: some View {
+        group("Allgemein") {
+            row("square.grid.2x2", AppPalette.fillSuccess, "Startseite anpassen", homeLayout.countText, action: onCustomizeHome)
+        }
     }
 
     private var goalsGroup: some View {

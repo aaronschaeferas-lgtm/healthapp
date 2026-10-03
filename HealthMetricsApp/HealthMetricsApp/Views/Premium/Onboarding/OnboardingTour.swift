@@ -43,7 +43,7 @@ struct TourStation {
                     text: "Das Briefing fasst deinen Tag zusammen. Morgens führt dich AyriAI durch die wichtigsten Werte.",
                     accent: AppPalette.lilac, radius: 18),
         TourStation(target: .homeRail, title: "Ein Bereich im Fokus",
-                    text: "Wische nach oben oder unten – oder tippe hier, um direkt zu Ziele, Vitalzeichen oder Training zu springen.",
+                    text: "Wische nach oben oder unten – oder tippe hier, um direkt zu einem Bereich zu springen. Halte eine Karte gedrückt, um die Startseite anzupassen.",
                     accent: AppPalette.age, radius: 16),
         TourStation(target: .tabAge, title: "AyriAge",
                     text: "Dein biologisches Alter, jeden Montag neu – mit den Hebeln, die dich jünger halten.",

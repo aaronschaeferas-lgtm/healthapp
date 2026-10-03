@@ -20,6 +20,10 @@ enum Feedback {
         case error
         /// Phasenwechsel im Planer (Teil 13): sanfter Impuls.
         case soft
+        /// Teil 15: Bearbeiten-Modus der Startseite öffnet (langes Drücken).
+        case press
+        /// Teil 15: Platzwechsel beim Sortieren.
+        case select
     }
 
     static let soundsKey = "hm.settings.sounds"
@@ -52,6 +56,10 @@ enum Feedback {
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
         case .soft:
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        case .press:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .select:
+            UISelectionFeedbackGenerator().selectionChanged()
         }
     }
 }
@@ -79,7 +87,7 @@ private final class ToneSynth {
             case .success: self = .success
             case .pr: self = .pr
             case .plan: self = .plan
-            case .tick, .error, .soft: return nil
+            case .tick, .error, .soft, .press, .select: return nil
             }
         }
 

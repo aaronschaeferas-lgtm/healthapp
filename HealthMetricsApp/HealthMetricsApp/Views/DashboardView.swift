@@ -48,6 +48,11 @@ struct DashboardView: View {
     @AppStorage(AppSettings.sleepSetKey) var sleepSet = false
     /// Sprung der Startseite (Tour-Demo der Bereichs-Leiste).
     @State var homeJump = FocusJump()
+    /// Teil 15: Reihenfolge der Startseite und Bearbeiten-Modus.
+    @ObservedObject var homeLayout = HomeLayoutStore.shared
+    @State var homeEditing = false
+    /// AyriAge-Wert für die Mini-Vorschau im Bearbeiten-Modus (beim Öffnen berechnet).
+    @State var homeEditAgeText: String?
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State var screen: PremiumScreen?
     // Teil 12: Übergänge der Unterseiten.
@@ -228,17 +233,24 @@ struct DashboardView: View {
 
             if homeRevealed {
                 rootScreens
-                    .scaleEffect(screen == nil ? 1 : rootRecede.scale)
+                    // Teil 15: Im Bearbeiten-Modus tritt die Startseite zurück (88 %, unscharf, abgedunkelt).
+                    .scaleEffect(homeEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
+                    .blur(radius: homeEditing && !reduceMotion ? 16 : 0)
+                    .overlay {
+                        Color.black.opacity(homeEditing ? 0.55 : 0)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
                     .opacity(screen == nil ? 1 : rootRecede.opacity)
-                    .allowsHitTesting(screen == nil)
+                    .allowsHitTesting(screen == nil && !homeEditing)
             }
 
             VStack {
                 Spacer()
                 RootTabBar(selection: tab, onSelect: selectTab)
                     .padding(.bottom, 10)
-                    .offset(y: screen == nil ? 0 : 140)
-                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil)
+                    .offset(y: screen == nil && !homeEditing ? 0 : 140)
+                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !homeEditing)
             }
             .ignoresSafeArea(.keyboard)
             .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
@@ -251,6 +263,12 @@ struct DashboardView: View {
                     .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: close))
                     .transition(screenTransition)
                     .zIndex(2)
+            }
+
+            if homeEditing {
+                HomeEditView(initialOrder: homeLayout.order, ageText: homeEditAgeText, onDone: closeHomeEditor)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.04)))
+                    .zIndex(2.4)
             }
 
             if let weekPlanModel {

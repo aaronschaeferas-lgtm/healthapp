@@ -26,8 +26,9 @@ extension DashboardView {
 
     // MARK: - Startseite
 
-    /// Startseite im Fokus-Modus (Teil 9): Kopfzeile fest oben, darunter vier Bereiche, von denen immer
-    /// einer im Fokus ist (`FocusStackView`).
+    /// Startseite im Fokus-Modus (Teil 9): Kopfzeile fest oben, darunter die Bereiche in der eigenen
+    /// Reihenfolge (Teil 15), von denen immer einer im Fokus ist (`FocusStackView`). Langes Drücken auf eine
+    /// Karte öffnet den Bearbeiten-Modus.
     var homeScroll: some View {
         VStack(spacing: 0) {
             header
@@ -36,6 +37,10 @@ extension DashboardView {
                 .fadeUp(0)
 
             FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail, onRefresh: pullRefresh)
+                .modifier(HomeEditPress(enabled: canEditHome, onTrigger: openHomeEditor))
+                // Während des Bearbeitens (auch der Finger, der ihn gerade geöffnet hat) löst nichts aus.
+                .disabled(homeEditing)
+                .allowsHitTesting(!homeEditing)
         }
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
             // Tab "Heute" erneut tippen → Bereich 1.
@@ -55,95 +60,25 @@ extension DashboardView {
         .animation(.easeInOut(duration: 0.4), value: showsMorningBox)
     }
 
+    /// Bereiche in der gespeicherten Reihenfolge (Teil 15). Die Kontext-Karten (Woche planen, Routine-Kästen,
+    /// Rückblick, Check-in) hängen immer über dem ersten sichtbaren Bereich.
     var homeSections: [FocusSection] {
-        [
-            FocusSection("Tagesform", color: AppPalette.fillSuccess, standalone: true) { dayFormSection },
-            FocusSection("Ziele", color: AppPalette.accentCoral) {
-                TrendCard(
-                    recoveryHistory: dataStore.recoveryHistory,
-                    strainHistory: dataStore.strainHistory,
-                    userProfile: dataStore.userProfile,
-                    goalsStore: fitnessGoalsStore,
-                    nutritionGoalStore: nutritionGoalStore,
-                    onSaveWeight: { kg in await viewModel.saveWeight(kg) }
-                )
-            },
-            FocusSection("Vitalzeichen", color: AppPalette.accentBlue) {
-                VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
-            },
-            FocusSection("Training", color: AppPalette.age) {
-                TrainingAvatarCard(
-                    store: trainingStore,
-                    goalsStore: fitnessGoalsStore,
-                    strainHistory: dataStore.strainHistory,
-                    recoveryHistory: dataStore.recoveryHistory,
-                    maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
-                )
-            },
-        ]
-    }
-
-    /// Bereich 1: Tagesform samt der Kästen darüber (Tour-Zeile, Routine, Wochenrückblick, Check-in).
-    var dayFormSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist.
-            if let weekStart = weekPlans.needsPlanning(now: now) {
-                WeekPlanCard(
-                    weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
-                    subtitle: weekPlanSubtitle,
-                    action: openWeekPlan
-                )
-                .transition(.opacity)
-                .task(id: weekStart) {
-                    nextWeekEventCount = await calendarService.busyDays(weekStart: weekStart, requestAccess: false)
-                        .map { days in days.reduce(0) { $0 + $1.slots.count + $1.allDayTitles.count } }
+        homeLayout.order.enumerated().map { index, id -> FocusSection in
+            FocusSection(id.title, color: id.color, standalone: id == .tagesform) {
+                VStack(alignment: .leading, spacing: 16) {
+                    if index == 0 {
+                        homeContextCards
+                    }
+                    homeCard(id)
                 }
             }
+        }
+    }
 
-            // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
-            if tourDate != CheckInDay.key(now) && launch == .idle {
-                TourHintRow(action: startTourManually)
-            }
-
-            if showsEveningBox {
-                RoutineBox(
-                    kind: .evening,
-                    done: eveningRoutineProgress.done,
-                    total: eveningRoutineProgress.total,
-                    time: sleepPlan.bedtime,
-                    now: now,
-                    action: { openPlanner() }
-                )
-                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
-            }
-
-            if showsMorningBox {
-                let morning = morningRoutineProgress
-                RoutineBox(
-                    kind: .morning,
-                    done: morning.done,
-                    total: morning.total,
-                    time: morning.departure,
-                    now: now,
-                    action: { openPlanner() }
-                )
-                .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
-            }
-
-            if showsReviewHint {
-                WeeklyReviewHintCard(
-                    weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now)),
-                    subtitle: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-                    action: { openScreen(.review) }
-                )
-                .cardFrame("today/screen-review")
-            }
-
-            if !isEvening && checkInStore.showsBanner(now: now) && screen != .checkIn {
-                CheckInBanner { openScreen(.checkIn) }
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-            }
-
+    @ViewBuilder
+    func homeCard(_ id: HomeSectionID) -> some View {
+        switch id {
+        case .tagesform:
             MetricSummaryCard(
                 sleepMetrics: dataStore.today,
                 recoveryMetrics: dataStore.todayRecovery,
@@ -159,7 +94,140 @@ extension DashboardView {
                 apiKeySettings: apiKeySettings,
                 onOpen: openScreen
             )
+        case .ziele:
+            TrendCard(
+                recoveryHistory: dataStore.recoveryHistory,
+                strainHistory: dataStore.strainHistory,
+                userProfile: dataStore.userProfile,
+                goalsStore: fitnessGoalsStore,
+                nutritionGoalStore: nutritionGoalStore,
+                onSaveWeight: { kg in await viewModel.saveWeight(kg) }
+            )
+        case .vital:
+            VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
+        case .training:
+            TrainingAvatarCard(
+                store: trainingStore,
+                goalsStore: fitnessGoalsStore,
+                strainHistory: dataStore.strainHistory,
+                recoveryHistory: dataStore.recoveryHistory,
+                maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
+            )
+        case .ayriage:
+            HomeAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { selectTab(.age) })
+        case .deintag:
+            HomeDayCard(
+                planner: plannerStore,
+                calendar: calendarService,
+                weather: weatherService,
+                phase: plannerPhase,
+                sleepPlan: sleepPlan,
+                now: now,
+                trainingNames: trainingStore.templates.map(\.name),
+                onOpen: openPlanner
+            )
         }
+    }
+
+    /// Krafttrainings-Tage (AyriAge-Faktor).
+    var strengthDates: [Date] {
+        workoutRows.filter { $0.type == .kraft }.map(\.date)
+    }
+
+    /// Kontext-Karten über dem ersten sichtbaren Bereich (Woche planen, Tour-Zeile, Routine, Wochenrückblick,
+    /// Check-in) – egal, welcher Bereich das ist.
+    @ViewBuilder
+    var homeContextCards: some View {
+        // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist.
+        if let weekStart = weekPlans.needsPlanning(now: now) {
+            WeekPlanCard(
+                weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
+                subtitle: weekPlanSubtitle,
+                action: openWeekPlan
+            )
+            .transition(.opacity)
+            .task(id: weekStart) {
+                nextWeekEventCount = await calendarService.busyDays(weekStart: weekStart, requestAccess: false)
+                    .map { days in days.reduce(0) { $0 + $1.slots.count + $1.allDayTitles.count } }
+            }
+        }
+
+        // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
+        if tourDate != CheckInDay.key(now) && launch == .idle {
+            TourHintRow(action: startTourManually)
+        }
+
+        if showsEveningBox {
+            RoutineBox(
+                kind: .evening,
+                done: eveningRoutineProgress.done,
+                total: eveningRoutineProgress.total,
+                time: sleepPlan.bedtime,
+                now: now,
+                action: { openPlanner() }
+            )
+            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
+        }
+
+        if showsMorningBox {
+            let morning = morningRoutineProgress
+            RoutineBox(
+                kind: .morning,
+                done: morning.done,
+                total: morning.total,
+                time: morning.departure,
+                now: now,
+                action: { openPlanner() }
+            )
+            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
+        }
+
+        if showsReviewHint {
+            WeeklyReviewHintCard(
+                weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now)),
+                subtitle: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+                action: { openScreen(.review) }
+            )
+            .cardFrame("today/screen-review")
+        }
+
+        if !isEvening && checkInStore.showsBanner(now: now) && screen != .checkIn {
+            CheckInBanner { openScreen(.checkIn) }
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+        }
+    }
+
+    // MARK: - Startseite anpassen (Teil 15)
+
+    /// Langes Drücken öffnet den Bearbeiten-Modus nur auf der ruhigen Startseite.
+    var canEditHome: Bool {
+        tab == .today && screen == nil && onboarding == nil && launch == .idle && !homeEditing
+            && weekPlanModel == nil && !showingSettings && homeRevealed
+    }
+
+    func openHomeEditor() {
+        guard !homeEditing else { return }
+        homeEditAgeText = HomeAgeCard.bodyAgeText(dataStore: dataStore, strengthDates: strengthDates)
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) {
+            homeEditing = true
+        }
+    }
+
+    /// Speichern, Startseite wird wieder scharf, danach steht der erste Bereich im Fokus.
+    func closeHomeEditor(_ order: [HomeSectionID]) {
+        homeLayout.save(order)
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.55)) {
+            homeEditing = false
+        }
+        homeResetToken += 1
+    }
+
+    /// Einstellungen → "Startseite anpassen".
+    func customizeHomeFromSettings() {
+        closeSettings()
+        if screen != nil { close() }
+        if tab != .today { selectTab(.today) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openHomeEditor() }
     }
 
     var header: some View {

@@ -46,6 +46,7 @@ extension DashboardView {
                 onRemindersChanged: rescheduleAllReminders,
                 onProfileChanged: { viewModel.applySettingsToProfile() },
                 onStartTour: startTourFromSettings,
+                onCustomizeHome: customizeHomeFromSettings,
                 onClose: closeSettings
             )
             .transition(.move(edge: .bottom))
@@ -56,20 +57,27 @@ extension DashboardView {
         withAnimation(.easeOut(duration: 0.35)) { onboarding = stage }
     }
 
-    /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform, Station 4
-    /// zeigt kurz das Prinzip der Leiste (springt zu "Ziele" und zurück).
+    /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform (wo auch immer
+    /// sie in der eigenen Reihenfolge steht), Station 4 zeigt kurz das Prinzip der Leiste (springt zum
+    /// nächsten Bereich und zurück).
     func goToStation(_ index: Int) {
         if tab != .today { tabRaw = RootTab.today.rawValue }
         if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
-        if index <= 2 { homeResetToken += 1 }
+        if homeEditing { withAnimation(.easeOut(duration: 0.2)) { homeEditing = false } }
+        let order = homeLayout.order
+        let home = order.firstIndex(of: .tagesform) ?? 0
+        if index <= 2 {
+            if home == 0 { homeResetToken += 1 } else { homeJump.go(to: home) }
+        }
         setOnboarding(.station(index))
-        guard index == 3 else { return }
+        guard index == 3, order.count > 1 else { return }
+        let other = home + 1 < order.count ? home + 1 : home - 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
             guard onboarding == .station(3) else { return }
-            homeJump.go(to: 1)
+            homeJump.go(to: other)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
                 guard onboarding == .station(3) else { return }
-                homeJump.go(to: 0)
+                homeJump.go(to: home)
             }
         }
     }
