@@ -338,11 +338,6 @@ extension DashboardView {
             screen = nil
             screenEdgeProgress = 0
         }
-        // Check-in aus der Tour heraus beendet → zurück in die Tour, Einschätzung startet automatisch.
-        if tourCheckInActive {
-            tourCheckInActive = false
-            tourCheckInReturn += 1
-        }
     }
 
     @ViewBuilder
@@ -365,20 +360,7 @@ extension DashboardView {
                 journalDays: journalDaysInReviewWeek
             )
         case .checkIn:
-            CheckInFlowView(
-                store: checkInStore,
-                sleep: dataStore.today,
-                onClose: close,
-                onOpenRecovery: { withAnimation(PremiumMotion.push) { screen = .recovery } },
-                onPlanDay: {
-                    if tourCheckInActive {
-                        tourCheckInActive = false
-                        finishTour(true)
-                        homeRevealed = true
-                    }
-                    openPlanner()
-                }
-            )
+            CheckInFlowView(store: checkInStore, onClose: close)
         case .journal:
             JournalScreen(
                 planner: plannerStore, dataStore: dataStore, tagSource: journalTags,

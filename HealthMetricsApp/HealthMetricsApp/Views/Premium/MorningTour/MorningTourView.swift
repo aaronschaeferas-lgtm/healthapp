@@ -1,22 +1,26 @@
 import SwiftUI
 
-/// Morgen-Tour beim ersten Öffnen des Tages (Teil 7): sieben Schritte im Story-Prinzip – oben fünf
-/// Fortschrittssegmente und "Überspringen", Schritte 1–5 laufen nach 6 s automatisch weiter, Tippen rechts
-/// (⅔) weiter, links (⅓) zurück, Gedrückthalten pausiert, nach unten Wischen schließt. Schritt 1 wartet,
-/// bis die Health-Daten da sind (höchstens 8 s). Schritt 6 fragt nach einer AyriAI-Einschätzung, Schritt 7
-/// zeigt sie (gleiche API wie "Neu erstellen" im Fitness-Briefing, Ergebnis wird als heutiges Briefing
-/// gespeichert). Beim Schließen fliegt die Kugel nach oben aus dem Bild, die Startseite baut sich auf.
+/// Morgen-Tour beim ersten Öffnen des Tages (Teil 7, Teil 17): Story-Prinzip mit sieben
+/// Fortschrittssegmenten und "Überspringen". Schritte: 1 Begrüßung, 2 Schlaf, 3 Erholung, 4 Vitalzeichen
+/// (je mit Frage-Karte, die nach den Messwerten einfährt – erst die Daten, dann das Gefühl), 5 Gestern
+/// (Mehrfachauswahl), 6 Dein Tag, 7 AyriAI-Frage, 8 Einschätzung (beide im letzten Segment). Die Seiten
+/// laufen nach 6 s automatisch weiter; auf den Frage-Seiten wartet die Tour auf die Antwort (danach nach
+/// 600 ms weiter). Tippen rechts (⅔) weiter, links (⅓) zurück, Wischen nach links überspringt, Halten
+/// pausiert, nach unten Wischen schließt. Die Antworten landen sofort im heutigen Check-in und gehen in
+/// die Einschätzung ein.
 struct MorningTourView: View {
     let data: MorningTourData
     /// Health-Daten geladen (vorher bleibt Schritt 1 stehen).
     let dataReady: Bool
-    let canCheckIn: Bool
-    /// Während des Check-ins ausgeblendet, Zustand bleibt erhalten.
-    let isHidden: Bool
-    /// Zählt hoch, wenn der Check-in aus der Tour heraus abgeschlossen wurde → Schritt 7 + Generierung.
-    let checkInReturnToken: Int
+    /// Ausgeblendet (Zustand bleibt erhalten).
+    var isHidden = false
+    /// Bereits gespeicherte Antworten von heute (z.B. Tour erneut geöffnet).
+    let initialCheckIn: CheckInEntry?
+    /// Antworten speichern (bei jeder Änderung).
+    let onSaveCheckIn: (CheckInEntry) -> Void
+    /// Die Fragen wurden gezeigt (dann kein "Check-in nachholen" auf der Startseite).
+    let onQuestionsSeen: () -> Void
     let generate: () async throws -> String
-    let onCheckIn: () -> Void
     /// Stand der Morgenroutine (Los-Check) für die Karte "Morgen vorbereiten" am Ende.
     var routineDone = 0
     var routineTotal = 0
@@ -41,10 +45,26 @@ struct MorningTourView: View {
     @State private var pressBegan: Date?
     @State private var pressToken = 0
     @State private var dragOffset: CGFloat = 0
+    // Teil 17: Antworten
+    @State private var answers = CheckInEntry(day: CheckInDay.key(Date()), savedAt: Date())
+    /// Zusatz-Chips auf dieser Seite angetippt → kein automatisches Weiter nach der Antwort.
+    @State private var chipsTouched = false
+    @State private var autoToken = 0
 
     private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
-    private static let storySteps = 5
+    /// Seiten mit Tippen/Wischen und Zeitgeber (Gestern hat eigene Buttons).
+    private static let storySteps = 6
+    private static let segments = 7
+    private static let questionSteps = 2...4
+    private static let yesterdayStep = 5
+    private static let askStep = 7
+    private static let answerStep = 8
     private static let stepDuration: TimeInterval = 6
+    /// Ab hier fährt die Frage-Karte ein (nach dem Aufbau der Messwerte).
+    private static let questionDelay: Double = 2.0
+
+    private var isQuestionStep: Bool { Self.questionSteps.contains(step) }
+    private var usesTapLayer: Bool { step <= Self.storySteps && step != Self.yesterdayStep }
 
     private var isPaused: Bool { pausedAt != nil }
 
@@ -69,19 +89,34 @@ struct MorningTourView: View {
                     // Vorlage: 120 pt ab Displayoberkante – hier ab der Safe Area gemessen.
                     .padding(.top, 64)
                     .padding(.horizontal, 24)
-                    .padding(.bottom, step <= Self.storySteps ? 90 : 40)
+                    .padding(.bottom, usesTapLayer && !isQuestionStep ? 90 : 40)
                     .offset(y: dragOffset * 0.45)
                     .opacity(1 - Self.fade(closeProgress, over: 0.45))
 
-                if step <= Self.storySteps && closingAt == nil {
+                if usesTapLayer && closingAt == nil {
                     gestureLayer
-                    Text("Tippen für weiter  ›")
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textMuted)
+                    if !isQuestionStep {
+                        Text("Tippen für weiter  ›")
+                            .font(AppPalette.font(12))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .padding(.bottom, 40)
+                            .tourIn(t, 2.4)
+                            .allowsHitTesting(false)
+                    }
+                }
+
+                // Teil 17: Frage-Karte über der Tipp-Fläche (gleitet nach den Messwerten von unten ein).
+                if isQuestionStep && closingAt == nil {
+                    questionCard
+                        .id("q\(step)")
+                        .padding(.horizontal, 12)
                         .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, 40)
-                        .tourIn(t, 2.4)
-                        .allowsHitTesting(false)
+                        .padding(.bottom, 28)
+                        .offset(y: 60 * (1 - TourMotion.ease(t, delay: Self.questionDelay, duration: 0.8)) + dragOffset * 0.45)
+                        .opacity(TourMotion.ease(t, delay: Self.questionDelay, duration: 0.8))
+                        .allowsHitTesting(t >= Self.questionDelay)
+                        .opacity(1 - Self.fade(closeProgress, over: 0.4))
                 }
 
                 topBar(t: realT)
@@ -104,11 +139,18 @@ struct MorningTourView: View {
                 }
         )
         .onReceive(ticker) { now in tick(now) }
-        .onChange(of: checkInReturnToken) { _, _ in
-            goTo(7)
-            startGeneration()
+        .onChange(of: answers) { _, entry in
+            guard entry.hasAnswers else { return }
+            var saved = entry
+            saved.savedAt = Date()
+            saved.source = "tour"
+            onSaveCheckIn(saved)
         }
-        .onAppear { tourStart = Date(); stepStart = Date() }
+        .onAppear {
+            tourStart = Date()
+            stepStart = Date()
+            if let initialCheckIn { answers = initialCheckIn }
+        }
         .onDisappear { aiTask?.cancel() }
     }
 
@@ -122,28 +164,125 @@ struct MorningTourView: View {
     private func stepContent(t: Double, now: Date) -> some View {
         switch step {
         case 1: TourWelcomeStep(t: t, data: data, paused: isPaused)
-        case 2: TourSleepStep(t: t, sleep: data.sleep)
-        case 3: TourRecoveryStep(t: t, recovery: data.recovery)
-        case 4: TourVitalsStep(t: t, vitals: data.vitals)
-        case 5: TourDayStep(t: t, day: data.day)
-        case 6:
+        case 2: TourSleepStep(t: t, sleep: data.sleep, compact: true)
+        case 3: TourRecoveryStep(t: t, recovery: data.recovery, compact: true)
+        case 4: TourVitalsStep(t: t, vitals: data.vitals, compact: true)
+        case Self.yesterdayStep:
+            IntroYesterdayQuestion(
+                selection: answers.yesterday,
+                onToggle: { tag in answers.yesterday = IntroSelection.toggled(answers.yesterday, tag) },
+                onContinue: { goTo(step + 1) },
+                onNone: {
+                    answers.yesterday = []
+                    goTo(step + 1)
+                }
+            )
+            .tourIn(t, 0.15)
+        case 6: TourDayStep(t: t, day: data.day)
+        case Self.askStep:
             TourAskStep(
-                t: t, paused: isPaused, canCheckIn: canCheckIn,
-                onYes: { goTo(7); startGeneration() },
-                onCheckIn: onCheckIn,
+                t: t, paused: isPaused,
+                onYes: { goTo(Self.answerStep); startGeneration() },
                 onNo: {
                     ai = .skipped
-                    goTo(7)
+                    goTo(Self.answerStep)
                 }
             )
         default:
             TourAnswerStep(
                 t: t, now: now, paused: isPaused, state: ai, keyPoints: data.keyPoints,
+                answers: answers.hasAnswers ? answers : nil,
                 routineDone: routineDone, routineTotal: routineTotal,
                 onMorning: { close(completed: true, toPlanner: true) },
                 onDashboard: { close(completed: true) },
-                onRegenerate: { startGeneration() }
+                onRegenerate: { startGeneration() },
+                onEditAnswers: { goTo(2) }
             )
+        }
+    }
+
+    // MARK: Fragen (Teil 17)
+
+    @ViewBuilder
+    private var questionCard: some View {
+        switch step {
+        case 2:
+            IntroQuestionCard(
+                label: "Und gefühlt?", color: AppPalette.accentBlue, title: "Wie erholt bist du aufgewacht?",
+                options: CheckInOptions.sleepWords, selection: answers.sleepFeel, onPick: { value in pick { answers.sleepFeel = value } }
+            ) {
+                cardChips(tags: CheckInOptions.sleepNotes, selection: answers.sleepNotes, color: AppPalette.accentBlue, title: nil) { tag in
+                    answers.sleepNotes = IntroSelection.toggled(answers.sleepNotes, tag)
+                }
+            }
+        case 3:
+            IntroQuestionCard(
+                label: "Und gefühlt?", color: AppPalette.fillSuccess, title: "Wie fühlt sich dein Körper an?",
+                options: CheckInOptions.fitWords, selection: answers.fit, onPick: { value in pick { answers.fit = value } }
+            ) {
+                cardChips(tags: CheckInOptions.sore, selection: answers.sore, color: AppPalette.fillSuccess, title: "Muskelkater?") { tag in
+                    answers.sore = IntroSelection.toggled(answers.sore, tag, exclusive: CheckInOptions.soreNone)
+                }
+            }
+        default:
+            IntroQuestionCard(
+                label: "Und im Kopf?", color: AppPalette.lilac, title: "Wie ist deine Stimmung heute?",
+                options: CheckInOptions.moodWords, selection: answers.mood, onPick: { value in pick { answers.mood = value } }
+            ) {
+                let tension = answers.tension.map { CheckInOptions.tensionWords[$0] }
+                cardChips(tags: CheckInOptions.tensionWords, selection: tension.map { [$0] } ?? [], color: AppPalette.lilac, title: "Angespannt?") { tag in
+                    let index = CheckInOptions.tensionWords.firstIndex(of: tag)
+                    answers.tension = answers.tension == index ? nil : index
+                }
+            }
+        }
+    }
+
+    /// Zusatz-Chips der Karte; danach wird nicht mehr automatisch weitergeschaltet ("Weiter" erscheint).
+    private func cardChips(tags: [String], selection: [String], color: Color, title: String?, onToggle: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            IntroChipSection(title: title, tags: tags, selection: selection, color: color) { tag in
+                chipsTouched = true
+                autoToken += 1
+                onToggle(tag)
+            }
+            if chipsTouched, currentAnswer != nil {
+                Button { advance() } label: {
+                    HStack(spacing: 5) {
+                        Text("Weiter").font(AppPalette.font(14.5, .bold))
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+            }
+        }
+    }
+
+    /// Antwort der aktuellen Frage-Seite.
+    private var currentAnswer: Int? {
+        switch step {
+        case 2: return answers.sleepFeel
+        case 3: return answers.fit
+        case 4: return answers.mood
+        default: return nil
+        }
+    }
+
+    /// Option gewählt: speichern, nach 600 ms weiter – außer es wurden Zusatz-Chips angetippt.
+    private func pick(_ change: () -> Void) {
+        change()
+        guard !chipsTouched else { return }
+        autoToken += 1
+        let token = autoToken
+        let current = step
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            guard token == autoToken, step == current, closingAt == nil else { return }
+            advance()
         }
     }
 
@@ -152,7 +291,7 @@ struct MorningTourView: View {
     private func topBar(t: Double) -> some View {
         HStack(spacing: 12) {
             HStack(spacing: 4) {
-                ForEach(1...Self.storySteps, id: \.self) { index in
+                ForEach(1...Self.segments, id: \.self) { index in
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.white.opacity(0.18))
@@ -183,10 +322,16 @@ struct MorningTourView: View {
     }
 
     private func segmentFill(_ index: Int, t: Double) -> Double {
+        // Das letzte Segment umfasst AyriAI-Frage und Einschätzung.
+        if index == Self.segments { return step >= Self.askStep ? 1 : 0 }
         if step > index { return 1 }
         if step < index { return 0 }
         let fill = min(1, max(0, t / Self.stepDuration))
-        return step == 1 && !dataReady ? min(fill, 0.92) : fill
+        if step == 1 && !dataReady { return min(fill, 0.92) }
+        // Frage offen → der Zeitgeber steht, bis geantwortet ist.
+        if isQuestionStep && currentAnswer == nil { return min(fill, Self.questionDelay / Self.stepDuration) }
+        if step == Self.yesterdayStep { return 0.5 }
+        return fill
     }
 
     // MARK: Gesten
@@ -223,6 +368,11 @@ struct MorningTourView: View {
                                 pausedTotal += Date().timeIntervalSince(pausedAt)
                                 self.pausedAt = nil
                             }
+                            // Nach links wischen überspringt die Seite (auch eine offene Frage).
+                            if value.translation.width < -60, abs(value.translation.height) < 90 {
+                                advance()
+                                return
+                            }
                             let moved = hypot(value.translation.width, value.translation.height)
                             guard held < 0.22, moved < 12 else { return }
                             if value.location.x < proxy.size.width / 3 {
@@ -243,7 +393,9 @@ struct MorningTourView: View {
     // MARK: Ablauf
 
     private func tick(_ now: Date) {
-        guard !isHidden, closingAt == nil, step <= Self.storySteps, pausedAt == nil else { return }
+        guard !isHidden, closingAt == nil, step <= Self.storySteps, step != Self.yesterdayStep, pausedAt == nil else { return }
+        // Frage-Seiten schalten nur per Antwort, Tippen oder Wischen weiter.
+        if isQuestionStep { return }
         let t = time(at: now)
         if step == 1 && !dataReady {
             // Höchstens 8 s auf die Daten warten, sonst ohne Tour zur Startseite.
@@ -255,7 +407,8 @@ struct MorningTourView: View {
 
     private func advance() {
         if step == 1 && !dataReady { return }
-        if step < 7 { goTo(step + 1) }
+        // Von der AyriAI-Frage geht es nur über ihre Buttons weiter.
+        if step < Self.askStep { goTo(step + 1) }
     }
 
     private func goTo(_ newStep: Int) {
@@ -264,6 +417,9 @@ struct MorningTourView: View {
         stepStart = Date()
         pausedTotal = 0
         pausedAt = nil
+        chipsTouched = false
+        autoToken += 1
+        if newStep > Self.yesterdayStep { onQuestionsSeen() }
     }
 
     private func startGeneration() {

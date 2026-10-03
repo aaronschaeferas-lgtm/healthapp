@@ -53,6 +53,8 @@ struct DashboardView: View {
     @State var editingLayout: LayoutPage?
     /// AyriAge-Wert für die Zahlen-Vorschau im Bearbeiten-Modus (beim Öffnen berechnet).
     @State var layoutEditNumber: String?
+    /// Teil 17: offener Tagesrückblick (aus Abend-Intro, Planer oder Nacht).
+    @State var reviewRequest: DayReviewRequest?
     var layoutEditing: Bool { editingLayout != nil }
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State var screen: PremiumScreen?
@@ -97,9 +99,6 @@ struct DashboardView: View {
     /// Daten seit dem letzten Start/Neuladen fertig geladen (Tour-Schritt 1 wartet darauf).
     @State var dataLoaded = false
     @State var backgroundedAt: Date?
-    /// Check-in wurde aus der Tour heraus geöffnet (Tour ist so lange ausgeblendet).
-    @State var tourCheckInActive = false
-    @State var tourCheckInReturn = 0
     /// AyriAge-Enthüllung läuft (Navigationsleiste blendet erst danach ein).
     @State var ageRevealActive = false
     @AppStorage("hm.tourDate") var tourDate = ""
@@ -234,6 +233,8 @@ struct DashboardView: View {
                 rootScreens
                     // Teil 15: Langes Drücken auf eine Karte öffnet den Bearbeiten-Modus der Seite.
                     .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
+                    // Teil 17: "Geführt beantworten" (Planer) und "Kurz nachtragen" (Nacht).
+                    .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
                     // Im Bearbeiten-Modus tritt die Seite zurück (88 %, unscharf, abgedunkelt).
                     .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
                     .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
@@ -291,14 +292,10 @@ struct DashboardView: View {
                 MorningTourView(
                     data: tourData,
                     dataReady: dataLoaded,
-                    canCheckIn: checkInStore.todayEntry == nil,
-                    isHidden: tourCheckInActive,
-                    checkInReturnToken: tourCheckInReturn,
+                    initialCheckIn: checkInStore.todayEntry,
+                    onSaveCheckIn: { checkInStore.save($0) },
+                    onQuestionsSeen: { checkInStore.markAsked() },
                     generate: generateAyriBriefing,
-                    onCheckIn: {
-                        tourCheckInActive = true
-                        openScreen(.checkIn)
-                    },
                     routineDone: morningRoutineProgress.done,
                     routineTotal: morningRoutineProgress.total,
                     onOpenPlanner: {
@@ -319,12 +316,32 @@ struct DashboardView: View {
                     content: eveningIntroContent,
                     dataReady: dataLoaded,
                     dashboardTarget: eveningMoonTarget,
-                    weekPlan: eveningWeekPlanOption,
                     onChoose: chooseEvening,
                     onFinished: { launch = .idle }
                 )
                 .transition(.opacity)
                 .zIndex(3.6)
+            }
+
+            // Teil 17: Tagesrückblick als eigener Ablauf über allem (auch über dem ausklingenden Abend-Intro).
+            if let reviewRequest {
+                DayReviewFlowView(
+                    planner: plannerStore,
+                    request: reviewRequest,
+                    context: dayReviewContext(for: reviewRequest.day),
+                    onStartRoutine: {
+                        closeDayReview()
+                        openPlanner()
+                    },
+                    onPlanWeek: {
+                        closeDayReview()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
+                    },
+                    onClose: closeDayReview
+                )
+                .id(reviewRequest.id)
+                .transition(.opacity)
+                .zIndex(3.7)
             }
 
             // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.

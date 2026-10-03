@@ -8,20 +8,23 @@ struct RoutineChoiceCard: View {
     let kind: RoutineBox.Kind
     let subtitle: String
     var sheen: Double? = nil
+    /// Teil 17: eigener Titel/Symbol ("Tag abschließen · 1 Min.", "Abendroutine starten").
+    var title: String? = nil
+    var icon: String? = nil
     let action: () -> Void
 
-    private var title: String { kind == .morning ? "Morgen vorbereiten" : "Abend vorbereiten" }
+    private var displayTitle: String { title ?? (kind == .morning ? "Morgen vorbereiten" : "Abend vorbereiten") }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: kind.icon)
+                Image(systemName: icon ?? kind.icon)
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(kind.accent)
                     .frame(width: 48, height: 48)
                     .background(kind.accent.opacity(0.18), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
+                    Text(displayTitle)
                         .font(AppPalette.font(17, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                     Text(subtitle)
@@ -62,11 +65,12 @@ struct RoutineChoiceCard: View {
 
 /// "Zum Dashboard" – Glas-Button unter der Hauptkarte (beide Intros).
 struct GlassDashboardButton: View {
+    var title = "Zum Dashboard"
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text("Zum Dashboard")
+            Text(title)
                 .font(AppPalette.font(15, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(maxWidth: .infinity)

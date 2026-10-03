@@ -341,7 +341,7 @@ struct RecoveryDetailScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             SolidBar(fraction: Double(result.totalCheckIns) / Double(CheckInInfluence.minimumCheckIns), color: AppPalette.fillSuccess, height: 5)
-            Text("Beantworte morgens vier kurze Fragen – ab \(CheckInInfluence.minimumCheckIns) Check-ins siehst du hier, was deine Erholung am Folgetag hebt oder drückt.")
+            Text("Beantworte morgens in der Tour ein paar kurze Fragen – ab \(CheckInInfluence.minimumCheckIns) Check-ins siehst du hier, was deine Erholung am Folgetag hebt oder drückt.")
                 .font(AppPalette.font(13))
                 .foregroundStyle(AppPalette.textSecondary)
                 .lineSpacing(2)

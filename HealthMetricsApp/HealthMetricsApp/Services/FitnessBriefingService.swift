@@ -58,7 +58,9 @@ enum FitnessBriefingService {
         )
         // Morgen-Check-in (subjektives Empfinden) – der Coach soll es aufgreifen, z.B. Muskelkater.
         if let checkIn, !checkIn.isEmpty {
-            summary += "\n\nMorgen-Check-in des Nutzers (eigenes Empfinden, bitte berücksichtigen): \(checkIn)"
+            summary += "\n\nMorgen-Check-in des Nutzers (eigenes Empfinden – geh im Text konkret darauf ein, z.B. " +
+                "Muskelkater → passende Trainingswahl, Gestern-Faktoren wie Alkohol oder spätes Essen → Schlaf, " +
+                "Anspannung → Pausen): \(checkIn)"
         }
 
         let prompt: String
@@ -397,7 +399,10 @@ extension FitnessBriefingService {
             recentRecovery: recentRecovery,
             recentStrain: recentStrain,
             apiKey: apiKey,
-            checkIn: checkIn.map { CheckInText.promptSummary(for: $0) }
+            // Teil 17: Klartext plus das Feld `checkin` (Skalen 1–5, Anspannung 1–4).
+            checkIn: checkIn.flatMap { entry in
+                entry.hasAnswers ? CheckInText.promptSummary(for: entry) + "\ncheckin: " + CheckInText.apiJSON(for: entry) : nil
+            }
         )
     }
 }

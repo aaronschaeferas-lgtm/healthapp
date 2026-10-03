@@ -9,11 +9,9 @@ struct PlannerNightSection: View {
     @ObservedObject var weather: WeatherService
     @ObservedObject var dataStore: HealthKitDataStore
     let info: PlannerPhaseInfo
-    let onToast: (String) -> Void
-    let onOpen: (PremiumScreen) -> Void
 
     @State private var appeared = false
-    @State private var showingReview = false
+    @Environment(\.dayReviewRequest) private var guidedReview
 
     private var day: Date { info.logicalDay }
     private var state: PlannerDayState { planner.state(for: day) }
@@ -71,21 +69,6 @@ struct PlannerNightSection: View {
         .background(NightStars().allowsHitTesting(false))
         .opacity(appeared ? 1 : 0)
         .onAppear { withAnimation(.easeOut(duration: 0.6)) { appeared = true } }
-        .sheet(isPresented: $showingReview) {
-            ScrollView {
-                PlannerReviewCard(planner: planner, day: day, onOpen: { screen in
-                    showingReview = false
-                    onOpen(screen)
-                })
-                .padding(16)
-                .padding(.top, 12)
-            }
-            .scrollIndicators(.hidden)
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-            .presentationBackground(AppPalette.bgApp)
-        }
-        .preference(key: PlannerBusyKey.self, value: showingReview)
     }
 
     private func sleepSentence(plan: SleepPlan, now: Date) -> String {
@@ -181,7 +164,8 @@ struct PlannerNightSection: View {
                             .frame(width: 30, height: 30)
                             .background(AppPalette.lilac, in: Circle())
                     } else {
-                        Button("Kurz nachtragen") { showingReview = true }
+                        // Teil 17: derselbe geführte Ablauf wie im Abend-Intro, gespeichert beim logischen Vortag.
+                        Button("Kurz nachtragen") { guidedReview?(day, .night) }
                             .font(AppPalette.font(14, .bold))
                             .foregroundStyle(AppPalette.lilac)
                             .padding(.horizontal, 14)

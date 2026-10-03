@@ -19,8 +19,15 @@ struct CheckInEntry: Codable, Identifiable, Equatable {
     /// 1 (Mies) … 5 (Tief).
     var sleepFeel: Int?
     var sleepNotes: [String] = []
+    /// Teil 17: Woher die Antworten kommen ("tour", "nachholen").
+    var source: String?
 
     var id: String { day }
+
+    var hasAnswers: Bool {
+        fit != nil || mood != nil || tension != nil || sleepFeel != nil
+            || !sore.isEmpty || !yesterday.isEmpty || !dayAhead.isEmpty || !sleepNotes.isEmpty
+    }
 }
 
 /// Auswahlmöglichkeiten der vier Check-in-Schritte.
@@ -31,7 +38,7 @@ enum CheckInOptions {
     static let tensionWords = ["Gar nicht", "Etwas", "Deutlich", "Stark"]
 
     static let soreNone = "Keiner"
-    static let sore = [soreNone, "Beine", "Oberkörper", "Rücken", "Ganzkörper"]
+    static let sore = [soreNone, "Beine", "Oberkörper", "Rücken"]
     static let dayAhead = ["Wichtiger Termin", "Viel Arbeit", "Ruhiger Tag", "Frei"]
     static let yesterdayGroups: [(title: String, tags: [String])] = [
         ("Konsum", ["Alkohol", "Koffein nach 14 Uhr", "Spät gegessen", "Nikotin"]),
@@ -39,7 +46,38 @@ enum CheckInOptions {
         ("Zustand", ["Stressiger Tag", "Angeschlagen / krank", "Reise", "Nickerchen"]),
     ]
     static let sleepNone = "Nichts"
-    static let sleepNotes = ["Schwer eingeschlafen", "Nachts aufgewacht", "Zu früh wach", "Unruhig geträumt", sleepNone]
+    static let sleepNotes = ["Nachts aufgewacht", "Schwer eingeschlafen", "Zu früh wach"]
+
+    /// Kurzform eines Gestern-Tags für Chips ("Dehnen / Mobility" → "Dehnen").
+    static func shortTag(_ tag: String) -> String {
+        tag.components(separatedBy: " / ").first ?? tag
+    }
+
+    /// Teil 17: Schlüssel für das Feld `checkin` der Briefing-API.
+    static func apiKey(_ tag: String) -> String {
+        switch tag {
+        case "Nachts aufgewacht": return "woke"
+        case "Schwer eingeschlafen": return "lateSleep"
+        case "Zu früh wach": return "earlyWake"
+        case "Beine": return "legs"
+        case "Oberkörper": return "upper"
+        case "Rücken": return "back"
+        case "Ganzkörper": return "full"
+        case "Alkohol": return "alcohol"
+        case "Koffein nach 14 Uhr": return "lateCaffeine"
+        case "Spät gegessen": return "lateMeal"
+        case "Nikotin": return "nicotine"
+        case "Bildschirm im Bett": return "screenInBed"
+        case "Sauna": return "sauna"
+        case "Dehnen / Mobility": return "stretching"
+        case "Lesen": return "reading"
+        case "Stressiger Tag": return "stress"
+        case "Angeschlagen / krank": return "sick"
+        case "Reise": return "travel"
+        case "Nickerchen": return "nap"
+        default: return tag
+        }
+    }
 
     /// Aus den Schlafdaten abgeleiteter Tag für "Dein Einfluss".
     static let longInBedTag = "8+ Std. im Bett"
@@ -92,27 +130,20 @@ final class CheckInStore: ObservableObject {
         }
     }
 
-    /// Aufeinanderfolgende Tage mit Check-in bis einschließlich `date` (fehlt `date` selbst, ab dem Vortag).
-    func streak(until date: Date = Date(), calendar: Calendar = .current) -> Int {
-        let keys = Set(entries.map(\.day))
-        var day = calendar.startOfDay(for: date)
-        if !keys.contains(Self.dayKey(day)) {
-            day = calendar.date(byAdding: .day, value: -1, to: day) ?? day
-        }
-        var count = 0
-        while keys.contains(Self.dayKey(day)) {
-            count += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
-        }
-        return count
-    }
-
     // MARK: - Banner
 
-    /// Banner auf der Startseite: morgens, solange der heutige Check-in fehlt.
+    /// Teil 17: Die Fragen kamen heute schon in der Morgen-Tour vor (dann kein "Check-in nachholen", auch
+    /// wenn alle übersprungen wurden).
+    private static let askedKey = "hm.checkinAsked"
+
+    func markAsked(now: Date = Date()) {
+        defaults.set(Self.dayKey(now), forKey: Self.askedKey)
+    }
+
+    /// Zeile "Check-in nachholen" auf der Startseite: bis 12:00 (Ende der Phase Morgen), solange heute weder
+    /// geantwortet noch die Fragen in der Tour gesehen wurden.
     func showsBanner(now: Date = Date()) -> Bool {
-        CheckInDay.isMorningWindow(now) && todayEntry == nil
+        CheckInDay.isMorningWindow(now) && todayEntry == nil && defaults.string(forKey: Self.askedKey) != Self.dayKey(now)
     }
 }
 
@@ -138,7 +169,7 @@ enum CheckInDay {
     }
 }
 
-/// Texte aus den Check-in-Antworten (Briefing-Satz, Abschluss-Satz, Zusammenfassung für den KI-Coach).
+/// Texte aus den Check-in-Antworten (Briefing-Satz, "Deine Angaben", Zusammenfassung und `checkin` für den KI-Coach).
 enum CheckInText {
     /// Satz, der dem Fitness-Briefing vorangestellt wird (Briefing 7.3) – greift die heutigen Antworten auf.
     static func briefingSentence(for entry: CheckInEntry) -> String? {
@@ -166,6 +197,52 @@ enum CheckInText {
         return sentences.prefix(2).joined(separator: " ")
     }
 
+    /// Teil 17: Antworten als JSON-Feld `checkin` für die Briefing-API, z.B.
+    /// `{"sleep":4,"sleepNotes":["woke"],"body":4,"soreness":["legs"],"mood":4,"tension":2,"yesterday":["alcohol"]}`.
+    static func apiJSON(for entry: CheckInEntry) -> String {
+        var object: [String: Any] = [:]
+        if let sleepFeel = entry.sleepFeel { object["sleep"] = sleepFeel }
+        let notes = entry.sleepNotes.filter { $0 != CheckInOptions.sleepNone }
+        if !notes.isEmpty { object["sleepNotes"] = notes.map(CheckInOptions.apiKey) }
+        if let fit = entry.fit { object["body"] = fit }
+        let sore = entry.sore.filter { $0 != CheckInOptions.soreNone }
+        if !sore.isEmpty { object["soreness"] = sore.map(CheckInOptions.apiKey) }
+        if let mood = entry.mood { object["mood"] = mood }
+        // 1 (gar nicht) … 4 (stark), wie die übrigen Skalen ab 1.
+        if let tension = entry.tension { object["tension"] = tension + 1 }
+        if !entry.yesterday.isEmpty { object["yesterday"] = entry.yesterday.map(CheckInOptions.apiKey) }
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
+    }
+
+    /// Teil 17: "Deine Angaben" in der AyriAI-Einschätzung (Schlaf, Körper, Kopf, Gestern).
+    static func answerChips(for entry: CheckInEntry) -> [(icon: String, color: String, text: String)] {
+        var chips: [(icon: String, color: String, text: String)] = []
+        if let sleepFeel = entry.sleepFeel {
+            chips.append(("moon", "blue", "Schlaf: \(CheckInOptions.sleepWords[sleepFeel - 1].lowercased())"))
+        }
+        let sore = entry.sore.filter { $0 != CheckInOptions.soreNone }
+        if entry.fit != nil || !sore.isEmpty {
+            var text = "Körper: " + (entry.fit.map { CheckInOptions.fitWords[$0 - 1].lowercased() } ?? "–")
+            if !sore.isEmpty { text += " · " + sore.joined(separator: ", ") }
+            chips.append(("heart", "green", text))
+        }
+        if entry.mood != nil || entry.tension != nil {
+            var text = "Kopf: " + (entry.mood.map { CheckInOptions.moodWords[$0 - 1].lowercased() } ?? "–")
+            if let tension = entry.tension, tension > 0 {
+                text += " · " + CheckInOptions.tensionWords[tension].lowercased() + " angespannt"
+            }
+            chips.append(("sparkle", "lilac", text))
+        }
+        if !entry.yesterday.isEmpty {
+            let tags = entry.yesterday.map(CheckInOptions.shortTag)
+            let text = tags.enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercased() }.joined(separator: ", ")
+            chips.append(("moon", "gold", "Gestern: " + text))
+        }
+        return chips
+    }
+
     /// Kurzfassung der Antworten für den KI-Coach (Fitness-Briefing-Prompt).
     static func promptSummary(for entry: CheckInEntry) -> String {
         var parts: [String] = []
@@ -180,37 +257,6 @@ enum CheckInText {
         let notes = entry.sleepNotes.filter { $0 != CheckInOptions.sleepNone }
         if !notes.isEmpty { parts.append("Schlafnotizen: \(notes.joined(separator: ", "))") }
         return parts.joined(separator: "; ")
-    }
-
-    /// Personalisierter Satz auf dem Abschluss-Screen, z.B. "…dass du dich gut fühlst, die Beine aber noch spürst."
-    static func completionSentence(for entry: CheckInEntry) -> String {
-        var clauses: [String] = []
-        if let fit = entry.fit {
-            clauses.append("dass du dich \(CheckInOptions.fitWords[fit - 1].lowercased()) fühlst")
-        }
-        let sore = entry.sore.filter { $0 != CheckInOptions.soreNone }
-        if !sore.isEmpty {
-            let parts = sore.map { part -> String in
-                switch part {
-                case "Beine": return "die Beine"
-                case "Oberkörper": return "den Oberkörper"
-                case "Rücken": return "den Rücken"
-                default: return "den ganzen Körper"
-                }
-            }
-            let joined = parts.count > 1 ? parts.dropLast().joined(separator: ", ") + " und " + parts.last! : parts[0]
-            clauses.append(clauses.isEmpty ? "dass du \(joined) noch spürst" : "\(joined) aber noch spürst")
-        }
-        if let tension = entry.tension, tension >= 2 {
-            clauses.append("dass du heute angespannt bist")
-        }
-        guard !clauses.isEmpty else {
-            return "Dein Briefing berücksichtigt jetzt deine Antworten von heute."
-        }
-        var text = "Dein Briefing berücksichtigt jetzt, " + clauses[0]
-        if clauses.count > 1 { text += ", " + clauses[1] }
-        if clauses.count > 2 { text += " – und " + clauses[2] }
-        return text + "."
     }
 }
 

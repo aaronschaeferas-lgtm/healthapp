@@ -3,8 +3,9 @@ import SwiftUI
 /// Abend-Intro beim ersten Öffnen am Abend (Teil 8, `Abend-Intro.dc.html`): Nachthimmel mit sinkendem
 /// Sonnenuntergangs-Schein, die Aurora-Kugel (zugleich Ladeanzeige) verwandelt sich in den Mond, der zur
 /// Sichel wird; Sterne, Sternschnuppe, Begrüßung, Zeitleiste jetzt → Runterfahren → Bett → Wecker,
-/// Tagesbilanz und die Auswahl "Abend vorbereiten" (Planer) oder "Zum Dashboard". Alle Zeiten 1:1 aus der
-/// Vorlage. Die Mond-Verwandlung (ab 1,0 s) startet erst, wenn `dataReady` – höchstens 8 s Wartezeit.
+/// Tagesbilanz und die Auswahl "Tag abschließen · 1 Min." (Tagesrückblick, Teil 17) oder "Später · zum
+/// Dashboard". Alle Zeiten 1:1 aus der Vorlage. Die Mond-Verwandlung (ab 1,0 s) startet erst, wenn
+/// `dataReady` – höchstens 8 s Wartezeit.
 struct EveningIntroView: View {
     struct Content {
         let dateText: String
@@ -15,13 +16,11 @@ struct EveningIntroView: View {
         let steps: String
         let strain: String
         let top3: String
-        let routineDone: Int
-        let routineTotal: Int
     }
 
-    enum Choice { case planner, dashboard, weekPlan }
+    enum Choice { case review, dashboard }
 
-    /// Dritter Button "Woche planen" (Teil 10, sonntags ab 19 Uhr).
+    /// "Woche planen" (Teil 10, sonntags) – seit Teil 17 im Abschluss des Tagesrückblicks.
     struct WeekPlanOption {
         let weekNumber: Int
         let subtitle: String
@@ -31,8 +30,6 @@ struct EveningIntroView: View {
     let dataReady: Bool
     /// Position des Mond-Symbols im Abendroutine-Kasten (Ziel bei "Zum Dashboard").
     let dashboardTarget: CGRect
-    /// Wochenplanung anbieten (`nil` = nur Abend vorbereiten / Dashboard).
-    var weekPlan: WeekPlanOption? = nil
     /// Auswahl getroffen – Ziel öffnen (die Ebene animiert danach selbst aus).
     let onChoose: (Choice) -> Void
     /// Vollständig ausgeblendet.
@@ -222,7 +219,7 @@ struct EveningIntroView: View {
         var exitOpacity = 1.0
         if let choice {
             switch choice {
-            case .planner, .weekPlan:
+            case .review:
                 let e = UnitBezier(0.7, 0, 0.84, 0).solve(exit)
                 offset = CGSize(width: -size.width * 0.32 * e, height: -center.y * 1.1 * e)
                 exitScale = 1 + 1.6 * e
@@ -384,20 +381,16 @@ struct EveningIntroView: View {
         return VStack(spacing: 10) {
             RoutineChoiceCard(
                 kind: .evening,
-                subtitle: "Abendroutine \(content.routineDone)/\(content.routineTotal) · Tagesrückblick · Packliste für morgen",
+                subtitle: "4 kurze Fragen, dann Abendroutine",
                 sheen: reduceMotion ? nil : sheen.map { Self.ease.solve(min(1, $0)) },
-                action: { choose(.planner) }
+                title: "Tag abschließen · 1 Min.",
+                icon: "moon",
+                action: { choose(.review) }
             )
             .opacity(up1)
             .offset(y: 40 * (1 - up1))
 
-            if let weekPlan {
-                WeekPlanCard(weekNumber: weekPlan.weekNumber, subtitle: weekPlan.subtitle) { choose(.weekPlan) }
-                    .opacity(up2)
-                    .offset(y: 40 * (1 - up2))
-            }
-
-            GlassDashboardButton { choose(.dashboard) }
+            GlassDashboardButton(title: "Später · zum Dashboard") { choose(.dashboard) }
                 .opacity(up2)
                 .offset(y: 40 * (1 - up2))
         }
@@ -415,7 +408,8 @@ struct EveningIntroView: View {
 
 /// Der Mond: heller Verlauf, drei Krater, lila/blauer Lichthof; eine Scheibe bei (`mx` · Breite, 38 %)
 /// schneidet die Sichel aus (CSS-Maske `radial-gradient(circle at var(--mx) 38%, transparent 49%, …)`).
-private struct MoonView: View {
+/// Auch im Abschluss des Tagesrückblicks (Teil 17).
+struct MoonView: View {
     let mx: Double
     let clock: Double
     let animated: Bool

@@ -68,7 +68,8 @@ struct PlannerEveningSection: View {
         // direkt darunter (die Tagesbilanz-Karte ist entfallen).
         FocusSection("Rückblick", color: color) {
             VStack(alignment: .leading, spacing: 16) {
-                if state.closed {
+                // Aus dem Abend-Intro abgeschlossen: Antworten bleiben sichtbar und bearbeitbar (Teil 17).
+                if state.closed && state.reviewSource == nil {
                     closedRow.fadeUp(3)
                 } else {
                     PlannerReviewCard(planner: planner, day: day, onOpen: onOpen).fadeUp(3)
@@ -439,7 +440,18 @@ struct PlannerReviewCard: View {
     let day: Date
     let onOpen: (PremiumScreen) -> Void
 
+    @Environment(\.dayReviewRequest) private var guidedReview
+
     private var state: PlannerDayState { planner.state(for: day) }
+
+    /// Teil 17: Herkunft der Antworten als Hinweis ("aus dem Abend-Intro").
+    private var sourceHint: String? {
+        switch state.reviewSource {
+        case "intro": return "aus dem Abend-Intro"
+        case "nacht": return "nachgetragen"
+        default: return nil
+        }
+    }
 
     var body: some View { reviewCard }
 
@@ -463,12 +475,50 @@ struct PlannerReviewCard: View {
                 .buttonStyle(.plain)
                 .cardFrame("plan/screen-journal")
             }
+            if let sourceHint {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkle").font(.system(size: 11, weight: .bold))
+                    Text(sourceHint).font(AppPalette.font(12.5, .bold))
+                }
+                .foregroundStyle(AppPalette.lilac)
+                .padding(.top, -8)
+            } else if !state.hasJournalContent, let guidedReview {
+                // Noch nichts beantwortet: den Ablauf aus dem Abend-Intro anbieten.
+                Button { guidedReview(day, .planner) } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "moon").font(.system(size: 15, weight: .semibold))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Geführt beantworten").font(AppPalette.font(15, .bold))
+                            Text("4 kurze Fragen · 1 Min.").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(AppPalette.accentBlue)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 56)
+                    .background(AppPalette.accentBlue.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.25), lineWidth: 1))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            }
             Text("Wie war dein Tag?")
                 .font(AppPalette.font(15, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
             HStack(spacing: 6) {
                 ForEach(1...5, id: \.self) { mood in
                     moodButton(mood)
+                }
+            }
+            FlowLayout(spacing: 8, lineSpacing: 8) {
+                ForEach(DayReviewFlowView.tagOptions, id: \.self) { tag in
+                    IntroChip(title: tag, selected: (state.tags ?? []).contains(tag), color: AppPalette.age) {
+                        planner.update(day) { state in
+                            let next = IntroSelection.toggled(state.tags ?? [], tag)
+                            state.tags = next.isEmpty ? nil : next
+                        }
+                    }
                 }
             }
             question("Was lief heute gut?", initial: state.good, id: "good") { text in planner.update(day) { $0.good = text } }

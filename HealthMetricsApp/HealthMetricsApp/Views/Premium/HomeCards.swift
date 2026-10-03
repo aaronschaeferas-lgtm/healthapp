@@ -109,45 +109,35 @@ struct EveningMoonAnchorKey: PreferenceKey {
     }
 }
 
-/// "Morgen-Check-in offen" – bis 12:00, solange der heutige Check-in fehlt.
+/// Teil 17: schmale Zeile "Check-in nachholen · 30 Sek." – bis 12:00, wenn die Morgen-Tour (samt Fragen)
+/// übersprungen wurde.
 struct CheckInBanner: View {
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 14, weight: .bold))
+            HStack(spacing: 12) {
+                Image(systemName: "sparkle")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(AppPalette.fillSuccess)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 28, height: 28)
                     .background(AppPalette.fillSuccess.opacity(0.14), in: Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Morgen-Check-in offen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Text("4 Fragen · ca. 30 Sek.")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
-                }
+                (Text("Check-in nachholen").foregroundColor(AppPalette.textPrimary) + Text(" · 30 Sek.").foregroundColor(AppPalette.textSecondary))
+                    .font(AppPalette.font(14.5, .bold))
+                    .lineLimit(1)
                 Spacer(minLength: 8)
-                Text("Starten")
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.bgApp)
-                    .padding(.horizontal, 16)
-                    .frame(height: 36)
-                    .background(AppPalette.fillSuccess, in: Capsule())
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppPalette.textMuted)
             }
             .padding(.horizontal, 14)
-            .frame(height: 64)
-            .background(
-                LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.12), AppPalette.fillSuccess.opacity(0.03)], startPoint: .leading, endPoint: .trailing),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-            )
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.22), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .frame(height: 50)
+            .background(AppPalette.fillSuccess.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
-        .accessibilityLabel("Morgen-Check-in starten")
+        .accessibilityLabel("Check-in nachholen")
     }
 }
 

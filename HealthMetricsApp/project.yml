@@ -71,8 +71,8 @@ targets:
         NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus), deine Tageszeitleiste und die Wochenplanung mit AyriAI. Geplante Trainings werden nur auf deinen Wunsch in den Kalender eingetragen."
         NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
         # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
-        NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI diktieren kannst, wird deine Sprache in Text umgewandelt."
-        NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du eine Frage an AyriAI diktierst."
+        NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."
+        NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du diktierst – eine Frage an AyriAI oder deinen Tagesrückblick."
         NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft."
         # Teil 14: Schritte/Kadenz (Laufband, schwaches GPS) und Höhenmeter beim Cardio-Training.
         NSMotionUsageDescription: "Während eines Cardio-Trainings werden Schritte, Kadenz und Höhenmeter gemessen – auf dem Laufband auch die Distanz."

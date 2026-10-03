@@ -39,6 +39,8 @@ struct TourWelcomeStep: View {
 struct TourSleepStep: View {
     let t: Double
     let sleep: MorningTourData.Sleep?
+    /// Teil 17: Platz für die Frage-Karte unten – ohne Kacheln und Hinweis.
+    var compact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -54,9 +56,11 @@ struct TourSleepStep: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text("Std.")
+                    Text(compact ? "Std. · \(sleep.performance)" : "Std.")
                         .font(AppPalette.font(18, .semibold))
                         .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .padding(.top, 16)
                 .tourIn(t, 0.35)
@@ -86,32 +90,34 @@ struct TourSleepStep: View {
                         .foregroundStyle(AppPalette.textMuted)
                         .tourIn(t, 1.4)
                     }
-                    .padding(.top, 34)
+                    .padding(.top, compact ? 26 : 34)
                 }
 
-                HStack(spacing: 8) {
-                    TourMiniTile(label: "Leistung", value: sleep.performance, color: AppPalette.accentBlue).tourIn(t, 2.0)
-                    TourMiniTile(label: "Tiefschlaf", value: sleep.deep, color: AppPalette.fillSuccess).tourIn(t, 2.12)
-                    TourMiniTile(label: "Bedarf", value: sleep.need, color: AppPalette.textPrimary).tourIn(t, 2.24)
-                }
-                .padding(.top, 26)
+                if !compact {
+                    HStack(spacing: 8) {
+                        TourMiniTile(label: "Leistung", value: sleep.performance, color: AppPalette.accentBlue).tourIn(t, 2.0)
+                        TourMiniTile(label: "Tiefschlaf", value: sleep.deep, color: AppPalette.fillSuccess).tourIn(t, 2.12)
+                        TourMiniTile(label: "Bedarf", value: sleep.need, color: AppPalette.textPrimary).tourIn(t, 2.24)
+                    }
+                    .padding(.top, 26)
 
-                HStack(spacing: 10) {
-                    Image(systemName: "moon")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentBlue)
-                    (Text(sleep.hintPrefix) + Text(sleep.bedtime).bold() + Text(" ins Bett."))
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
+                    HStack(spacing: 10) {
+                        Image(systemName: "moon")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(AppPalette.accentBlue)
+                        (Text(sleep.hintPrefix) + Text(sleep.bedtime).bold() + Text(" ins Bett."))
+                            .font(AppPalette.font(13.5))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .background(AppPalette.accentBlue.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.2), lineWidth: 1))
+                    .padding(.top, 18)
+                    .tourIn(t, 2.5)
                 }
-                .padding(14)
-                .background(AppPalette.accentBlue.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.2), lineWidth: 1))
-                .padding(.top, 18)
-                .tourIn(t, 2.5)
             } else {
                 TourEmpty(text: "Für die letzte Nacht liegen noch keine Schlafdaten vor.", t: t)
             }
@@ -179,12 +185,16 @@ struct TourHypnogram: View {
 struct TourRecoveryStep: View {
     let t: Double
     let recovery: MorningTourData.Recovery?
+    /// Teil 17: Ring links, drei Werte rechts, ohne Balken – Platz für die Frage-Karte.
+    var compact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TourLabel(icon: "heart", text: "Erholung", color: AppPalette.fillSuccess)
                 .tourIn(t, 0.2)
-            if let recovery {
+            if let recovery, compact {
+                compactBody(recovery)
+            } else if let recovery {
                 let e = TourMotion.ease(t, delay: 0.5, duration: 1.8)
                 ZStack {
                     Circle()
@@ -266,6 +276,65 @@ struct TourRecoveryStep: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    private func compactBody(_ recovery: MorningTourData.Recovery) -> some View {
+        let e = TourMotion.ease(t, delay: 0.5, duration: 1.8)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 22) {
+                ZStack {
+                    Circle()
+                        .trim(from: 0, to: 0.75)
+                        .stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .rotationEffect(.degrees(135))
+                    Circle()
+                        .trim(from: 0, to: max(0.001, 0.75 * recovery.score / 100 * e))
+                        .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                        .rotationEffect(.degrees(135))
+                        .shadow(color: AppPalette.fillSuccess.opacity(0.6), radius: 10)
+                    VStack(spacing: 2) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text("\(Int((recovery.score * e).rounded()))")
+                                .font(AppPalette.font(56, .ultraLight))
+                                .tracking(-2.6)
+                                .monospacedDigit()
+                            Text("%")
+                                .font(AppPalette.font(22, .ultraLight))
+                                .foregroundStyle(AppPalette.textSecondary)
+                        }
+                        .foregroundStyle(AppPalette.textPrimary)
+                        PremiumLabel(text: recovery.status, color: AppPalette.fillSuccess, size: 9.5)
+                    }
+                }
+                .frame(width: 150, height: 150)
+                .tourIn(t, 0.3)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(recovery.factors.prefix(3).enumerated()), id: \.element.id) { index, factor in
+                        VStack(alignment: .leading, spacing: 3) {
+                            PremiumLabel(text: factor.title, size: 9.5)
+                            Text(factor.value)
+                                .font(AppPalette.font(19, .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(index == 0 ? factor.color : AppPalette.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .tourIn(t, 1.0 + 0.15 * Double(index))
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 22)
+
+            Text(recovery.headline)
+                .font(AppPalette.font(22, .semibold))
+                .tracking(-0.44)
+                .foregroundStyle(AppPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 26)
+                .tourIn(t, 1.3)
+        }
+    }
 }
 
 // MARK: - 4 · Vitalzeichen
@@ -273,6 +342,8 @@ struct TourRecoveryStep: View {
 struct TourVitalsStep: View {
     let t: Double
     let vitals: MorningTourData.Vitals
+    /// Teil 17: drei Spalten, kleinere Kacheln – Platz für die Frage-Karte.
+    var compact = false
 
     private static let red = Color(hex: "FF7A7A")
 
@@ -298,13 +369,13 @@ struct TourVitalsStep: View {
             .padding(.top, 14)
             .tourIn(t, 0.35)
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: compact ? 8 : 10), count: compact ? 3 : 2), spacing: compact ? 8 : 10) {
                 ForEach(Array(vitals.tiles.enumerated()), id: \.element.id) { index, vital in
                     tile(vital)
                         .tourPop(t, 0.9 + 0.14 * Double(index))
                 }
             }
-            .padding(.top, 26)
+            .padding(.top, compact ? 20 : 26)
 
             if let hint = vitals.hint {
                 HStack(alignment: .top, spacing: 10) {
@@ -330,7 +401,40 @@ struct TourVitalsStep: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private func tile(_ vital: MorningTourData.Vital) -> some View {
+        if compact { compactTile(vital) } else { fullTile(vital) }
+    }
+
+    private func compactTile(_ vital: MorningTourData.Vital) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            PremiumLabel(text: vital.label, size: 9)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(vital.value)
+                    .font(AppPalette.font(22, .light))
+                    .tracking(-0.6)
+                    .monospacedDigit()
+                    .foregroundStyle(vital.isAbnormal ? Self.red : AppPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if !vital.unit.isEmpty {
+                    Text(vital.unit)
+                        .font(AppPalette.font(10.5))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
+        .shadow(color: vital.isAbnormal ? Self.red.opacity(0.4) : .clear, radius: 12)
+    }
+
+    private func fullTile(_ vital: MorningTourData.Vital) -> some View {
         let iconColor: Color = vital.isAbnormal ? Self.red : (vital.state == .typical || vital.state == nil ? AppPalette.fillSuccess : AppPalette.accentBlue)
         let icon = vital.isAbnormal ? (vital.state?.icon ?? "exclamationmark") : "checkmark"
         return VStack(alignment: .leading, spacing: 10) {
@@ -455,9 +559,7 @@ struct TourDayStep: View {
 struct TourAskStep: View {
     let t: Double
     let paused: Bool
-    let canCheckIn: Bool
     let onYes: () -> Void
-    let onCheckIn: () -> Void
     let onNo: () -> Void
 
     var body: some View {
@@ -475,7 +577,7 @@ struct TourAskStep: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .tourIn(t, 0.7)
-                    Text("Auf Basis von Schlaf, Erholung, Vitalwerten und deinem Tag.")
+                    Text("Auf Basis von Schlaf, Erholung, Vitalwerten, deinem Tag und deinen Angaben.")
                         .font(AppPalette.font(14.5))
                         .lineSpacing(3)
                         .multilineTextAlignment(.center)
@@ -498,18 +600,6 @@ struct TourAskStep: View {
                     .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle())
-                if canCheckIn {
-                    Button(action: onCheckIn) {
-                        Text("Erst Check-in machen · 30 Sek.")
-                            .font(AppPalette.font(14.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-                    }
-                    .buttonStyle(PlayfulPressStyle())
-                }
                 Button(action: onNo) {
                     Text("Nein, danke")
                         .font(AppPalette.font(14, .semibold))
@@ -541,12 +631,16 @@ struct TourAnswerStep: View {
     let paused: Bool
     let state: TourAIState
     let keyPoints: [MorningTourData.KeyPoint]
+    /// Teil 17: Antworten aus der Tour ("Deine Angaben").
+    let answers: CheckInEntry?
     /// Stand der Morgenroutine (Los-Check) für die Karte "Morgen vorbereiten".
     let routineDone: Int
     let routineTotal: Int
     let onMorning: () -> Void
     let onDashboard: () -> Void
     let onRegenerate: () -> Void
+    /// Teil 17: zurück zur ersten Frage (Schlaf).
+    let onEditAnswers: () -> Void
 
     private static let red = Color(hex: "FF7A7A")
     private static let timeFormatter: DateFormatter = {
@@ -562,9 +656,13 @@ struct TourAnswerStep: View {
         VStack(alignment: .leading, spacing: 0) {
             header.tourIn(t, 0.1)
             ScrollView {
-                content
-                    .padding(.top, 28)
-                    .padding(.bottom, 12)
+                VStack(alignment: .leading, spacing: 0) {
+                    answerChips
+                    content
+                        .padding(.top, 24)
+                }
+                .padding(.top, 20)
+                .padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
             buttons
@@ -584,6 +682,44 @@ struct TourAnswerStep: View {
                     .monospacedDigit()
                     .foregroundStyle(AppPalette.textMuted)
             }
+        }
+    }
+
+    /// "Deine Angaben": Schlaf, Körper, Kopf, Gestern als Chips.
+    @ViewBuilder
+    private var answerChips: some View {
+        let chips = answers.map { CheckInText.answerChips(for: $0) } ?? []
+        if !chips.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                PremiumLabel(text: "Deine Angaben", size: 10.5)
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
+                        HStack(spacing: 7) {
+                            Image(systemName: chip.icon)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Self.chipColor(chip.color))
+                            Text(chip.text)
+                                .font(AppPalette.font(13.5, .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 13)
+                        .frame(height: 36)
+                        .background(Color.white.opacity(0.05), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    }
+                }
+            }
+            .tourIn(t, 0.25)
+        }
+    }
+
+    private static func chipColor(_ name: String) -> Color {
+        switch name {
+        case "blue": return AppPalette.accentBlue
+        case "green": return AppPalette.fillSuccess
+        case "lilac": return AppPalette.lilac
+        default: return AppPalette.age
         }
     }
 
@@ -703,8 +839,11 @@ struct TourAnswerStep: View {
                 action: onMorning
             )
             GlassDashboardButton(action: onDashboard)
-            if let extra {
-                secondaryButton(extra.title, action: extra.action)
+            HStack(spacing: 0) {
+                secondaryButton("Angaben ändern", action: onEditAnswers)
+                if let extra {
+                    secondaryButton(extra.title, action: extra.action)
+                }
             }
         }
     }

@@ -113,7 +113,7 @@ struct PlannerView: View {
         case .night:
             PlannerNightSection(
                 planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
-                info: info, onToast: onToast, onOpen: onOpen
+                info: info
             )
         }
     }

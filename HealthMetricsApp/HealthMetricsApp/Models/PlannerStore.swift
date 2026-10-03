@@ -40,6 +40,11 @@ struct PlannerDayState: Codable, Equatable {
     var closed = false
     /// Vorsatz bereits an den Folgetag übergeben.
     var handedOver = false
+    /// Teil 17: "Was hat den Tag geprägt?" (Arbeit, Training …) – optional, damit ältere Tage weiter lesbar sind.
+    var tags: [String]?
+    /// Teil 17: Woher der Tagesrückblick kommt ("intro", "planer", "nacht") und wann er gespeichert wurde.
+    var reviewSource: String?
+    var reviewSavedAt: Date?
 
     var hasJournalContent: Bool {
         mood != nil || !good.trimmed.isEmpty || !grateful.trimmed.isEmpty || !tomorrow.trimmed.isEmpty

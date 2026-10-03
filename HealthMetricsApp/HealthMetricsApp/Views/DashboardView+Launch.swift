@@ -45,7 +45,6 @@ extension DashboardView {
         let plan = sleepPlan
         let state = plannerStore.state(for: plannerPhase.logicalDay)
         let strain = dataStore.todayStrain
-        let progress = eveningRoutineProgress
         return EveningIntroView.Content(
             dateText: PremiumFormat.headerDate(now),
             greeting: name.isEmpty ? "Guten Abend" : "Guten Abend, \(name)",
@@ -54,9 +53,7 @@ extension DashboardView {
             wake: plan.wake,
             steps: strain?.steps.map { PremiumFormat.num($0) } ?? "–",
             strain: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–",
-            top3: state.top3.isEmpty ? "–" : "\(state.top3.filter(\.done).count)/\(state.top3.count)",
-            routineDone: progress.done,
-            routineTotal: progress.total
+            top3: state.top3.isEmpty ? "–" : "\(state.top3.filter(\.done).count)/\(state.top3.count)"
         )
     }
 
@@ -64,18 +61,84 @@ extension DashboardView {
         eveningDate = CheckInDay.key(Self.eveningDay(now))
         homeResetToken += 1
         switch choice {
-        case .planner:
-            visitedTabs.insert(.plan)
-            tabRaw = RootTab.plan.rawValue
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
+        case .review:
+            // Teil 17: "Tag abschließen" → Tagesrückblick; dahinter baut sich die Startseite auf.
+            tabRaw = RootTab.today.rawValue
+            openDayReview(day: plannerPhase.logicalDay, origin: .intro)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { homeRevealed = true }
         case .dashboard:
             tabRaw = RootTab.today.rawValue
             homeRevealed = true
-        case .weekPlan:
-            tabRaw = RootTab.today.rawValue
-            homeRevealed = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { openWeekPlan() }
         }
+    }
+
+    // MARK: - Tagesrückblick (Teil 17)
+
+    func openDayReview(day: Date, origin: DayReviewRequest.Origin) {
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.45)) {
+            reviewRequest = DayReviewRequest(day: day, origin: origin)
+        }
+    }
+
+    func closeDayReview() {
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.2 : 0.4)) { reviewRequest = nil }
+    }
+
+    /// Tageszahlen, Vorschläge ("Aus deinem Tag") und Abendroutine für den Tagesrückblick eines (logischen) Tags.
+    func dayReviewContext(for day: Date) -> DayReviewFlowView.Context {
+        let calendar = Calendar.current
+        let state = plannerStore.state(for: day)
+        let strain = dataStore.strainHistory.last { calendar.isDate($0.date, inSameDayAs: day) }
+        let recovery = dataStore.recoveryHistory.last { calendar.isDate($0.date, inSameDayAs: day) }
+        let doneTop3 = state.top3.filter(\.done).count
+
+        var good: [IntroSuggestion] = []
+        for row in workoutRows where calendar.isDate(row.date, inSameDayAs: day) {
+            let title = row.title.trimmed
+            guard !title.isEmpty else { continue }
+            if row.type.isStrength {
+                good.append(IntroSuggestion(title.lowercased().contains("training") ? "\(title) durchgezogen" : "\(title)-Training durchgezogen"))
+            } else {
+                good.append(IntroSuggestion("\(title) erledigt"))
+            }
+        }
+        if let steps = strain?.steps, steps >= 1000 {
+            good.append(IntroSuggestion("\(PremiumFormat.num(steps)) Schritte"))
+        }
+        if doneTop3 > 0 {
+            good.append(IntroSuggestion("Top 3: \(doneTop3) erledigt"))
+        }
+
+        var tomorrow: [IntroSuggestion] = state.top3.filter { !$0.done }.prefix(2).map {
+            IntroSuggestion("Offen: \($0.title)", text: $0.title)
+        }
+        if let nextDay = calendar.date(byAdding: .day, value: 1, to: day) {
+            // Nach Mitternacht ist "morgen" schon der heutige Kalendertag.
+            let events = calendar.isDate(nextDay, inSameDayAs: now) ? calendarService.today : calendarService.tomorrow
+            let context = PlannerDayContext(date: nextDay, events: events, weather: nil, routines: plannerStore.routines)
+            if let first = context.training ?? context.timedEvents.first {
+                let text = "\(PlannerDayContext.shortTitle(first.title)) \(PremiumFormat.time(first.start))"
+                tomorrow.append(IntroSuggestion(text))
+            }
+        }
+        tomorrow += state.thoughts.prefix(2).map { IntroSuggestion($0.text) }
+
+        let steps = plannerStore.routines.evening
+        let routineDone = steps.filter { state.checks["e:" + $0.id.uuidString] == true }.count
+        let plan = sleepPlan
+        return DayReviewFlowView.Context(
+            recovery: recovery.map { "\(Int($0.recoveryScore.rounded())) %" } ?? "–",
+            strain: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–",
+            calories: strain?.activeEnergyBurned.map { PremiumFormat.num($0) } ?? "–",
+            top3: state.top3.isEmpty ? "–" : "\(doneTop3)/\(state.top3.count)",
+            goodSuggestions: Array(good.prefix(4)),
+            tomorrowSuggestions: Array(tomorrow.prefix(4)),
+            routineDone: routineDone,
+            routineTotal: steps.count,
+            bedtime: plan.bedtime,
+            wake: plan.wake,
+            weekPlan: eveningWeekPlanOption
+        )
     }
 
     /// Abendroutine-Kasten: ab Beginn der Planer-Phase Abend, solange die Routine offen und der Tag nicht
@@ -186,7 +249,6 @@ extension DashboardView {
             Feedback.play(.plan)
         }
         homeResetToken += 1
-        tourCheckInActive = false
         homeRevealed = true
         launch = .idle
     }
