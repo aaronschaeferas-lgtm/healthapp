@@ -23,6 +23,10 @@ enum CardMotion {
 final class CardFrames {
     static let shared = CardFrames()
     private(set) var frames: [String: CGRect] = [:]
+    /// Sichtbarer Bereich der App in Bildschirm-Koordinaten (Ausgangselemente außerhalb zählen nicht).
+    private(set) var screen: CGRect = .zero
+
+    func setScreen(_ frame: CGRect) { screen = frame }
 
     func set(_ frame: CGRect?, for id: String) { frames[id] = frame }
 
@@ -38,9 +42,11 @@ extension View {
     func cardFrame(_ id: String) -> some View {
         background(
             GeometryReader { proxy in
+                // Direkt beim Messen eintragen statt per `onChange`: Während der Spur-Animation ändert sich der
+                // Rahmen jedes Bild (teils mehrfach) – `onChange` meldete dann "tried to update multiple times
+                // per frame". `CardFrames` zeichnet nichts neu, der Eintrag ist also frei von Nebenwirkungen.
+                let _ = CardFrames.shared.set(proxy.frame(in: .global), for: id)
                 Color.clear
-                    .onAppear { CardFrames.shared.set(proxy.frame(in: .global), for: id) }
-                    .onChange(of: proxy.frame(in: .global)) { _, frame in CardFrames.shared.set(frame, for: id) }
                     .onDisappear { CardFrames.shared.set(nil, for: id) }
             }
         )

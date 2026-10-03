@@ -308,7 +308,7 @@ extension DashboardView {
         let frames = CardFrames.shared
         // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
         let prefix = tab.rawValue + "/"
-        let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: viewport)
+        let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
         screenSource = source
 
         let animation: Animation = reduceMotion ? .easeInOut(duration: 0.15) : (source == nil ? PremiumMotion.push : CardMotion.open)

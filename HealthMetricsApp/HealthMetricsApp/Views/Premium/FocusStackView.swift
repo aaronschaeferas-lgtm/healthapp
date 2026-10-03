@@ -388,7 +388,9 @@ struct FocusStackView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 GeometryReader { proxy in
-                    Color.clear.preference(key: FocusHeightKey.self, value: [section.id: proxy.size.height])
+                    // Auf ganze Punkte gerundet: Bruchteile, die zwischen zwei Layout-Durchgängen schwanken, lösten
+                    // sonst "Bound preference … tried to update multiple times per frame" aus.
+                    Color.clear.preference(key: FocusHeightKey.self, value: [section.id: proxy.size.height.rounded()])
                 }
             )
             .allowsHitTesting(focused && !tapsBlocked)

@@ -61,8 +61,6 @@ struct DashboardView: View {
     @State var screenSource: CGRect?
     /// Fortschritt der Wischgeste vom linken Rand (0…1) – die Startseite tritt dabei wieder hervor.
     @State var screenEdgeProgress: CGFloat = 0
-    /// Sichtbarer Bereich in Bildschirm-Koordinaten (Ausgangskarten außerhalb zählen nicht).
-    @State var viewport: CGRect = .zero
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// Zwischenspeicher für `dayValues`.
     @State var dayMemo = DayValuesMemo()
@@ -339,9 +337,10 @@ struct DashboardView: View {
         .environment(\.askAyriModel, askModel)
         .background(
             GeometryReader { proxy in
+                // Sichtbarer Bereich nur für "Karte wird Seite" – bewusst kein @State (jede Änderung, z.B. durch
+                // die Tastatur, hätte die ganze Oberfläche neu gezeichnet).
+                let _ = CardFrames.shared.setScreen(proxy.frame(in: .global))
                 Color.clear
-                    .onAppear { viewport = proxy.frame(in: .global) }
-                    .onChange(of: proxy.frame(in: .global)) { _, frame in viewport = frame }
             }
             .ignoresSafeArea()
         )
