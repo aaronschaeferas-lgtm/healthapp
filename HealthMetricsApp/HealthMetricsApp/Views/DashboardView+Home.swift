@@ -101,7 +101,8 @@ extension DashboardView {
                 userProfile: dataStore.userProfile,
                 goalsStore: fitnessGoalsStore,
                 nutritionGoalStore: nutritionGoalStore,
-                onSaveWeight: { kg in await viewModel.saveWeight(kg) }
+                onSaveWeight: { kg in await viewModel.saveWeight(kg) },
+                onOpenNutrition: { openScreen(.nutrition) }
             )
         case .vital:
             VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
@@ -374,6 +375,16 @@ extension DashboardView {
             )
         case .routines:
             RoutinesScreen(planner: plannerStore, windDown: sleepPlan.windDown, onToast: { toast.show($0) }, onClose: close)
+        case .nutrition:
+            NutritionView(
+                store: NutritionStore.shared,
+                goals: nutritionGoalStore,
+                profile: dataStore.userProfile,
+                weightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
+                strainHistory: dataStore.strainHistory,
+                training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
+                onClose: close
+            )
         }
     }
 }

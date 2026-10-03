@@ -8,7 +8,7 @@ import SwiftUI
 /// lesend mit Fortschrittsanzeige – die Zielwerte selbst bleiben in den Einstellungen editierbar
 /// (`AppSettingsView`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst keine eigene Zeile mehr
 /// haben (nur noch in den Einstellungen sichtbar). Tippen auf eine Zeile öffnet die zugehörige
-/// Vollbild-Detailansicht (`GoalDetailView`).
+/// Vollbild-Detailansicht (`GoalDetailView`), die Zeile "Kalorien" seit Teil 16 die Seite "Ernährung".
 struct TrendCard: View {
     let recoveryHistory: [RecoveryMetrics]
     let strainHistory: [StrainMetrics]
@@ -21,7 +21,10 @@ struct TrendCard: View {
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu. Wird nur
     /// in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht direkt hier.
     let onSaveWeight: (Double) async -> Void
+    /// Teil 16: öffnet "Ernährung".
+    let onOpenNutrition: () -> Void
 
+    @ObservedObject private var nutrition = NutritionStore.shared
     @State private var activeDetail: GoalCardPalette.Accent?
     /// Teil 12: Zeile wächst zur Detailseite (Zoom-Übergang).
     @Namespace private var zoom
@@ -31,9 +34,11 @@ struct TrendCard: View {
     }
 
     private var todaySteps: Double? { strainHistory.last?.steps }
-    /// Über `reliableDietaryEnergyConsumed` statt direkt – für den laufenden Tag ist das immer der echte
-    /// Wert (die 1.000-kcal-Schwelle greift erst nach Tagesende, siehe `StrainMetrics`).
-    private var todayCalories: Double? { strainHistory.last?.reliableDietaryEnergyConsumed }
+    /// Gegessen am logischen Tag (Ernährungstagebuch, Teil 16).
+    private var todayCalories: Double? {
+        let key = NutritionStore.dayKey(for: Date())
+        return nutrition.entries(on: key).isEmpty ? nil : nutrition.totals(on: key).kcal
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -76,8 +81,8 @@ struct TrendCard: View {
                     progress: ratioGoalProgress(current: todayCalories, target: nutritionGoalStore.calorieGoal)
                 )
                 .contentShape(Rectangle())
-                .onTapGesture { activeDetail = .calories }
-                .cardSource("goal-calories", in: zoom)
+                .onTapGesture { onOpenNutrition() }
+                .cardFrame("today/screen-nutrition")
             }
         }
         .goalGlassCard()
@@ -88,7 +93,6 @@ struct TrendCard: View {
                 strainHistory: strainHistory,
                 userProfile: userProfile,
                 goalsStore: goalsStore,
-                nutritionGoalStore: nutritionGoalStore,
                 onSaveWeight: onSaveWeight
             )
             .cardDestination("goal-\(accent)", in: zoom)

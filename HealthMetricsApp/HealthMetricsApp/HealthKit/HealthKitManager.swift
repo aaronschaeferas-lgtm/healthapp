@@ -54,12 +54,18 @@ final class HealthKitManager: HealthDataProvider {
         let identifiers: [HKQuantityTypeIdentifier] = [
             .bodyMass, .heartRateVariabilitySDNN, .heartRate, .activeEnergyBurned,
             .distanceWalkingRunning, .distanceCycling, .distanceSwimming,
-        ]
+        ] + Self.foodTypes
         var types = Set<HKSampleType>(identifiers.compactMap { HKObjectType.quantityType(forIdentifier: $0) })
         types.insert(HKObjectType.workoutType())
         types.insert(HKSeriesType.workoutRoute())
         return types
     }
+
+    /// Teil 16: Nährwerte, die die App als Nahrung (`HKCorrelation` .food) schreibt.
+    private static let foodTypes: [HKQuantityTypeIdentifier] = [
+        .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal,
+        .dietaryFatSaturated, .dietarySugar, .dietaryFiber, .dietarySodium,
+    ]
 
     private var readTypes: Set<HKObjectType> {
         let quantityIdentifiers: [HKQuantityTypeIdentifier] = [
@@ -510,25 +516,56 @@ final class HealthKitManager: HealthDataProvider {
     /// Über Health (App/Drittanbieter wie MyFitnessPal) erfasste konsumierte Kalorien eines Tages. Die
     /// einzige Metrik, die dauerhaft über Apple Health läuft – die Google Health API hat dafür keinen
     /// Lese-Scope (siehe `GoogleHealthConfig`).
-    func fetchDietaryEnergy(from start: Date, to end: Date) async throws -> Double? {
+    ///
+    /// Teil 16: Standardmäßig nur, was diese App selbst geschrieben hat (das Ernährungstagebuch ist die
+    /// Quelle) – `onlyThisApp: false` nur für die einmalige Übernahme früherer Werte.
+    func fetchDietaryEnergy(from start: Date, to end: Date, onlyThisApp: Bool = true) async throws -> Double? {
         let type = HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed)!
-        let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: start, to: end), options: .cumulativeSum)
+        var filter = predicate(from: start, to: end)
+        if onlyThisApp {
+            filter = NSCompoundPredicate(andPredicateWithSubpredicates: [filter, HKQuery.predicateForObjects(from: HKSource.default())])
+        }
+        let stats = try await runStatisticsQuery(type: type, predicate: filter, options: .cumulativeSum)
         return stats?.sumQuantity()?.doubleValue(for: .kilocalorie())
     }
 
-    /// Makronährstoffe (Protein/Kohlenhydrate/Fett) in Gramm, sofern die nutzereigene Ernährungs-App
-    /// diese mit erfasst (nicht jede tut das – dann bleiben die Werte `nil`).
-    func fetchMacros(from start: Date, to end: Date) async throws -> (protein: Double?, carbs: Double?, fat: Double?) {
-        async let proteinTask = runStatisticsQuery(type: HKObjectType.quantityType(forIdentifier: .dietaryProtein)!, predicate: predicate(from: start, to: end), options: .cumulativeSum)
-        async let carbsTask = runStatisticsQuery(type: HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates)!, predicate: predicate(from: start, to: end), options: .cumulativeSum)
-        async let fatTask = runStatisticsQuery(type: HKObjectType.quantityType(forIdentifier: .dietaryFatTotal)!, predicate: predicate(from: start, to: end), options: .cumulativeSum)
-        let gram = HKUnit.gram()
-        let (protein, carbs, fat) = try await (proteinTask, carbsTask, fatTask)
-        return (
-            protein?.sumQuantity()?.doubleValue(for: gram),
-            carbs?.sumQuantity()?.doubleValue(for: gram),
-            fat?.sumQuantity()?.doubleValue(for: gram)
+    /// Teil 16: Speichert einen Eintrag des Ernährungstagebuchs als Nahrung (Energie + Makros + Ballaststoffe,
+    /// Zucker, gesättigte Fettsäuren, Natrium aus Salz) und liefert die Kennung zum späteren Löschen.
+    func saveFood(_ entry: FoodEntry) async throws -> UUID? {
+        guard let foodType = HKCorrelationType.correlationType(forIdentifier: .food) else { return nil }
+        let date = entry.ts
+        let metadata: [String: Any] = [HKMetadataKeyFoodType: entry.name, HKMetadataKeyExternalUUID: entry.id.uuidString]
+        var samples = Set<HKSample>()
+        func add(_ identifier: HKQuantityTypeIdentifier, _ value: Double?, _ unit: HKUnit) {
+            guard let value, value > 0, let type = HKObjectType.quantityType(forIdentifier: identifier),
+                  healthStore.authorizationStatus(for: type) == .sharingAuthorized else { return }
+            samples.insert(HKQuantitySample(type: type, quantity: HKQuantity(unit: unit, doubleValue: value), start: date, end: date, metadata: metadata))
+        }
+        add(.dietaryEnergyConsumed, entry.kcal, .kilocalorie())
+        add(.dietaryProtein, entry.protein, .gram())
+        add(.dietaryCarbohydrates, entry.carbs, .gram())
+        add(.dietaryFatTotal, entry.fat, .gram())
+        add(.dietaryFatSaturated, entry.satFat, .gram())
+        add(.dietarySugar, entry.sugar, .gram())
+        add(.dietaryFiber, entry.fiber, .gram())
+        // Salz = Natrium × 2,5
+        add(.dietarySodium, entry.salt.map { $0 / 2.5 }, .gram())
+        guard !samples.isEmpty else { return nil }
+        let correlation = HKCorrelation(type: foodType, start: date, end: date, objects: samples, metadata: metadata)
+        try await healthStore.save(correlation)
+        return correlation.uuid
+    }
+
+    /// Teil 16: Entfernt eine zuvor gespeicherte Nahrung samt ihrer Einzelwerte.
+    func deleteFood(_ id: UUID) async {
+        guard let foodType = HKCorrelationType.correlationType(forIdentifier: .food) else { return }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.correlation(type: foodType, predicate: HKQuery.predicateForObject(with: id))],
+            sortDescriptors: [], limit: 1
         )
+        guard let correlation = try? await descriptor.result(for: healthStore).first else { return }
+        let objects: [HKObject] = [correlation] + Array(correlation.objects)
+        try? await healthStore.delete(objects)
     }
 
     // MARK: - Workouts

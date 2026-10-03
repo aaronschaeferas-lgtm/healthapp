@@ -8,6 +8,8 @@ enum PremiumScreen: Identifiable, Equatable {
     case journal, routines
     /// Einzelner Journal-Eintrag ("yyyy-MM-dd").
     case journalEntry(String)
+    /// Teil 16: Ernährung (ersetzt die frühere Kalorien-Detailseite).
+    case nutrition
 
     var id: String {
         switch self {
@@ -20,6 +22,7 @@ enum PremiumScreen: Identifiable, Equatable {
         case .journal: return "journal"
         case .routines: return "routines"
         case .journalEntry(let key): return "journal-" + key
+        case .nutrition: return "nutrition"
         }
     }
 }
