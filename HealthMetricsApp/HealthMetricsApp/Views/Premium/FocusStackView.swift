@@ -143,8 +143,10 @@ struct FocusStackView: View {
     /// Erster Bereich der Gruppe im Fokus (Index in `sections`, immer ein Gruppenanfang).
     @State private var focus = 0
     @State private var heights: [Int: CGFloat] = [:]
-    /// Anfänge der Gruppen (Indizes in `sections`); leer = noch nicht gruppiert (jeder Bereich für sich).
+    /// Anfänge der Gruppen (Indizes in `sections`); gilt nur für die Bereiche, für die sie berechnet wurden
+    /// (`groupedSignature`) – sonst steht jeder Bereich für sich.
     @State private var groupStarts: [Int] = []
+    @State private var groupedSignature: [String] = []
     /// Zuletzt gemessene nutzbare Höhe (für die Gruppierung außerhalb des `GeometryReader`).
     @State private var viewport: CGFloat = 0
     @State private var drag: CGFloat = 0
@@ -289,10 +291,14 @@ struct FocusStackView: View {
         sections.map { "\($0.title)|\($0.standalone)" }
     }
 
-    /// Gruppen als Bereiche von Indizes in `sections` (lückenlos, aufsteigend).
+    /// Gruppen als Bereiche von Indizes in `sections` (lückenlos, aufsteigend). Solange (noch) keine
+    /// Gruppierung für genau diese Bereiche vorliegt, steht jeder Bereich für sich – nie alles in einem.
     private var groups: [Range<Int>] {
         let count = sections.count
         guard count > 0 else { return [] }
+        guard !groupStarts.isEmpty, groupedSignature == layoutSignature else {
+            return (0..<count).map { $0..<($0 + 1) }
+        }
         var starts = groupStarts.filter { $0 > 0 && $0 < count }
         starts.insert(0, at: 0)
         // Der Fokus ist immer ein Gruppenanfang.
@@ -353,7 +359,9 @@ struct FocusStackView: View {
     /// Neu gruppieren, ohne die Gruppe im Fokus aufzuteilen (Layout der Spur bleibt gleich).
     private func regroup() {
         let next = packedStarts(keeping: group(focusGroup))
+        let signature = layoutSignature
         if next != groupStarts { groupStarts = next }
+        if signature != groupedSignature { groupedSignature = signature }
     }
 
     // MARK: Karten
@@ -511,6 +519,7 @@ struct FocusStackView: View {
         let target = all[index]
         let coming = target.lowerBound < focus
         let starts = packedStarts(keeping: target)
+        let signature = layoutSignature
         withAnimation(trackAnimation) {
             isDragging = false
             drag = 0
@@ -518,6 +527,7 @@ struct FocusStackView: View {
             inner = coming ? -10_000 : 0
             focus = target.lowerBound
             groupStarts = starts
+            groupedSignature = signature
         }
     }
 
