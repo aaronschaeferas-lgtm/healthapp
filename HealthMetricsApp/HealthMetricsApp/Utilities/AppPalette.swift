@@ -229,12 +229,6 @@ extension View {
     func subTile(padding: CGFloat = 14, cornerRadius: CGFloat = AppPalette.radiusSub) -> some View {
         modifier(SubTileStyle(padding: padding, cornerRadius: cornerRadius))
     }
-
-    /// Kleiner, weicher Schwebe-Schatten für Buttons/Chips außerhalb von `playfulCard` (z.B. die drei
-    /// Metrik-Ringe). `compositingGroup()` aus demselben Grund wie in `PlayfulCardStyle`.
-    func playfulShadow(offset: CGFloat = 3) -> some View {
-        compositingGroup().shadow(color: .black.opacity(0.4), radius: offset * 3, x: 0, y: offset)
-    }
 }
 
 // MARK: - Animationen
@@ -259,12 +253,6 @@ struct PlayfulPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? scale : 1)
             .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.25), value: configuration.isPressed)
-    }
-}
-
-extension View {
-    func playfulPress(scale: CGFloat = 0.97) -> some View {
-        buttonStyle(PlayfulPressStyle(scale: scale))
     }
 }
 

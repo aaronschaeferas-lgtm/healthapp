@@ -570,6 +570,8 @@ struct HomeEditPress: ViewModifier {
     @State private var progress: CGFloat = 0
     @State private var generation = 0
     @State private var keyboardVisible = false
+    /// Diese Berührung wurde schon ausgewertet (gestartet oder abgebrochen) – erst ein neuer Finger startet neu.
+    @State private var handled = false
 
     private static let duration: Double = 0.5
     private static let ringDelay: Double = 0.12
@@ -599,15 +601,19 @@ struct HomeEditPress: ViewModifier {
                     DragGesture(minimumDistance: 0)
                         .updating($touching) { _, state, _ in state = true }
                         .onChanged { value in
-                            if location == nil {
+                            if !handled {
+                                handled = true
                                 // Leiste rechts (Springen/Scrubben) nicht.
                                 guard value.startLocation.x < proxy.size.width - 44 else { return }
                                 begin(at: value.startLocation)
-                            } else if hypot(value.translation.width, value.translation.height) > 10 {
+                            } else if location != nil, hypot(value.translation.width, value.translation.height) > 10 {
                                 cancel()
                             }
                         }
-                        .onEnded { _ in cancel() },
+                        .onEnded { _ in
+                            handled = false
+                            cancel()
+                        },
                     including: enabled && !keyboardVisible ? .all : .subviews
                 )
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -619,7 +625,10 @@ struct HomeEditPress: ViewModifier {
                 }
                 .onChange(of: touching) { _, active in
                     // Vom System abgebrochen (z.B. ein Scrollbereich übernimmt) → kein Auslösen.
-                    if !active { cancel() }
+                    if !active {
+                        handled = false
+                        cancel()
+                    }
                 }
         }
     }
@@ -650,6 +659,8 @@ struct HomeEditPress: ViewModifier {
     private func reset() {
         generation += 1
         location = nil
+        // Kurzes Tippen: Ring war nie sichtbar → kein zusätzliches Neuzeichnen.
+        guard showsRing || progress > 0 else { return }
         withAnimation(.easeOut(duration: 0.2)) {
             showsRing = false
             progress = 0

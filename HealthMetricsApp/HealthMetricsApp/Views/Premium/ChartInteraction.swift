@@ -184,19 +184,3 @@ struct TooltipLayer: View {
         .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
     }
 }
-
-/// Senkrechte Markierungslinie an der Fingerposition.
-struct ScrubLine: View {
-    let anchor: Double
-    var color: Color = Color.white.opacity(0.35)
-
-    var body: some View {
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(color)
-                .frame(width: 1, height: proxy.size.height)
-                .position(x: CGFloat(anchor) * proxy.size.width, y: proxy.size.height / 2)
-        }
-        .allowsHitTesting(false)
-    }
-}

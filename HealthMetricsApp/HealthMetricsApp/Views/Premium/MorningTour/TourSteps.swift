@@ -709,18 +709,6 @@ struct TourAnswerStep: View {
         }
     }
 
-    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(AppPalette.font(16, .black))
-                .foregroundStyle(AppPalette.bgApp)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .buttonStyle(PlayfulPressStyle())
-    }
-
     private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)

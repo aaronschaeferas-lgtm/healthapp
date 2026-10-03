@@ -42,10 +42,6 @@ final class FitnessGoalsStore: ObservableObject {
         targetWeightKg = max(30, min(200, (targetWeightKg + delta).rounded(toPlaces: 1)))
     }
 
-    func adjustTargetSleep(by delta: Double) {
-        targetSleepHours = max(4, min(11, (targetSleepHours + delta).rounded(toPlaces: 1)))
-    }
-
     func adjustTargetWeeklyWorkouts(by delta: Int) {
         targetWeeklyWorkouts = max(1, min(14, targetWeeklyWorkouts + delta))
     }

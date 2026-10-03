@@ -154,9 +154,9 @@ struct FocusStackView: View {
     @State private var focus = 0
     @State private var heights: [Int: CGFloat] = [:]
     /// Anfänge der Gruppen (Indizes in `sections`); gilt nur für die Bereiche, für die sie berechnet wurden
-    /// (`groupedSignature`) – sonst steht jeder Bereich für sich.
+    /// (`groupedCount`; bei geänderter Liste wird sofort neu gruppiert) – sonst steht jeder Bereich für sich.
     @State private var groupStarts: [Int] = []
-    @State private var groupedSignature: [String] = []
+    @State private var groupedCount = 0
     /// Zuletzt gemessene nutzbare Höhe (für die Gruppierung außerhalb des `GeometryReader`).
     @State private var viewport: CGFloat = 0
     @State private var drag: CGFloat = 0
@@ -288,6 +288,9 @@ struct FocusStackView: View {
             }
         }
         .onChange(of: layoutSignature) { _, _ in
+            // Alte Gruppen gelten nicht mehr – erst einzeln, dann neu bündeln (nie Bereiche fremder Gruppen
+            // zusammenhalten).
+            groupStarts = []
             // Bereich weggefallen (z.B. Daten geändert) → Fokus bleibt im gültigen Bereich.
             if focus >= sections.count { focus = max(0, sections.count - 1) }
             regroup()
@@ -306,7 +309,9 @@ struct FocusStackView: View {
     private var groups: [Range<Int>] {
         let count = sections.count
         guard count > 0 else { return [] }
-        guard !groupStarts.isEmpty, groupedSignature == layoutSignature else {
+        // Bewusst billig (läuft während einer Wischgeste mehrmals pro Bild): nur die Anzahl prüfen, die
+        // Liste selbst vergleicht `onChange(of: layoutSignature)` einmal je Zeichnen.
+        guard !groupStarts.isEmpty, groupedCount == count else {
             return (0..<count).map { $0..<($0 + 1) }
         }
         var starts = groupStarts.filter { $0 > 0 && $0 < count }
@@ -369,9 +374,8 @@ struct FocusStackView: View {
     /// Neu gruppieren, ohne die Gruppe im Fokus aufzuteilen (Layout der Spur bleibt gleich).
     private func regroup() {
         let next = packedStarts(keeping: group(focusGroup))
-        let signature = layoutSignature
         if next != groupStarts { groupStarts = next }
-        if signature != groupedSignature { groupedSignature = signature }
+        if groupedCount != sections.count { groupedCount = sections.count }
     }
 
     // MARK: Karten
@@ -529,7 +533,6 @@ struct FocusStackView: View {
         let target = all[index]
         let coming = target.lowerBound < focus
         let starts = packedStarts(keeping: target)
-        let signature = layoutSignature
         withAnimation(trackAnimation) {
             isDragging = false
             drag = 0
@@ -537,7 +540,7 @@ struct FocusStackView: View {
             inner = coming ? -10_000 : 0
             focus = target.lowerBound
             groupStarts = starts
-            groupedSignature = signature
+            groupedCount = sections.count
         }
     }
 

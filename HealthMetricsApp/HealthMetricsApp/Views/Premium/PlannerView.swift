@@ -401,7 +401,7 @@ private struct PlannerMorningSection: View {
                         .font(AppPalette.font(22, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                     TimelineView(.everyMinute) { timeline in
-                        Text(Self.countdown(to: context.departure, now: timeline.date))
+                        Text(PlannerCountdown.text(to: context.departure, now: timeline.date))
                             .font(AppPalette.font(15, .bold))
                             .foregroundStyle(AppPalette.accentCoral)
                     }
@@ -430,13 +430,6 @@ private struct PlannerMorningSection: View {
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentCoral.opacity(0.18), lineWidth: 1))
-    }
-
-    static func countdown(to date: Date, now: Date) -> String {
-        let remaining = date.timeIntervalSince(now)
-        if remaining > 60 { return "in \(PremiumFormat.longDuration(remaining))" }
-        if remaining > -60 { return "jetzt" }
-        return "vor \(PremiumFormat.longDuration(-remaining))"
     }
 
     private func weatherText(_ weather: DayWeather) -> String {
@@ -818,7 +811,7 @@ private struct PlannerMorningSection: View {
                                 .font(AppPalette.font(20, .semibold))
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(next.start <= timeline.date ? "läuft gerade" : Self.countdown(to: next.start, now: timeline.date))
+                            Text(next.start <= timeline.date ? "läuft gerade" : PlannerCountdown.text(to: next.start, now: timeline.date))
                                 .font(AppPalette.font(14.5, .bold))
                                 .foregroundStyle(AppPalette.fillSuccess)
                         } else {

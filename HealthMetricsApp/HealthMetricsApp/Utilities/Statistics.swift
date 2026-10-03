@@ -13,11 +13,6 @@ enum Statistics {
         return variance.squareRoot()
     }
 
-    static func zScore(value: Double, mean: Double, standardDeviation: Double) -> Double {
-        guard standardDeviation > 0 else { return 0 }
-        return (value - mean) / standardDeviation
-    }
-
     static func sigmoid(_ z: Double, slope: Double = 1.0) -> Double {
         1.0 / (1.0 + exp(-slope * z))
     }

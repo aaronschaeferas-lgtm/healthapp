@@ -57,16 +57,14 @@ enum CheckInOptions {
     }
 }
 
-/// Speichert die Check-ins (`hm.checkins`) und merkt sich, ob heute schon automatisch gefragt wurde
-/// (`hm.lastCheckinPrompt`). Jeder Zugriff auf UserDefaults ist unkritisch – ohne Speicher funktioniert
-/// alles für die laufende Sitzung.
+/// Speichert die Check-ins (`hm.checkins`). Jeder Zugriff auf UserDefaults ist unkritisch – ohne Speicher
+/// funktioniert alles für die laufende Sitzung.
 @MainActor
 final class CheckInStore: ObservableObject {
     @Published private(set) var entries: [CheckInEntry] = []
 
     private let defaults: UserDefaults
     private static let entriesKey = "hm.checkins"
-    private static let lastPromptKey = "hm.lastCheckinPrompt"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -110,17 +108,7 @@ final class CheckInStore: ObservableObject {
         return count
     }
 
-    // MARK: - Automatischer Start / Banner
-
-    /// Beim ersten Öffnen pro Kalendertag im Morgen-Fenster automatisch starten – nur einmal pro Tag.
-    func shouldAutoPrompt(now: Date = Date()) -> Bool {
-        guard CheckInDay.isMorningWindow(now), todayEntry == nil else { return false }
-        return defaults.string(forKey: Self.lastPromptKey) != Self.dayKey(now)
-    }
-
-    func markPrompted(now: Date = Date()) {
-        defaults.set(Self.dayKey(now), forKey: Self.lastPromptKey)
-    }
+    // MARK: - Banner
 
     /// Banner auf der Startseite: morgens, solange der heutige Check-in fehlt.
     func showsBanner(now: Date = Date()) -> Bool {

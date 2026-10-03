@@ -83,10 +83,6 @@ final class HeartRateMonitor: NSObject, ObservableObject {
         return last.bpm
     }
 
-    func resetSamples() {
-        samples = []
-    }
-
     /// Werte ab `start` (für Ø/Max beim Sichern).
     func samples(since start: Date) -> [HeartRatePoint] {
         samples.filter { $0.date >= start }

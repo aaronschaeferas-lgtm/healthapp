@@ -326,7 +326,7 @@ struct HomeDayCard: View {
                                     detail: "\(PremiumFormat.time(departed)) · \(done) von \(entries.count) dabei"))
                 } else {
                     rows.append(Row(id: "los", kind: .status, icon: "bag", title: "Los-Check · \(done) von \(entries.count)",
-                                    detail: "Los um \(PremiumFormat.time(context.departure)) · \(PlannerSectionCountdown.text(to: context.departure, now: now))"))
+                                    detail: "Los um \(PremiumFormat.time(context.departure)) · \(PlannerCountdown.text(to: context.departure, now: now))"))
                 }
             }
         case .day:
@@ -353,7 +353,7 @@ struct HomeDayCard: View {
     }
 
     private func eventRow(_ event: PlannerEvent, context: PlannerDayContext) -> Row {
-        var detail = event.start <= now ? "läuft gerade" : PlannerSectionCountdown.text(to: event.start, now: now)
+        var detail = event.start <= now ? "läuft gerade" : PlannerCountdown.text(to: event.start, now: now)
         // Training: was laut Los-Check dazugehört (z.B. "Sporttasche dabei").
         if event.kind == .training, let item = planner.routines.rules.first(where: { $0.condition == .training }) {
             detail += " · \(item.label) dabei"
@@ -425,8 +425,8 @@ struct HomeDayCard: View {
     }
 }
 
-/// "in 3 Std. 50 Min." – wie im Planer.
-enum PlannerSectionCountdown {
+/// "in 3 Std. 50 Min." (Planer und "Dein Tag").
+enum PlannerCountdown {
     static func text(to date: Date, now: Date) -> String {
         let remaining = date.timeIntervalSince(now)
         if remaining > 60 { return "in \(PremiumFormat.longDuration(remaining))" }

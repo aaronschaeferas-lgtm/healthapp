@@ -443,7 +443,7 @@ struct DashboardView: View {
                 BodyAgeView(
                     dataStore: dataStore,
                     preferences: preferences,
-                    strengthDates: workoutRows.filter { $0.type == .kraft }.map(\.date),
+                    strengthDates: strengthDates,
                     scrollToTopToken: scrollTokens[.age] ?? 0,
                     isActive: tab == .age && homeRevealed,
                     onRevealChange: { ageRevealActive = $0 },
