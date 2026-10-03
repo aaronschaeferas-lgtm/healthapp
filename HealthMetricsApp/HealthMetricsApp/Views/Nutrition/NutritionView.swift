@@ -5,12 +5,14 @@ import SwiftUI
 /// schwebende Leiste "Essen erfassen". Es gilt der logische Tag (Teil 13).
 struct NutritionView: View {
     @ObservedObject var store: NutritionStore
-    @ObservedObject var goals: NutritionGoalStore
+    @ObservedObject var goals: NutritionGoals
     let profile: UserProfile
     let weightKg: Double?
     let strainHistory: [StrainMetrics]
     /// Heutiges Training aus Kalender/Wochenplan (für den Hinweis).
     let training: PlannerEvent?
+    let onOpenTrends: () -> Void
+    let onOpenGoals: () -> Void
     let onClose: () -> Void
 
     private struct CaptureRequest: Identifiable {
@@ -34,7 +36,8 @@ struct NutritionView: View {
 
     private var todayKey: String { NutritionStore.dayKey(for: Date()) }
     private var isToday: Bool { day == todayKey }
-    private var targets: NutritionTargets { NutritionTargets.make(kcal: goals.calorieGoal, weightKg: weightKg ?? 75) }
+    /// Ziele des gewählten Tags (inkl. Trainingstag-Ausgleich, Etappe 3).
+    private var targets: NutritionTargets { goals.targets(on: day) }
     private var totals: NutritionTotals { store.totals(on: day) }
 
     var body: some View {
@@ -83,31 +86,30 @@ struct NutritionView: View {
 
     private var header: some View {
         ZStack {
-            VStack(spacing: 2) {
-                PremiumLabel(text: "Kalorien")
-                Text(isToday ? "Ernährung" : dayTitle)
-                    .font(AppPalette.font(19, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .contentTransition(.opacity)
+            Button {
+                guard !isToday else { return }
+                withAnimation(.premium(0.3)) { day = todayKey }
+                Feedback.play(.tick)
+            } label: {
+                VStack(spacing: 2) {
+                    PremiumLabel(text: isToday ? "Kalorien" : "Zurück zu heute", color: isToday ? AppPalette.textSecondary : NutritionPalette.accent)
+                    Text(isToday ? "Ernährung" : dayTitle)
+                        .font(AppPalette.font(19, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .contentTransition(.opacity)
+                }
+                .frame(maxWidth: 170)
+                .contentShape(Rectangle())
             }
-            HStack {
+            .buttonStyle(.plain)
+            .disabled(isToday)
+            HStack(spacing: 8) {
                 NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
                 Spacer()
-                if !isToday {
-                    Button {
-                        withAnimation(.premium(0.3)) { day = todayKey }
-                        Feedback.play(.tick)
-                    } label: {
-                        Text("Heute")
-                            .font(AppPalette.font(13.5, .bold))
-                            .foregroundStyle(NutritionPalette.accent)
-                            .padding(.horizontal, 14)
-                            .frame(height: 36)
-                            .background(NutritionPalette.accent.opacity(0.12), in: Capsule())
-                    }
-                    .buttonStyle(PlayfulPressStyle())
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
+                NutritionHeaderButton(icon: "chart.bar", label: "Trends", action: onOpenTrends)
+                NutritionHeaderButton(icon: "slider.horizontal.3", label: "Ziele", action: onOpenGoals)
             }
         }
     }
@@ -124,7 +126,7 @@ struct NutritionView: View {
 
     private var list: some View {
         List {
-            NutritionWeekStrip(selected: $day, todayKey: todayKey, goal: targets.kcal) { store.totals(on: $0).kcal }
+            NutritionWeekStrip(selected: $day, todayKey: todayKey, goal: { goals.targets(on: $0).kcal }) { store.totals(on: $0).kcal }
                 .plainNutritionRow(top: 6, bottom: 8)
             heroCard
                 .plainNutritionRow(top: 6, bottom: 6)

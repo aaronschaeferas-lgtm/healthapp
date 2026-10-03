@@ -139,7 +139,7 @@ struct MealIcon: View {
 struct NutritionWeekStrip: View {
     @Binding var selected: String
     let todayKey: String
-    let goal: Double
+    let goal: (String) -> Double
     let kcal: (String) -> Double
 
     @State private var weekOffset = 0
@@ -190,7 +190,8 @@ struct NutritionWeekStrip: View {
         let isSelected = key == selected
         let isFuture = key > todayKey
         let eaten = kcal(key)
-        let fraction = goal > 0 ? eaten / goal : 0
+        let target = goal(key)
+        let fraction = target > 0 ? eaten / target : 0
         let over = fraction > 1.05
         return Button {
             guard !isFuture else { return }

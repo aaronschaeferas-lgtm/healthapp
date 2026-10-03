@@ -404,12 +404,26 @@ struct AppSettingsView: View {
             }
             .presentationDetents([.height(300)])
         case .calories:
-            SettingsStepperEditor(title: "Kalorien am Tag", value: "\(Int(nutritionGoalStore.calorieGoal)) kcal",
-                                  caption: "Für die Ernährungs- und Energiebilanz.") { step in
-                nutritionGoalStore.adjustGoal(by: 50 * Double(step))
-                goalsSet = true
+            // Teil 16: Das Kalorienziel wird aus Ziel, Tempo und Verbrauch berechnet (Ernährung → Ziele).
+            VStack(spacing: 14) {
+                Text("Kalorien am Tag")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .padding(.top, 24)
+                Text("\(Int(nutritionGoalStore.calorieGoal)) kcal")
+                    .font(AppPalette.font(34, .semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .monospacedDigit()
+                Text("Dein Ziel berechnet sich aus Grundumsatz, Alltag, Training und deinem Tempo. Ändern kannst du es unter Ernährung → Ziele.")
+                    .font(AppPalette.font(13))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 28)
+                Spacer(minLength: 0)
             }
-            .presentationDetents([.height(300)])
+            .frame(maxWidth: .infinity)
+            .presentationDetents([.height(280)])
         case .wake:
             SettingsWakeEditor(wakeMinutes: $wakeMinutes, typicalWakeMinutes: typicalWakeMinutes) { sleepSet = true }
                 .presentationDetents([.medium])

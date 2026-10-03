@@ -91,6 +91,30 @@ final class NutritionStore: ObservableObject {
         meals.indices.contains(index) ? meals[index] : meals.last ?? MealConfig.defaults[3]
     }
 
+    /// Mahlzeiten ändern (3–6, Ziele-Seite). `newMeals` tragen ihre bisherige ID (neue: eine noch freie);
+    /// danach werden die IDs neu durchnummeriert und die Einträge mitgenommen. Einträge entfallener
+    /// Mahlzeiten wandern in die letzte.
+    func setMeals(_ newMeals: [MealConfig]) {
+        guard (3...6).contains(newMeals.count) else { return }
+        var mapping: [Int: Int] = [:]
+        for (index, meal) in newMeals.enumerated() { mapping[meal.id] = index }
+        let normalized = newMeals.enumerated().map { index, meal in
+            var meal = meal
+            meal.id = index
+            return meal
+        }
+        let oldIDs = meals.map(\.id)
+        guard normalized != meals || mapping.contains(where: { $0.key != $0.value }) else { return }
+        let last = normalized.count - 1
+        for index in entries.indices {
+            let old = entries[index].meal
+            let new = oldIDs.contains(old) ? (mapping[old] ?? last) : min(old, last)
+            if new != old { entries[index].meal = new }
+        }
+        meals = normalized
+        changed()
+    }
+
     // MARK: Lebensmittel
 
     func food(_ id: String?) -> FoodItem? {

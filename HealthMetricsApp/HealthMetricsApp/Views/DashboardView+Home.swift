@@ -378,13 +378,40 @@ extension DashboardView {
         case .nutrition:
             NutritionView(
                 store: NutritionStore.shared,
-                goals: nutritionGoalStore,
+                goals: NutritionGoals.shared,
                 profile: dataStore.userProfile,
                 weightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
                 strainHistory: dataStore.strainHistory,
                 training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
+                onOpenTrends: { withAnimation(PremiumMotion.push) { screen = .nutritionTrends } },
+                onOpenGoals: { withAnimation(PremiumMotion.push) { screen = .nutritionGoals } },
                 onClose: close
             )
+            .onAppear(perform: refreshNutritionGoals)
+        case .nutritionGoals:
+            NutritionGoalsView(
+                goals: NutritionGoals.shared, store: NutritionStore.shared, targetWeightKg: fitnessGoalsStore.targetWeightKg,
+                onClose: { withAnimation(PremiumMotion.pop) { screen = .nutrition } }
+            )
+            .onDisappear { nutritionGoalStore.calorieGoal = NutritionGoals.shared.baseTarget }
+        case .nutritionTrends:
+            NutritionTrendsView(
+                store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
+                onClose: { withAnimation(PremiumMotion.pop) { screen = .nutrition } }
+            )
         }
+    }
+
+    /// Teil 16: Ernährungsziele mit aktuellen Daten neu berechnen (Start, Ernährung geöffnet); das Grundziel
+    /// geht zurück in den `NutritionGoalStore` (Ziele-Karte, Frag AyriAI).
+    func refreshNutritionGoals() {
+        NutritionGoals.shared.update(NutritionInputs(
+            profile: dataStore.userProfile,
+            recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory,
+            trainings: trainingStore.history,
+            targetWeightKg: fitnessGoalsStore.targetWeightKg
+        ))
+        nutritionGoalStore.calorieGoal = NutritionGoals.shared.baseTarget
     }
 }

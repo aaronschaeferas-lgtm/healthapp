@@ -388,6 +388,7 @@ struct DashboardView: View {
             await viewModel.requestAuthorizationAndLoad()
             // Teil 16: bisherige Kalorien aus Apple Health einmalig ins Ernährungstagebuch übernehmen.
             if dataStore.isAuthorized { await NutritionStore.shared.importFromHealthIfNeeded() }
+            refreshNutritionGoals()
             await rescheduleReminderIfNeeded()
             await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
             let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true

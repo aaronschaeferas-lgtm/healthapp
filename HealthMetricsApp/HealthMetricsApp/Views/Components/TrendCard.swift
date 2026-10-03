@@ -25,6 +25,7 @@ struct TrendCard: View {
     let onOpenNutrition: () -> Void
 
     @ObservedObject private var nutrition = NutritionStore.shared
+    @ObservedObject private var nutritionGoals = NutritionGoals.shared
     @State private var activeDetail: GoalCardPalette.Accent?
     /// Teil 12: Zeile wächst zur Detailseite (Zoom-Übergang).
     @Namespace private var zoom
@@ -34,6 +35,11 @@ struct TrendCard: View {
     }
 
     private var todaySteps: Double? { strainHistory.last?.steps }
+    /// Tagesziel inkl. Trainingstag-Ausgleich (Teil 16, Ernährungsziele).
+    private var todayCalorieGoal: Double {
+        nutritionGoals.targets(on: NutritionStore.dayKey(for: Date())).kcal
+    }
+
     /// Gegessen am logischen Tag (Ernährungstagebuch, Teil 16).
     private var todayCalories: Double? {
         let key = NutritionStore.dayKey(for: Date())
@@ -77,8 +83,8 @@ struct TrendCard: View {
                 GoalRow(
                     accent: .calories,
                     currentText: todayCalories.map { PremiumFormat.num($0) } ?? "–",
-                    targetText: "/ \(PremiumFormat.num(nutritionGoalStore.calorieGoal)) kcal",
-                    progress: ratioGoalProgress(current: todayCalories, target: nutritionGoalStore.calorieGoal)
+                    targetText: "/ \(PremiumFormat.num(todayCalorieGoal)) kcal",
+                    progress: ratioGoalProgress(current: todayCalories, target: todayCalorieGoal)
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { onOpenNutrition() }
