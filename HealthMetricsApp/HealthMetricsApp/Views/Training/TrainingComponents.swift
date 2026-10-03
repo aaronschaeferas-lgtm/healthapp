@@ -105,7 +105,14 @@ struct HeartRateLine: View {
             let end = window == nil ? (points.last?.t ?? now) : now
             let start = window.map { end.addingTimeInterval(-$0) } ?? (points.first?.t ?? end.addingTimeInterval(-60))
             let span = max(end.timeIntervalSince(start), 30)
-            let visible = points.filter { $0.t >= start }
+            var visible = points.filter { $0.t >= start }
+            // Mehr Punkte als Pixel bringen nichts – ausdünnen (z. B. 7.000 Werte aus Google Health).
+            var gapLimit = TrainingMath.maxGap
+            if visible.count > 400 {
+                let step = Int((Double(visible.count) / 400).rounded(.up))
+                visible = stride(from: 0, to: visible.count, by: step).map { visible[$0] }
+                gapLimit *= Double(step)
+            }
             for item in spans where item.end > start {
                 let x0 = size.width * CGFloat(max(0, item.start.timeIntervalSince(start)) / span)
                 let x1 = size.width * CGFloat(min(span, item.end.timeIntervalSince(start)) / span)
@@ -120,7 +127,7 @@ struct HeartRateLine: View {
             for point in visible {
                 let x = size.width * CGFloat(point.t.timeIntervalSince(start) / span)
                 let y = size.height * (1 - CGFloat((Double(point.bpm) - low) / max(high - low, 1)))
-                if let previous, point.t.timeIntervalSince(previous.t) <= TrainingMath.maxGap {
+                if let previous, point.t.timeIntervalSince(previous.t) <= gapLimit {
                     path.addLine(to: CGPoint(x: x, y: y))
                 } else {
                     path.move(to: CGPoint(x: x, y: y))

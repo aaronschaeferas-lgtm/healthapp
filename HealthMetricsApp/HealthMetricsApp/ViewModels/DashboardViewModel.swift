@@ -95,11 +95,22 @@ final class DashboardViewModel: ObservableObject {
     func heartRateSamples(from start: Date, to end: Date) async -> (samples: [HeartRateSample], fromGoogle: Bool) {
         if googleHealthAuth.isConnected,
            let google = try? await googleHealthService.fetchHeartRateSamples(from: start, to: end) {
-            let inWindow = google.filter { $0.date >= start && $0.date <= end }.sorted { $0.date < $1.date }
+            let inWindow = Self.onePerSecond(google.filter { $0.date >= start && $0.date <= end })
             if inWindow.count >= 2 { return (inWindow, true) }
         }
         let apple = (try? await healthKitManager.fetchHeartRateSamples(from: start, to: end)) ?? []
-        return (apple.filter { $0.date >= start && $0.date <= end }.sorted { $0.date < $1.date }, false)
+        return (Self.onePerSecond(apple.filter { $0.date >= start && $0.date <= end }), false)
+    }
+
+    /// Sortiert, doppelte Zeitstempel (mehrere Quellen) entfernt, höchstens ein Wert pro Sekunde.
+    private static func onePerSecond(_ samples: [HeartRateSample]) -> [HeartRateSample] {
+        var result: [HeartRateSample] = []
+        result.reserveCapacity(samples.count)
+        for sample in samples.sorted(by: { $0.date < $1.date }) {
+            if let last = result.last, sample.date.timeIntervalSince(last.date) < 1 { continue }
+            result.append(sample)
+        }
+        return result
     }
 
     /// Echtes Geburtsdatum/Geschlecht aus Apple Health (falls dort hinterlegt) – genauer als das aus dem

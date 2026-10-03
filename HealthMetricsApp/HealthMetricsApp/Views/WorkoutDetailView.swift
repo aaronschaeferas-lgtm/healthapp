@@ -42,10 +42,17 @@ struct WorkoutDetailView: View {
         let track: WorkoutTrack?
     }
 
-    @State private var loaded: Loaded
+    /// Erst beim Erscheinen geladen: `init` läuft bei jedem Neuzeichnen der Liste dahinter erneut – die
+    /// Pulsdatei dort jedes Mal einzulesen, hat die App spürbar ausgebremst.
+    @State private var loadedState: Loaded?
+    /// Zeitraum steht schon vorher fest (günstig).
+    private let initialInterval: DateInterval?
     @State private var refreshingPulse = false
     @State private var pulseRefreshNote: String?
 
+    private var loaded: Loaded {
+        loadedState ?? Loaded(interval: initialInterval, daySamples: [], samples: [], zoneDurations: Array(repeating: 0, count: 5), track: nil)
+    }
     private var interval: DateInterval? { loaded.interval }
     private var daySamples: [HeartRateSample] { loaded.daySamples }
     private var samples: [HeartRateSample] { loaded.samples }
@@ -60,7 +67,7 @@ struct WorkoutDetailView: View {
         self.restingHeartRate = restingHeartRate
         _countsTowardGoal = State(initialValue: entry.countsTowardGoal)
         _linkedSessionID = State(initialValue: entry.session?.id)
-        _loaded = State(initialValue: Self.load(entry: entry, strainHistory: strainHistory, maxHeartRate: maxHeartRate))
+        initialInterval = Self.trainingInterval(entry: entry)
     }
 
     private static func load(entry: WorkoutDisplayEntry, strainHistory: [StrainMetrics], maxHeartRate: Double) -> Loaded {
@@ -69,7 +76,14 @@ struct WorkoutDetailView: View {
         let calendar = Calendar.current
         let daySamples: [HeartRateSample]
         if let track, track.heartRate.count >= 2 {
-            daySamples = track.heartRate.map { HeartRateSample(date: $0.t, bpm: Double($0.bpm)) }
+            // Höchstens ein Wert pro Sekunde (ältere Einträge können doppelte Zeitstempel enthalten).
+            var thinned: [HeartRateSample] = []
+            thinned.reserveCapacity(track.heartRate.count)
+            for point in track.heartRate.sorted(by: { $0.t < $1.t }) {
+                if let last = thinned.last, point.t.timeIntervalSince(last.date) < 1 { continue }
+                thinned.append(HeartRateSample(date: point.t, bpm: Double(point.bpm)))
+            }
+            daySamples = thinned
         } else {
             daySamples = interval.map { range in
                 strainHistory
@@ -400,8 +414,13 @@ struct WorkoutDetailView: View {
                 }
             }
         }
-        .task {
-            guard isCardio, distanceKm != nil, let interval, (track?.splits.isEmpty ?? true) else { return }
+        .onAppear {
+            if loadedState == nil {
+                loadedState = Self.load(entry: entry, strainHistory: strainHistory, maxHeartRate: maxHeartRate)
+            }
+        }
+        .task(id: loadedState == nil) {
+            guard loadedState != nil, isCardio, distanceKm != nil, let interval, (track?.splits.isEmpty ?? true) else { return }
             runDetails = try? await HealthKitManager.shared.fetchRunDetails(from: interval.start, to: interval.end)
         }
         .alert("Workout löschen?", isPresented: $showingDeleteConfirm, actions: {
@@ -1164,7 +1183,7 @@ struct WorkoutDetailView: View {
             let count = await ActiveWorkoutController.shared.refreshHeartRate(for: session, store: store)
             let updatedEntry = store.history.first { $0.id == session.id }.map(WorkoutDisplayEntry.init(session:)) ?? entry
             withAnimation(.premium(0.4)) {
-                loaded = Self.load(entry: updatedEntry, strainHistory: strainHistory, maxHeartRate: maxHeartRate)
+                loadedState = Self.load(entry: updatedEntry, strainHistory: strainHistory, maxHeartRate: maxHeartRate)
             }
             pulseRefreshNote = count.map { "\($0) Pulswerte geladen." } ?? "Keine neuen Werte – Google Health hat noch nichts nachgeliefert."
             refreshingPulse = false
@@ -1301,19 +1320,59 @@ struct WorkoutHeartRateChart: View {
         let color: Color
     }
 
+    /// Für die Darstellung ausgedünnt (höchstens ~360 Punkte) – ein Training aus Google Health hat
+    /// leicht 7.000+ Werte, mehr Punkte als Pixel bringen nichts und kosten nur Zeit.
     let samples: [HeartRateSample]
     let interval: DateInterval
     let maxHeartRate: Double
     let zoneColors: [Color]
     var setSpans: [Span] = []
+    /// Spitze aus allen Werten (nicht aus den ausgedünnten).
+    private let peak: HeartRateSample?
+    private let yTop: Double
+    private let yBottom: Double
+    private let zoneBounds: [Double]
 
     /// Antippen/Wischen zeigt Uhrzeit und Puls an der Fingerposition.
     @State private var scrub: Double?
 
     private let chartHeight: CGFloat = 150
-    private var zoneBounds: [Double] { HeartRateZone.allCases.map { maxHeartRate * $0.lowerBoundPercent } }
-    private var yTop: Double { max(maxHeartRate, (samples.map(\.bpm).max() ?? 0) + 5) }
-    private var yBottom: Double { min(maxHeartRate * 0.42, (samples.map(\.bpm).min() ?? maxHeartRate) - 8) }
+
+    init(samples: [HeartRateSample], interval: DateInterval, maxHeartRate: Double, zoneColors: [Color], setSpans: [Span] = []) {
+        self.samples = Self.thinned(samples, maxPoints: 360)
+        self.interval = interval
+        self.maxHeartRate = maxHeartRate
+        self.zoneColors = zoneColors
+        self.setSpans = setSpans
+        peak = samples.max { $0.bpm < $1.bpm }
+        // Einmal statt für jeden Punkt neu berechnen.
+        let values = samples.map(\.bpm)
+        yTop = max(maxHeartRate, (values.max() ?? 0) + 5)
+        yBottom = min(maxHeartRate * 0.42, (values.min() ?? maxHeartRate) - 8)
+        zoneBounds = HeartRateZone.allCases.map { maxHeartRate * $0.lowerBoundPercent }
+    }
+
+    /// Gleich lange Zeitabschnitte, je Abschnitt der Mittelwert (die Spitze bleibt separat erhalten).
+    static func thinned(_ samples: [HeartRateSample], maxPoints: Int) -> [HeartRateSample] {
+        guard samples.count > maxPoints, let first = samples.first?.date, let last = samples.last?.date, last > first else { return samples }
+        let bucket = last.timeIntervalSince(first) / Double(maxPoints)
+        var result: [HeartRateSample] = []
+        result.reserveCapacity(maxPoints + 1)
+        var index = 0
+        while index < samples.count {
+            let bucketIndex = floor(samples[index].date.timeIntervalSince(first) / bucket)
+            var sum = 0.0, count = 0.0
+            var dateSum = 0.0
+            while index < samples.count, floor(samples[index].date.timeIntervalSince(first) / bucket) == bucketIndex {
+                sum += samples[index].bpm
+                dateSum += samples[index].date.timeIntervalSince(first)
+                count += 1
+                index += 1
+            }
+            result.append(HeartRateSample(date: first.addingTimeInterval(dateSum / count), bpm: sum / count))
+        }
+        return result
+    }
 
     private func y(_ bpm: Double) -> CGFloat {
         6 + CGFloat((yTop - Statistics.clamp(bpm, yBottom, yTop)) / max(yTop - yBottom, 1)) * 138
@@ -1341,7 +1400,6 @@ struct WorkoutHeartRateChart: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let points = samples.map { CGPoint(x: x($0.date, width: width), y: y($0.bpm)) }
-            let peak = samples.max { $0.bpm < $1.bpm }
 
             ZStack(alignment: .topLeading) {
                 Canvas { context, size in
