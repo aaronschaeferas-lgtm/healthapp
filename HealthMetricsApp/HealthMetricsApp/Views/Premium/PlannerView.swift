@@ -775,7 +775,7 @@ private struct PlannerMorningSection: View {
     private func daySections(context: PlannerDayContext) -> [FocusSection] {
         let color = AppPalette.fillSuccess
         var list: [FocusSection] = [
-            FocusSection("Jetzt", color: color) { dayHeroCard(context).fadeUp(1) },
+            FocusSection("Jetzt", color: color, standalone: true) { dayHeroCard(context).fadeUp(1) },
             FocusSection("Heute", color: color) { timelineCard(context).fadeUp(2) },
             FocusSection("Top 3", color: color) { top3Section.fadeUp(3) },
         ]

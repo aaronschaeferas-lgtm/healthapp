@@ -349,7 +349,7 @@ private struct BodyAgeContent {
     func sections(showRest: Bool) -> [FocusSection] {
         let color = AppPalette.age
         // Zahl und Alterungstempo bilden einen gemeinsamen Bereich (Tempo erst nach der Enthüllung).
-        var list = [FocusSection("AyriAge", color: color) {
+        var list = [FocusSection("AyriAge", color: color, standalone: true) {
             VStack(spacing: 16) {
                 heroSection
                 if showRest {

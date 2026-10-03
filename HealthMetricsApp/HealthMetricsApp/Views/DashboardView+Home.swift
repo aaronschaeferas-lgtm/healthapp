@@ -57,7 +57,7 @@ extension DashboardView {
 
     var homeSections: [FocusSection] {
         [
-            FocusSection("Tagesform", color: AppPalette.fillSuccess) { dayFormSection },
+            FocusSection("Tagesform", color: AppPalette.fillSuccess, standalone: true) { dayFormSection },
             FocusSection("Ziele", color: AppPalette.accentCoral) {
                 TrendCard(
                     recoveryHistory: dataStore.recoveryHistory,

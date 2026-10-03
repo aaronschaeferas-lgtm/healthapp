@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Ein Bereich im Fokus-Modus: Titel und Farbe für die Leiste rechts, dazu der Inhalt (meist eine Karte).
-/// Die `id` vergibt `FocusStackView` selbst (Position in der Liste).
+/// Die `id` vergibt `FocusStackView` selbst (Position in der Liste). Kleine aufeinanderfolgende Bereiche
+/// bündelt `FocusStackView` automatisch zu einem gemeinsamen Scrollbereich – außer `standalone` ist gesetzt.
 struct FocusSection: Identifiable {
     /// Wo ein Bereich, der in den nutzbaren Bereich passt, im Fokus einrastet.
     enum Placement {
@@ -15,17 +16,21 @@ struct FocusSection: Identifiable {
     let title: String
     let color: Color
     let placement: Placement
+    /// Bereich steht immer für sich (z.B. Hero-Karten wie "Tagesform" oder "Jetzt").
+    let standalone: Bool
     let content: AnyView
 
-    init<Content: View>(_ title: String, color: Color, placement: Placement = .top, @ViewBuilder content: () -> Content) {
+    init<Content: View>(_ title: String, color: Color, placement: Placement = .top, standalone: Bool = false, @ViewBuilder content: () -> Content) {
         self.title = title
         self.color = color
         self.placement = placement
+        self.standalone = standalone
         self.content = AnyView(content())
     }
 }
 
-/// Sprung zu einem bestimmten Bereich von außen (z.B. "Übung angetippt → zur Übungskarte").
+/// Sprung zu einem bestimmten Bereich von außen (z.B. "Übung angetippt → zur Übungskarte"). `index` ist die
+/// Position des Bereichs in der Liste – liegt er in einer Gruppe, rückt die ganze Gruppe in den Fokus.
 struct FocusJump: Equatable {
     private(set) var index = 0
     private(set) var token = 0
@@ -90,6 +95,13 @@ struct PremiumFocusScaffold<Header: View>: View {
 /// an den Enden federt ein Gummiband zurück. Höhere Karten richten sich oben aus und lassen sich innerhalb
 /// verschieben, bevor zum nächsten Bereich gewechselt wird. Rechts eine Leiste zum Springen und Scrubben.
 ///
+/// Gruppen: Aufeinanderfolgende Bereiche, die zusammen höchstens 80 % des nutzbaren Bereichs belegen,
+/// bilden einen gemeinsamen Scrollbereich (ein Fokus, ein Eintrag in der Leiste). Die Höhen werden zur
+/// Laufzeit gemessen, die Gruppen passen sich also an wechselnde Kartengrößen an (z.B. Planer je nach
+/// Status). Die Gruppe im Fokus wird dabei nie aufgeteilt – klappt eine Karte auf, bleibt alles, wie es
+/// ist, bis zum nächsten Wechsel. Da Abstände innerhalb und zwischen Gruppen gleich sind, ändert eine
+/// Neugruppierung das Layout der Spur nicht, nur Fokus, Abdunkeln und Leiste.
+///
 /// Performance: Der Fokus ist bewusst eigener State – ein Bereichswechsel rendert nur diese Ansicht neu,
 /// nicht das ganze Dashboard. Pro Frame ändern sich nur Versatz, Skalierung und Deckkraft (keine Filter
 /// oder Schatten, die jedes Frame neu gerechnet werden müssten).
@@ -128,8 +140,13 @@ struct FocusStackView: View {
     @Environment(\.focusRefresh) private var environmentRefresh
     private var refreshAction: (() async -> Void)? { onRefresh ?? environmentRefresh }
 
+    /// Erster Bereich der Gruppe im Fokus (Index in `sections`, immer ein Gruppenanfang).
     @State private var focus = 0
     @State private var heights: [Int: CGFloat] = [:]
+    /// Anfänge der Gruppen (Indizes in `sections`); leer = noch nicht gruppiert (jeder Bereich für sich).
+    @State private var groupStarts: [Int] = []
+    /// Zuletzt gemessene nutzbare Höhe (für die Gruppierung außerhalb des `GeometryReader`).
+    @State private var viewport: CGFloat = 0
     @State private var drag: CGFloat = 0
     /// Weg bis zum Erkennen der Geste (`minimumDistance`) – wird abgezogen, damit die Spur nicht springt.
     @State private var dragStart: CGFloat = 0
@@ -161,6 +178,8 @@ struct FocusStackView: View {
     private static let topInset: CGFloat = 14
     private static let threshold: CGFloat = 36
     private static let velocityThreshold: CGFloat = 300
+    /// Anteil des nutzbaren Bereichs, den eine Gruppe aus mehreren Bereichen höchstens belegen darf.
+    private static let groupFill: CGFloat = 0.8
 
     private var trackAnimation: Animation {
         reduceMotion ? .easeOut(duration: 0.15) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.75)
@@ -172,9 +191,12 @@ struct FocusStackView: View {
             let state = dragState(usable: usable)
 
             ZStack(alignment: .topLeading) {
+                let groupOf = groupIndexBySection
+                let position = Double(focusGroup) + state.progress
                 VStack(alignment: .leading, spacing: Self.spacing) {
                     ForEach(sections) { section in
-                        card(section, emphasis: emphasis(of: section.id, position: Double(focus) + state.progress))
+                        let group = groupOf[section.id] ?? section.id
+                        card(section, group: group, emphasis: emphasis(of: group, position: position))
                     }
                 }
                 .padding(.leading, 16)
@@ -183,10 +205,10 @@ struct FocusStackView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .offset(y: state.offset + refreshHold)
 
-                // Nur ein Bereich (z.B. während der AyriAge-Enthüllung) → keine Leiste.
-                if sections.count > 1 {
+                // Nur ein Bereich bzw. eine Gruppe (z.B. während der AyriAge-Enthüllung) → keine Leiste.
+                if groups.count > 1 {
                     // Viele Bereiche (z.B. AyriAge) auf kleinen Geräten: Markierungen rücken zusammen.
-                    rail(step: max(24, min(44, (usable - 150) / CGFloat(sections.count))))
+                    rail(step: max(24, min(44, (usable - 150) / CGFloat(groups.count))))
                         .tourTarget(railTourTarget)
                         .position(x: geo.size.width - 14, y: usable / 2)
                         .transition(.opacity)
@@ -234,28 +256,111 @@ struct FocusStackView: View {
                     }
             )
             .onPreferenceChange(FocusHeightKey.self) { newHeights in
-                if newHeights != heights { heights = newHeights }
+                if newHeights != heights {
+                    heights = newHeights
+                    regroup()
+                }
+            }
+            .onChange(of: usable, initial: true) { _, value in
+                viewport = value
+                regroup()
             }
         }
         .appHaptic(.selection, trigger: focus)
-        .onChange(of: resetToken) { _, _ in go(to: 0) }
-        .onChange(of: jump) { _, target in go(to: target.index) }
+        .onChange(of: resetToken) { _, _ in go(toSection: 0) }
+        .onChange(of: jump) { _, target in go(toSection: target.index) }
         .onChange(of: touching) { _, active in
             if !active {
                 horizontalLock = false
                 unblockTaps()
             }
         }
-        .onChange(of: sections.count) { _, count in
+        .onChange(of: layoutSignature) { _, _ in
             // Bereich weggefallen (z.B. Daten geändert) → Fokus bleibt im gültigen Bereich.
-            if focus >= count { focus = max(0, count - 1) }
+            if focus >= sections.count { focus = max(0, sections.count - 1) }
+            regroup()
         }
+    }
+
+    // MARK: Gruppen
+
+    /// Ändert sich die Liste der Bereiche, wird neu gruppiert.
+    private var layoutSignature: [String] {
+        sections.map { "\($0.title)|\($0.standalone)" }
+    }
+
+    /// Gruppen als Bereiche von Indizes in `sections` (lückenlos, aufsteigend).
+    private var groups: [Range<Int>] {
+        let count = sections.count
+        guard count > 0 else { return [] }
+        var starts = groupStarts.filter { $0 > 0 && $0 < count }
+        starts.insert(0, at: 0)
+        // Der Fokus ist immer ein Gruppenanfang.
+        if focus > 0, focus < count, !starts.contains(focus) {
+            starts.append(focus)
+            starts.sort()
+        }
+        return starts.indices.map { i in starts[i]..<(i + 1 < starts.count ? starts[i + 1] : count) }
+    }
+
+    private var groupIndexBySection: [Int: Int] {
+        var map: [Int: Int] = [:]
+        for (index, group) in groups.enumerated() {
+            for section in group { map[section] = index }
+        }
+        return map
+    }
+
+    /// Index der Gruppe im Fokus.
+    private var focusGroup: Int {
+        groups.firstIndex { $0.contains(focus) } ?? 0
+    }
+
+    private func group(_ index: Int) -> Range<Int> {
+        let all = groups
+        return all.indices.contains(index) ? all[index] : index..<(index + 1)
+    }
+
+    /// Bündelt aufeinanderfolgende Bereiche, solange sie zusammen höchstens `groupFill` des nutzbaren
+    /// Bereichs belegen. `keep` (die Gruppe im Fokus) bleibt zusammen und beginnt eine eigene Gruppe,
+    /// darf aber weitere Bereiche aufnehmen. Noch nicht gemessene Bereiche stehen für sich.
+    private func packedStarts(keeping keep: Range<Int>?) -> [Int] {
+        let count = sections.count
+        guard count > 0 else { return [] }
+        let limit = viewport * Self.groupFill
+        var starts: [Int] = []
+        var index = 0
+        while index < count {
+            starts.append(index)
+            var end = index + 1
+            if let keep, keep.lowerBound == index {
+                end = max(end, min(keep.upperBound, count))
+            }
+            var total = (index..<end).reduce(0) { $0 + height($1) } + CGFloat(end - index - 1) * Self.spacing
+            let open = viewport > 0
+                && (index..<end).allSatisfy { !sections[$0].standalone && height($0) > 0 }
+            while open, end < count {
+                let added = total + Self.spacing + height(end)
+                guard keep?.lowerBound != end, !sections[end].standalone, height(end) > 0, added <= limit else { break }
+                total = added
+                end += 1
+            }
+            index = end
+        }
+        return starts
+    }
+
+    /// Neu gruppieren, ohne die Gruppe im Fokus aufzuteilen (Layout der Spur bleibt gleich).
+    private func regroup() {
+        let next = packedStarts(keeping: group(focusGroup))
+        if next != groupStarts { groupStarts = next }
     }
 
     // MARK: Karten
 
-    private func card(_ section: FocusSection, emphasis: Double) -> some View {
-        section.content
+    private func card(_ section: FocusSection, group: Int, emphasis: Double) -> some View {
+        let focused = group == focusGroup
+        return section.content
             // Verschachtelte Stapel (Unterseiten) erben das Aktualisieren nicht.
             .environment(\.focusRefresh, nil)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -264,22 +369,22 @@ struct FocusStackView: View {
                     Color.clear.preference(key: FocusHeightKey.self, value: [section.id: proxy.size.height])
                 }
             )
-            .allowsHitTesting(section.id == focus && !tapsBlocked)
+            .allowsHitTesting(focused && !tapsBlocked)
             .disabled(tapsBlocked)
             .scaleEffect(0.955 + 0.045 * emphasis)
             .opacity(0.34 + 0.66 * emphasis)
             .overlay {
-                if section.id != focus {
-                    // Tippen auf eine abgedunkelte Karte holt sie in den Fokus.
+                if !focused {
+                    // Tippen auf eine abgedunkelte Karte holt sie (mit ihrer Gruppe) in den Fokus.
                     Color.clear
                         .contentShape(Rectangle())
-                        .onTapGesture { go(to: section.id) }
+                        .onTapGesture { go(toSection: section.id) }
                         .allowsHitTesting(!tapsBlocked)
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(section.title)
-            .accessibilityAction(named: "In den Fokus holen") { go(to: section.id) }
+            .accessibilityAction(named: "In den Fokus holen") { go(toSection: section.id) }
     }
 
     /// Tippen erst 0,3 s nach dem Loslassen wieder freigeben (der Finger hebt über einem Button ab).
@@ -306,36 +411,46 @@ struct FocusStackView: View {
 
     // MARK: Positionen
 
-    private func height(_ index: Int) -> CGFloat { heights[index] ?? 0 }
+    /// Gemessene Höhe eines Bereichs (Index in `sections`).
+    private func height(_ section: Int) -> CGFloat { heights[section] ?? 0 }
 
-    private func top(_ index: Int) -> CGFloat {
-        (0..<index).reduce(0) { $0 + height($1) + Self.spacing }
+    /// Höhe einer Gruppe (Index in `groups`).
+    private func groupHeight(_ index: Int) -> CGFloat {
+        let range = group(index)
+        return range.reduce(0) { $0 + height($1) } + CGFloat(max(0, range.count - 1)) * Self.spacing
     }
 
-    private func isTall(_ index: Int, usable: CGFloat) -> Bool { height(index) > usable }
+    /// Oberkante einer Gruppe auf der Spur.
+    private func top(_ index: Int) -> CGFloat {
+        (0..<group(index).lowerBound).reduce(0) { $0 + height($1) + Self.spacing }
+    }
 
-    private func minInner(_ index: Int, usable: CGFloat) -> CGFloat { min(0, usable - height(index)) }
+    private func isTall(_ index: Int, usable: CGFloat) -> Bool { groupHeight(index) > usable }
 
-    /// Spur-Verschiebung, wenn `index` im Fokus ist (oben bzw. mittig je nach `placement`, bei hohen Karten oben + `innerOffset`).
+    private func minInner(_ index: Int, usable: CGFloat) -> CGFloat { min(0, usable - groupHeight(index)) }
+
+    /// Spur-Verschiebung, wenn Gruppe `index` im Fokus ist (oben bzw. mittig je nach `placement`, bei hohen Karten oben + `innerOffset`).
     private func baseOffset(_ index: Int, usable: CGFloat, innerOffset: CGFloat) -> CGFloat {
-        let h = height(index)
+        let h = groupHeight(index)
         if h <= usable {
-            let placement = sections.indices.contains(index) ? sections[index].placement : .top
+            let range = group(index)
+            // Gruppen aus mehreren Bereichen richten sich immer oben aus.
+            let placement = range.count == 1 && sections.indices.contains(range.lowerBound) ? sections[range.lowerBound].placement : .top
             let inset = placement == .top ? min(Self.topInset, ((usable - h) / 2).rounded()) : ((usable - h) / 2).rounded()
             return -top(index) + inset
         }
         return -top(index) + innerOffset
     }
 
-    /// Abstand zum Nachbarbereich in Zugrichtung (für die anteilige Überblendung).
+    /// Abstand zur Nachbargruppe in Zugrichtung (für die anteilige Überblendung).
     private func step(from index: Int, down: Bool) -> CGFloat {
         let neighbor = down ? index + 1 : index - 1
-        guard sections.indices.contains(neighbor) else { return 1 }
-        return max(1, height(index) / 2 + Self.spacing + height(neighbor) / 2)
+        guard groups.indices.contains(neighbor) else { return 1 }
+        return max(1, groupHeight(index) / 2 + Self.spacing + groupHeight(neighbor) / 2)
     }
 
     private func dragState(usable: CGFloat) -> (offset: CGFloat, progress: Double, pull: CGFloat) {
-        let index = focus
+        let index = focusGroup
         let t = isDragging ? drag : 0
         var innerNow = inner
         var over = t
@@ -348,7 +463,7 @@ struct FocusStackView: View {
             innerNow = min(0, max(lower, target))
             over = target - innerNow
         }
-        let atEdge = (over > 0 && index == 0) || (over < 0 && index == sections.count - 1)
+        let atEdge = (over > 0 && index == 0) || (over < 0 && index == groups.count - 1)
         // Oben am ersten Bereich mit Aktualisieren: weiterer Zug mit Widerstand statt kurzem Gummiband.
         let pulls = refreshAction != nil && over > 0 && index == 0 && refreshPhase != .loading && refreshPhase != .finishing
         let extra: CGFloat
@@ -362,7 +477,7 @@ struct FocusStackView: View {
     }
 
     private func finishDrag(translation: CGFloat, velocity: CGFloat, usable: CGFloat) {
-        let index = focus
+        let index = focusGroup
         let tall = isTall(index, usable: usable)
         let lower = minInner(index, usable: usable)
         let startInner = min(0, max(lower, inner))
@@ -370,7 +485,7 @@ struct FocusStackView: View {
         let innerNow = tall ? min(0, max(lower, target)) : 0
         let over = tall ? target - innerNow : translation
 
-        let canNext = index < sections.count - 1
+        let canNext = index < groups.count - 1
         let canPrev = index > 0
         let atBottom = !tall || startInner <= lower + 0.5
         let atTop = !tall || startInner >= -0.5
@@ -388,16 +503,28 @@ struct FocusStackView: View {
         }
     }
 
+    /// Wechsel zur Gruppe `index`. Dabei wird neu gruppiert: Die Zielgruppe bleibt, wie sie gerade zu sehen
+    /// ist, die verlassene darf sich wieder aufteilen (z.B. nach dem Aufklappen einer Karte).
     private func go(to index: Int) {
-        guard sections.indices.contains(index) else { return }
-        let coming = index < focus
+        let all = groups
+        guard all.indices.contains(index) else { return }
+        let target = all[index]
+        let coming = target.lowerBound < focus
+        let starts = packedStarts(keeping: target)
         withAnimation(trackAnimation) {
             isDragging = false
             drag = 0
             // Hohe Karte von unten erreicht → unten ausrichten (wird auf die Kartengrenze geklemmt), sonst oben.
             inner = coming ? -10_000 : 0
-            focus = index
+            focus = target.lowerBound
+            groupStarts = starts
         }
+    }
+
+    /// Wechsel zu der Gruppe, die den Bereich `section` (Index in `sections`) enthält.
+    private func go(toSection section: Int) {
+        guard sections.indices.contains(section), let index = groups.firstIndex(where: { $0.contains(section) }) else { return }
+        go(to: index)
     }
 
     // MARK: Pull-to-Refresh (Teil 12)
@@ -502,27 +629,42 @@ struct FocusStackView: View {
 
     // MARK: Leiste
 
+    /// Titel einer Gruppe für die Leiste: "Puls", "Puls · Zonen" oder "Puls · Zonen +1".
+    private func groupTitle(_ range: Range<Int>) -> String {
+        let titles = range.filter { sections.indices.contains($0) }.map { sections[$0].title }
+        guard titles.count > 2 else { return titles.joined(separator: " · ") }
+        return titles.prefix(2).joined(separator: " · ") + " +\(titles.count - 2)"
+    }
+
+    private func groupColor(_ range: Range<Int>) -> Color {
+        sections.indices.contains(range.lowerBound) ? sections[range.lowerBound].color : AppPalette.accentBlue
+    }
+
     private func rail(step: CGFloat) -> some View {
-        let active = sections.first { $0.id == focus } ?? sections.first
+        let all = groups
+        let current = focusGroup
+        let active = all.indices.contains(current) ? all[current] : nil
+        let activeTitle = active.map(groupTitle) ?? ""
         return VStack(spacing: 10) {
             if let active {
-                Text(active.title.uppercased())
+                Text(activeTitle.uppercased())
                     .font(AppPalette.font(10, .black))
                     .tracking(1.6)
-                    .foregroundStyle(active.color)
+                    .foregroundStyle(groupColor(active))
                     .fixedSize()
                     .rotationEffect(.degrees(90))
                     .frame(width: 16, height: 110)
-                    .id(active.id)
+                    .id(activeTitle)
                     .transition(.opacity)
             }
             VStack(spacing: 0) {
-                ForEach(sections) { section in
-                    let isActive = section.id == focus
+                ForEach(all.indices, id: \.self) { index in
+                    let isActive = index == current
+                    let color = groupColor(all[index])
                     Capsule()
-                        .fill(isActive ? section.color : Color.white.opacity(0.28))
+                        .fill(isActive ? color : Color.white.opacity(0.28))
                         .frame(width: 4, height: isActive ? min(30, step - 6) : 10)
-                        .shadow(color: isActive ? section.color.opacity(0.8) : .clear, radius: 6)
+                        .shadow(color: isActive ? color.opacity(0.8) : .clear, radius: 6)
                         .frame(width: 28, height: step)
                         .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5), value: isActive)
                 }
@@ -535,10 +677,10 @@ struct FocusStackView: View {
             .overlay(alignment: .trailing) {
                 if railActive {
                     VStack(spacing: 0) {
-                        ForEach(sections) { section in
-                            Text(section.title)
-                                .font(AppPalette.font(12, section.id == focus ? .bold : .medium))
-                                .foregroundStyle(section.id == focus ? section.color : AppPalette.textSecondary)
+                        ForEach(all.indices, id: \.self) { index in
+                            Text(groupTitle(all[index]))
+                                .font(AppPalette.font(12, index == current ? .bold : .medium))
+                                .foregroundStyle(index == current ? groupColor(all[index]) : AppPalette.textSecondary)
                                 .fixedSize()
                                 .frame(height: step)
                         }
@@ -554,8 +696,8 @@ struct FocusStackView: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         if !railActive { withAnimation(.easeOut(duration: 0.2)) { railActive = true } }
-                        let index = min(sections.count - 1, max(0, Int(value.location.y / step)))
-                        if index != focus { go(to: index) }
+                        let index = min(all.count - 1, max(0, Int(value.location.y / step)))
+                        if index != current { go(to: index) }
                     }
                     .onEnded { _ in
                         withAnimation(.easeOut(duration: 0.25)) { railActive = false }
@@ -565,11 +707,11 @@ struct FocusStackView: View {
         .animation(.easeOut(duration: 0.2), value: focus)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bereiche")
-        .accessibilityValue(active?.title ?? "")
+        .accessibilityValue(activeTitle)
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: go(to: focus + 1)
-            case .decrement: go(to: focus - 1)
+            case .increment: go(to: current + 1)
+            case .decrement: go(to: current - 1)
             @unknown default: break
             }
         }
