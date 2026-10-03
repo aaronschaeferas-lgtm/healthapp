@@ -37,10 +37,10 @@ extension DashboardView {
                 .fadeUp(0)
 
             FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail, onRefresh: pullRefresh)
-                .modifier(HomeEditPress(enabled: canEditHome, onTrigger: openHomeEditor))
+                .modifier(LayoutEditPress(page: .home))
                 // Während des Bearbeitens (auch der Finger, der ihn gerade geöffnet hat) löst nichts aus.
-                .disabled(homeEditing)
-                .allowsHitTesting(!homeEditing)
+                .disabled(layoutEditing)
+                .allowsHitTesting(!layoutEditing)
         }
         .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
             // Tab "Heute" erneut tippen → Bereich 1.
@@ -63,7 +63,7 @@ extension DashboardView {
     /// Bereiche in der gespeicherten Reihenfolge (Teil 15). Die Kontext-Karten (Woche planen, Routine-Kästen,
     /// Rückblick, Check-in) hängen immer über dem ersten sichtbaren Bereich.
     var homeSections: [FocusSection] {
-        homeLayout.order.enumerated().map { index, id -> FocusSection in
+        layouts.homeOrder.enumerated().map { index, id -> FocusSection in
             FocusSection(id.title, color: id.color, standalone: id == .tagesform) {
                 VStack(alignment: .leading, spacing: 16) {
                     if index == 0 {
@@ -197,37 +197,48 @@ extension DashboardView {
         }
     }
 
-    // MARK: - Startseite anpassen (Teil 15)
+    // MARK: - Seiten anpassen (Teil 15)
 
-    /// Langes Drücken öffnet den Bearbeiten-Modus nur auf der ruhigen Startseite.
-    var canEditHome: Bool {
-        tab == .today && screen == nil && onboarding == nil && launch == .idle && !homeEditing
-            && weekPlanModel == nil && !showingSettings && homeRevealed
+    /// Langes Drücken öffnet den Bearbeiten-Modus nur auf einer ruhigen Seite (Startseite, AyriAge, Planer).
+    var canEditLayout: Bool {
+        screen == nil && onboarding == nil && launch == .idle && !layoutEditing
+            && weekPlanModel == nil && !showingSettings && homeRevealed && !ageRevealActive
     }
 
-    func openHomeEditor() {
-        guard !homeEditing else { return }
-        homeEditAgeText = HomeAgeCard.bodyAgeText(dataStore: dataStore, strengthDates: strengthDates)
+    func openLayoutEditor(_ page: LayoutPage) {
+        guard !layoutEditing else { return }
+        layoutEditNumber = page == .home || page == .age
+            ? HomeAgeCard.bodyAgeText(dataStore: dataStore, strengthDates: strengthDates) : nil
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) {
-            homeEditing = true
+            editingLayout = page
         }
     }
 
-    /// Speichern, Startseite wird wieder scharf, danach steht der erste Bereich im Fokus.
-    func closeHomeEditor(_ order: [HomeSectionID]) {
-        homeLayout.save(order)
+    /// Speichern, die Seite wird wieder scharf, danach steht ihr erster Bereich im Fokus.
+    func closeLayoutEditor(_ order: [String]) {
+        guard let page = editingLayout else { return }
+        layouts.save(page, order)
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.55)) {
-            homeEditing = false
+            editingLayout = nil
         }
-        homeResetToken += 1
+        switch page {
+        case .home: homeResetToken += 1
+        case .age: scrollTokens[.age, default: 0] += 1
+        case .planMorning, .planDay, .planEvening: scrollTokens[.plan, default: 0] += 1
+        }
     }
 
-    /// Einstellungen → "Startseite anpassen".
-    func customizeHomeFromSettings() {
+    /// Einstellungen → "Startseite/AyriAge/Planer anpassen": zur Seite wechseln, dann bearbeiten.
+    func customizeFromSettings(_ page: LayoutPage) {
         closeSettings()
         if screen != nil { close() }
-        if tab != .today { selectTab(.today) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openHomeEditor() }
+        let target: RootTab = switch page {
+        case .home: .today
+        case .age: .age
+        case .planMorning, .planDay, .planEvening: .plan
+        }
+        if tab != target { selectTab(target) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openLayoutEditor(page) }
     }
 
     var header: some View {

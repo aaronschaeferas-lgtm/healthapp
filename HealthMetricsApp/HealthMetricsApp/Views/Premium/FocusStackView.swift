@@ -27,6 +27,16 @@ struct FocusSection: Identifiable {
         self.standalone = standalone
         self.content = AnyView(content())
     }
+
+    /// Teil 15: Schlüssel für die eigene Reihenfolge der Seite (`LayoutStore`); ohne Schlüssel bleibt der
+    /// Bereich immer sichtbar und vorne (Kontext-Karten).
+    private(set) var key: String?
+
+    func keyed(_ key: String) -> FocusSection {
+        var copy = self
+        copy.key = key
+        return copy
+    }
 }
 
 /// Sprung zu einem bestimmten Bereich von außen (z.B. "Übung angetippt → zur Übungskarte"). `index` ist die

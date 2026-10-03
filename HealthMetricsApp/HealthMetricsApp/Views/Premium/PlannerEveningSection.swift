@@ -23,6 +23,8 @@ struct PlannerEveningSection: View {
     @FocusState private var thoughtFocused: Bool
     @State private var confirmingClose = false
     @ObservedObject private var weekPlans = WeekPlanStore.shared
+    /// Teil 15: eigene Reihenfolge der Bereiche.
+    @ObservedObject private var layouts = LayoutStore.shared
 
     private var state: PlannerDayState { planner.state(for: day) }
     private var plan: SleepPlan {
@@ -37,41 +39,47 @@ struct PlannerEveningSection: View {
         let plan = self.plan
         let tomorrow = tomorrowContext
         let color = AppPalette.accentBlue
-        FocusStackView(resetToken: resetToken) {
-            if let onPlanWeek, Calendar.current.component(.weekday, from: Date()) == 1,
-               let weekStart = weekPlans.needsPlanning() {
-                FocusSection("Woche", color: color) {
-                    WeekPlanCard(
-                        weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
-                        subtitle: weekPlanSubtitle,
-                        action: onPlanWeek
-                    )
-                    .fadeUp(0)
-                }
+        FocusStackView(sections: sections(plan: plan, tomorrow: tomorrow, color: color).arranged(by: layouts.order(.planEvening)), resetToken: resetToken)
+            // Teil 15: Langes Drücken → Bereiche des Abends anpassen.
+            .modifier(LayoutEditPress(page: .planEvening))
+    }
+
+    /// "Woche planen" (sonntags) bleibt als Kontext-Karte immer vorne, der Rest folgt der eigenen Reihenfolge.
+    @FocusSectionsBuilder
+    private func sections(plan: SleepPlan, tomorrow: PlannerDayContext, color: Color) -> [FocusSection] {
+        if let onPlanWeek, Calendar.current.component(.weekday, from: Date()) == 1,
+           let weekStart = weekPlans.needsPlanning() {
+            FocusSection("Woche", color: color) {
+                WeekPlanCard(
+                    weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
+                    subtitle: weekPlanSubtitle,
+                    action: onPlanWeek
+                )
+                .fadeUp(0)
             }
-            FocusSection("Abendroutine", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
-                    routineCard(plan).fadeUp(1)
-                    routineList(plan, tomorrow: tomorrow).fadeUp(2)
-                }
-            }
-            // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar. "Tag abschließen" sitzt
-            // direkt darunter (die Tagesbilanz-Karte ist entfallen).
-            FocusSection("Rückblick", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
-                    if state.closed {
-                        closedRow.fadeUp(3)
-                    } else {
-                        PlannerReviewCard(planner: planner, day: day, onOpen: onOpen).fadeUp(3)
-                    }
-                    closeButton(plan).fadeUp(4)
-                }
-            }
-            if showsThoughts {
-                FocusSection("Kopf leeren", color: color) { thoughtsCard.fadeUp(4) }
-            }
-            FocusSection("Morgen", color: color) { tomorrowCard(tomorrow).fadeUp(5) }
         }
+        FocusSection("Abendroutine", color: color) {
+            VStack(alignment: .leading, spacing: 16) {
+                routineCard(plan).fadeUp(1)
+                routineList(plan, tomorrow: tomorrow).fadeUp(2)
+            }
+        }.keyed("abendroutine")
+        // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar. "Tag abschließen" sitzt
+        // direkt darunter (die Tagesbilanz-Karte ist entfallen).
+        FocusSection("Rückblick", color: color) {
+            VStack(alignment: .leading, spacing: 16) {
+                if state.closed {
+                    closedRow.fadeUp(3)
+                } else {
+                    PlannerReviewCard(planner: planner, day: day, onOpen: onOpen).fadeUp(3)
+                }
+                closeButton(plan).fadeUp(4)
+            }
+        }.keyed("rueckblick")
+        if showsThoughts {
+            FocusSection("Kopf leeren", color: color) { thoughtsCard.fadeUp(4) }.keyed("kopf")
+        }
+        FocusSection("Morgen", color: color) { tomorrowCard(tomorrow).fadeUp(5) }.keyed("morgen")
     }
 
     // MARK: Abendroutine

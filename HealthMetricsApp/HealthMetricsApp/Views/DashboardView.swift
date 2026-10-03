@@ -48,11 +48,12 @@ struct DashboardView: View {
     @AppStorage(AppSettings.sleepSetKey) var sleepSet = false
     /// Sprung der Startseite (Tour-Demo der Bereichs-Leiste).
     @State var homeJump = FocusJump()
-    /// Teil 15: Reihenfolge der Startseite und Bearbeiten-Modus.
-    @ObservedObject var homeLayout = HomeLayoutStore.shared
-    @State var homeEditing = false
-    /// AyriAge-Wert für die Mini-Vorschau im Bearbeiten-Modus (beim Öffnen berechnet).
-    @State var homeEditAgeText: String?
+    /// Teil 15: Reihenfolge der Bereiche (Startseite, AyriAge, Planer) und der offene Bearbeiten-Modus.
+    @ObservedObject var layouts = LayoutStore.shared
+    @State var editingLayout: LayoutPage?
+    /// AyriAge-Wert für die Zahlen-Vorschau im Bearbeiten-Modus (beim Öffnen berechnet).
+    @State var layoutEditNumber: String?
+    var layoutEditing: Bool { editingLayout != nil }
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State var screen: PremiumScreen?
     // Teil 12: Übergänge der Unterseiten.
@@ -233,24 +234,26 @@ struct DashboardView: View {
 
             if homeRevealed {
                 rootScreens
-                    // Teil 15: Im Bearbeiten-Modus tritt die Startseite zurück (88 %, unscharf, abgedunkelt).
-                    .scaleEffect(homeEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
-                    .blur(radius: homeEditing && !reduceMotion ? 16 : 0)
+                    // Teil 15: Langes Drücken auf eine Karte öffnet den Bearbeiten-Modus der Seite.
+                    .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
+                    // Im Bearbeiten-Modus tritt die Seite zurück (88 %, unscharf, abgedunkelt).
+                    .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
+                    .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
                     .overlay {
-                        Color.black.opacity(homeEditing ? 0.55 : 0)
+                        Color.black.opacity(layoutEditing ? 0.55 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }
                     .opacity(screen == nil ? 1 : rootRecede.opacity)
-                    .allowsHitTesting(screen == nil && !homeEditing)
+                    .allowsHitTesting(screen == nil && !layoutEditing)
             }
 
             VStack {
                 Spacer()
                 RootTabBar(selection: tab, onSelect: selectTab)
                     .padding(.bottom, 10)
-                    .offset(y: screen == nil && !homeEditing ? 0 : 140)
-                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !homeEditing)
+                    .offset(y: screen == nil && !layoutEditing ? 0 : 140)
+                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !layoutEditing)
             }
             .ignoresSafeArea(.keyboard)
             .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
@@ -265,8 +268,9 @@ struct DashboardView: View {
                     .zIndex(2)
             }
 
-            if homeEditing {
-                HomeEditView(initialOrder: homeLayout.order, ageText: homeEditAgeText, onDone: closeHomeEditor)
+            if let editingLayout {
+                LayoutEditView(page: editingLayout, initialOrder: layouts.order(editingLayout), numberText: layoutEditNumber, onDone: closeLayoutEditor)
+                    .id(editingLayout)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.04)))
                     .zIndex(2.4)
             }

@@ -28,6 +28,8 @@ struct BodyAgeView: View {
     @State private var showingBirthDatePicker = false
     /// Zwischengespeicherte Berechnung (Ergebnis, Verlauf, Hebel) – neu nur bei geänderten Daten.
     @State private var memo = BodyAgeMemo()
+    /// Teil 15: eigene Reihenfolge der Bereiche.
+    @ObservedObject private var layouts = LayoutStore.shared
 
     private var birthDate: Date? {
         storedBirthDate > 0 ? Date(timeIntervalSince1970: storedBirthDate) : dataStore.userProfile.dateOfBirth
@@ -56,6 +58,8 @@ struct BodyAgeView: View {
                 // Während der Enthüllung kein Aktualisieren.
                 onRefresh: showRest ? onRefresh : nil
             )
+            // Teil 15: Langes Drücken → Bereiche anpassen (nicht während der Enthüllung/im Leerzustand).
+            .modifier(LayoutEditPress(page: .age, active: showRest && result != nil))
         }
         .contentShape(Rectangle())
         // Antippen während der Enthüllung springt zum Endzustand.
@@ -117,7 +121,9 @@ struct BodyAgeView: View {
             reveal: revealStart,
             onToast: onToast
         )
-        return content.sections(showRest: showRest)
+        let list = content.sections(showRest: showRest)
+        // Während der Enthüllung nur der Kopfbereich – unabhängig von der eigenen Reihenfolge.
+        return showRest ? list.arranged(by: layouts.order(.age)) : list
     }
 
     // MARK: - Leerzustand
@@ -356,20 +362,20 @@ private struct BodyAgeContent {
                     tempoCard.fadeUp(2)
                 }
             }
-        }]
+        }.keyed("ayriage")]
         guard showRest else { return list }
-        list.append(FocusSection("Verlauf", color: color) { BodyAgeHistoryCard(history: history).fadeUp(3) })
+        list.append(FocusSection("Verlauf", color: color) { BodyAgeHistoryCard(history: history).fadeUp(3) }.keyed("verlauf"))
         // Schlaf, Fitness und Herz gemeinsam in einer Karte, Details zugeklappt.
-        list.append(FocusSection("Einflüsse", color: color) { BodyAgeInfluencesCard(result: result).fadeUp(4) })
+        list.append(FocusSection("Einflüsse", color: color) { BodyAgeInfluencesCard(result: result).fadeUp(4) }.keyed("einfluesse"))
         if let lever {
             list.append(FocusSection("Hebel", color: color) {
                 VStack(spacing: 16) {
                     leverCard(lever).fadeUp(6)
                     AskTopicChip(topic: .ayriAge).fadeUp(7)
                 }
-            })
+            }.keyed("hebel"))
         } else {
-            list.append(FocusSection("AyriAI", color: color) { AskTopicChip(topic: .ayriAge).fadeUp(6) })
+            list.append(FocusSection("AyriAI", color: color) { AskTopicChip(topic: .ayriAge).fadeUp(6) }.keyed("hebel"))
         }
         return list
     }

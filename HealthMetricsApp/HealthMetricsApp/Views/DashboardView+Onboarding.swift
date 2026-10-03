@@ -46,7 +46,8 @@ extension DashboardView {
                 onRemindersChanged: rescheduleAllReminders,
                 onProfileChanged: { viewModel.applySettingsToProfile() },
                 onStartTour: startTourFromSettings,
-                onCustomizeHome: customizeHomeFromSettings,
+                plannerLayout: LayoutPage.planner(plannerPhase.phase),
+                onCustomize: customizeFromSettings,
                 onClose: closeSettings
             )
             .transition(.move(edge: .bottom))
@@ -63,8 +64,8 @@ extension DashboardView {
     func goToStation(_ index: Int) {
         if tab != .today { tabRaw = RootTab.today.rawValue }
         if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
-        if homeEditing { withAnimation(.easeOut(duration: 0.2)) { homeEditing = false } }
-        let order = homeLayout.order
+        if layoutEditing { withAnimation(.easeOut(duration: 0.2)) { editingLayout = nil } }
+        let order = layouts.homeOrder
         let home = order.firstIndex(of: .tagesform) ?? 0
         if index <= 2 {
             if home == 0 { homeResetToken += 1 } else { homeJump.go(to: home) }

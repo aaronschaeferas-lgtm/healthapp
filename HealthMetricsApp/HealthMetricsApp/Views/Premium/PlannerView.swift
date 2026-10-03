@@ -312,6 +312,9 @@ private struct PlannerMorningSection: View {
     @State private var editingTask: PlannerTask?
     @State private var editText = ""
     @FocusState private var taskFieldFocused: Bool
+    /// Teil 15: eigene Reihenfolge der Bereiche je Phase.
+    @ObservedObject private var layouts = LayoutStore.shared
+    private var layoutPage: LayoutPage { mode == .day ? .planDay : .planMorning }
 
     private var state: PlannerDayState { planner.today }
     private var context: PlannerDayContext {
@@ -326,9 +329,12 @@ private struct PlannerMorningSection: View {
         let openCount = context.allEntries.filter { state.checks[$0.id.uuidString] != true }.count
         let color = AppPalette.accentCoral
         FocusStackView(
-            sections: mode == .day ? daySections(context: context) : morningSections(context: context, openCount: openCount, color: color),
+            sections: (mode == .day ? daySections(context: context) : morningSections(context: context, openCount: openCount, color: color))
+                .arranged(by: layouts.order(layoutPage)),
             resetToken: resetToken
         )
+        // Teil 15: Langes Drücken → Bereiche dieser Phase anpassen.
+        .modifier(LayoutEditPress(page: layoutPage))
         .sheet(isPresented: $showingLosCheck) { losCheckSheet }
         .sheet(isPresented: $showingMorningSummary) { morningSummarySheet }
         // Offenes Blatt → Phasenwechsel wartet (Teil 13).
@@ -364,7 +370,7 @@ private struct PlannerMorningSection: View {
                     timelineCard(context).fadeUp(2)
                     top3Section.fadeUp(3)
                 }
-            },
+            }.keyed("heute"),
         ]
         if state.departedAt == nil {
             list.append(FocusSection("Packliste", color: color) {
@@ -372,12 +378,12 @@ private struct PlannerMorningSection: View {
                     packSection(context).fadeUp(4)
                     goButton(openCount: openCount).fadeUp(5)
                 }
-            })
+            }.keyed("packliste"))
         }
         if !planner.routines.supplements.isEmpty {
-            list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(6) })
+            list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(6) }.keyed("koerper"))
         }
-        list.append(FocusSection("Notiz", color: color) { noteCard.fadeUp(7) })
+        list.append(FocusSection("Notiz", color: color) { noteCard.fadeUp(7) }.keyed("notiz"))
         return list
     }
 
@@ -775,12 +781,12 @@ private struct PlannerMorningSection: View {
     private func daySections(context: PlannerDayContext) -> [FocusSection] {
         let color = AppPalette.fillSuccess
         var list: [FocusSection] = [
-            FocusSection("Jetzt", color: color, standalone: true) { dayHeroCard(context).fadeUp(1) },
-            FocusSection("Heute", color: color) { timelineCard(context).fadeUp(2) },
-            FocusSection("Top 3", color: color) { top3Section.fadeUp(3) },
+            FocusSection("Jetzt", color: color, standalone: true) { dayHeroCard(context).fadeUp(1) }.keyed("jetzt"),
+            FocusSection("Heute", color: color) { timelineCard(context).fadeUp(2) }.keyed("heute"),
+            FocusSection("Top 3", color: color) { top3Section.fadeUp(3) }.keyed("top3"),
         ]
         if !planner.routines.supplements.isEmpty {
-            list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(4) })
+            list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(4) }.keyed("koerper"))
         }
         list += [
             FocusSection("Notiz", color: color) {
@@ -788,8 +794,8 @@ private struct PlannerMorningSection: View {
                     morningSummaryRow.fadeUp(5)
                     noteCard.fadeUp(6)
                 }
-            },
-            FocusSection("Ausblick", color: color) { outlookCard.fadeUp(7) },
+            }.keyed("notiz"),
+            FocusSection("Ausblick", color: color) { outlookCard.fadeUp(7) }.keyed("ausblick"),
         ]
         return list
     }

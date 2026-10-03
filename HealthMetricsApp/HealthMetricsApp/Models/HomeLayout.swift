@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Teil 15 · Startseite anpassen: Reihenfolge und Sichtbarkeit der Bereiche auf der Startseite.
+// Teil 15 · Seiten anpassen: Reihenfolge und Sichtbarkeit der Bereiche auf der Startseite, in AyriAge und
+// im Planer (je Phase). Ausgeblendet heißt nur "nicht auf dieser Seite" – die Funktion bleibt erreichbar.
 
-/// Ein Bereich der Startseite. Ausgeblendet heißt nur "nicht auf der Startseite" – die Funktion bleibt über
-/// Workouts, Detailseiten bzw. die Tabs erreichbar.
+/// Ein Bereich der Startseite.
 enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
     case tagesform, ziele, vital, training, ayriage, deintag
 
@@ -11,95 +11,223 @@ enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
 
     static let defaultOrder: [HomeSectionID] = [.tagesform, .ziele, .vital, .training]
 
-    var title: String {
-        switch self {
-        case .tagesform: return "Tagesform"
-        case .ziele: return "Ziele"
-        case .vital: return "Vitalzeichen"
-        case .training: return "Training"
-        case .ayriage: return "AyriAge"
-        case .deintag: return "Dein Tag"
-        }
-    }
+    var title: String { section.title }
+    var color: Color { section.color }
 
-    /// Inhalt in einer Zeile (Kachel im Bearbeiten-Modus).
-    var subtitle: String {
+    var section: LayoutSection {
         switch self {
-        case .tagesform: return "Erholung, Schlaf, Belastung · Briefing"
-        case .ziele: return "Schritte, Training, Gewicht"
-        case .vital: return "Ruhepuls, HRV, Atmung, SpO₂"
-        case .training: return "Woche, letzte Einheit, starten"
-        case .ayriage: return "Biologisches Alter kompakt"
-        case .deintag: return "Nächster Termin & Top 3"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .tagesform: return AppPalette.fillSuccess
-        case .ziele: return AppPalette.accentCoral
-        case .vital: return AppPalette.accentBlue
-        case .training: return AppPalette.age
-        case .ayriage: return AppPalette.gold
-        case .deintag: return AppPalette.lilac
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .tagesform: return "scope"
-        case .ziele: return "drop"
-        case .vital: return "heart"
-        case .training: return "dumbbell"
-        case .ayriage: return "hourglass"
-        case .deintag: return "checklist"
+        case .tagesform: return LayoutSection(rawValue, "Tagesform", "Erholung, Schlaf, Belastung · Briefing", "scope", AppPalette.fillSuccess, .arcs)
+        case .ziele: return LayoutSection(rawValue, "Ziele", "Schritte, Training, Gewicht", "drop", AppPalette.accentCoral, .bars)
+        case .vital: return LayoutSection(rawValue, "Vitalzeichen", "Ruhepuls, HRV, Atmung, SpO₂", "heart", AppPalette.accentBlue, .pulse)
+        case .training: return LayoutSection(rawValue, "Training", "Woche, letzte Einheit, starten", "dumbbell", AppPalette.age, .weekBars)
+        case .ayriage: return LayoutSection(rawValue, "AyriAge", "Biologisches Alter kompakt", "hourglass", AppPalette.gold, .number)
+        case .deintag: return LayoutSection(rawValue, "Dein Tag", "Nächster Termin & Top 3", "checklist", AppPalette.lilac, .lines)
         }
     }
 }
 
-/// Gespeichert als `hm.settings.home = { "order": [...] }`. Was nicht in `order` steht, ist ausgeblendet;
-/// mindestens ein Bereich bleibt immer sichtbar.
+/// Mini-Vorschau rechts auf einer Kachel im Bearbeiten-Modus.
+enum LayoutPreview {
+    case arcs, bars, pulse, weekBars, number, lines, timeline, ring, checklist, note, chart, moon, sun, dots
+}
+
+/// Ein Eintrag im Katalog einer Seite (Kachel im Bearbeiten-Modus).
+struct LayoutSection: Identifiable {
+    let id: String
+    let title: String
+    let subtitle: String
+    let icon: String
+    let color: Color
+    let preview: LayoutPreview
+
+    init(_ id: String, _ title: String, _ subtitle: String, _ icon: String, _ color: Color, _ preview: LayoutPreview) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.icon = icon
+        self.color = color
+        self.preview = preview
+    }
+}
+
+/// Eine anpassbare Seite.
+enum LayoutPage: String, CaseIterable, Identifiable {
+    case home, age, planMorning, planDay, planEvening
+
+    var id: String { rawValue }
+
+    /// Startseite wie im Briefing (`hm.settings.home`), die übrigen daneben.
+    var storageKey: String {
+        self == .home ? "hm.settings.home" : "hm.settings.layout." + rawValue
+    }
+
+    /// Titel im Bearbeiten-Modus.
+    var title: String {
+        switch self {
+        case .home: return "Deine Startseite"
+        case .age: return "Dein AyriAge"
+        case .planMorning, .planDay, .planEvening: return "Dein Planer"
+        }
+    }
+
+    /// Zusatz zum Label "Bearbeiten" (Planer-Phase).
+    var caption: String? {
+        switch self {
+        case .planMorning: return "Morgen-Phase"
+        case .planDay: return "Tag-Phase"
+        case .planEvening: return "Abend-Phase"
+        case .home, .age: return nil
+        }
+    }
+
+    /// Name in den Einstellungen.
+    var settingsTitle: String {
+        switch self {
+        case .home: return "Startseite anpassen"
+        case .age: return "AyriAge anpassen"
+        case .planMorning, .planDay, .planEvening: return "Planer anpassen"
+        }
+    }
+
+    var catalog: [LayoutSection] {
+        let coral = AppPalette.accentCoral, green = AppPalette.fillSuccess, blue = AppPalette.accentBlue, age = AppPalette.age
+        switch self {
+        case .home:
+            return HomeSectionID.allCases.map(\.section)
+        case .age:
+            return [
+                LayoutSection("ayriage", "AyriAge", "Dein Wert & Alterungstempo", "hourglass", age, .number),
+                LayoutSection("verlauf", "Verlauf", "Entwicklung Woche für Woche", "chart.xyaxis.line", age, .chart),
+                LayoutSection("einfluesse", "Einflüsse", "Schlaf, Fitness, Herz", "square.stack.3d.up", age, .bars),
+                LayoutSection("hebel", "Hebel", "Dein größter Hebel · Frag AyriAI", "arrow.up.forward", age, .ring),
+            ]
+        case .planMorning:
+            return [
+                LayoutSection("heute", "Heute", "Los-Check, Zeitleiste, Top 3", "sun.max", coral, .timeline),
+                LayoutSection("packliste", "Packliste", "Bis du losgehst", "bag", coral, .checklist),
+                LayoutSection("koerper", "Körper", "Supplements (falls eingetragen)", "pills", coral, .dots),
+                LayoutSection("notiz", "Notiz", "Gedanken für heute", "square.and.pencil", coral, .note),
+            ]
+        case .planDay:
+            return [
+                LayoutSection("jetzt", "Jetzt", "Als Nächstes & Top-3-Fortschritt", "scope", green, .ring),
+                LayoutSection("heute", "Heute", "Zeitleiste mit Jetzt-Linie", "calendar", green, .timeline),
+                LayoutSection("top3", "Top 3", "Deine drei Aufgaben", "checklist", green, .checklist),
+                LayoutSection("koerper", "Körper", "Supplements (falls eingetragen)", "pills", green, .dots),
+                LayoutSection("notiz", "Notiz", "Heute Morgen & Notiz", "square.and.pencil", green, .note),
+                LayoutSection("ausblick", "Ausblick", "Abendroutine & Bettzeit", "moon", green, .moon),
+            ]
+        case .planEvening:
+            return [
+                LayoutSection("abendroutine", "Abendroutine", "Schritte bis zur Bettzeit", "moon", blue, .ring),
+                LayoutSection("rueckblick", "Rückblick", "Stimmung, drei Fragen, Tag abschließen", "text.bubble", blue, .dots),
+                LayoutSection("kopf", "Kopf leeren", "Gedanken loswerden (solange offen)", "brain", blue, .note),
+                LayoutSection("morgen", "Morgen", "Vorschau auf morgen", "sunrise", blue, .sun),
+            ]
+        }
+    }
+
+    var defaultOrder: [String] {
+        self == .home ? HomeSectionID.defaultOrder.map(\.rawValue) : catalog.map(\.id)
+    }
+
+    static func planner(_ phase: PlannerPhase) -> LayoutPage {
+        switch phase {
+        case .morning: return .planMorning
+        case .day: return .planDay
+        case .evening, .night: return .planEvening
+        }
+    }
+}
+
+/// Gespeichert je Seite als `{ "order": [...] }`. Was nicht in `order` steht, ist ausgeblendet; mindestens
+/// ein Bereich bleibt immer sichtbar.
 @MainActor
-final class HomeLayoutStore: ObservableObject {
-    static let shared = HomeLayoutStore()
-    static let storageKey = "hm.settings.home"
+final class LayoutStore: ObservableObject {
+    static let shared = LayoutStore()
 
     private struct Stored: Codable {
         var order: [String]
     }
 
-    @Published private(set) var order: [HomeSectionID]
+    @Published private(set) var orders: [LayoutPage: [String]] = [:]
 
     private init() {
-        order = Self.load()
+        for page in LayoutPage.allCases {
+            orders[page] = Self.load(page)
+        }
     }
 
-    var hidden: [HomeSectionID] { HomeSectionID.allCases.filter { !order.contains($0) } }
+    func order(_ page: LayoutPage) -> [String] { orders[page] ?? page.defaultOrder }
+
+    var homeOrder: [HomeSectionID] { order(.home).compactMap(HomeSectionID.init(rawValue:)) }
 
     /// "4 von 6".
-    var countText: String { "\(order.count) von \(HomeSectionID.allCases.count)" }
+    func countText(_ page: LayoutPage) -> String { "\(order(page).count) von \(page.catalog.count)" }
 
-    func save(_ newOrder: [HomeSectionID]) {
-        let cleaned = Self.cleaned(newOrder)
-        guard cleaned != order else { return }
-        order = cleaned
-        if let data = try? JSONEncoder().encode(Stored(order: cleaned.map(\.rawValue))) {
-            UserDefaults.standard.set(data, forKey: Self.storageKey)
+    func save(_ page: LayoutPage, _ newOrder: [String]) {
+        let cleaned = Self.cleaned(newOrder, page: page)
+        guard cleaned != order(page) else { return }
+        orders[page] = cleaned
+        if let data = try? JSONEncoder().encode(Stored(order: cleaned)) {
+            UserDefaults.standard.set(data, forKey: page.storageKey)
         }
     }
 
-    /// Doppelte entfernen, nie leer.
-    static func cleaned(_ order: [HomeSectionID]) -> [HomeSectionID] {
-        var seen = Set<HomeSectionID>()
-        let unique = order.filter { seen.insert($0).inserted }
-        return unique.isEmpty ? HomeSectionID.defaultOrder : unique
+    /// Nur bekannte Bereiche, keine doppelten, nie leer.
+    static func cleaned(_ order: [String], page: LayoutPage) -> [String] {
+        let known = Set(page.catalog.map(\.id))
+        var seen = Set<String>()
+        let unique = order.filter { known.contains($0) && seen.insert($0).inserted }
+        return unique.isEmpty ? page.defaultOrder : unique
     }
 
-    private static func load() -> [HomeSectionID] {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
+    private static func load(_ page: LayoutPage) -> [String] {
+        guard let data = UserDefaults.standard.data(forKey: page.storageKey),
               let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
-            return HomeSectionID.defaultOrder
+            return page.defaultOrder
         }
-        return cleaned(stored.order.compactMap(HomeSectionID.init(rawValue:)))
+        return cleaned(stored.order, page: page)
+    }
+}
+
+extension Array where Element == FocusSection {
+    /// Bereiche nach der gespeicherten Reihenfolge: Bereiche ohne Schlüssel (Kontext-Karten wie "Woche
+    /// planen") bleiben vorne, Bereiche mit Schlüssel folgen `order`, fehlende sind ausgeblendet. Bleibt
+    /// dadurch nichts übrig (z.B. nur heute nicht verfügbare Bereiche sichtbar), alles wie bisher.
+    func arranged(by order: [String]) -> [FocusSection] {
+        let fixed = filter { $0.key == nil }
+        var byKey: [String: FocusSection] = [:]
+        for section in self {
+            if let key = section.key, byKey[key] == nil { byKey[key] = section }
+        }
+        let ordered = order.compactMap { byKey[$0] }
+        return ordered.isEmpty ? self : fixed + ordered
+    }
+}
+
+// MARK: - Bearbeiten-Modus anfordern
+
+private struct LayoutEditRequestKey: EnvironmentKey {
+    static let defaultValue: ((LayoutPage) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    /// Öffnet den Bearbeiten-Modus einer Seite; `nil`, solange gerade nicht bearbeitet werden kann
+    /// (Unterseite offen, Tour, Start-Animation …).
+    var layoutEditRequest: ((LayoutPage) -> Void)? {
+        get { self[LayoutEditRequestKey.self] }
+        set { self[LayoutEditRequestKey.self] = newValue }
+    }
+}
+
+/// Langes Drücken auf eine Karte öffnet den Bearbeiten-Modus der Seite.
+struct LayoutEditPress: ViewModifier {
+    let page: LayoutPage
+    var active = true
+    @Environment(\.layoutEditRequest) private var request
+
+    func body(content: Content) -> some View {
+        content.modifier(HomeEditPress(enabled: active && request != nil, onTrigger: { request?(page) }))
     }
 }

@@ -26,10 +26,12 @@ struct AppSettingsView: View {
     /// Profilwerte geändert (Grundbedarf, Größe, Geburtsdatum) → neu berechnen.
     let onProfileChanged: () -> Void
     let onStartTour: () -> Void
-    /// Teil 15: Bearbeiten-Modus der Startseite öffnen.
-    let onCustomizeHome: () -> Void
+    /// Teil 15: Planer-Seite der aktuellen Phase (für "Planer anpassen").
+    let plannerLayout: LayoutPage
+    /// Teil 15: Bearbeiten-Modus einer Seite öffnen.
+    let onCustomize: (LayoutPage) -> Void
     let onClose: () -> Void
-    @ObservedObject var homeLayout = HomeLayoutStore.shared
+    @ObservedObject var layouts = LayoutStore.shared
 
     @AppStorage(AppSettings.userNameKey) private var userName = ""
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
@@ -139,8 +141,12 @@ struct AppSettingsView: View {
     }
 
     private var generalGroup: some View {
-        group("Allgemein") {
-            row("square.grid.2x2", AppPalette.fillSuccess, "Startseite anpassen", homeLayout.countText, action: onCustomizeHome)
+        group("Allgemein", footnote: "Tipp: Halte auf der Seite selbst eine Karte gedrückt. Der Planer passt die aktuelle Phase an.") {
+            row("square.grid.2x2", AppPalette.fillSuccess, LayoutPage.home.settingsTitle, layouts.countText(.home)) { onCustomize(.home) }
+            divider
+            row("hourglass", AppPalette.age, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
+            divider
+            row("checklist", AppPalette.accentBlue, plannerLayout.settingsTitle, layouts.countText(plannerLayout)) { onCustomize(plannerLayout) }
         }
     }
 

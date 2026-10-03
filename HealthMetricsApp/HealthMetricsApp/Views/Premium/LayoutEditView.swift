@@ -1,22 +1,23 @@
 import SwiftUI
 
-// Teil 15 · Startseite anpassen: Bearbeiten-Modus wie auf dem iOS-Homescreen (sortieren, ausblenden,
-// wieder hinzufügen) und das lange Drücken auf der Startseite, das ihn öffnet.
+// Teil 15 · Seiten anpassen: Bearbeiten-Modus wie auf dem iOS-Homescreen (sortieren, ausblenden,
+// wieder hinzufügen) und das lange Drücken, das ihn öffnet – für Startseite, AyriAge und Planer.
 
 /// Bearbeiten-Modus (`2_bearbeiten.png`): Kacheln wackeln, lassen sich am Griff (bzw. nach langem Druck an
 /// der ganzen Kachel) ziehen, "−" blendet aus, "Weitere Karten" fügt unten an. "Fertig", ein Tipp ins Leere
 /// oder Wischen nach unten speichert.
-struct HomeEditView: View {
-    let initialOrder: [HomeSectionID]
-    /// AyriAge-Wert für die Mini-Vorschau (z.B. "21.8").
-    let ageText: String?
-    let onDone: ([HomeSectionID]) -> Void
+struct LayoutEditView: View {
+    let page: LayoutPage
+    let initialOrder: [String]
+    /// AyriAge-Wert für die Zahlen-Vorschau (z.B. "21.8").
+    let numberText: String?
+    let onDone: ([String]) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var order: [HomeSectionID] = []
+    @State private var order: [String] = []
     @State private var loaded = false
-    @State private var dragID: HomeSectionID?
+    @State private var dragID: String?
     @State private var dragOffset: CGFloat = 0
     @State private var dragTarget = 0
     @State private var appeared = false
@@ -51,7 +52,7 @@ struct HomeEditView: View {
                     .frame(minHeight: viewport.size.height, alignment: .top)
                     .background(
                         GeometryReader { proxy in
-                            Color.clear.preference(key: HomeEditScrollKey.self, value: proxy.frame(in: .named("homeEdit")).minY)
+                            Color.clear.preference(key: LayoutEditScrollKey.self, value: proxy.frame(in: .named("homeEdit")).minY)
                         }
                     )
                     .background(
@@ -64,7 +65,7 @@ struct HomeEditView: View {
                 .coordinateSpace(name: "homeEdit")
                 .scrollIndicators(.hidden)
                 .scrollDisabled(dragID != nil)
-                .onPreferenceChange(HomeEditScrollKey.self) { top in
+                .onPreferenceChange(LayoutEditScrollKey.self) { top in
                     // Ganz oben weiter nach unten gezogen (Gummiband) → fertig.
                     if top > 90 { finish() }
                 }
@@ -74,19 +75,29 @@ struct HomeEditView: View {
         .onAppear(perform: start)
         .confirmationDialog("Standard wiederherstellen?", isPresented: $confirmingReset, titleVisibility: .visible) {
             Button("Wiederherstellen", role: .destructive) {
-                withAnimation(Self.shift) { order = HomeSectionID.defaultOrder }
+                withAnimation(Self.shift) { order = page.defaultOrder }
                 Feedback.play(.tick)
             }
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Tagesform, Ziele, Vitalzeichen und Training – in dieser Reihenfolge.")
+            Text(defaultOrderText)
         }
+    }
+
+    private var defaultOrderText: String {
+        let titles = page.defaultOrder.compactMap { section($0)?.title }
+        guard titles.count > 1 else { return titles.first ?? "" }
+        return titles.dropLast().joined(separator: ", ") + " und " + (titles.last ?? "") + " – in dieser Reihenfolge."
+    }
+
+    private func section(_ id: String) -> LayoutSection? {
+        page.catalog.first { $0.id == id }
     }
 
     private func start() {
         guard !loaded else { return }
         loaded = true
-        order = HomeLayoutStore.cleaned(initialOrder)
+        order = LayoutStore.cleaned(initialOrder, page: page)
         if reduceMotion {
             withAnimation(.easeOut(duration: 0.2)) { appeared = true }
             return
@@ -107,8 +118,8 @@ struct HomeEditView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                PremiumLabel(text: "Bearbeiten", color: AppPalette.fillSuccess, size: 10.5)
-                Text("Deine Startseite")
+                PremiumLabel(text: page.caption.map { "Bearbeiten · \($0)" } ?? "Bearbeiten", color: AppPalette.fillSuccess, size: 10.5)
+                Text(page.title)
                     .font(AppPalette.font(26, .bold))
                     .tracking(-0.65)
                     .foregroundStyle(AppPalette.textPrimary)
@@ -133,7 +144,7 @@ struct HomeEditView: View {
     // MARK: Kacheln
 
     /// Reihenfolge, wie sie gerade zu sehen ist (die gezogene Kachel an ihrem Zielplatz).
-    private var shown: [HomeSectionID] {
+    private var shown: [String] {
         guard let dragID, let from = order.firstIndex(of: dragID) else { return order }
         var list = order
         list.remove(at: from)
@@ -149,16 +160,19 @@ struct HomeEditView: View {
                 let top = isDragged
                     ? CGFloat(index) * Self.rowHeight + dragOffset
                     : CGFloat(shown.firstIndex(of: id) ?? index) * Self.rowHeight
-                tile(id, index: index, isDragged: isDragged)
-                    .offset(y: top)
-                    .zIndex(isDragged ? 10 : 0)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                if let item = section(id) {
+                    tile(item, index: index, isDragged: isDragged)
+                        .offset(y: top)
+                        .zIndex(isDragged ? 10 : 0)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                }
             }
         }
         .frame(height: CGFloat(order.count) * Self.rowHeight, alignment: .top)
     }
 
-    private func tile(_ id: HomeSectionID, index: Int, isDragged: Bool) -> some View {
+    private func tile(_ item: LayoutSection, index: Int, isDragged: Bool) -> some View {
+        let id = item.id
         let canRemove = order.count > 1
         return WiggleView(active: wiggling && !reduceMotion && !isDragged, phase: index) {
             HStack(spacing: 12) {
@@ -174,22 +188,22 @@ struct HomeEditView: View {
                             .onEnded { _ in dragEnded() }
                     )
                     .accessibilityHidden(true)
-                Image(systemName: id.icon)
+                Image(systemName: item.icon)
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(id.color)
+                    .foregroundStyle(item.color)
                     .frame(width: 42, height: 42)
-                    .background(id.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(id.title)
+                    Text(item.title)
                         .font(AppPalette.font(16, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
-                    Text(id.subtitle)
+                    Text(item.subtitle)
                         .font(AppPalette.font(12))
                         .foregroundStyle(AppPalette.textMuted)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                HomeTilePreview(id: id, ageText: ageText)
+                LayoutTilePreview(preview: item.preview, color: item.color, numberText: numberText)
                     .frame(width: 64, height: 44)
             }
             .padding(.leading, 6)
@@ -202,7 +216,7 @@ struct HomeEditView: View {
             .background(AppPalette.bgApp.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(isDragged ? id.color.opacity(0.55) : Color.white.opacity(0.09), lineWidth: 1)
+                    .strokeBorder(isDragged ? item.color.opacity(0.55) : Color.white.opacity(0.09), lineWidth: 1)
             )
             .shadow(color: .black.opacity(isDragged ? 0.7 : 0.45), radius: isDragged ? 26 : 14, y: isDragged ? 16 : 8)
             .overlay(alignment: .topLeading) {
@@ -221,7 +235,7 @@ struct HomeEditView: View {
                     .buttonStyle(.plain)
                     .offset(x: -16, y: -16)
                     .transition(.scale.combined(with: .opacity))
-                    .accessibilityLabel("\(id.title) ausblenden")
+                    .accessibilityLabel("\(item.title) ausblenden")
                 }
             }
         }
@@ -245,8 +259,8 @@ struct HomeEditView: View {
                 .onEnded { _ in dragEnded() }
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(id.title)
-        .accessibilityHint(id.subtitle)
+        .accessibilityLabel(item.title)
+        .accessibilityHint(item.subtitle)
         .accessibilityAction(named: "Nach oben") { move(id, by: -1) }
         .accessibilityAction(named: "Nach unten") { move(id, by: 1) }
         .accessibilityAction(named: "Ausblenden") { remove(id) }
@@ -254,7 +268,7 @@ struct HomeEditView: View {
 
     // MARK: Ziehen
 
-    private func dragChanged(_ id: HomeSectionID, translation: CGFloat) {
+    private func dragChanged(_ id: String, translation: CGFloat) {
         if dragID == nil {
             guard let from = order.firstIndex(of: id) else { return }
             dragTarget = from
@@ -282,7 +296,7 @@ struct HomeEditView: View {
         }
     }
 
-    private func move(_ id: HomeSectionID, by delta: Int) {
+    private func move(_ id: String, by delta: Int) {
         guard let from = order.firstIndex(of: id) else { return }
         let to = from + delta
         guard order.indices.contains(to) else { return }
@@ -290,13 +304,13 @@ struct HomeEditView: View {
         Feedback.play(.select)
     }
 
-    private func remove(_ id: HomeSectionID) {
+    private func remove(_ id: String) {
         guard order.count > 1 else { return }
         withAnimation(Self.shift) { order.removeAll { $0 == id } }
         Feedback.play(.tick)
     }
 
-    private func add(_ id: HomeSectionID) {
+    private func add(_ id: String) {
         guard !order.contains(id) else { return }
         withAnimation(Self.shift) { order.append(id) }
         Feedback.play(.tick)
@@ -306,7 +320,7 @@ struct HomeEditView: View {
 
     @ViewBuilder
     private var gallery: some View {
-        let hidden = HomeSectionID.allCases.filter { !order.contains($0) }
+        let hidden = page.catalog.filter { !order.contains($0.id) }
         if !hidden.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -317,15 +331,15 @@ struct HomeEditView: View {
                 }
                 .padding(.leading, 4)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 12) {
-                    ForEach(hidden) { id in
-                        Button { add(id) } label: {
+                    ForEach(hidden) { item in
+                        Button { add(item.id) } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: id.icon)
+                                Image(systemName: item.icon)
                                     .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(id.color)
+                                    .foregroundStyle(item.color)
                                     .frame(width: 34, height: 34)
-                                    .background(id.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                                Text(id.title)
+                                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                Text(item.title)
                                     .font(AppPalette.font(14, .bold))
                                     .foregroundStyle(AppPalette.textPrimary)
                                     .lineLimit(1)
@@ -348,7 +362,7 @@ struct HomeEditView: View {
                         }
                         .buttonStyle(PlayfulPressStyle())
                         .transition(.scale(scale: 0.7).combined(with: .opacity))
-                        .accessibilityLabel("\(id.title) hinzufügen")
+                        .accessibilityLabel("\(item.title) hinzufügen")
                     }
                 }
             }
@@ -361,7 +375,7 @@ struct HomeEditView: View {
 
     private var footer: some View {
         VStack(spacing: 12) {
-            Text("\(order.count) von \(HomeSectionID.allCases.count) sichtbar")
+            Text("\(order.count) von \(page.catalog.count) sichtbar")
                 .font(AppPalette.font(13))
                 .monospacedDigit()
                 .foregroundStyle(AppPalette.textMuted)
@@ -370,8 +384,8 @@ struct HomeEditView: View {
                 .foregroundStyle(AppPalette.textSecondary)
                 .frame(minHeight: 44)
                 .buttonStyle(.plain)
-                .disabled(order == HomeSectionID.defaultOrder)
-                .opacity(order == HomeSectionID.defaultOrder ? 0.45 : 1)
+                .disabled(order == page.defaultOrder)
+                .opacity(order == page.defaultOrder ? 0.45 : 1)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 40)
@@ -380,7 +394,7 @@ struct HomeEditView: View {
     }
 }
 
-private struct HomeEditScrollKey: PreferenceKey {
+private struct LayoutEditScrollKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
@@ -402,57 +416,109 @@ private struct WiggleView<Content: View>: View {
     }
 }
 
-/// Mini-Vorschau rechts auf der Kachel: drei Bögen, Fortschrittsbalken, Pulslinie, Wochenbalken,
-/// AyriAge-Zahl, Zeitleiste.
-private struct HomeTilePreview: View {
-    let id: HomeSectionID
-    let ageText: String?
+/// Mini-Vorschau rechts auf der Kachel: drei Bögen, Fortschrittsbalken, Pulslinie, Wochenbalken, Zahl,
+/// Zeitleiste, Ring, Liste, Notiz, Verlauf, Mond, Sonne, Punkte.
+private struct LayoutTilePreview: View {
+    let preview: LayoutPreview
+    let color: Color
+    let numberText: String?
 
     var body: some View {
-        switch id {
-        case .tagesform:
+        switch preview {
+        case .arcs:
             HStack(spacing: 6) {
                 arc(AppPalette.fillSuccess, 0.65)
                 arc(AppPalette.accentBlue, 0.7)
                 arc(AppPalette.accentCoral, 0.47)
             }
-        case .ziele:
+        case .bars:
             VStack(alignment: .leading, spacing: 7) {
                 bar(0.72)
                 bar(0.5)
                 bar(0.86)
             }
             .padding(.horizontal, 4)
-        case .vital:
+        case .pulse, .chart:
             PulsePreviewShape()
-                .stroke(AppPalette.accentBlue, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                .stroke(color, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
                 .overlay(alignment: .topTrailing) {
-                    Circle().fill(AppPalette.accentBlue).frame(width: 6, height: 6).offset(x: 3, y: 7)
+                    Circle().fill(color).frame(width: 6, height: 6).offset(x: 3, y: 7)
                 }
                 .padding(.vertical, 6)
-        case .training:
+        case .weekBars:
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(Array([18, 4, 26, 4, 22, 30, 4].enumerated()), id: \.offset) { _, height in
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(height > 4 ? AppPalette.age : Color.white.opacity(0.12))
+                        .fill(height > 4 ? color : Color.white.opacity(0.12))
                         .frame(width: 6, height: CGFloat(height))
                 }
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
             .padding(.bottom, 6)
-        case .ayriage:
-            Text(ageText ?? "–")
+        case .number:
+            Text(numberText ?? "–")
                 .font(AppPalette.font(22, .light))
                 .tracking(-0.6)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.gold)
-        case .deintag:
+                .foregroundStyle(color)
+        case .lines:
             VStack(alignment: .leading, spacing: 4) {
-                Capsule().fill(AppPalette.lilac.opacity(0.5)).frame(width: 30, height: 7)
-                Capsule().fill(AppPalette.lilac).frame(width: 40, height: 7).padding(.leading, 10)
-                Capsule().fill(AppPalette.lilac.opacity(0.35)).frame(width: 22, height: 7).padding(.leading, 4)
+                Capsule().fill(color.opacity(0.5)).frame(width: 30, height: 7)
+                Capsule().fill(color).frame(width: 40, height: 7).padding(.leading, 10)
+                Capsule().fill(color.opacity(0.35)).frame(width: 22, height: 7).padding(.leading, 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        case .timeline:
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.1)).frame(height: 3)
+                HStack(spacing: 6) {
+                    Capsule().fill(color.opacity(0.5)).frame(width: 14, height: 9)
+                    Capsule().fill(color).frame(width: 20, height: 9)
+                    Capsule().fill(color.opacity(0.35)).frame(width: 12, height: 9)
+                }
+                .padding(.leading, 4)
+                Rectangle().fill(AppPalette.textPrimary).frame(width: 2, height: 22).offset(x: 30)
+            }
+        case .ring:
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
+                Circle().trim(from: 0, to: 0.66).stroke(color, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
+            }
+            .frame(width: 30, height: 30)
+        case .checklist:
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(0..<3, id: \.self) { row in
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(row == 0 ? color : Color.clear)
+                            .overlay(Circle().strokeBorder(row == 0 ? Color.clear : Color.white.opacity(0.3), lineWidth: 1.2))
+                            .frame(width: 8, height: 8)
+                        Capsule().fill(Color.white.opacity(row == 0 ? 0.18 : 0.3)).frame(width: CGFloat([34, 28, 38][row]), height: 5)
+                    }
+                }
+            }
+        case .note:
+            VStack(alignment: .leading, spacing: 6) {
+                Capsule().fill(Color.white.opacity(0.3)).frame(width: 44, height: 4)
+                Capsule().fill(Color.white.opacity(0.22)).frame(width: 36, height: 4)
+                Capsule().fill(color.opacity(0.6)).frame(width: 24, height: 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 8)
+        case .moon:
+            Image(systemName: "moon.stars.fill")
+                .font(.system(size: 22))
+                .foregroundStyle(color)
+        case .sun:
+            Image(systemName: "sunrise.fill")
+                .font(.system(size: 22))
+                .foregroundStyle(color)
+        case .dots:
+            HStack(spacing: 5) {
+                ForEach(0..<4, id: \.self) { index in
+                    Circle().fill(color.opacity(index < 3 ? 1 - 0.22 * Double(index) : 0.18)).frame(width: 10, height: 10)
+                }
+            }
         }
     }
 
@@ -469,7 +535,7 @@ private struct HomeTilePreview: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.08))
-                Capsule().fill(AppPalette.accentCoral).frame(width: proxy.size.width * fraction)
+                Capsule().fill(color).frame(width: proxy.size.width * fraction)
             }
         }
         .frame(height: 5)
@@ -492,7 +558,7 @@ private struct PulsePreviewShape: Shape {
 
 /// 0,5 s lang auf eine Karte drücken: ein Ring um den Finger füllt sich, die Karten geben leicht nach
 /// (`scale .97`), dann Haptik und `onTrigger`. Bewegt sich der Finger (Wischen, Scrubben), bricht es ab.
-/// Die Leiste rechts ist ausgenommen.
+/// Die Leiste rechts ist ausgenommen, und bei offener Tastatur (Cursor in einem Textfeld setzen) passiert nichts.
 struct HomeEditPress: ViewModifier {
     let enabled: Bool
     let onTrigger: () -> Void
@@ -503,6 +569,7 @@ struct HomeEditPress: ViewModifier {
     @State private var showsRing = false
     @State private var progress: CGFloat = 0
     @State private var generation = 0
+    @State private var keyboardVisible = false
 
     private static let duration: Double = 0.5
     private static let ringDelay: Double = 0.12
@@ -541,8 +608,15 @@ struct HomeEditPress: ViewModifier {
                             }
                         }
                         .onEnded { _ in cancel() },
-                    including: enabled ? .all : .subviews
+                    including: enabled && !keyboardVisible ? .all : .subviews
                 )
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                    keyboardVisible = true
+                    cancel()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                    keyboardVisible = false
+                }
                 .onChange(of: touching) { _, active in
                     // Vom System abgebrochen (z.B. ein Scrollbereich übernimmt) → kein Auslösen.
                     if !active { cancel() }
@@ -561,7 +635,7 @@ struct HomeEditPress: ViewModifier {
             withAnimation(.linear(duration: Self.duration - Self.ringDelay)) { progress = 1 }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration) {
-            guard token == generation, touching, enabled else { return }
+            guard token == generation, touching, enabled, !keyboardVisible else { return }
             Feedback.play(.press)
             reset()
             onTrigger()
