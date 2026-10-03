@@ -566,6 +566,7 @@ private struct TrainingLifecycle: ViewModifier {
     @ObservedObject var dataStore: HealthKitDataStore
     let store: TrainingAvatarStore
     let goalsStore: FitnessGoalsStore
+    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
@@ -583,6 +584,12 @@ private struct TrainingLifecycle: ViewModifier {
                 TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)
             }
             .onChange(of: dataStore.recoveryHistory.count) { _, _ in configure() }
+            // Nachgetragene Trainings: fehlende Pulswerte nachladen (Google synchronisiert verzögert).
+            .task { await ActiveWorkoutController.shared.refreshPendingHeartRates(store: store) }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await ActiveWorkoutController.shared.refreshPendingHeartRates(store: store) }
+            }
             .onChange(of: dataStore.userProfile) { _, _ in configure() }
     }
 

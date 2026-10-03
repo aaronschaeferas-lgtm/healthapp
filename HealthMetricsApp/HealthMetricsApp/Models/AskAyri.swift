@@ -60,6 +60,32 @@ struct AskAnswer: Equatable {
     var followups: [String]
 }
 
+/// Training nachtragen im Chat (Teil 14b): erkannter Entwurf samt Puls-Vorschau.
+struct AskTrainingLog: Equatable {
+    enum Status: Equatable {
+        /// AyriAI liest den Text.
+        case parsing
+        /// Puls wird geladen.
+        case loadingPulse
+        /// Bereit zum Eintragen (Korrekturen per Nachricht möglich).
+        case ready
+        case saved
+        case discarded
+        /// Durch eine Korrektur weiter unten ersetzt.
+        case superseded
+    }
+
+    var draft: TrainingLogDraft
+    var status: Status
+    var heartRates: [HeartRateSample] = []
+    var fromGoogle = false
+    var hint: String?
+
+    var coverage: Double {
+        TrainingMath.coverage(heartRates.map(\.date), start: draft.start, end: draft.end)
+    }
+}
+
 struct AskMessage: Identifiable, Equatable {
     enum State: Equatable {
         case thinking
@@ -67,6 +93,8 @@ struct AskMessage: Identifiable, Equatable {
         case streaming(String)
         case answer(AskAnswer)
         case failed(String)
+        /// Teil 14b: Training nachtragen.
+        case trainingLog(AskTrainingLog)
     }
 
     let id = UUID()
@@ -79,6 +107,7 @@ struct AskMessage: Identifiable, Equatable {
         switch state {
         case .thinking, .streaming: return true
         case .answer, .failed: return false
+        case .trainingLog(let log): return log.status == .parsing || log.status == .loadingPulse
         }
     }
 }
@@ -135,6 +164,7 @@ final class AskAyriModel: ObservableObject {
     func ask(_ question: String, topic: AskTopic?) {
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isThinking else { return }
+        if handleTrainingLog(trimmed) { return }
         remember(trimmed)
         let message = AskMessage(question: trimmed, topic: topic, state: .thinking)
         messages.append(message)
@@ -173,6 +203,123 @@ final class AskAyriModel: ObservableObject {
             if case .failed = state { Feedback.play(.error) }
             self.messages[index].state = state
         }
+    }
+
+    // MARK: Training nachtragen (Teil 14b)
+
+    /// Wartet auf die Details, nachdem "Ich möchte ein Training nachtragen" ohne Zeitangabe kam.
+    private var awaitingLogDetails = false
+
+    /// Index des offenen Entwurfs (noch nicht eingetragen/verworfen).
+    private var openLogIndex: Int? {
+        messages.lastIndex { message in
+            if case .trainingLog(let log) = message.state { return log.status == .ready }
+            return false
+        }
+    }
+
+    /// Nachtragen statt Frage? Erkennt neue Einträge, Antworten auf die Rückfrage und Korrekturen am
+    /// offenen Entwurf. Liefert `true`, wenn die Nachricht damit erledigt ist.
+    private func handleTrainingLog(_ text: String) -> Bool {
+        let isQuestion = text.hasSuffix("?")
+        // Korrektur am offenen Entwurf ("Ende war 12:30", "es waren 4 Sätze").
+        if let index = openLogIndex, !isQuestion, case .trainingLog(let open) = messages[index].state {
+            messages[index].state = .trainingLog(withStatus(open, .superseded))
+            startLog(text: text, base: open.draft)
+            return true
+        }
+        if awaitingLogDetails {
+            awaitingLogDetails = false
+            startLog(text: text, base: nil)
+            return true
+        }
+        guard TrainingLogParser.looksLikeLog(text) else { return false }
+        if TrainingLogParser.hasTimeHint(text) {
+            startLog(text: text, base: nil)
+        } else {
+            // Ohne Zeitangabe erst nachfragen – alles bleibt im Chat.
+            awaitingLogDetails = true
+            let answer = AskAnswer(
+                text: "Gern! Was hast du wann gemacht? Zum Beispiel: „Heute 10:10 bis 12:10 Push, Bankdrücken 3×8 mit 80 kg“ oder „Gestern 45 Minuten laufen, 7 km“.",
+                chart: nil, causes: [], closing: nil, sources: [], followups: []
+            )
+            messages.append(AskMessage(question: text, topic: nil, state: .answer(answer)))
+        }
+        return true
+    }
+
+    private func withStatus(_ log: AskTrainingLog, _ status: AskTrainingLog.Status) -> AskTrainingLog {
+        var copy = log
+        copy.status = status
+        return copy
+    }
+
+    /// Text auswerten (AyriAI, sonst einfache Erkennung) und den Puls für den Zeitraum laden.
+    private func startLog(text: String, base: TrainingLogDraft?) {
+        let placeholder = AskTrainingLog(draft: base ?? TrainingLogDraft.empty(), status: .parsing)
+        let message = AskMessage(question: text, topic: nil, state: .trainingLog(placeholder))
+        messages.append(message)
+        let templates = training?.templates ?? []
+        let key = apiKeys?.geminiApiKey ?? ""
+        Task { [weak self] in
+            var hint: String?
+            var draft: TrainingLogDraft?
+            let now = Date()
+            if !key.trimmingCharacters(in: .whitespaces).isEmpty {
+                let prompt = base.map { TrainingLogParser.correctionPrompt(draft: $0, text: text, now: now, templates: templates) }
+                    ?? TrainingLogParser.prompt(text: text, now: now, templates: templates)
+                if let raw = try? await FitnessBriefingService.generateJSON(
+                    prompt: prompt, apiKey: key, maxOutputTokens: 800, thinkingBudget: 0, timeout: 20, retryOnTimeout: false
+                ) {
+                    draft = TrainingLogParser.parse(json: raw, now: now)
+                }
+                if draft == nil { hint = "AyriAI war nicht erreichbar – grob erkannt, bitte kurz prüfen." }
+            } else {
+                hint = "Ohne AyriAI-Schlüssel grob erkannt – bitte kurz prüfen."
+            }
+            let result = draft ?? base.map { TrainingLogParser.applyLocally(text, to: $0, now: now, templates: templates) }
+                ?? TrainingLogParser.parseLocally(text, now: now, templates: templates)
+            guard let self else { return }
+            self.updateLog(message.id) { log in
+                log.draft = result
+                log.hint = hint
+                log.status = .loadingPulse
+            }
+            let pulse = await ActiveWorkoutController.shared.heartRateLookup?(result.start, result.end)
+            self.updateLog(message.id) { log in
+                log.heartRates = pulse?.samples ?? []
+                log.fromGoogle = pulse?.fromGoogle ?? false
+                log.status = .ready
+            }
+            Feedback.play(.soft)
+        }
+    }
+
+    private func updateLog(_ id: UUID, _ change: (inout AskTrainingLog) -> Void) {
+        guard let index = messages.firstIndex(where: { $0.id == id }),
+              case .trainingLog(var log) = messages[index].state else { return }
+        change(&log)
+        messages[index].state = .trainingLog(log)
+    }
+
+    /// "Eintragen" im Chat.
+    func saveTrainingLog(_ id: UUID) {
+        guard let training, let index = messages.firstIndex(where: { $0.id == id }),
+              case .trainingLog(let log) = messages[index].state, log.status == .ready, log.draft.isValid else { return }
+        ActiveWorkoutController.shared.saveLog(log.draft, heartRates: log.heartRates, fromGoogle: log.fromGoogle, store: training, closing: false)
+        messages[index].state = .trainingLog(withStatus(log, .saved))
+    }
+
+    func discardTrainingLog(_ id: UUID) {
+        updateLog(id) { $0.status = .discarded }
+    }
+
+    /// Im Formular weiter bearbeiten (das Formular bleibt als eigener Weg bestehen).
+    func editTrainingLogInForm(_ id: UUID) {
+        guard let index = messages.firstIndex(where: { $0.id == id }),
+              case .trainingLog(let log) = messages[index].state else { return }
+        messages[index].state = .trainingLog(withStatus(log, .discarded))
+        ActiveWorkoutController.shared.openLog(draft: log.draft)
     }
 
     private func remember(_ question: String) {

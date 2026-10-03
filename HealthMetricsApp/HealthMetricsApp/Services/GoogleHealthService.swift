@@ -49,7 +49,7 @@ final class GoogleHealthService: HealthDataProvider {
 
     // MARK: - Generischer Datenpunkt-Abruf (mit Pagination)
 
-    private func fetchAllDataPoints(dataType: String, filter: String, maxPages: Int = 8) async throws -> [GoogleDataPoint] {
+    private func fetchAllDataPoints(dataType: String, filter: String, maxPages: Int = 8, pageSize: Int? = nil) async throws -> [GoogleDataPoint] {
         var results: [GoogleDataPoint] = []
         var pageToken: String?
         var pagesFetched = 0
@@ -58,6 +58,7 @@ final class GoogleHealthService: HealthDataProvider {
             let token = try await auth.validAccessToken()
             var components = URLComponents(string: "\(GoogleHealthConfig.apiBaseURL)/users/me/dataTypes/\(dataType)/dataPoints")!
             var items = [URLQueryItem(name: "filter", value: filter)]
+            if let pageSize { items.append(URLQueryItem(name: "pageSize", value: String(pageSize))) }
             if let pageToken {
                 items.append(URLQueryItem(name: "pageToken", value: pageToken))
             }
@@ -98,7 +99,8 @@ final class GoogleHealthService: HealthDataProvider {
 
     func fetchHeartRateSamples(from start: Date, to end: Date) async throws -> [HeartRateSample] {
         let filter = "heart_rate.sample_time.physical_time >= \"\(Self.rfc3339(start))\" AND heart_rate.sample_time.physical_time < \"\(Self.rfc3339(end))\""
-        let points = try await fetchAllDataPoints(dataType: "heart-rate", filter: filter, maxPages: 12)
+        // Bis zu 10.000 Werte je Seite (API-Maximum) – ein Training misst etwa einen Wert pro Sekunde.
+        let points = try await fetchAllDataPoints(dataType: "heart-rate", filter: filter, maxPages: 12, pageSize: 10_000)
         return points.compactMap { point in
             guard let hr = point.heartRate,
                   let bpmString = hr.beatsPerMinute, let bpm = Double(bpmString),

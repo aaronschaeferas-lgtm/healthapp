@@ -285,6 +285,14 @@ struct AskAyriView: View {
                         .padding(.top, 4)
                 case .answer(let answer):
                     AskAnswerView(answer: answer, model: model, onFollowUp: { send($0) })
+                case .trainingLog(let log):
+                    // Teil 14b: Training nachtragen direkt im Chat.
+                    AskTrainingLogCard(
+                        log: log,
+                        onSave: { model.saveTrainingLog(message.id) },
+                        onEdit: { model.editTrainingLogInForm(message.id) },
+                        onDiscard: { model.discardTrainingLog(message.id) }
+                    )
                 case .failed(let reason):
                     VStack(alignment: .leading, spacing: 10) {
                         Text("AyriAI ist gerade nicht erreichbar")
@@ -371,13 +379,6 @@ struct AskAyriView: View {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !model.isThinking else { return }
         if dictation.isRecording { dictation.stop() }
-        // Teil 14b: "Ich war gestern von 18 bis 19 Uhr laufen" → Training nachtragen statt Frage beantworten.
-        if TrainingLogParser.looksLikeLog(trimmed) {
-            ActiveWorkoutController.shared.openLog(text: trimmed)
-            input = ""
-            inputFocused = false
-            return
-        }
         // Seiten-Kontext gilt für die erste Frage; Folgefragen bauen auf der Unterhaltung auf.
         model.ask(trimmed, topic: model.messages.isEmpty ? topic : nil)
         input = ""
@@ -594,3 +595,193 @@ private struct ThinkingDots: View {
         .accessibilityLabel("AyriAI denkt nach")
     }
 }
+
+// MARK: - Training nachtragen (Teil 14b)
+
+/// Entwurf eines nachgetragenen Trainings im Chat: erkannte Daten, Puls aus Google Health (mit Abdeckung),
+/// Korrekturen per Nachricht, "Eintragen" / "Formular" / "Verwerfen".
+private struct AskTrainingLogCard: View {
+    let log: AskTrainingLog
+    let onSave: () -> Void
+    let onEdit: () -> Void
+    let onDiscard: () -> Void
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "EE, d. MMM"
+        return formatter
+    }()
+
+    private var draft: TrainingLogDraft { log.draft }
+
+    var body: some View {
+        switch log.status {
+        case .parsing:
+            HStack(spacing: 10) {
+                ProgressView().tint(AppPalette.textSecondary)
+                Text("Ich lese dein Training …")
+                    .font(AppPalette.font(15))
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+            .padding(.top, 6)
+        case .superseded:
+            Text("Entwurf aktualisiert ↓")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textMuted)
+                .padding(.top, 6)
+        case .discarded:
+            Text("Verworfen.")
+                .font(AppPalette.font(14))
+                .foregroundStyle(AppPalette.textMuted)
+                .padding(.top, 6)
+        case .saved:
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Eingetragen")
+                        .font(AppPalette.font(15.5, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text(summaryLine)
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+            }
+            .padding(.top, 4)
+        case .loadingPulse, .ready:
+            card
+        }
+    }
+
+    private var summaryLine: String {
+        let title = draft.name.isEmpty ? draft.type.label : draft.name
+        return "\(title) · \(Self.dayFormatter.string(from: draft.start)) · \(PremiumFormat.time(draft.start))–\(PremiumFormat.time(draft.end))"
+    }
+
+    private var card: some View {
+        let color = draft.type.color
+        let beats = log.heartRates.map(\.bpm)
+        let minutes = Int((draft.duration / 60).rounded())
+        return VStack(alignment: .leading, spacing: 14) {
+            Text("So würde ich es eintragen:")
+                .font(AppPalette.font(15.5))
+                .foregroundStyle(AppPalette.textPrimary)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Image(systemName: draft.type.systemImage)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(color)
+                        .frame(width: 40, height: 40)
+                        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(draft.name.isEmpty ? draft.type.label : draft.name)
+                            .font(AppPalette.font(17, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text("\(Self.dayFormatter.string(from: draft.start)) · \(PremiumFormat.time(draft.start))–\(PremiumFormat.time(draft.end)) · \(TrainingMath.clock(draft.duration))")
+                            .font(AppPalette.font(13))
+                            .foregroundStyle(AppPalette.textSecondary)
+                    }
+                }
+                if let km = draft.distanceKm {
+                    detail("Distanz", "\(TrainingMath.decimal(km, 2)) km")
+                }
+                if !draft.exercises.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(draft.exercises) { exercise in
+                            Text("\(exercise.name) · \(exercise.sets) × \(exercise.reps)\(exercise.kg.map { " · \(TrainingMath.kgText($0)) kg" } ?? "")")
+                                .font(AppPalette.font(13.5))
+                                .foregroundStyle(AppPalette.textSecondary)
+                        }
+                    }
+                }
+                if let rpe = draft.rpe { detail("Intensität", "RPE \(rpe)") }
+                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                if log.status == .loadingPulse {
+                    HStack(spacing: 8) {
+                        ProgressView().tint(AppPalette.textSecondary)
+                        Text("Hole Pulswerte aus Google Health …")
+                            .font(AppPalette.font(13.5))
+                            .foregroundStyle(AppPalette.textSecondary)
+                    }
+                } else if beats.isEmpty {
+                    Text("Keine Pulswerte für diesen Zeitraum – du kannst trotzdem eintragen, fehlende Werte lädt die App später nach.")
+                        .font(AppPalette.font(13.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: "heart.fill").foregroundStyle(AppPalette.accentRed)
+                        Text("Ø \(Int((beats.reduce(0, +) / Double(beats.count)).rounded())) · max \(Int(beats.max() ?? 0)) bpm")
+                            .font(AppPalette.font(14.5, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Spacer(minLength: 0)
+                        Text(log.fromGoogle ? "Google Health" : "Apple Health")
+                            .font(AppPalette.font(11.5))
+                            .foregroundStyle(AppPalette.textMuted)
+                    }
+                    HeartRateLine(points: log.heartRates.map { HRPoint(t: $0.date, bpm: Int($0.bpm.rounded())) }, now: draft.end)
+                        .frame(height: 54)
+                    if log.coverage < 0.9 {
+                        Text("Puls für ca. \(Int((log.coverage * Double(minutes)).rounded())) von \(minutes) Min. – Google Health hat den Rest evtl. noch nicht synchronisiert. Die App lädt ihn automatisch nach.")
+                            .font(AppPalette.font(12.5))
+                            .foregroundStyle(AppPalette.gold)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(16)
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
+
+            if let hint = log.hint {
+                Text(hint)
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+            Text(draft.isValid
+                 ? "Stimmt etwas nicht? Schreib es einfach, z. B. „Ende war 12:30“ oder „es waren 4 Sätze“."
+                 : "Der Zeitraum passt noch nicht – schreib mir z. B. „von 10:10 bis 12:10“.")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button(action: onSave) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy))
+                        Text("Eintragen").font(AppPalette.font(14.5, .bold))
+                    }
+                    .foregroundStyle(AppPalette.bgApp)
+                    .padding(.horizontal, 16)
+                    .frame(height: 40)
+                    .background(Color.white, in: Capsule())
+                }
+                .disabled(log.status != .ready || !draft.isValid)
+                .opacity(log.status == .ready && draft.isValid ? 1 : 0.5)
+                Button("Formular", action: onEdit)
+                    .font(AppPalette.font(14, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+                Button("Verwerfen", action: onDiscard)
+                    .font(AppPalette.font(14, .bold))
+                    .foregroundStyle(AppPalette.textMuted)
+                    .padding(.horizontal, 8)
+                    .frame(height: 40)
+            }
+            .buttonStyle(PlayfulPressStyle())
+        }
+        .padding(.top, 2)
+    }
+
+    private func detail(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).font(AppPalette.font(13.5)).foregroundStyle(AppPalette.textMuted)
+            Spacer()
+            Text(value).font(AppPalette.font(14, .bold)).foregroundStyle(AppPalette.textPrimary)
+        }
+    }
+}
+

@@ -41,7 +41,11 @@ struct TrainingLogView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .onAppear {
-            if let initial = controller.logText, !initial.isEmpty, text.isEmpty {
+            if let prepared = controller.logDraft {
+                draft = prepared
+                distanceText = prepared.distanceKm.map { TrainingMath.decimal($0, 2) } ?? ""
+                recognized = true
+            } else if let initial = controller.logText, !initial.isEmpty, text.isEmpty {
                 text = initial
                 recognize()
             }

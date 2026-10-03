@@ -142,6 +142,13 @@ final class TrainingAvatarStore: ObservableObject {
         persistHistory()
     }
 
+    /// Ersetzt eine gespeicherte Einheit (z. B. nachgeladener Puls eines nachgetragenen Trainings).
+    func updateSession(_ session: WorkoutSessionEntry) {
+        guard let index = history.firstIndex(where: { $0.id == session.id }) else { return }
+        history[index] = session
+        persistHistory()
+    }
+
     // MARK: - Import (Teil 14)
 
     /// Übernimmt früher automatisch aus Health erkannte Workouts einmalig als `import`-Einträge (siehe

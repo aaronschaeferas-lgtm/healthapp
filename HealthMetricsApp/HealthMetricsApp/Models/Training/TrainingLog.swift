@@ -49,6 +49,14 @@ enum TrainingLogParser {
         return hasRange && !lower.trimmingCharacters(in: .whitespaces).hasSuffix("?")
     }
 
+    /// Enthält der Text eine Zeitangabe ("18 bis 19", "10:10", "45 Minuten", "eine Stunde")?
+    static func hasTimeHint(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let patterns = [#"\d{1,2}\s*(uhr)?\s*(bis|-|–)\s*\d{1,2}"#, #"\d{1,2}[:.]\d{2}"#, #"\d{1,2}\s*uhr"#,
+                        #"\d+\s*(min|minuten|std|stunden?)"#, #"(eine|anderthalb|halbe)\s+stunde"#]
+        return patterns.contains { lower.range(of: $0, options: .regularExpression) != nil }
+    }
+
     // MARK: AyriAI
 
     private static let isoLocal: DateFormatter = {
@@ -83,6 +91,54 @@ enum TrainingLogParser {
         Antworte nur als JSON:
         {"type":"kraft","name":"Push","start":"2026-01-01T18:00","end":"2026-01-01T19:10","distanceKm":null,"rpe":null,"note":"","exercises":[{"name":"Bankdrücken","sets":3,"reps":8,"kg":80}]}
         """
+    }
+
+    /// Korrektur im Chat ("Ende war 12:30", "es waren 4 Sätze"): bisheriger Stand + Änderung.
+    static func correctionPrompt(draft: TrainingLogDraft, text: String, now: Date, templates: [WorkoutTemplate]) -> String {
+        prompt(text: text, now: now, templates: templates) + """
+
+        Bisher erkannt (JSON): \(json(draft))
+        Der Text oben ist eine Korrektur oder Ergänzung dazu. Übernimm alles Unveränderte und gib den vollständigen, aktualisierten Datensatz zurück.
+        """
+    }
+
+    /// Entwurf als JSON (gleiches Format wie die Antwort).
+    static func json(_ draft: TrainingLogDraft) -> String {
+        var object: [String: Any] = [
+            "type": draft.type.rawValue, "name": draft.name,
+            "start": isoLocal.string(from: draft.start), "end": isoLocal.string(from: draft.end), "note": draft.note,
+            "exercises": draft.exercises.map { exercise -> [String: Any] in
+                var item: [String: Any] = ["name": exercise.name, "sets": exercise.sets, "reps": exercise.reps]
+                if let kg = exercise.kg { item["kg"] = kg }
+                return item
+            },
+        ]
+        if let distance = draft.distanceKm { object["distanceKm"] = distance }
+        if let rpe = draft.rpe { object["rpe"] = rpe }
+        guard let data = try? JSONSerialization.data(withJSONObject: object),
+              let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
+    }
+
+    /// Korrektur ohne AyriAI: Zeitraum, km und Art aus dem Text übernehmen, sonst den Stand behalten.
+    static func applyLocally(_ text: String, to draft: TrainingLogDraft, now: Date = Date(), templates: [WorkoutTemplate]) -> TrainingLogDraft {
+        let lower = text.lowercased()
+        let parsed = parseLocally(text, now: now, templates: templates)
+        var result = draft
+        if lower.range(of: #"\d{1,2}([:.]\d{2})?\s*(uhr)?\s*(bis|-|–)\s*\d{1,2}"#, options: .regularExpression) != nil {
+            let calendar = Calendar.current
+            let day = calendar.startOfDay(for: draft.start)
+            let offset = parsed.start.timeIntervalSince(calendar.startOfDay(for: parsed.start))
+            let length = parsed.duration
+            result.start = day.addingTimeInterval(offset)
+            result.end = result.start.addingTimeInterval(length)
+        }
+        if parsed.distanceKm != nil { result.distanceKm = parsed.distanceKm }
+        if parsed.type != TrainingLogDraft.empty(now: now).type || !parsed.name.isEmpty {
+            result.type = parsed.type
+            if !parsed.name.isEmpty { result.name = parsed.name }
+        }
+        return result
     }
 
     static func parse(json: String, now: Date = Date()) -> TrainingLogDraft? {

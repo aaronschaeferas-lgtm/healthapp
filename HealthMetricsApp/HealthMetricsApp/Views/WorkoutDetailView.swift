@@ -31,13 +31,26 @@ struct WorkoutDetailView: View {
     @State private var runDetails: RunDetails?
 
     /// Einmal beim Öffnen berechnet statt bei jedem Neuzeichnen (die Tages-Samples können mehrere Tausend
-    /// Werte umfassen und werden von vielen Kennzahlen gebraucht).
-    private let interval: DateInterval?
-    private let daySamples: [HeartRateSample]
-    private let samples: [HeartRateSample]
-    private let zoneDurations: [TimeInterval]
-    /// Rohdaten der Aufzeichnung (Teil 14), falls in der App aufgezeichnet.
-    private let track: WorkoutTrack?
+    /// Werte umfassen und werden von vielen Kennzahlen gebraucht) – als State, damit "Puls neu laden" sie
+    /// ersetzen kann.
+    private struct Loaded {
+        let interval: DateInterval?
+        let daySamples: [HeartRateSample]
+        let samples: [HeartRateSample]
+        let zoneDurations: [TimeInterval]
+        /// Rohdaten der Aufzeichnung (Teil 14), falls in der App aufgezeichnet bzw. nachgetragen.
+        let track: WorkoutTrack?
+    }
+
+    @State private var loaded: Loaded
+    @State private var refreshingPulse = false
+    @State private var pulseRefreshNote: String?
+
+    private var interval: DateInterval? { loaded.interval }
+    private var daySamples: [HeartRateSample] { loaded.daySamples }
+    private var samples: [HeartRateSample] { loaded.samples }
+    private var zoneDurations: [TimeInterval] { loaded.zoneDurations }
+    private var track: WorkoutTrack? { loaded.track }
 
     init(entry: WorkoutDisplayEntry, store: TrainingAvatarStore, strainHistory: [StrainMetrics] = [], maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate(), restingHeartRate: Double? = nil) {
         self.entry = entry
@@ -47,32 +60,31 @@ struct WorkoutDetailView: View {
         self.restingHeartRate = restingHeartRate
         _countsTowardGoal = State(initialValue: entry.countsTowardGoal)
         _linkedSessionID = State(initialValue: entry.session?.id)
+        _loaded = State(initialValue: Self.load(entry: entry, strainHistory: strainHistory, maxHeartRate: maxHeartRate))
+    }
 
+    private static func load(entry: WorkoutDisplayEntry, strainHistory: [StrainMetrics], maxHeartRate: Double) -> Loaded {
         let interval = Self.trainingInterval(entry: entry)
-        self.interval = interval
         let track = entry.session.flatMap { WorkoutTrackStore.load($0.id) }
-        self.track = track
         let calendar = Calendar.current
         let daySamples: [HeartRateSample]
         if let track, track.heartRate.count >= 2 {
             daySamples = track.heartRate.map { HeartRateSample(date: $0.t, bpm: Double($0.bpm)) }
         } else {
-            daySamples = interval.map { interval in
+            daySamples = interval.map { range in
                 strainHistory
-                    .filter { calendar.isDate($0.date, inSameDayAs: interval.start) || calendar.isDate($0.date, inSameDayAs: interval.end) }
+                    .filter { calendar.isDate($0.date, inSameDayAs: range.start) || calendar.isDate($0.date, inSameDayAs: range.end) }
                     .flatMap(\.heartRateSamples)
                     .sorted { $0.date < $1.date }
             } ?? []
         }
-        self.daySamples = daySamples
-        let samples = interval.map { interval in daySamples.filter { $0.date >= interval.start && $0.date <= interval.end } } ?? []
-        self.samples = samples
-
+        let samples = interval.map { range in daySamples.filter { $0.date >= range.start && $0.date <= range.end } } ?? []
         // Zeit je Zone: aus den Samples (gleiche Logik wie der Strain-Score), sonst die beim Laden berechnete.
         let durations = samples.count >= 2
             ? HeartRateZoneCalculator.zoneDurations(for: samples, maxHeartRate: maxHeartRate)
             : (entry.activity?.zoneDurations ?? [])
-        self.zoneDurations = HeartRateZone.allCases.map { zone in durations.first { $0.zone == zone }?.duration ?? 0 }
+        let zoneDurations = HeartRateZone.allCases.map { zone in durations.first { $0.zone == zone }?.duration ?? 0 }
+        return Loaded(interval: interval, daySamples: daySamples, samples: samples, zoneDurations: zoneDurations, track: track)
     }
 
     /// Zeitraum der Einheit: aufgezeichnetes Workout, sonst die live abgehakten Sätze (± Aufwärmen/Auslaufen).
@@ -1064,6 +1076,8 @@ struct WorkoutDetailView: View {
                     .onChange(of: countsTowardGoal) { _, newValue in applyCountsTowardGoal(newValue) }
             }
 
+            if let session, session.source == .manual { pulseRefreshRow(session) }
+
             if let rpe = session?.rpe {
                 HStack {
                     GlassLabel("Intensität (RPE)")
@@ -1098,6 +1112,63 @@ struct WorkoutDetailView: View {
     private func applyCountsTowardGoal(_ newValue: Bool) {
         guard let sessionID = linkedSessionID else { return }
         store.setCountsTowardGoal(newValue, for: sessionID)
+    }
+
+    // MARK: Puls nachladen (nachgetragene Trainings)
+
+    private func pulseRefreshRow(_ session: WorkoutSessionEntry) -> some View {
+        let coverage = interval.map { TrainingMath.coverage(samples.map(\.date), start: $0.start, end: $0.end) } ?? 0
+        let minutes = Int(((interval?.duration ?? 0) / 60).rounded())
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "heart.text.square")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(coverage >= 0.9 ? Tone.good : Tone.coral)
+                VStack(alignment: .leading, spacing: 3) {
+                    GlassLabel("Puls aus Google Health")
+                    Text(coverage >= 0.9
+                         ? "Vollständig für \(minutes) Min."
+                         : "Puls für ca. \(Int((coverage * Double(minutes)).rounded())) von \(minutes) Min. – fehlende Werte werden automatisch nachgeladen, sobald Google Health sie hat.")
+                        .font(AppPalette.font(12.5))
+                        .foregroundStyle(Color(hex: "#D4D4DC"))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let pulseRefreshNote {
+                        Text(pulseRefreshNote)
+                            .font(AppPalette.font(12))
+                            .foregroundStyle(Tone.muted)
+                    }
+                }
+            }
+            Button {
+                refreshPulse(session)
+            } label: {
+                HStack(spacing: 8) {
+                    if refreshingPulse { ProgressView().tint(Tone.text) } else { Image(systemName: "arrow.clockwise") }
+                    Text(refreshingPulse ? "Lade …" : "Puls neu laden")
+                }
+                .font(AppPalette.font(14, .bold))
+                .foregroundStyle(Tone.text)
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .background(Color.white.opacity(0.08), in: Capsule())
+            }
+            .buttonStyle(PlayfulPressStyle())
+            .disabled(refreshingPulse)
+        }
+    }
+
+    private func refreshPulse(_ session: WorkoutSessionEntry) {
+        refreshingPulse = true
+        pulseRefreshNote = nil
+        Task { @MainActor in
+            let count = await ActiveWorkoutController.shared.refreshHeartRate(for: session, store: store)
+            let updatedEntry = store.history.first { $0.id == session.id }.map(WorkoutDisplayEntry.init(session:)) ?? entry
+            withAnimation(.premium(0.4)) {
+                loaded = Self.load(entry: updatedEntry, strainHistory: strainHistory, maxHeartRate: maxHeartRate)
+            }
+            pulseRefreshNote = count.map { "\($0) Pulswerte geladen." } ?? "Keine neuen Werte – Google Health hat noch nichts nachgeliefert."
+            refreshingPulse = false
+        }
     }
 
     // MARK: Herkunft & Route (Teil 14)

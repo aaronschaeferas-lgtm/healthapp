@@ -60,6 +60,19 @@ enum TrainingMath {
         return durations
     }
 
+    /// Anteil des Zeitraums, der mit Pulswerten abgedeckt ist (Lücken bis 2 Min. zählen als abgedeckt).
+    static func coverage(_ dates: [Date], start: Date, end: Date, maxGap: TimeInterval = 120) -> Double {
+        let total = end.timeIntervalSince(start)
+        guard total > 0 else { return 0 }
+        let sorted = dates.filter { $0 >= start && $0 <= end }.sorted()
+        var covered: TimeInterval = 0
+        for (current, next) in zip(sorted, sorted.dropFirst()) {
+            let gap = next.timeIntervalSince(current)
+            if gap <= maxGap { covered += gap }
+        }
+        return min(1, covered / total)
+    }
+
     // MARK: Intervalle
 
     struct IntervalState: Equatable {

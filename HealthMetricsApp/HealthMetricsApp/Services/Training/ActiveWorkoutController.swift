@@ -53,6 +53,8 @@ final class ActiveWorkoutController: ObservableObject {
     @Published private(set) var goalReached = false
     /// Nachtragen: Text, den AyriAI direkt auswerten soll (z. B. aus Frag AyriAI).
     @Published var logText: String?
+    /// Nachtragen: fertiger Entwurf (aus dem Chat "Im Formular bearbeiten").
+    @Published var logDraft: TrainingLogDraft?
 
     /// Puls für einen Zeitraum (Google Health, sonst Apple Health) – von der Startseite gesetzt.
     var heartRateLookup: ((Date, Date) async -> (samples: [HeartRateSample], fromGoogle: Bool))?
@@ -129,6 +131,15 @@ final class ActiveWorkoutController: ObservableObject {
     /// "Training nachtragen" – optional mit Text für AyriAI.
     func openLog(text: String? = nil) {
         logText = text
+        logDraft = nil
+        screen = .log
+        isPresented = true
+    }
+
+    /// Formular mit einem bereits erkannten Entwurf öffnen.
+    func openLog(draft: TrainingLogDraft) {
+        logText = nil
+        logDraft = draft
         screen = .log
         isPresented = true
     }
@@ -136,6 +147,7 @@ final class ActiveWorkoutController: ObservableObject {
     /// Nachtragen schließen: zurück zum laufenden Training bzw. ganz zu.
     func closeLog() {
         logText = nil
+        logDraft = nil
         if workout != nil {
             screen = workout?.endedAt == nil ? .live : .summary
             isPresented = false
@@ -145,7 +157,8 @@ final class ActiveWorkoutController: ObservableObject {
     }
 
     /// Nachgetragenes Training sichern: Eintrag mit Puls-Kennzahlen, Rohdaten und Apple-Health-Workout.
-    func saveLog(_ draft: TrainingLogDraft, heartRates: [HeartRateSample], fromGoogle: Bool, store: TrainingAvatarStore) {
+    /// `closing`: danach das Formular schließen (aus dem Chat heraus nicht).
+    func saveLog(_ draft: TrainingLogDraft, heartRates: [HeartRateSample], fromGoogle: Bool, store: TrainingAvatarStore, closing: Bool = true) {
         let points = heartRates.map { HRPoint(t: $0.date, bpm: Int($0.bpm.rounded())) }
         let beats = points.map(\.bpm)
         let kcal = TrainingMath.calories(points, weightKg: weightKg ?? 75, age: Double(profile.age ?? 30), sex: profile.biologicalSex)
@@ -187,7 +200,42 @@ final class ActiveWorkoutController: ObservableObject {
                 #endif
             }
         }
-        closeLog()
+        if closing { closeLog() }
+    }
+
+    // MARK: - Puls nachladen (nachgetragene Trainings)
+
+    /// Lädt den Puls eines nachgetragenen Trainings erneut (Google Health synchronisiert die Uhr mit
+    /// Verzögerung). Liefert die Anzahl der Werte, wenn es mehr als vorher sind, sonst `nil`.
+    @discardableResult
+    func refreshHeartRate(for session: WorkoutSessionEntry, store: TrainingAvatarStore) async -> Int? {
+        guard let lookup = heartRateLookup, let end = session.endedAt else { return nil }
+        let existing = WorkoutTrackStore.load(session.id)?.heartRate ?? []
+        let result = await lookup(session.date, end)
+        guard result.samples.count > existing.count else { return nil }
+        let points = result.samples.map { HRPoint(t: $0.date, bpm: Int($0.bpm.rounded())) }
+        let beats = points.map(\.bpm)
+        WorkoutTrackStore.save(WorkoutTrack(heartRate: points, route: [], splits: [], pauses: [], laps: []), for: session.id)
+        var updated = store.history.first { $0.id == session.id } ?? session
+        updated.avgHeartRate = beats.isEmpty ? nil : Double(beats.reduce(0, +)) / Double(beats.count)
+        updated.maxHeartRate = beats.max().map(Double.init)
+        let kcal = TrainingMath.calories(points, weightKg: weightKg ?? 75, age: Double(profile.age ?? 30), sex: profile.biologicalSex)
+        updated.activeEnergyKcal = kcal > 0 ? kcal : nil
+        store.updateSession(updated)
+        return points.count
+    }
+
+    /// Nachgetragene Trainings der letzten 3 Tage mit lückenhaftem Puls still nachladen.
+    func refreshPendingHeartRates(store: TrainingAvatarStore) async {
+        let cutoff = Date().addingTimeInterval(-72 * 3600)
+        let candidates = store.history.filter { session in
+            guard session.source == .manual, let end = session.endedAt, end > cutoff else { return false }
+            let dates = WorkoutTrackStore.load(session.id)?.heartRate.map(\.t) ?? []
+            return TrainingMath.coverage(dates, start: session.date, end: end) < 0.9
+        }
+        for session in candidates {
+            await refreshHeartRate(for: session, store: store)
+        }
     }
 
     /// Kraft-Live "Minimieren": Das Training läuft weiter.
