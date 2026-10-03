@@ -148,16 +148,23 @@ enum FitnessBriefingService {
     /// - `thinkingBudget`: Denkzeit des Modells (0 = aus, deutlich schneller).
     /// - `timeout`: Wartezeit auf die Antwort. Bei einer Zeitüberschreitung wird nur mit
     ///   `retryOnTimeout` erneut versucht – sonst würde der Nutzer ein Vielfaches warten.
+    /// - `imageJPEG`: optionales Foto (Teil 16: Foto-Erkennung, Nährwerttabelle).
     static func generateJSON(
         prompt: String, apiKey: String, maxOutputTokens: Int = 3000,
-        thinkingBudget: Int = 512, timeout: TimeInterval = 20, retryOnTimeout: Bool = true
+        thinkingBudget: Int = 512, timeout: TimeInterval = 20, retryOnTimeout: Bool = true,
+        imageJPEG: Data? = nil
     ) async throws -> String {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
 
+        var parts: [[String: Any]] = []
+        if let imageJPEG {
+            parts.append(["inline_data": ["mime_type": "image/jpeg", "data": imageJPEG.base64EncodedString()]])
+        }
+        parts.append(["text": prompt])
         let requestBody: [String: Any] = [
             "contents": [
-                ["parts": [["text": prompt]]]
+                ["parts": parts]
             ],
             "generationConfig": [
                 "maxOutputTokens": maxOutputTokens,

@@ -27,5 +27,8 @@ final class APIKeySettingsStore: ObservableObject {
         KeychainStore.delete(forKey: Self.legacyAnthropicKey)
     }
 
+    /// Aktueller Schlüssel direkt aus dem Schlüsselbund (für Dienste ohne Zugriff auf den Store, Teil 16).
+    nonisolated static var currentKey: String { KeychainStore.get(forKey: "geminiApiKey") ?? "" }
+
     var hasGeminiKey: Bool { !geminiApiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }

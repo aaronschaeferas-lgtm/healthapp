@@ -66,11 +66,12 @@ targets:
         # dafür), alle anderen Werte nur für Tage älter als "gestern" – siehe
         # DashboardViewModel.provider(for:)/GoogleHealthConfig für den Hintergrund dazu.
         NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
-        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität sowie die in der App aufgezeichneten Trainings (mit Herzfrequenz, aktiven Kalorien, Distanz und Route) nach Apple Health."
+        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität, die in der App aufgezeichneten Trainings (mit Herzfrequenz, aktiven Kalorien, Distanz und Route) sowie deine erfassten Mahlzeiten (Kalorien und Nährwerte) nach Apple Health."
         # Planer (Teil 3): Termine fürs Los-Check/Zeitleiste und Wetter (Regen → Regenschirm) am Standort.
         NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus), deine Tageszeitleiste und die Wochenplanung mit AyriAI. Geplante Trainings werden nur auf deinen Wunsch in den Kalender eingetragen."
         NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
         # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
+        NSCameraUsageDescription: "Die Kamera wird zum Scannen von Barcodes und für Fotos von Mahlzeiten oder Nährwerttabellen genutzt, die AyriAI auswertet. Fotos werden nicht gespeichert."
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."
         NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du diktierst – eine Frage an AyriAI oder deinen Tagesrückblick."
         NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft."

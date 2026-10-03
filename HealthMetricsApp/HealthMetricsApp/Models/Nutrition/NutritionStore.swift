@@ -98,6 +98,11 @@ final class NutritionStore: ObservableObject {
         return foods[id] ?? BaseFoods.byID[id]
     }
 
+    /// Bereits bekanntes Produkt zu einem Barcode (z.B. selbst angelegt, weil Open Food Facts es nicht kennt).
+    func food(barcode: String) -> FoodItem? {
+        foods["custom:" + barcode] ?? foods["off:" + barcode] ?? foods.values.first { $0.barcode == barcode }
+    }
+
     /// Lebensmittel merken (z.B. ein Open-Food-Facts-Treffer, damit es offline in "Zuletzt" bleibt).
     func remember(_ food: FoodItem) {
         guard food.source != .base else { return }

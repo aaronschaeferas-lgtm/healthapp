@@ -1,8 +1,9 @@
+import PhotosUI
 import SwiftUI
 
 /// Teil 16 · Essen erfassen (`2_erfassen.png`): Sheet mit Mahlzeit-Wahl, Suche (live: eigene Einträge und
-/// Favoriten zuerst, dann Grundnahrungsmittel, dann Open Food Facts), Schnell-Erfassen, "Gestriges …
-/// kopieren" und den Tabs Zuletzt/Favoriten. "+" übernimmt die letzte Menge direkt (Haken, Haptik, Zähler
+/// Favoriten zuerst, dann Grundnahrungsmittel, dann Open Food Facts), den Aktionen Scannen/Foto/Schnell,
+/// "Beschreiben" über AyriAI, "Gestriges … kopieren" und den Tabs Zuletzt/Favoriten. "+" übernimmt die letzte Menge direkt (Haken, Haptik, Zähler
 /// im Fertig-Button), ein Tipp auf den Namen öffnet das Detail. Mehrere Einträge hintereinander, erst
 /// "Fertig" schließt.
 struct FoodCaptureView: View {
@@ -10,11 +11,19 @@ struct FoodCaptureView: View {
     let day: String
     let targets: NutritionTargets
     let initialMeal: Int
+    /// Direkt mit Scanner bzw. Foto starten (Knöpfe der Tagesansicht).
+    var startAction: StartAction? = nil
     let onClose: () -> Void
+
+    enum StartAction {
+        case scan, photo
+    }
 
     enum Route: Hashable {
         case food(FoodItem)
         case quick
+        case review(AIFoodReviewView.Input)
+        case custom(String)
     }
 
     enum Tab: String, CaseIterable {
@@ -33,6 +42,11 @@ struct FoodCaptureView: View {
     @State private var tab: Tab = .recent
     @State private var addedCount = 0
     @State private var justAdded: Set<String> = []
+    @State private var scanning = false
+    @State private var photoChoice = false
+    @State private var cameraShown = false
+    @State private var libraryShown = false
+    @State private var photoItem: PhotosPickerItem?
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -59,6 +73,25 @@ struct FoodCaptureView: View {
                             path.removeLast()
                         }
                         .toolbar(.hidden, for: .navigationBar)
+                    case .review(let input):
+                        AIFoodReviewView(
+                            store: store, day: day, meal: meal, input: input,
+                            onAdded: { count in
+                                addedCount += count
+                                path.removeAll()
+                            },
+                            onCancel: { path.removeLast() }
+                        )
+                        .toolbar(.hidden, for: .navigationBar)
+                    case .custom(let name):
+                        CustomFoodView(draft: CustomFoodView.Draft(name: name)) { food in
+                            store.remember(food)
+                            path.removeLast()
+                            path.append(.food(food))
+                        } onCancel: {
+                            path.removeLast()
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
                     }
                 }
         }
@@ -66,8 +99,50 @@ struct FoodCaptureView: View {
             guard !loaded else { return }
             loaded = true
             meal = initialMeal
+            if let startAction {
+                // Erst nach dem Hochfahren des Sheets.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                    switch startAction {
+                    case .scan: scanning = true
+                    case .photo: photoChoice = true
+                    }
+                }
+            }
         }
         .onDisappear { if dictation.isRecording { dictation.stop() } }
+        .fullScreenCover(isPresented: $scanning) {
+            BarcodeScanView(store: store, day: day, meal: meal, targets: targets) { count in
+                addedCount += count
+            } onClose: {
+                scanning = false
+            }
+        }
+        .fullScreenCover(isPresented: $cameraShown) {
+            CameraPicker { image in
+                cameraShown = false
+                if let image { path.append(.review(.photo(image))) }
+            }
+            .ignoresSafeArea()
+        }
+        .photosPicker(isPresented: $libraryShown, selection: $photoItem, matching: .images)
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    path.append(.review(.photo(image)))
+                }
+                photoItem = nil
+            }
+        }
+        .confirmationDialog("Foto für AyriAI", isPresented: $photoChoice, titleVisibility: .visible) {
+            if CameraPicker.isAvailable {
+                Button("Foto aufnehmen") { cameraShown = true }
+            }
+            Button("Aus Mediathek wählen") { libraryShown = true }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("AyriAI erkennt die Lebensmittel und schätzt die Mengen. Das Foto wird nicht gespeichert.")
+        }
     }
 
     // MARK: Hauptseite
@@ -83,7 +158,8 @@ struct FoodCaptureView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         searchField
                         if query.trimmed.isEmpty {
-                            quickTile
+                            actionTiles
+                            describeHint
                             tabs
                             copyYesterdayRow
                             list(tab == .recent ? store.recentFoods() : store.favoriteFoods, emptyText: emptyText)
@@ -184,23 +260,131 @@ struct FoodCaptureView: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
-    private var quickTile: some View {
-        Button { path.append(.quick) } label: {
+    private var actionTiles: some View {
+        HStack(spacing: 10) {
+            actionTile(icon: "barcode", title: "Scannen", subtitle: "Barcode", tint: NutritionPalette.accent) {
+                searchFocused = false
+                scanning = true
+            }
+            actionTile(icon: "camera", title: "Foto", subtitle: "AyriAI erkennt", tint: AppPalette.lilac) {
+                searchFocused = false
+                photoChoice = true
+            }
+            actionTile(icon: "bolt", title: "Schnell", subtitle: "nur kcal & Makros", tint: AppPalette.age) {
+                path.append(.quick)
+            }
+        }
+    }
+
+    private func actionTile(icon: String, title: String, subtitle: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(height: 26)
+                    .padding(.bottom, 6)
+                Text(title)
+                    .font(AppPalette.font(16, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Text(subtitle)
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+            .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(tint.opacity(0.22), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.97))
+    }
+
+    /// "Oder einfach beschreiben …" – Tipp setzt den Fokus ins Suchfeld.
+    private var describeHint: some View {
+        Button {
+            searchFocused = true
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppPalette.lilac)
+                    .padding(.top, 1)
+                (Text("Oder einfach beschreiben: ").foregroundColor(AppPalette.textSecondary)
+                 + Text("„2 Eier, Toast mit Butter und ein Cappuccino“").italic().foregroundColor(AppPalette.textPrimary))
+                    .font(AppPalette.font(14.5))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .background(AppPalette.lilac.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(AppPalette.lilac.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    /// Mehrere Wörter, Zahlen oder Kommas → eher eine Beschreibung als ein Suchbegriff.
+    private var looksLikeDescription: Bool {
+        let text = query.trimmed
+        let words = text.split(separator: " ").count
+        return words >= 3 || text.contains(",") || (words >= 2 && text.contains(where: \.isNumber))
+    }
+
+    private var describeRow: some View {
+        Button {
+            searchFocused = false
+            path.append(.review(.text(query.trimmed)))
+        } label: {
             HStack(spacing: 12) {
-                Image(systemName: "bolt")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(AppPalette.age)
+                Image(systemName: "sparkles")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(AppPalette.lilac)
+                    .frame(width: 38, height: 38)
+                    .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Schnell erfassen").font(AppPalette.font(15.5, .bold)).foregroundStyle(AppPalette.textPrimary)
-                    Text("nur kcal & Makros – z. B. im Restaurant").font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary)
+                    Text("Mit AyriAI erfassen")
+                        .font(AppPalette.font(15.5, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("„\(query.trimmed)“")
+                        .font(AppPalette.font(12.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(AppPalette.textMuted)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .frame(minHeight: 62)
-            .background(AppPalette.age.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.age.opacity(0.22), lineWidth: 1))
+            .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.25), lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private var customRow: some View {
+        Button {
+            searchFocused = false
+            path.append(.custom(query.trimmed))
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "square.and.pencil").foregroundStyle(NutritionPalette.accent)
+                Text("Eigenes Lebensmittel anlegen")
+                    .font(AppPalette.font(14.5, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 50)
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -279,6 +463,9 @@ struct FoodCaptureView: View {
         let localIDs = Set(local.map(\.id))
         let online = remote.filter { !localIDs.contains($0.id) }
         return VStack(alignment: .leading, spacing: 14) {
+            if looksLikeDescription {
+                describeRow
+            }
             if !local.isEmpty {
                 list(local, emptyText: "")
             }
@@ -296,10 +483,14 @@ struct FoodCaptureView: View {
             } else if !online.isEmpty {
                 list(online, emptyText: "")
             } else if !searching {
-                Text(local.isEmpty ? "Nichts gefunden. Probier einen anderen Begriff oder „Schnell erfassen“." : "Keine weiteren Markenprodukte.")
+                Text(local.isEmpty ? "Nichts gefunden. Probier einen anderen Begriff, beschreib es AyriAI oder leg es selbst an." : "Keine weiteren Markenprodukte.")
                     .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textSecondary)
             }
+            if !looksLikeDescription, query.trimmed.count >= 2 {
+                describeRow
+            }
+            customRow
         }
     }
 

@@ -16,6 +16,7 @@ struct NutritionView: View {
     private struct CaptureRequest: Identifiable {
         let id = UUID()
         let meal: Int
+        var start: FoodCaptureView.StartAction? = nil
     }
 
     private struct UndoState: Identifiable {
@@ -54,7 +55,7 @@ struct NutritionView: View {
             }
         }
         .sheet(item: $capture) { request in
-            FoodCaptureView(store: store, day: day, targets: targets, initialMeal: request.meal) { capture = nil }
+            FoodCaptureView(store: store, day: day, targets: targets, initialMeal: request.meal, startAction: request.start) { capture = nil }
                 .presentationDragIndicator(.visible)
         }
         .sheet(item: $editing) { entry in
@@ -616,28 +617,54 @@ struct NutritionView: View {
     // MARK: Untere Leiste
 
     private var bottomBar: some View {
-        Button {
-            capture = CaptureRequest(meal: isToday ? store.defaultMeal() : max(0, store.meals.count - 1))
-            Feedback.play(.press)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .bold))
-                Text("Essen erfassen")
-                    .font(AppPalette.font(17, .heavy))
+        let meal = isToday ? store.defaultMeal() : max(0, store.meals.count - 1)
+        return HStack(spacing: 8) {
+            Button {
+                capture = CaptureRequest(meal: meal)
+                Feedback.play(.press)
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 17, weight: .bold))
+                    Text("Essen erfassen")
+                        .font(AppPalette.font(17, .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(AppPalette.bgApp)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background(NutritionPalette.accent, in: Capsule())
             }
-            .foregroundStyle(AppPalette.bgApp)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(NutritionPalette.accent, in: Capsule())
+            .buttonStyle(PlayfulPressStyle())
+            barButton("barcode", label: "Barcode scannen", tint: AppPalette.textPrimary) {
+                capture = CaptureRequest(meal: meal, start: .scan)
+            }
+            barButton("camera", label: "Foto erkennen", tint: AppPalette.lilac) {
+                capture = CaptureRequest(meal: meal, start: .photo)
+            }
         }
-        .buttonStyle(PlayfulPressStyle())
         .padding(8)
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    private func barButton(_ icon: String, label: String, tint: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            Feedback.play(.press)
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 56, height: 56)
+                .background(Color.white.opacity(0.08), in: Circle())
+        }
+        .buttonStyle(PlayfulPressStyle())
+        .accessibilityLabel(label)
     }
 }
 
