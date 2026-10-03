@@ -106,7 +106,8 @@ struct PlannerNightSection: View {
         let steps = planner.routines.evening
         let done = steps.filter { state.checks["e:" + $0.id.uuidString] == true }.count
         let routineComplete = steps.isEmpty || done == steps.count
-        let reviewDone = state.closed || state.hasJournalContent
+        // Fertig = Tag abgeschlossen (Ablauf zu Ende oder "Tag abschließen"), nicht schon bei ersten Antworten.
+        let reviewDone = state.closed
         if routineComplete && reviewDone {
             Text("Alles erledigt. Schlaf gut.")
                 .font(AppPalette.font(15, .semibold))
@@ -141,29 +142,24 @@ struct PlannerNightSection: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 64)
 
-                Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 54)
+                // Erledigter Tagesrückblick verschwindet aus dem Planer.
+                if !reviewDone {
+                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 54)
 
-                HStack(spacing: 14) {
-                    Image(systemName: "book.closed")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppPalette.lilac)
-                        .frame(width: 24)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Tagesrückblick")
-                            .font(AppPalette.font(15.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                        Text(reviewDone ? "erledigt" : "noch offen · 1 Min.")
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                    if reviewDone {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(AppPalette.bgApp)
-                            .frame(width: 30, height: 30)
-                            .background(AppPalette.lilac, in: Circle())
-                    } else {
+                    HStack(spacing: 14) {
+                        Image(systemName: "book.closed")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppPalette.lilac)
+                            .frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Tagesrückblick")
+                                .font(AppPalette.font(15.5, .bold))
+                                .foregroundStyle(AppPalette.textPrimary)
+                            Text("noch offen · 1 Min.")
+                                .font(AppPalette.font(12.5))
+                                .foregroundStyle(AppPalette.textSecondary)
+                        }
+                        Spacer(minLength: 0)
                         // Teil 17: derselbe geführte Ablauf wie im Abend-Intro, gespeichert beim logischen Vortag.
                         Button("Kurz nachtragen") { guidedReview?(day, .night) }
                             .font(AppPalette.font(14, .bold))
@@ -173,9 +169,9 @@ struct PlannerNightSection: View {
                             .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .buttonStyle(PlayfulPressStyle())
                     }
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 64)
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 64)
             }
             .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))

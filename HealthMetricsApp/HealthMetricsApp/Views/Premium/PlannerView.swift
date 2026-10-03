@@ -305,7 +305,6 @@ private struct PlannerMorningSection: View {
     var phaseInfo: PlannerPhaseInfo? = nil
 
     @State private var showingLosCheck = false
-    @State private var showingMorningSummary = false
     @State private var confirmingGo = false
     @State private var addingTask = false
     @State private var newTaskTitle = ""
@@ -336,9 +335,8 @@ private struct PlannerMorningSection: View {
         // Teil 15: Langes Drücken → Bereiche dieser Phase anpassen.
         .modifier(LayoutEditPress(page: layoutPage))
         .sheet(isPresented: $showingLosCheck) { losCheckSheet }
-        .sheet(isPresented: $showingMorningSummary) { morningSummarySheet }
         // Offenes Blatt → Phasenwechsel wartet (Teil 13).
-        .preference(key: PlannerBusyKey.self, value: showingLosCheck || showingMorningSummary)
+        .preference(key: PlannerBusyKey.self, value: showingLosCheck)
         .alert("Noch \(openCount) \(openCount == 1 ? "Ding" : "Dinge") offen – trotzdem los?", isPresented: $confirmingGo) {
             Button("Trotzdem los") { depart() }
             Button("Abbrechen", role: .cancel) {}
@@ -362,9 +360,8 @@ private struct PlannerMorningSection: View {
         var list: [FocusSection] = [
             FocusSection("Heute", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
-                    if let departedAt = state.departedAt {
-                        doneRow(departedAt).fadeUp(1)
-                    } else {
+                    // Erledigter Los-Check verschwindet aus dem Planer.
+                    if state.departedAt == nil {
                         losCheckCard(context).fadeUp(1)
                     }
                     timelineCard(context).fadeUp(2)
@@ -451,28 +448,6 @@ private struct PlannerMorningSection: View {
         .padding(.horizontal, 14)
         .frame(height: 38)
         .background(Color.white.opacity(0.06), in: Capsule())
-    }
-
-    private func doneRow(_ date: Date) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 20))
-                .foregroundStyle(AppPalette.accentCoral)
-            Text("Los-Check erledigt · \(PremiumFormat.time(date))")
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            Spacer()
-            Button("Öffnen") {
-                withAnimation(.premium(0.4)) { planner.update { $0.departedAt = nil } }
-            }
-            .font(AppPalette.font(14, .bold))
-            .foregroundStyle(AppPalette.accentCoral)
-            .frame(minHeight: 44)
-        }
-        .padding(.horizontal, 18)
-        .frame(minHeight: 60)
-        .background(AppPalette.accentCoral.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.accentCoral.opacity(0.18), lineWidth: 1))
     }
 
     @ViewBuilder
@@ -770,7 +745,7 @@ private struct PlannerMorningSection: View {
 
     // MARK: Tag (Teil 13)
 
-    /// Tag-Phase: Als Nächstes, Zeitleiste mit Jetzt-Linie, Top 3, Körper, Heute Morgen + Notiz, Ausblick.
+    /// Tag-Phase: Als Nächstes, Zeitleiste mit Jetzt-Linie, Top 3, Körper, Notiz (+ offener Los-Check), Ausblick.
     private func daySections(context: PlannerDayContext) -> [FocusSection] {
         let color = AppPalette.fillSuccess
         var list: [FocusSection] = [
@@ -784,7 +759,9 @@ private struct PlannerMorningSection: View {
         list += [
             FocusSection("Notiz", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
-                    morningSummaryRow.fadeUp(5)
+                    if state.departedAt == nil {
+                        morningSummaryRow.fadeUp(5)
+                    }
                     noteCard.fadeUp(6)
                 }
             }.keyed("notiz"),
@@ -827,9 +804,6 @@ private struct PlannerMorningSection: View {
                 Spacer(minLength: 0)
             }
             FlowLayout(spacing: 8, lineSpacing: 8) {
-                if let departedAt = state.departedAt {
-                    chip(icon: "checkmark", color: AppPalette.fillSuccess, text: "Los-Check \(PremiumFormat.time(departedAt))")
-                }
                 if let today = weather.today {
                     chip(icon: today.symbol, color: AppPalette.accentBlue, text: today.rainFrom.map { "Regen ab \(Calendar.current.component(.hour, from: $0)) Uhr" } ?? "\(today.temperature)° · \(today.summary)")
                 }
@@ -843,26 +817,23 @@ private struct PlannerMorningSection: View {
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.18), lineWidth: 1))
     }
 
-    /// "Heute Morgen": Zusammenfassung des Los-Checks (öffnet die Antworten), sonst "Los-Check nachholen".
+    /// "Los-Check nachholen" (Tag-Phase), solange "Los" noch nicht gedrückt wurde – danach verschwindet die Zeile.
     private var morningSummaryRow: some View {
         let entries = context.allEntries
         let done = entries.filter { state.checks[$0.id.uuidString] == true }.count
-        let departed = state.departedAt
-        let accent = departed == nil ? AppPalette.accentCoral : AppPalette.age
         return Button {
-            if departed == nil { showingLosCheck = true } else { showingMorningSummary = true }
+            showingLosCheck = true
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: departed == nil ? "bag" : "sun.max")
+                Image(systemName: "bag")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(AppPalette.accentCoral)
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(departed == nil ? "Los-Check nachholen" : "Heute Morgen")
+                    Text("Los-Check nachholen")
                         .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(departed == nil ? accent : AppPalette.textPrimary)
-                    Text(departed.map { "Los-Check \(PremiumFormat.time($0)) · \(done == entries.count ? "alles dabei" : "\(entries.count - done) offen") · \(done) von \(entries.count)" }
-                         ?? "\(done) von \(entries.count) dabei")
+                        .foregroundStyle(AppPalette.accentCoral)
+                    Text("\(done) von \(entries.count) dabei")
                         .font(AppPalette.font(12.5))
                         .foregroundStyle(AppPalette.textSecondary)
                 }
@@ -926,48 +897,6 @@ private struct PlannerMorningSection: View {
         }
         .scrollIndicators(.hidden)
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(AppPalette.bgApp)
-    }
-
-    /// Die Antworten des Los-Checks, schreibgeschützt.
-    private var morningSummarySheet: some View {
-        let context = self.context
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Heute Morgen")
-                    .font(AppPalette.font(22, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                if let departedAt = state.departedAt {
-                    Text("Los-Check erledigt um \(PremiumFormat.time(departedAt))")
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
-                }
-                GroupList {
-                    ForEach(Array(context.allEntries.enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 { GroupDivider() }
-                        let isDone = state.checks[entry.item.id.uuidString] == true
-                        HStack(spacing: 12) {
-                            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(isDone ? AppPalette.fillSuccess : AppPalette.textMuted)
-                            Image(systemName: entry.item.icon)
-                                .foregroundStyle(AppPalette.textSecondary)
-                                .frame(width: 22)
-                            Text(entry.item.label)
-                                .font(AppPalette.font(15, .semibold))
-                                .foregroundStyle(isDone ? AppPalette.textPrimary : AppPalette.textSecondary)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                    }
-                }
-            }
-            .padding(16)
-            .padding(.top, 16)
-        }
-        .scrollIndicators(.hidden)
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationBackground(AppPalette.bgApp)
     }

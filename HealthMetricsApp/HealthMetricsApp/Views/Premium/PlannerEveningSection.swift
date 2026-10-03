@@ -64,19 +64,16 @@ struct PlannerEveningSection: View {
                 routineList(plan, tomorrow: tomorrow).fadeUp(2)
             }
         }.keyed("abendroutine")
-        // Nach "Tag abschließen" ist der Rückblick final und nur noch lesbar. "Tag abschließen" sitzt
-        // direkt darunter (die Tagesbilanz-Karte ist entfallen).
-        FocusSection("Rückblick", color: color) {
-            VStack(alignment: .leading, spacing: 16) {
-                // Aus dem Abend-Intro abgeschlossen: Antworten bleiben sichtbar und bearbeitbar (Teil 17).
-                if state.closed && state.reviewSource == nil {
-                    closedRow.fadeUp(3)
-                } else {
+        // Der Rückblick ist nur da, bis der Tag abgeschlossen ist (im Abend-Intro oder hier) – danach
+        // verschwindet er aus dem Planer (nachzulesen im Journal).
+        if !state.closed {
+            FocusSection("Rückblick", color: color) {
+                VStack(alignment: .leading, spacing: 16) {
                     PlannerReviewCard(planner: planner, day: day, onOpen: onOpen).fadeUp(3)
+                    closeButton(plan).fadeUp(4)
                 }
-                closeButton(plan).fadeUp(4)
-            }
-        }.keyed("rueckblick")
+            }.keyed("rueckblick")
+        }
         if showsThoughts {
             FocusSection("Kopf leeren", color: color) { thoughtsCard.fadeUp(4) }.keyed("kopf")
         }
@@ -200,56 +197,6 @@ struct PlannerEveningSection: View {
         return CheckRow(isDone: state.checks[key] == true, accent: AppPalette.accentBlue, icon: step.icon, title: title, subtitle: subtitle, pill: pill) {
             planner.update(day) { $0.checks[key] = !($0.checks[key] ?? false) }
         }
-    }
-
-    // MARK: Tagesrückblick
-
-    private var closedRow: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.age)
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Tagesrückblick abgeschlossen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    if let mood = state.mood {
-                        Text("Stimmung: \(PlannerReviewCard.moodWords[mood - 1])")
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
-                    }
-                }
-                Spacer()
-                Button { onOpen(.journal) } label: {
-                    HStack(spacing: 4) {
-                        Text("Journal").font(AppPalette.font(14, .bold))
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
-                    }
-                    .foregroundStyle(AppPalette.age)
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .cardFrame("plan/screen-journal")
-            }
-            ForEach(Array([("Was lief heute gut?", state.good), ("Wofür bist du dankbar?", state.grateful), ("Was nimmst du dir für morgen vor?", state.tomorrow)].enumerated()), id: \.offset) { _, item in
-                if !item.1.trimmed.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.0)
-                            .font(AppPalette.font(12.5, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
-                        Text(item.1)
-                            .font(AppPalette.font(14.5))
-                            .foregroundStyle(AppPalette.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-        }
-        .padding(18)
-        .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
     }
 
     // MARK: Kopf leeren
@@ -399,17 +346,16 @@ struct PlannerEveningSection: View {
             confirmingClose = true
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: state.closed ? "lock.fill" : "moon.fill").font(.system(size: 15, weight: .bold))
-                Text(state.closed ? "Tag abgeschlossen" : "Tag abschließen").font(AppPalette.font(17, .bold))
+                Image(systemName: "moon.fill").font(.system(size: 15, weight: .bold))
+                Text("Tag abschließen").font(AppPalette.font(17, .bold))
             }
-            .foregroundStyle(state.closed ? AppPalette.textSecondary : AppPalette.bgApp)
+            .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(state.closed ? Color.white.opacity(0.07) : AppPalette.accentBlue, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: AppPalette.accentBlue.opacity(state.closed ? 0 : 0.3), radius: 16, y: 8)
+            .background(AppPalette.accentBlue, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .shadow(color: AppPalette.accentBlue.opacity(0.3), radius: 16, y: 8)
         }
         .buttonStyle(PlayfulPressStyle())
-        .disabled(state.closed)
         .confirmationDialog("Tag abschließen?", isPresented: $confirmingClose, titleVisibility: .visible) {
             Button("Abschließen") {
                 planner.closeDay(day)
@@ -418,7 +364,7 @@ struct PlannerEveningSection: View {
             }
             Button("Noch nicht", role: .cancel) {}
         } message: {
-            Text("Danach ist dein Tagesrückblick final und lässt sich nicht mehr ändern.")
+            Text("Danach ist dein Tagesrückblick final und nur noch im Journal zu sehen.")
         }
     }
 }
