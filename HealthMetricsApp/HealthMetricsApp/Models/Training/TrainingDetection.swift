@@ -169,7 +169,13 @@ final class TrainingDetectionStore: ObservableObject {
         var rides: [String: Date] = [:]
     }
 
-    @Published var settings: DetectionSettings { didSet { if settings != oldValue { save() } } }
+    @Published var settings: DetectionSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            save()
+            Task { await LiveTrainingDetection.shared.syncRegions() }
+        }
+    }
     @Published private(set) var places: [TrainingPlace] = []
     @Published private(set) var patterns: [DetectionPattern] = []
     @Published private(set) var candidates: [DetectedWorkout] = []
@@ -322,12 +328,16 @@ final class TrainingDetectionStore: ObservableObject {
             places.append(place)
         }
         save()
+        // Etappe 2: Ortsüberwachung braucht Standort "Immer" (wird jetzt mit Erklärung angefragt).
+        LiveTrainingDetection.shared.requestAlwaysIfNeeded()
+        Task { await LiveTrainingDetection.shared.syncRegions() }
     }
 
     func deletePlace(_ id: UUID) {
         places.removeAll { $0.id == id }
         visits.removeAll { $0.placeID == id }
         save()
+        Task { await LiveTrainingDetection.shared.syncRegions() }
     }
 
     func place(_ id: UUID?) -> TrainingPlace? {

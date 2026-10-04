@@ -8,6 +8,7 @@ struct TrainingDetectionSettingsView: View {
     @ObservedObject var store: TrainingDetectionStore
     let onClose: () -> Void
 
+    @ObservedObject private var live = LiveTrainingDetection.shared
     @State private var editingPlace: TrainingPlace?
     @State private var managingRejected = false
     @State private var motionDenied = false
@@ -212,8 +213,38 @@ struct TrainingDetectionSettingsView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                if store.settings.usePlaces, live.authorization != .authorizedAlways {
+                    alwaysHint
+                }
             }
         }
+    }
+
+    /// Standort "Immer" für Ankunft bei geschlossener App.
+    private var alwaysHint: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Damit die App dich auch bei geschlossener App fragen kann, wenn du ankommst, braucht sie den Standort „Immer“. Überwacht werden nur diese Orte.")
+                .font(AppPalette.font(13))
+                .foregroundStyle(AppPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                if live.authorization == .notDetermined || live.authorization == .authorizedWhenInUse {
+                    Button("Erlauben") { live.requestAlwaysIfNeeded() }
+                        .font(AppPalette.font(14.5, .bold))
+                        .foregroundStyle(AppPalette.bgApp)
+                        .padding(.horizontal, 16)
+                        .frame(height: 40)
+                        .background(Self.green, in: Capsule())
+                }
+                Button("Einstellungen öffnen") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .font(AppPalette.font(14.5, .bold))
+                .foregroundStyle(Self.green)
+                .frame(height: 40)
+            }
+        }
+        .nutritionCard(padding: 16, tint: AppPalette.accentBlue)
     }
 
     // MARK: Ausnahmen

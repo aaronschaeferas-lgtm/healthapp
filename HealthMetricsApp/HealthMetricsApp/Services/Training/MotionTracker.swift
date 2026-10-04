@@ -44,6 +44,20 @@ final class MotionTracker {
         }
     }
 
+    /// Distanz (m) aus dem Schrittzähler für einen vergangenen Zeitraum (bis 7 Tage zurück).
+    static func distance(from start: Date, to end: Date) async -> Double? {
+        guard CMPedometer.isDistanceAvailable(),
+              Bundle.main.object(forInfoDictionaryKey: "NSMotionUsageDescription") != nil else { return nil }
+        let pedometer = CMPedometer()
+        return await withCheckedContinuation { continuation in
+            pedometer.queryPedometerData(from: start, to: end) { data, _ in
+                // Hält den Schrittzähler bis zur Antwort am Leben.
+                withExtendedLifetime(pedometer) {}
+                continuation.resume(returning: data?.distance?.doubleValue)
+            }
+        }
+    }
+
     func stop() {
         guard running else { return }
         running = false

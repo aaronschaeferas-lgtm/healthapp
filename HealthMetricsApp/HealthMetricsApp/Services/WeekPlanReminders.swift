@@ -61,6 +61,21 @@ enum WeekPlanReminders {
     }
 }
 
+/// Mitteilungs-Kategorien ergänzen statt ersetzen (`setNotificationCategories` überschreibt sonst alle
+/// bisherigen – z. B. "Training noch aktiv?" und die Trainingserkennung, Teil 18).
+enum NotificationCategories {
+    static func add(_ categories: [UNNotificationCategory], removingPrefix prefix: String? = nil) async {
+        let center = UNUserNotificationCenter.current()
+        var existing = await center.notificationCategories()
+        let ids = Set(categories.map(\.identifier))
+        existing = existing.filter { category in
+            !ids.contains(category.identifier) && !(prefix.map { category.identifier.hasPrefix($0) } ?? false)
+        }
+        existing.formUnion(categories)
+        center.setNotificationCategories(existing)
+    }
+}
+
 /// Empfängt Antippen auf Mitteilungen und reicht eine darin enthaltene Vorlage an die Oberfläche weiter.
 /// Zeigt Mitteilungen auch, während die App offen ist.
 final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
@@ -76,6 +91,17 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let userInfo = response.notification.request.content.userInfo
+        // Teil 18: Trainingserkennung (Aufzeichnen ab …, Studio, Verwerfen).
+        if response.notification.request.content.categoryIdentifier.hasPrefix(LiveTrainingDetection.categoryPrefix) {
+            let category = response.notification.request.content.categoryIdentifier
+            let action = response.actionIdentifier
+            let payload = userInfo[LiveTrainingDetection.payloadKey] as? String
+            let requestID = response.notification.request.identifier
+            await MainActor.run {
+                LiveTrainingDetection.shared.handle(category: category, action: action, payload: payload, requestID: requestID)
+            }
+            return
+        }
         // Teil 14: "Training noch aktiv?" → beim Antippen öffnen bzw. zur letzten Aktivität beenden.
         if response.notification.request.content.categoryIdentifier == TrainingNotification.forgottenCategory {
             let endAt = (userInfo["endAt"] as? Double).map { Date(timeIntervalSince1970: $0) }

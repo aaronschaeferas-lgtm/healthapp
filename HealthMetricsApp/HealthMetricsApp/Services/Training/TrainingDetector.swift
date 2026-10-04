@@ -36,6 +36,25 @@ enum TrainingDetector {
         store.merge(found)
     }
 
+    /// Teil 18 · Live: laufende Einheit der letzten 45 Minuten (letzte Bewegung vor höchstens 3 Minuten),
+    /// bewertet wie rückwirkend. `nil`, wenn nichts läuft oder die Einheit schon abgelehnt wurde.
+    static func ongoing(_ context: Context, now: Date = Date()) async -> DetectedWorkout? {
+        let store = TrainingDetectionStore.shared
+        let settings = store.settings
+        guard settings.enabled, settings.useMotion, CMMotionActivityManager.isActivityAvailable(),
+              CMMotionActivityManager.authorizationStatus() == .authorized else { return nil }
+        let segments = motionSegments(await activities(from: now.addingTimeInterval(-45 * 60), to: now), settings: settings)
+        guard let segment = segments.last, now.timeIntervalSince(segment.end) <= 180 else { return nil }
+        var heartRate: [HeartRateSample] = []
+        if settings.useHeartRate, let lookup = context.heartRateLookup {
+            heartRate = await lookup(segment.start, now).samples.sorted { $0.date < $1.date }
+        }
+        guard let candidate = await evaluate(
+            segment, heartRate: heartRate, resting: context.restingHeartRate ?? 60, context: context, settings: settings
+        ), !store.isDismissed(candidate.id) else { return nil }
+        return candidate
+    }
+
     // MARK: Ablauf
 
     private struct Segment {

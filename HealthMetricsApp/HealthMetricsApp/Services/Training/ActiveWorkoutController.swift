@@ -651,14 +651,17 @@ final class ActiveWorkoutController: ObservableObject {
         let center = UNUserNotificationCenter.current()
         let action = UNNotificationAction(identifier: Self.endAtLastActivityAction, title: "Beenden um \(endTime)", options: [.foreground])
         let category = UNNotificationCategory(identifier: Self.forgottenCategory, actions: [action], intentIdentifiers: [])
-        center.setNotificationCategories([category])
         let content = UNMutableNotificationContent()
         content.title = "Training noch aktiv?"
         content.body = "Seit 15 Minuten keine Bewegung. Tippe auf „Beenden um \(endTime)“, um das Training dort zu beenden."
         content.categoryIdentifier = Self.forgottenCategory
         content.sound = .default
         content.userInfo = ["endAt": lastActivityAt.timeIntervalSince1970]
-        center.add(UNNotificationRequest(identifier: Self.forgottenRequestID, content: content, trigger: nil))
+        let request = UNNotificationRequest(identifier: Self.forgottenRequestID, content: content, trigger: nil)
+        Task {
+            await NotificationCategories.add([category])
+            try? await center.add(request)
+        }
     }
 
     // MARK: - Steuerung
@@ -938,6 +941,36 @@ final class ActiveWorkoutController: ObservableObject {
     }
 
     // MARK: - Abschluss
+
+    /// Teil 18: Live erkannte Einheit aufzeichnen – Startzeit = erkannter Beginn. Bereits vorhandener Puls wird
+    /// übernommen, die Distanz bis zum GPS-Start aus dem Schrittzähler geschätzt.
+    func startDetected(type: WorkoutType, since: Date) {
+        guard workout == nil else { return open() }
+        var prefs = CardioPrefs.load(for: type)
+        if [.laufen, .rad, .gehen].contains(type) { prefs.mode = .outdoor }
+        var new = ActiveWorkout(type: type, name: "", templateID: nil, startedAt: since)
+        new.prefs = prefs
+        if type.isStrength { new.setClock = since }
+        begin(new)
+        let id = new.id
+        let lookup = heartRateLookup
+        Task { @MainActor [weak self] in
+            if let lookup {
+                let earlier = await lookup(since, Date()).samples
+                let points = earlier.map { HRPoint(t: $0.date, bpm: Int($0.bpm.rounded())) }
+                if self?.workout?.id == id, !points.isEmpty {
+                    self?.update { workout in
+                        let first = workout.heartRate.first?.t ?? .distantFuture
+                        workout.heartRate = points.filter { $0.t < first } + workout.heartRate
+                    }
+                }
+            }
+            if [.laufen, .gehen].contains(type), let meters = await MotionTracker.distance(from: since, to: Date()), meters > 0,
+               self?.workout?.id == id {
+                self?.update { $0.distanceMeters += meters }
+            }
+        }
+    }
 
     /// Teil 18: Erkannte Einheit direkt in den Abschluss (RPE, Notiz, Wochenziel, "Training sichern").
     func presentDetected(_ detected: ActiveWorkout) {

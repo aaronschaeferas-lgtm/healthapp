@@ -50,7 +50,7 @@ final class PlaceLocator: NSObject, CLLocationManagerDelegate {
               let location = await current() else { return }
         for place in store.places {
             if place.contains(location) {
-                store.recordArrival(at: place.id)
+                LiveTrainingDetection.shared.arrived(at: place)
             } else {
                 store.recordDeparture(from: place.id)
             }

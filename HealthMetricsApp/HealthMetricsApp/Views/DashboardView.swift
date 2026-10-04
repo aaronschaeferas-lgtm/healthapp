@@ -57,6 +57,7 @@ struct DashboardView: View {
     @State var reviewRequest: DayReviewRequest?
     /// Teil 18: erkannte Trainings (Karte auf der Startseite) und das offene "Training übernehmen".
     @ObservedObject var detection = TrainingDetectionStore.shared
+    @ObservedObject var liveDetection = LiveTrainingDetection.shared
     @State var detectedSheet: DetectedSheetRequest?
     var layoutEditing: Bool { editingLayout != nil }
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
@@ -286,6 +287,22 @@ struct DashboardView: View {
             ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
 
+            // Teil 18: "Im Studio angekommen" (Dynamic-Island-Karte).
+            if let prompt = liveDetection.studioPrompt, launch == .idle {
+                StudioIslandView(
+                    prompt: prompt,
+                    onStart: { liveDetection.startStrength(templateName: prompt.templateName) },
+                    onOther: {
+                        liveDetection.studioPrompt = nil
+                        ActiveWorkoutController.shared.open()
+                    },
+                    onDismiss: { liveDetection.studioPrompt = nil }
+                )
+                .id(prompt.id)
+                .transition(.opacity)
+                .zIndex(3.2)
+            }
+
             if launch == .splash {
                 StartSplashView(loadingSince: splashSince, readyAt: splashReadyAt, exitAt: splashExitAt)
                     .zIndex(3.5)
@@ -444,6 +461,8 @@ struct DashboardView: View {
         // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { backgroundedAt = Date() }
+            // Teil 18: Live-Prüfung jede Minute nur bei offener App, sonst Hintergrund-Prüfung planen.
+            if phase != .inactive { LiveTrainingDetection.shared.setActive(phase == .active) }
             guard phase == .active else { return }
             now = Date()
             fitnessBriefingStore.expireIfStale()
@@ -625,6 +644,18 @@ private struct TrainingLifecycle: ViewModifier {
         content
             .onAppear {
                 configure()
+                // Teil 18: Daten für die Live-Erkennung (auch bei Ortsereignissen im Hintergrund).
+                let store = self.store
+                let dataStore = self.dataStore
+                LiveTrainingDetection.shared.contextProvider = {
+                    TrainingDetector.Context(
+                        sessions: store.history,
+                        templates: store.templates,
+                        restingHeartRate: dataStore.recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
+                        heartRateLookup: ActiveWorkoutController.shared.heartRateLookup
+                    )
+                }
+                LiveTrainingDetection.shared.setActive(true)
                 // Teil 14b: Puls für nachgetragene Trainings (Google Health, sonst Apple Health).
                 ActiveWorkoutController.shared.heartRateLookup = { [weak viewModel] start, end in
                     await viewModel?.heartRateSamples(from: start, to: end) ?? (samples: [], fromGoogle: false)

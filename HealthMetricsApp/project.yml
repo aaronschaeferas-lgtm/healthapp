@@ -75,6 +75,8 @@ targets:
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."
         NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du diktierst – eine Frage an AyriAI oder deinen Tagesrückblick."
         NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft. Für die Trainingserkennung prüft die App, ob du an einem deiner Trainingsorte bist."
+        # Teil 18: Ankunft an "Meine Orte" auch bei geschlossener App (nur mit angelegten Orten angefragt).
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Damit Vela Health dich auch bei geschlossener App fragen kann, ob du trainieren willst, wenn du in deinem Studio oder an deiner Laufstrecke ankommst. Es werden nur deine selbst angelegten Trainingsorte überwacht – der Standort verlässt dein Gerät nicht."
         # Teil 14: Schritte/Kadenz (Laufband, schwaches GPS) und Höhenmeter beim Cardio-Training.
         NSMotionUsageDescription: "Während eines Cardio-Trainings werden Schritte, Kadenz und Höhenmeter gemessen – auf dem Laufband auch die Distanz. Die Trainingserkennung nutzt die Bewegungsdaten des iPhones, um vergessene Einheiten (z. B. einen Lauf) zu finden. Alles bleibt auf dem Gerät."
         # Live-Puls während eines Trainings: Bluetooth-Herzfrequenz von Fitbit Air/Pulsgurt, auch bei
@@ -86,6 +88,10 @@ targets:
           - bluetooth-central
           - location
           - audio
+          # Teil 18: gelegentliche Prüfung auf ein laufendes Training (BGAppRefreshTask).
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - hm.trainingDetection.refresh
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
         # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als
         # Ressourcen im App-Bundle; ohne diese Liste kennt iOS die Schrift nicht und `Font.custom` fiele
