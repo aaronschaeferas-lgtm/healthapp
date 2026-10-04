@@ -413,7 +413,12 @@ final class AskAyriModel: ObservableObject {
         case "sleepHours": return points(dataStore.sleepHistory, date: \.date, value: { $0.timeAsleep > 0 ? $0.timeAsleep / 3600 : nil })
         case "strain": return points(dataStore.strainHistory, date: \.date, value: { $0.strainScore })
         case "steps": return points(dataStore.strainHistory, date: \.date, value: \.steps)
-        case "calories": return points(dataStore.strainHistory, date: \.date, value: \.reliableDietaryEnergyConsumed)
+        case "calories":
+            // Teil 16: aus dem Ernährungstagebuch.
+            return points(dataStore.strainHistory, date: \.date, value: { day in
+                let kcal = NutritionStore.shared.totals(on: CheckInDay.key(day.date)).kcal
+                return kcal > 0 ? kcal : nil
+            })
         case "stress": return points(dataStore.stressHistory, date: \.date, value: \.average)
         default: return []
         }
@@ -664,7 +669,13 @@ final class AskAyriModel: ObservableObject {
             days["remPct"] = sleeps.map { round($0.map { $0.remPercentage * 100 }, 0) }
         }
         if has(.steps) { days["steps"] = strains.map { round($0?.steps, 0) } }
-        if has(.nutrition) { days["kcalIn"] = strains.map { round($0?.reliableDietaryEnergyConsumed, 0) } }
+        if has(.nutrition) {
+            // Teil 16: Ernährungstagebuch (logischer Tag) statt Apple-Health-Summe.
+            let totals = dates.map { NutritionStore.shared.totals(on: key($0)) }
+            days["kcalIn"] = totals.map { round($0.kcal > 0 ? $0.kcal : nil, 0) }
+            days["proteinG"] = totals.map { round($0.kcal > 0 ? $0.protein : nil, 0) }
+            days["kcalGoal"] = dates.map { round(NutritionGoals.shared.targets(on: key($0)).kcal, 0) }
+        }
         if has(.stress) { days["stress"] = dates.map { round(stressByDay[key($0)]?.average) } }
         if has(.training) || has(.strain) {
             days["workouts"] = strains.map { strain -> Any in
@@ -711,7 +722,23 @@ final class AskAyriModel: ObservableObject {
             if has(.training) { profile["goalWorkoutsPerWeek"] = goals.targetWeeklyWorkouts }
             if has(.sleep) { profile["goalSleepH"] = goals.targetSleepHours }
         }
-        if has(.nutrition), let calories = nutrition?.calorieGoal { profile["goalKcal"] = Int(calories) }
+        if has(.nutrition) {
+            let goals = NutritionGoals.shared
+            let todayTargets = goals.targets(on: NutritionStore.dayKey(for: Date()))
+            let eaten = NutritionStore.shared.totals(on: NutritionStore.dayKey(for: Date()))
+            profile["goalKcal"] = Int(todayTargets.kcal)
+            profile["goalProteinG"] = Int(todayTargets.protein)
+            profile["nutritionGoal"] = goals.settings.goal.title
+            if goals.settings.goal != .maintain { profile["paceKgPerWeek"] = goals.settings.paceKg }
+            profile["todayEaten"] = [
+                "kcal": Int(eaten.kcal), "proteinG": Int(eaten.protein), "carbsG": Int(eaten.carbs), "fatG": Int(eaten.fat),
+            ]
+            if let plan = goals.plan {
+                profile["expenditureKcal"] = Int(plan.expenditure)
+                if let trend = plan.trendWeightKg { profile["trendWeightKg"] = round(trend) }
+            }
+            if let note = goals.settings.adjustmentNote { profile["weeklyAdjustment"] = note.replacingOccurrences(of: "**", with: "") }
+        }
         root["profile"] = profile
 
         if has(.checkIns), let checkIns {

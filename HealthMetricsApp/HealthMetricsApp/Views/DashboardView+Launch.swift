@@ -108,6 +108,13 @@ extension DashboardView {
         if doneTop3 > 0 {
             good.append(IntroSuggestion("Top 3: \(doneTop3) erledigt"))
         }
+        // Teil 16: Ernährungstagebuch des Tages.
+        let nutritionKey = CheckInDay.key(day)
+        let eaten = NutritionStore.shared.totals(on: nutritionKey)
+        let nutritionTargets = NutritionGoals.shared.targets(on: nutritionKey)
+        if eaten.kcal > 0, eaten.protein >= nutritionTargets.protein * 0.95 {
+            good.append(IntroSuggestion("Protein-Ziel erreicht"))
+        }
 
         var tomorrow: [IntroSuggestion] = state.top3.filter { !$0.done }.prefix(2).map {
             IntroSuggestion("Offen: \($0.title)", text: $0.title)
@@ -130,6 +137,9 @@ extension DashboardView {
             recovery: recovery.map { "\(Int($0.recoveryScore.rounded())) %" } ?? "–",
             strain: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–",
             calories: strain?.activeEnergyBurned.map { PremiumFormat.num($0) } ?? "–",
+            nutrition: eaten.kcal > 0
+                ? "Kalorien \(PremiumFormat.num(eaten.kcal)) / \(PremiumFormat.num(nutritionTargets.kcal)) · Protein \(PremiumFormat.num(eaten.protein)) g"
+                : nil,
             top3: state.top3.isEmpty ? "–" : "\(doneTop3)/\(state.top3.count)",
             goodSuggestions: Array(good.prefix(4)),
             tomorrowSuggestions: Array(tomorrow.prefix(4)),

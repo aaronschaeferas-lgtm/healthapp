@@ -21,12 +21,16 @@ final class NutritionStore: ObservableObject {
         var lastAmounts: [String: LastAmount] = [:]
         var meals: [MealConfig]?
         var importedFromHealth: Bool?
+        var recipes: [Recipe]?
+        var savedMeals: [SavedMeal]?
     }
 
     @Published private(set) var entries: [FoodEntry] = []
     @Published private(set) var foods: [String: FoodItem] = [:]
     @Published private(set) var favorites: Set<String> = []
     @Published private(set) var meals: [MealConfig] = MealConfig.defaults
+    @Published private(set) var recipes: [Recipe] = []
+    @Published private(set) var savedMeals: [SavedMeal] = []
     /// Erhöht sich bei jeder Änderung (für Zwischenspeicher in Ansichten).
     @Published private(set) var revision = 0
 
@@ -51,6 +55,8 @@ final class NutritionStore: ObservableObject {
         lastAmounts = snapshot.lastAmounts
         if let meals = snapshot.meals, !meals.isEmpty { self.meals = meals }
         importedFromHealth = snapshot.importedFromHealth ?? false
+        recipes = snapshot.recipes ?? []
+        savedMeals = snapshot.savedMeals ?? []
         rebuildIndex()
     }
 
@@ -327,6 +333,68 @@ final class NutritionStore: ObservableObject {
         Task { await syncHealth(remove: nil, add: entry) }
     }
 
+    // MARK: Rezepte & gespeicherte Mahlzeiten (Etappe 4)
+
+    func recipe(_ id: String) -> Recipe? { recipes.first { $0.id == id } }
+
+    /// Rezept anlegen oder ändern; das Lebensmittel dazu (Werte pro Portion) wird mitgeführt.
+    func saveRecipe(_ recipe: Recipe) {
+        if let index = recipes.firstIndex(where: { $0.id == recipe.id }) {
+            recipes[index] = recipe
+        } else {
+            recipes.append(recipe)
+        }
+        foods[recipe.id] = recipe.food
+        changed()
+    }
+
+    func deleteRecipe(_ id: String) {
+        recipes.removeAll { $0.id == id }
+        foods[id] = nil
+        favorites.remove(id)
+        changed()
+    }
+
+    /// Rezepte als Lebensmittel, alphabetisch.
+    var recipeFoods: [FoodItem] {
+        recipes.map { foods[$0.id] ?? $0.food }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
+
+    /// Einträge einer Mahlzeit als wiederverwendbare Mahlzeit speichern.
+    func saveMeal(name: String, entries source: [FoodEntry]) {
+        let items = source.map { entry -> FoodEntry in
+            var item = entry
+            item.id = UUID()
+            item.healthID = nil
+            item.imported = nil
+            return item
+        }
+        guard !items.isEmpty else { return }
+        savedMeals.insert(SavedMeal(name: name, items: items), at: 0)
+        changed()
+    }
+
+    func deleteSavedMeal(_ id: UUID) {
+        savedMeals.removeAll { $0.id == id }
+        changed()
+    }
+
+    /// Gespeicherte Mahlzeit eintragen; gibt die Anzahl der Einträge zurück.
+    @discardableResult
+    func add(savedMeal: SavedMeal, meal: Int, day: String, at date: Date = Date()) -> Int {
+        for (offset, item) in savedMeal.items.enumerated() {
+            var entry = item
+            entry.id = UUID()
+            entry.day = day
+            entry.meal = meal
+            entry.ts = date.addingTimeInterval(Double(offset))
+            entry.healthID = nil
+            entry.imported = nil
+            insert(entry)
+        }
+        return savedMeal.items.count
+    }
+
     // MARK: Apple Health
 
     private func syncHealth(remove oldID: UUID?, add entry: FoodEntry?) async {
@@ -392,7 +460,8 @@ final class NutritionStore: ObservableObject {
             guard let self, !Task.isCancelled else { return }
             let snapshot = Snapshot(
                 entries: entries, foods: Array(foods.values), favorites: Array(favorites),
-                lastAmounts: lastAmounts, meals: meals, importedFromHealth: importedFromHealth
+                lastAmounts: lastAmounts, meals: meals, importedFromHealth: importedFromHealth,
+                recipes: recipes, savedMeals: savedMeals
             )
             guard let data = try? JSONEncoder().encode(snapshot), let url = Self.fileURL else { return }
             ioQueue.async { try? data.write(to: url, options: .atomic) }

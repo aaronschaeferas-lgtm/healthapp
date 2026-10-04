@@ -45,6 +45,7 @@ struct WorkoutSummaryView: View {
                     hero(workout, stats: stats, records: records)
                     if workout.mode == .outdoor, workout.route.count > 1 { routeCard(workout) }
                     tilesGrid(workout, stats: stats)
+                    if stats.calories >= 400 { nutritionHint(stats) }
                     if workout.isStrength {
                         if workout.heartRate.count > 1 { strengthTimeline(workout) }
                         exerciseList(workout, stats: stats)
@@ -93,6 +94,41 @@ struct WorkoutSummaryView: View {
         } message: {
             Text("Die Aufzeichnung wird gelöscht und nicht gesichert.")
         }
+    }
+
+    // MARK: Ernährung (Teil 16)
+
+    /// Bei hohem Verbrauch: "Heute 650 kcal verbrannt – Protein-Ziel im Blick".
+    private func nutritionHint(_ stats: WorkoutSummaryStats) -> some View {
+        let dayKey = NutritionStore.dayKey(for: Date())
+        let goals = NutritionGoals.shared
+        let targets = goals.targets(on: dayKey)
+        let eaten = NutritionStore.shared.totals(on: dayKey)
+        let proteinLeft = max(0, targets.protein - eaten.protein)
+        var text = "Heute **\(Int(stats.calories.rounded())) kcal** verbrannt – Protein-Ziel im Blick"
+        if proteinLeft >= 10 {
+            text += ": noch **\(Int(proteinLeft.rounded())) g** offen."
+        } else {
+            text += " – das passt schon."
+        }
+        if goals.settings.creditTraining {
+            text += " Dein Kalorienbudget steigt heute entsprechend."
+        }
+        return HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "fork.knife")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(NutritionPalette.accent)
+                .frame(width: 34, height: 34)
+                .background(NutritionPalette.accent.opacity(0.12), in: Circle())
+            Text(PremiumFormat.markdown(text))
+                .font(AppPalette.font(14.5))
+                .foregroundStyle(AppPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.2), lineWidth: 1))
     }
 
     // MARK: Kopf

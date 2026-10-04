@@ -24,11 +24,15 @@ struct FoodCaptureView: View {
         case quick
         case review(AIFoodReviewView.Input)
         case custom(String)
+        /// Rezept bearbeiten (nil = neu).
+        case recipe(String?)
     }
 
     enum Tab: String, CaseIterable {
         case recent = "Zuletzt"
         case favorites = "Favoriten"
+        case recipes = "Rezepte"
+        case meals = "Mahlzeiten"
     }
 
     @StateObject private var dictation = SpeechDictation()
@@ -83,6 +87,9 @@ struct FoodCaptureView: View {
                             onCancel: { path.removeLast() }
                         )
                         .toolbar(.hidden, for: .navigationBar)
+                    case .recipe(let id):
+                        RecipeEditorView(store: store, recipeID: id) { path.removeLast() }
+                            .toolbar(.hidden, for: .navigationBar)
                     case .custom(let name):
                         CustomFoodView(draft: CustomFoodView.Draft(name: name)) { food in
                             store.remember(food)
@@ -162,7 +169,7 @@ struct FoodCaptureView: View {
                             describeHint
                             tabs
                             copyYesterdayRow
-                            list(tab == .recent ? store.recentFoods() : store.favoriteFoods, emptyText: emptyText)
+                            tabContent
                         } else {
                             searchResults
                         }
@@ -397,7 +404,9 @@ struct FoodCaptureView: View {
                     withAnimation(.premium(0.25)) { tab = option }
                 } label: {
                     Text(option.rawValue)
-                        .font(AppPalette.font(14.5, .bold))
+                        .font(AppPalette.font(14, .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(tab == option ? AppPalette.textPrimary : AppPalette.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 38)
@@ -412,9 +421,113 @@ struct FoodCaptureView: View {
     }
 
     private var emptyText: String {
-        tab == .recent
-            ? "Noch nichts erfasst. Such oben nach einem Lebensmittel – es landet danach hier."
-            : "Noch keine Favoriten. Tipp im Detail eines Lebensmittels auf den Stern."
+        switch tab {
+        case .recent: return "Noch nichts erfasst. Such oben nach einem Lebensmittel – es landet danach hier."
+        case .favorites: return "Noch keine Favoriten. Tipp im Detail eines Lebensmittels auf den Stern."
+        case .recipes: return "Noch keine Rezepte. Leg eins an – die Werte pro Portion rechnet die App aus."
+        case .meals: return "Noch keine Mahlzeiten. Halte in der Tagesansicht eine Mahlzeit gedrückt → „Mahlzeit speichern“."
+        }
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch tab {
+        case .recent:
+            list(store.recentFoods(), emptyText: emptyText)
+        case .favorites:
+            list(store.favoriteFoods, emptyText: emptyText)
+        case .recipes:
+            Button {
+                path.append(.recipe(nil))
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "plus").font(.system(size: 15, weight: .bold))
+                    Text("Rezept erstellen").font(AppPalette.font(15.5, .bold))
+                    Spacer()
+                }
+                .foregroundStyle(NutritionPalette.accent)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 54)
+                .background(NutritionPalette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.25), lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            list(store.recipeFoods, emptyText: emptyText)
+        case .meals:
+            savedMealsList
+        }
+    }
+
+    private var savedMealsList: some View {
+        Group {
+            if store.savedMeals.isEmpty {
+                Text(emptyText)
+                    .font(AppPalette.font(13.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 8)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(store.savedMeals.enumerated()), id: \.element.id) { index, saved in
+                        if index > 0 {
+                            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 16)
+                        }
+                        savedMealRow(saved)
+                    }
+                }
+                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            }
+        }
+    }
+
+    private func savedMealRow(_ saved: SavedMeal) -> some View {
+        let added = justAdded.contains(saved.id.uuidString)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(saved.name)
+                    .font(AppPalette.font(15.5, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .lineLimit(1)
+                Text(saved.items.prefix(4).map(\.name).joined(separator: ", "))
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(PremiumFormat.num(saved.totals.kcal)) kcal")
+                .font(AppPalette.font(14.5, .bold))
+                .monospacedDigit()
+                .foregroundStyle(AppPalette.textSecondary)
+            Button {
+                let count = store.add(savedMeal: saved, meal: meal, day: day)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                addedCount += count
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = justAdded.insert(saved.id.uuidString) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    withAnimation(.easeOut(duration: 0.25)) { _ = justAdded.remove(saved.id.uuidString) }
+                }
+            } label: {
+                Image(systemName: added ? "checkmark" : "plus")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(added ? AppPalette.bgApp : NutritionPalette.accent)
+                    .frame(width: 40, height: 40)
+                    .background(added ? AppPalette.fillSuccess : NutritionPalette.accent.opacity(0.14), in: Circle())
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(saved.name) hinzufügen")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .frame(minHeight: 66)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button(role: .destructive) { store.deleteSavedMeal(saved.id) } label: {
+                Label("Mahlzeit löschen", systemImage: "trash")
+            }
+        }
     }
 
     /// "Gestriges Abendessen kopieren" – gleiche Mahlzeit vom Vortag.
@@ -558,6 +671,9 @@ struct FoodCaptureView: View {
                         if food.source == .ai {
                             Image(systemName: "sparkle").font(.system(size: 10, weight: .bold)).foregroundStyle(NutritionPalette.estimate)
                         }
+                        if food.source == .recipe {
+                            Image(systemName: "fork.knife").font(.system(size: 10, weight: .bold)).foregroundStyle(NutritionPalette.accent)
+                        }
                     }
                     Text(Self.subtitle(food, amount: last.amount, unit: last.unit))
                         .font(AppPalette.font(12.5))
@@ -595,6 +711,16 @@ struct FoodCaptureView: View {
         .padding(.leading, 16)
         .padding(.trailing, 10)
         .frame(minHeight: 66)
+        .contextMenu {
+            if food.source == .recipe {
+                Button { path.append(.recipe(food.id)) } label: { Label("Rezept bearbeiten", systemImage: "pencil") }
+                Button(role: .destructive) { store.deleteRecipe(food.id) } label: { Label("Rezept löschen", systemImage: "trash") }
+            } else {
+                Button { store.toggleFavorite(food) } label: {
+                    Label(store.isFavorite(food.id) ? "Kein Favorit mehr" : "Favorit", systemImage: store.isFavorite(food.id) ? "star.slash" : "star")
+                }
+            }
+        }
     }
 
     /// "250 g · Milbona", "1 Stück (120 g)", "180 g · gekocht".

@@ -33,6 +33,10 @@ struct NutritionView: View {
     @State private var moving: FoodEntry?
     @State private var undo: UndoState?
     @State private var removedTrigger = 0
+    @State private var savingMeal: MealConfig?
+    @State private var savingName = ""
+    @State private var fastingSetup = false
+    @ObservedObject private var fasting = FastingStore.shared
 
     private var todayKey: String { NutritionStore.dayKey(for: Date()) }
     private var isToday: Bool { day == todayKey }
@@ -63,6 +67,25 @@ struct NutritionView: View {
         }
         .sheet(item: $editing) { entry in
             editSheet(entry)
+                .presentationDragIndicator(.visible)
+        }
+        .alert("Mahlzeit speichern", isPresented: Binding(get: { savingMeal != nil }, set: { if !$0 { savingMeal = nil } })) {
+            TextField("Name", text: $savingName)
+            Button("Speichern") {
+                if let meal = savingMeal {
+                    let name = savingName.trimmed.isEmpty ? meal.name : savingName.trimmed
+                    store.saveMeal(name: name, entries: store.entries(on: day, meal: meal.id))
+                    Feedback.play(.success)
+                }
+                savingMeal = nil
+            }
+            Button("Abbrechen", role: .cancel) { savingMeal = nil }
+        } message: {
+            Text("Unter „Mahlzeiten“ beim Erfassen kannst du sie mit einem Tipp wieder eintragen.")
+        }
+        .sheet(isPresented: $fastingSetup) {
+            FastingSetupView(fasting: fasting) { fastingSetup = false }
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         .confirmationDialog("Verschieben nach", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }), presenting: moving) { entry in
@@ -114,6 +137,11 @@ struct NutritionView: View {
         }
     }
 
+    /// "4. Okt" für gespeicherte Mahlzeiten.
+    private var dayTitleShort: String {
+        CheckInDay.date(day).map { PremiumFormat.dayMonth($0) } ?? ""
+    }
+
     /// "Gestern" bzw. "Mo, 28. Sep".
     private var dayTitle: String {
         guard let date = CheckInDay.date(day), let today = CheckInDay.date(todayKey) else { return "Ernährung" }
@@ -136,6 +164,10 @@ struct NutritionView: View {
             }
             ForEach(store.meals) { meal in
                 mealSection(meal)
+            }
+            if isToday {
+                FastingCard(fasting: fasting) { fastingSetup = true }
+                    .plainNutritionRow(top: 18, bottom: 6)
             }
             Color.clear
                 .frame(height: 110)
@@ -388,6 +420,12 @@ struct NutritionView: View {
             Label("Essen hinzufügen", systemImage: "plus")
         }
         if !entries.isEmpty {
+            Button {
+                savingName = "\(meal.name) \(dayTitleShort)"
+                savingMeal = meal
+            } label: {
+                Label("Mahlzeit speichern", systemImage: "square.and.arrow.down")
+            }
             Menu {
                 copyTargets(meal, dayOffset: 0, title: "Heute")
                 copyTargets(meal, dayOffset: 1, title: "Morgen")

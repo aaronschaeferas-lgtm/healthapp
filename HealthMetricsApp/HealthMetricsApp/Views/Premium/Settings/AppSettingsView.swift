@@ -442,7 +442,7 @@ struct AppSettingsView: View {
                 .presentationDetents([.large])
         case .about:
             SettingsAboutView()
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
         }
     }
 }
@@ -713,6 +713,19 @@ private struct SettingsAboutView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 28)
+            // Teil 16: Quelle der Markenprodukte (Lizenz verlangt Namensnennung).
+            VStack(spacing: 4) {
+                Text("Datenquellen")
+                    .font(AppPalette.font(12, .bold))
+                    .foregroundStyle(AppPalette.textMuted)
+                Text("Markenprodukte und Barcodes: Open Food Facts (openfoodfacts.org), Daten unter der Open Database License (ODbL).")
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 6)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)

@@ -46,7 +46,8 @@ enum FitnessBriefingService {
         recentRecovery: [RecoveryMetrics],
         recentStrain: [StrainMetrics],
         apiKey: String,
-        checkIn: String? = nil
+        checkIn: String? = nil,
+        nutrition: String? = nil
     ) async throws -> String {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
@@ -61,6 +62,10 @@ enum FitnessBriefingService {
             summary += "\n\nMorgen-Check-in des Nutzers (eigenes Empfinden – geh im Text konkret darauf ein, z.B. " +
                 "Muskelkater → passende Trainingswahl, Gestern-Faktoren wie Alkohol oder spätes Essen → Schlaf, " +
                 "Anspannung → Pausen): \(checkIn)"
+        }
+        // Teil 16: Ernährung (Vortag bzw. heute, montags die smarte Anpassung) – höchstens ein Satz im Text.
+        if let nutrition, !nutrition.isEmpty {
+            summary += "\n\nErnährung (nur kurz aufgreifen, wenn es passt; eine Ziel-Anpassung immer in einem Satz nennen): \(nutrition)"
         }
 
         let prompt: String
@@ -380,6 +385,30 @@ enum FitnessBriefingService {
 }
 
 extension FitnessBriefingService {
+    /// Teil 16: Kalorien/Protein gegen Ziel (abends heute, sonst gestern), montags die smarte Anpassung.
+    @MainActor
+    static func nutritionSummary(evening: Bool, now: Date = Date()) -> String? {
+        let store = NutritionStore.shared
+        let goals = NutritionGoals.shared
+        let todayKey = NutritionStore.dayKey(for: now)
+        var dayKey = todayKey
+        if !evening, let today = CheckInDay.date(todayKey),
+           let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) {
+            dayKey = CheckInDay.key(yesterday)
+        }
+        var parts: [String] = []
+        let totals = store.totals(on: dayKey)
+        if totals.kcal > 0 {
+            let targets = goals.targets(on: dayKey)
+            parts.append("\(evening ? "Heute bisher" : "Gestern") \(Int(totals.kcal)) von \(Int(targets.kcal)) kcal, Protein \(Int(totals.protein)) von \(Int(targets.protein)) g.")
+        }
+        let isMonday = Calendar.current.component(.weekday, from: now) == 2
+        if isMonday, goals.settings.smartAdjust, let note = goals.settings.adjustmentNote {
+            parts.append("Smarte Anpassung dieser Woche: " + note.replacingOccurrences(of: "**", with: ""))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
     /// Ab 17 Uhr gilt ein Abruf als "abends" – dann ist der heutige Tag die Basis, davor der gestrige.
     static func isEveningRequest(_ date: Date = Date()) -> Bool {
         Calendar.current.component(.hour, from: date) >= 17
@@ -409,7 +438,8 @@ extension FitnessBriefingService {
             // Teil 17: Klartext plus das Feld `checkin` (Skalen 1–5, Anspannung 1–4).
             checkIn: checkIn.flatMap { entry in
                 entry.hasAnswers ? CheckInText.promptSummary(for: entry) + "\ncheckin: " + CheckInText.apiJSON(for: entry) : nil
-            }
+            },
+            nutrition: await nutritionSummary(evening: evening)
         )
     }
 }

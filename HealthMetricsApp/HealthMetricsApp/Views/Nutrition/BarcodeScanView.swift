@@ -12,6 +12,8 @@ struct BarcodeScanView: View {
     let targets: NutritionTargets
     let onAdded: (Int) -> Void
     let onClose: () -> Void
+    /// Auswahl-Modus (Rezept-Zutat): Treffer wird übergeben statt eingetragen.
+    var onPick: ((FoodItem) -> Void)? = nil
 
     private enum Phase: Equatable {
         case scanning
@@ -108,6 +110,11 @@ struct BarcodeScanView: View {
                 CustomFoodView(draft: draft) { food in
                     store.remember(food)
                     withAnimation(.premium(0.4)) { phase = .found(food) }
+                    if let onPick {
+                        sheet = nil
+                        onPick(food)
+                        return
+                    }
                     sheet = .detail(food)
                 } onCancel: {
                     sheet = nil
@@ -388,12 +395,19 @@ struct BarcodeScanView: View {
                 tile("\(NutritionFormat.grams(values.carbs)) g", "Kohlenhydr.", NutritionPalette.carbs)
                 tile("\(NutritionFormat.grams(values.fat)) g", "Fett", NutritionPalette.fat)
             }
-            HStack(spacing: 10) {
-                secondaryButton("Menge ändern") { sheet = .detail(food) }
-                primaryButton("+ \(amount) hinzufügen") {
-                    store.add(food: food, amount: last.amount, unit: last.unit, meal: meal, day: day)
-                    confirmAdded(food.name)
-                    resumeScanning()
+            if let onPick {
+                primaryButton("Als Zutat übernehmen") {
+                    store.remember(food)
+                    onPick(food)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    secondaryButton("Menge ändern") { sheet = .detail(food) }
+                    primaryButton("+ \(amount) hinzufügen") {
+                        store.add(food: food, amount: last.amount, unit: last.unit, meal: meal, day: day)
+                        confirmAdded(food.name)
+                        resumeScanning()
+                    }
                 }
             }
         }

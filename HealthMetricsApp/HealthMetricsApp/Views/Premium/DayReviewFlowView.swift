@@ -33,6 +33,8 @@ struct DayReviewFlowView: View {
         let recovery: String
         let strain: String
         let calories: String
+        /// Teil 16: "Kalorien 2.150 / 2.200 · Protein 152 g" (nur mit Einträgen).
+        var nutrition: String? = nil
         let top3: String
         let goodSuggestions: [IntroSuggestion]
         let tomorrowSuggestions: [IntroSuggestion]
@@ -199,11 +201,22 @@ struct DayReviewFlowView: View {
             HStack(spacing: 8) {
                 IntroStatTile(label: "Erholung", value: context.recovery, color: AppPalette.fillSuccess)
                 IntroStatTile(label: "Belastung", value: context.strain, color: AppPalette.accentCoral)
-                IntroStatTile(label: "Kalorien", value: context.calories, color: AppPalette.accentCoral)
+                IntroStatTile(label: "Aktiv kcal", value: context.calories, color: AppPalette.accentCoral)
                 IntroStatTile(label: "Top 3", value: context.top3, color: AppPalette.age)
             }
             .padding(.horizontal, 16)
             .padding(.top, 26)
+
+            if let nutrition = context.nutrition {
+                HStack(spacing: 7) {
+                    Image(systemName: "fork.knife").font(.system(size: 11, weight: .bold))
+                    Text(nutrition).font(AppPalette.font(13, .semibold)).monospacedDigit()
+                }
+                .foregroundStyle(AppPalette.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+            }
 
             Spacer(minLength: 20)
 

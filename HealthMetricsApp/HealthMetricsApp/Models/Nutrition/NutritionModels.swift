@@ -126,7 +126,7 @@ struct FoodEntry: Codable, Identifiable, Equatable {
 }
 
 /// Summen von Kalorien und Nährstoffen.
-struct NutritionTotals: Equatable {
+struct NutritionTotals: Equatable, Codable {
     var kcal: Double = 0
     var protein: Double = 0
     var carbs: Double = 0
@@ -147,6 +147,65 @@ struct NutritionTotals: Equatable {
     static func sum(_ entries: [FoodEntry]) -> NutritionTotals {
         entries.reduce(NutritionTotals()) { $0 + $1.totals }
     }
+}
+
+/// Zutat eines Rezepts (Werte für die gewählte Menge).
+struct RecipeIngredient: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var foodId: String?
+    var name: String
+    var amount: Double
+    var unit: String
+    var grams: Double
+    var totals: NutritionTotals
+
+    var amountText: String {
+        unit == "g" || unit == "ml"
+            ? "\(NutritionFormat.amount(amount)) \(unit)"
+            : "\(NutritionFormat.amount(amount)) \(unit)" + (grams > 0 && !unit.contains("(") ? " (\(NutritionFormat.amount(grams)) g)" : "")
+    }
+}
+
+/// Eigenes Rezept (Teil 16 · Etappe 4): Zutaten über Suche/Scan, Werte pro Portion.
+struct Recipe: Codable, Identifiable, Equatable {
+    /// "recipe:<uuid>" – zugleich die ID des Lebensmittels im Tagebuch.
+    var id: String
+    var name: String
+    var servings: Double
+    var ingredients: [RecipeIngredient]
+
+    var totalGrams: Double { ingredients.reduce(0) { $0 + $1.grams } }
+    var totals: NutritionTotals { ingredients.reduce(NutritionTotals()) { $0 + $1.totals } }
+
+    var perPortion: NutritionTotals {
+        let t = totals
+        let n = max(servings, 1)
+        return NutritionTotals(kcal: t.kcal / n, protein: t.protein / n, carbs: t.carbs / n, fat: t.fat / n,
+                               fiber: t.fiber / n, sugar: t.sugar / n, satFat: t.satFat / n, salt: t.salt / n)
+    }
+
+    /// Als Lebensmittel: Einheit "Portion" (Gewicht = Gesamtgewicht / Portionen, sonst 100 g).
+    var food: FoodItem {
+        let portionGrams = totalGrams > 0 ? totalGrams / max(servings, 1) : 100
+        let p = perPortion
+        let f = 100 / portionGrams
+        return FoodItem(
+            id: id, name: name, brand: nil, source: .recipe,
+            kcal: p.kcal * f, protein: p.protein * f, carbs: p.carbs * f, fat: p.fat * f,
+            fiber: p.fiber * f, sugar: p.sugar * f, satFat: p.satFat * f, salt: p.salt * f,
+            units: [FoodUnit(name: "Portion (\(NutritionFormat.amount(portionGrams.rounded())) g)", grams: portionGrams)],
+            note: "eigenes Rezept"
+        )
+    }
+}
+
+/// Gespeicherte Mahlzeit (wiederverwendbare Kombination aus Einträgen).
+struct SavedMeal: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var items: [FoodEntry]
+
+    var totals: NutritionTotals { NutritionTotals.sum(items) }
 }
 
 /// Eine Mahlzeit (Name, Symbol, Farbe, Anteil am Tagesziel).
