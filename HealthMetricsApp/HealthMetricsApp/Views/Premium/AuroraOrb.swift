@@ -13,13 +13,15 @@ struct AuroraOrb: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    /// Ausgeblendeter Bereich bzw. von einer Unterseite verdeckt → steht still.
+    @Environment(\.decorativeMotion) private var decorativeMotion
     /// Teil 12: Langes Drücken auf jede Aurora-Kugel öffnet Frag AyriAI.
     @Environment(\.askAyri) private var askAyri
 
     var body: some View {
         // Langsame Drehung (7 s) und Atmen (3 s): 30 Bilder/s reichen sichtbar aus und halbieren auf
         // ProMotion-Geräten die Last gegenüber 60/120 Hz. Außerhalb des Vordergrunds steht sie still.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused || reduceMotion || scenePhase != .active)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused || reduceMotion || scenePhase != .active || !decorativeMotion)) { context in
             let clock = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             orb(swirl: clock.truncatingRemainder(dividingBy: period) / period * 360)
                 .background {
@@ -61,7 +63,10 @@ struct AuroraOrb: View {
     private func orb(swirl angle: Double) -> some View {
         ZStack {
             Color(hex: "1A1630")
+            // Die unscharfen Flecken einmal rastern und nur noch drehen (statt die Unschärfe in jedem
+            // Bild neu zu berechnen).
             swirlSpots
+                .drawingGroup()
                 .rotationEffect(.degrees(angle))
             RadialGradient(stops: [.init(color: .clear, location: 0.62), .init(color: .black.opacity(0.5), location: 1)],
                            center: .center, startRadius: 0, endRadius: size / 2 * 1.414)

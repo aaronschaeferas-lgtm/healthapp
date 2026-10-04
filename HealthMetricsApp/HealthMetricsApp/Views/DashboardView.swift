@@ -86,7 +86,8 @@ struct DashboardView: View {
     /// Erhöhen → Startseite zurück auf den ersten Bereich (Fokus selbst lebt in `FocusStackView`).
     @State var homeResetToken = 0
 
-    let minuteTimer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
+    /// Toleranz erlaubt iOS, das Aufwecken mit anderen Timern zu bündeln (spart Energie).
+    let minuteTimer = Timer.publish(every: 60, tolerance: 5, on: .main, in: .common).autoconnect()
 
     /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
     /// Hintergrund läuft der Splash (`StartSplashView`), bis die Daten da sind; am ersten Start des Tages
@@ -261,6 +262,8 @@ struct DashboardView: View {
                     }
                     .opacity(screen == nil ? 1 : rootRecede.opacity)
                     .allowsHitTesting(screen == nil && !layoutEditing)
+                    // Verdeckt (Unterseite, Bearbeiten, Einstellungen) → Dauer-Animationen anhalten.
+                    .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings)
             }
 
             VStack {
@@ -628,9 +631,12 @@ struct DashboardView: View {
 /// Scroll-Position je Bereich erhalten.
 private struct RootVisibility: ViewModifier {
     let isActive: Bool
+    @Environment(\.decorativeMotion) private var parentMotion
 
     func body(content: Content) -> some View {
         content
+            // Ausgeblendete Bereiche bleiben aufgebaut, ihre Dauer-Animationen stehen aber still.
+            .environment(\.decorativeMotion, parentMotion && isActive)
             .opacity(isActive ? 1 : 0)
             .offset(y: isActive ? 0 : 6)
             .allowsHitTesting(isActive)

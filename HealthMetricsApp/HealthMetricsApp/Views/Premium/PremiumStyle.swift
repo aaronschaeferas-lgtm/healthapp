@@ -30,31 +30,35 @@ enum ScreenGlowStyle {
 /// App-Hintergrund #08080B mit zwei radialen Leuchtflächen oben (ersetzt die früheren vier Farbflecken):
 /// `radial-gradient(120% 420px at 20% -60px, glow1, transparent 70%)` und
 /// `radial-gradient(90% 380px at 100% 0, glow2, transparent 70%)`.
+/// Gezeichnet in einem bildschirmgroßen `Canvas` statt zweier übergroßer Verlaufsflächen (je ~2,4-fache
+/// Bildschirmbreite im Quadrat) – gleiches Bild, aber nur eine Ebene in Bildschirmgröße im Speicher.
 struct ScreenGlow: View {
     var style: ScreenGlowStyle = .home
     /// Eigene Leuchtfarben statt der Stil-Tabelle (Teil 12: `Atmosphere` der Root-Screens).
     var colors: (Color, Color)? = nil
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let colors = self.colors ?? style.colors
-            ZStack(alignment: .topLeading) {
-                AppPalette.bgApp
-                glow(colors.0, radiusX: width * 1.2, radiusY: 420, center: CGPoint(x: width * 0.2, y: -60))
-                glow(colors.1, radiusX: width * 0.9, radiusY: 380, center: CGPoint(x: width, y: 0))
-            }
+        let colors = self.colors ?? style.colors
+        Canvas(opaque: true) { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(AppPalette.bgApp))
+            Self.glow(context, colors.0, radiusX: size.width * 1.2, radiusY: 420, center: CGPoint(x: size.width * 0.2, y: -60))
+            Self.glow(context, colors.1, radiusX: size.width * 0.9, radiusY: 380, center: CGPoint(x: size.width, y: 0))
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
-    private func glow(_ color: Color, radiusX: CGFloat, radiusY: CGFloat, center: CGPoint) -> some View {
-        Rectangle()
-            .fill(RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: radiusX * 0.7))
-            .frame(width: radiusX * 2, height: radiusX * 2)
-            .scaleEffect(x: 1, y: radiusY / max(radiusX, 1))
-            .position(x: center.x, y: center.y)
+    /// Kreisverlauf mit Radius 70 % von `radiusX`, senkrecht auf `radiusY` gestaucht.
+    private static func glow(_ context: GraphicsContext, _ color: Color, radiusX: CGFloat, radiusY: CGFloat, center: CGPoint) {
+        let radius = radiusX * 0.7
+        var layer = context
+        layer.translateBy(x: center.x, y: center.y)
+        layer.scaleBy(x: 1, y: radiusY / max(radiusX, 1))
+        layer.fill(
+            Path(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2)),
+            with: .radialGradient(Gradient(colors: [color, color.opacity(0)]), center: .zero, startRadius: 0, endRadius: radius)
+        )
     }
 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Bewegungssystem des Premium-Updates (Briefing Abschnitt 3). Alle Einblend-Animationen laufen nur beim
 // ERSTEN Erscheinen einer View: der Zustand "schon gezeigt" liegt als `@State` in der jeweiligen View und
@@ -248,21 +249,98 @@ struct ArcGauge: View {
     }
 }
 
-/// Pulsierender Punkt (Stress "jetzt"): Deckkraft 1 ↔ .35, 2400 ms, endlos.
+/// Pulsierender Punkt (Stress "jetzt", Training "heute"): Deckkraft 1 ↔ .35, 2400 ms, endlos.
+/// Läuft als Core-Animation im Render-Server – eine SwiftUI-Dauerschleife hielt sonst die ganze Oberfläche
+/// auf bis zu 120 Bildern/s am Zeichnen, solange der Punkt sichtbar war. Steht still in ausgeblendeten
+/// Bereichen (`decorativeMotion`) und bei reduzierter Bewegung.
 struct PulsingDot: View {
     let color: Color
     var size: CGFloat = 7
-    @State private var dim = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.decorativeMotion) private var decorativeMotion
 
     var body: some View {
-        Circle()
-            .fill(color)
+        PulseDotLayer(color: UIColor(color), animated: !reduceMotion && decorativeMotion)
             .frame(width: size, height: size)
-            .opacity(dim ? 0.35 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { dim = true }
-            }
+    }
+}
+
+private struct PulseDotLayer: UIViewRepresentable {
+    let color: UIColor
+    let animated: Bool
+
+    func makeUIView(context: Context) -> PulseDotView { PulseDotView() }
+
+    func updateUIView(_ view: PulseDotView, context: Context) {
+        view.configure(color: color, animated: animated)
+    }
+}
+
+final class PulseDotView: UIView {
+    private static let key = "pulse"
+    private var animated = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        // Core Animation entfernt Animationen beim Wechsel in den Hintergrund – danach neu starten.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(restart), name: UIApplication.willEnterForegroundNotification, object: nil
+        )
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func restart() {
+        updateAnimation()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = min(bounds.width, bounds.height) / 2
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateAnimation()
+    }
+
+    func configure(color: UIColor, animated: Bool) {
+        backgroundColor = color
+        guard animated != self.animated else { return }
+        self.animated = animated
+        updateAnimation()
+    }
+
+    private func updateAnimation() {
+        guard animated, window != nil else {
+            layer.removeAnimation(forKey: Self.key)
+            return
+        }
+        guard layer.animation(forKey: Self.key) == nil else { return }
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 1
+        pulse.toValue = 0.35
+        pulse.duration = 1.2
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        pulse.isRemovedOnCompletion = false
+        layer.add(pulse, forKey: Self.key)
+    }
+}
+
+// MARK: - Sichtbarkeit für Dauer-Animationen
+
+private struct DecorativeMotionKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// `false`, solange ein Bereich ausgeblendet oder von einer Unterseite verdeckt ist: dekorative
+    /// Dauer-Animationen (Kugeln, Pulsieren, Sterne) stehen dann still und kosten keine Energie.
+    var decorativeMotion: Bool {
+        get { self[DecorativeMotionKey.self] }
+        set { self[DecorativeMotionKey.self] = newValue }
     }
 }

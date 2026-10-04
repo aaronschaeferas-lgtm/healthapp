@@ -208,10 +208,20 @@ struct PlannerNightSection: View {
 
 /// Mond-Kugel (132 pt), atmet langsam (6 s, 1 → 1,035).
 private struct NightMoon: View {
-    @State private var breathe = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.decorativeMotion) private var decorativeMotion
 
     var body: some View {
+        // Atmen (3 s hin, 3 s zurück) mit 30 Bildern/s; Mond samt Schein einmal gerastert und nur skaliert.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active || !decorativeMotion)) { context in
+            let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
+            moon.scaleEffect(1 + 0.0175 * (1 - cos(2 * .pi * t / 6)))
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var moon: some View {
         Circle()
             .fill(RadialGradient(
                 colors: [Color(red: 0.92, green: 0.88, blue: 1), AppPalette.lilac, Color(red: 0.32, green: 0.24, blue: 0.55)],
@@ -219,12 +229,9 @@ private struct NightMoon: View {
             ))
             .frame(width: 132, height: 132)
             .shadow(color: AppPalette.lilac.opacity(0.45), radius: 40)
-            .scaleEffect(breathe ? 1.035 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { breathe = true }
-            }
-            .accessibilityHidden(true)
+            .padding(60)
+            .drawingGroup()
+            .padding(-60)
     }
 }
 
@@ -236,10 +243,11 @@ private struct NightStars: View {
     ]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.decorativeMotion) private var decorativeMotion
 
     var body: some View {
         GeometryReader { proxy in
-            TimelineView(.animation(minimumInterval: 1.0 / 10, paused: reduceMotion || scenePhase != .active)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 10, paused: reduceMotion || scenePhase != .active || !decorativeMotion)) { context in
                 let time = context.date.timeIntervalSinceReferenceDate
                 ZStack {
                     ForEach(Self.stars.indices, id: \.self) { index in

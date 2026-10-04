@@ -127,7 +127,7 @@ struct FoodCaptureView: View {
         .fullScreenCover(isPresented: $cameraShown) {
             CameraPicker { image in
                 cameraShown = false
-                if let image { path.append(.review(.photo(image))) }
+                if let image { path.append(.review(.photo(NutritionAI.downscaled(image)))) }
             }
             .ignoresSafeArea()
         }
@@ -135,7 +135,7 @@ struct FoodCaptureView: View {
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                if let data = try? await item.loadTransferable(type: Data.self), let image = NutritionAI.downscaledImage(data: data) {
                     path.append(.review(.photo(image)))
                 }
                 photoItem = nil

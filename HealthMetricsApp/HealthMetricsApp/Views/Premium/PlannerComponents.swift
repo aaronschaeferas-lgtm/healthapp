@@ -75,12 +75,9 @@ struct RootTabBar: View {
         }
         .padding(6)
         .frame(width: 318, height: 64)
-        .background {
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .overlay(Capsule().fill(Color(red: 22 / 255, green: 22 / 255, blue: 30 / 255).opacity(0.78)))
-        }
+        // Feste, fast deckende Fläche statt Milchglas: das Material lag zu 78 % unter dieser Farbe, musste
+        // aber bei jedem Scroll-Bild live neu weichgezeichnet werden.
+        .background(Capsule().fill(Color(red: 20 / 255, green: 20 / 255, blue: 27 / 255).opacity(0.95)))
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         .shadow(color: .black.opacity(0.7), radius: 24, y: 16)
         .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.32), value: selection)

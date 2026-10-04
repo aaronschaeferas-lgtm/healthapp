@@ -1,3 +1,4 @@
+import ImageIO
 import UIKit
 
 /// Teil 16 · Ein von AyriAI erkannter Posten (Foto oder Beschreibung). Werte gelten für `grams`.
@@ -213,6 +214,34 @@ enum NutritionAI {
                 isLiquid: item["liquid"] as? Bool ?? false
             )
         }
+    }
+
+    /// Fotos gleich nach der Aufnahme auf höchstens 1600 px verkleinern: ein 12-MP-Foto belegt dekodiert
+    /// sonst rund 48 MB, für Anzeige und Erkennung reicht weit weniger.
+    static func downscaled(_ image: UIImage, maxSide: CGFloat = 1600) -> UIImage {
+        let pixelWidth = image.size.width * image.scale
+        let pixelHeight = image.size.height * image.scale
+        let longest = max(pixelWidth, pixelHeight)
+        guard longest > maxSide else { return image }
+        let factor = maxSide / longest
+        let target = CGSize(width: (pixelWidth * factor).rounded(), height: (pixelHeight * factor).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
+    }
+
+    /// Mediathek: direkt verkleinert dekodieren, ohne das ganze Foto in voller Größe zu laden.
+    static func downscaledImage(data: Data, maxSide: CGFloat = 1600) -> UIImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxSide,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     /// Verkleinert (längste Seite `maxSide`) und als JPEG – spart Zeit und Datenvolumen.

@@ -97,6 +97,7 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
                 await self.check()
             }
         }
+        timer?.tolerance = interval * 0.2
         Task { await check() }
     }
 

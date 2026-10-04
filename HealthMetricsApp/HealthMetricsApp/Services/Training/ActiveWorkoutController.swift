@@ -358,6 +358,7 @@ final class ActiveWorkoutController: ObservableObject {
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        ticker?.tolerance = 0.1
         UIApplication.shared.isIdleTimerDisabled = Self.keepScreenOn
     }
 
