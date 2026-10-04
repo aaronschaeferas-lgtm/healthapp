@@ -47,7 +47,9 @@ enum TrainingDetector {
         guard let segment = segments.last, now.timeIntervalSince(segment.end) <= 180 else { return nil }
         var heartRate: [HeartRateSample] = []
         if settings.useHeartRate, let lookup = context.heartRateLookup {
-            heartRate = await lookup(segment.start, now).samples.sorted { $0.date < $1.date }
+            // Live jede Minute: Puls höchstens alle 5 Minuten neu holen.
+            heartRate = await cachedHeartRate(lookup, from: now.addingTimeInterval(-48 * 3600), to: now, minInterval: 300)
+                .filter { $0.date >= segment.start }
         }
         guard let candidate = await evaluate(
             segment, heartRate: heartRate, resting: context.restingHeartRate ?? 60, context: context, settings: settings
@@ -78,9 +80,10 @@ enum TrainingDetector {
         }
 
         // Puls des ganzen Zeitraums (Uhr/Fitbit mit Hintergrund-Puls).
+        // Puls des ganzen Zeitraums – nur, wenn er gebraucht wird (Bewegung gefunden oder Kraft per Puls).
         var heartRate: [HeartRateSample] = []
-        if settings.useHeartRate, let lookup = context.heartRateLookup {
-            heartRate = await lookup(windowStart, now).samples.sorted { $0.date < $1.date }
+        if settings.useHeartRate, !segments.isEmpty || settings.detectStrength, let lookup = context.heartRateLookup {
+            heartRate = await cachedHeartRate(lookup, from: windowStart, to: now, minInterval: 0)
         }
         let resting = context.restingHeartRate ?? 60
         if settings.detectStrength || settings.useHeartRate {
@@ -211,6 +214,30 @@ enum TrainingDetector {
             placeID: placeID, placeName: placeName, steps: steps, distanceMeters: distance,
             heartRate: thinned, setPattern: pattern, templateName: templateName
         )
+    }
+
+    // MARK: Puls-Zwischenspeicher
+
+    private static var heartRateCache: [HeartRateSample] = []
+    private static var heartRateFetchedUntil: Date?
+    private static var heartRateFetchedAt = Date.distantPast
+
+    /// Puls der letzten 48 h ohne jedes Mal alles neu zu laden: Bereits geholtes bleibt, neu geholt werden nur
+    /// die letzten 2 Stunden davor (Google synchronisiert verzögert) bis jetzt.
+    private static func cachedHeartRate(
+        _ lookup: (Date, Date) async -> (samples: [HeartRateSample], fromGoogle: Bool),
+        from start: Date, to end: Date, minInterval: TimeInterval
+    ) async -> [HeartRateSample] {
+        if minInterval > 0, end.timeIntervalSince(heartRateFetchedAt) < minInterval, heartRateFetchedUntil != nil {
+            return heartRateCache.filter { $0.date >= start }
+        }
+        let fetchStart = heartRateFetchedUntil.map { max(start, $0.addingTimeInterval(-2 * 3600)) } ?? start
+        let fresh = await lookup(fetchStart, end).samples
+        let kept = heartRateCache.filter { $0.date >= start && $0.date < fetchStart }
+        heartRateCache = (kept + fresh).sorted { $0.date < $1.date }
+        heartRateFetchedUntil = end
+        heartRateFetchedAt = end
+        return heartRateCache
     }
 
     // MARK: Bewegung

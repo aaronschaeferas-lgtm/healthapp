@@ -40,11 +40,12 @@ final class NutritionStore: ObservableObject {
     private var saveTask: Task<Void, Never>?
     private let ioQueue = DispatchQueue(label: "hm.nutrition.io", qos: .utility)
 
-    private static var fileURL: URL? {
+    /// Einmal ermittelt (der Ordner wird dabei angelegt).
+    private static let fileURL: URL? = {
         guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         return base.appendingPathComponent("hm.nutrition.json")
-    }
+    }()
 
     private init() {
         guard let url = Self.fileURL, let data = try? Data(contentsOf: url),
@@ -63,9 +64,20 @@ final class NutritionStore: ObservableObject {
     // MARK: Tage
 
     /// Logischer Tag (Teil 13): Einträge nach Mitternacht bis Wecker − 90 Min. zählen zum Vortag.
+    /// Wird pro Bildschirmaufbau oft für "jetzt" abgefragt (Tagesleiste, Ziele, Karte) – das Ergebnis gilt
+    /// je Minute, daher zwischengespeichert.
     nonisolated static func dayKey(for date: Date) -> String {
-        CheckInDay.key(PlannerPhaseCalculator.current(now: date).logicalDay)
+        let minute = Int(date.timeIntervalSince1970 / 60)
+        dayKeyLock.lock()
+        defer { dayKeyLock.unlock() }
+        if let cached = dayKeyCache, cached.minute == minute { return cached.key }
+        let key = CheckInDay.key(PlannerPhaseCalculator.current(now: date).logicalDay)
+        dayKeyCache = (minute, key)
+        return key
     }
+
+    private nonisolated(unsafe) static var dayKeyCache: (minute: Int, key: String)?
+    private nonisolated(unsafe) static let dayKeyLock = NSLock()
 
     func entries(on day: String) -> [FoodEntry] { byDay[day] ?? [] }
 
@@ -463,8 +475,12 @@ final class NutritionStore: ObservableObject {
                 lastAmounts: lastAmounts, meals: meals, importedFromHealth: importedFromHealth,
                 recipes: recipes, savedMeals: savedMeals
             )
-            guard let data = try? JSONEncoder().encode(snapshot), let url = Self.fileURL else { return }
-            ioQueue.async { try? data.write(to: url, options: .atomic) }
+            guard let url = Self.fileURL else { return }
+            // Kodieren und Schreiben im Hintergrund – das Tagebuch wächst mit der Zeit.
+            ioQueue.async {
+                guard let data = try? JSONEncoder().encode(snapshot) else { return }
+                try? data.write(to: url, options: .atomic)
+            }
         }
     }
 }

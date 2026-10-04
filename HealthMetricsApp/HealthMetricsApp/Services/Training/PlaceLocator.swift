@@ -41,12 +41,13 @@ final class PlaceLocator: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// Bei geöffneter App: Ankunft/Abfahrt an "Meine Orte" protokollieren (nur mit vorhandener Erlaubnis,
-    /// es wird hier nie gefragt).
+    /// Bei geöffneter App und Standort nur "Beim Verwenden": Ankunft/Abfahrt an "Meine Orte" protokollieren
+    /// (es wird hier nie gefragt).
     func checkPlaces() async {
         let store = TrainingDetectionStore.shared
+        // Mit Standort "Immer" übernimmt die Ortsüberwachung (CLMonitor) – kein zusätzlicher GPS-Abruf.
         guard store.settings.enabled, store.settings.usePlaces, !store.places.isEmpty,
-              [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus),
+              manager.authorizationStatus == .authorizedWhenInUse,
               let location = await current() else { return }
         for place in store.places {
             if place.contains(location) {

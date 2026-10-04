@@ -86,7 +86,11 @@ struct BarcodeScanView: View {
             camera.onDetect = { code, rect in detected(code, rect: rect) }
             await camera.start()
         }
-        .onDisappear { camera.stop() }
+        .onDisappear {
+            camera.stop()
+            // Rückruf lösen, sonst halten sich Kamera und Ansicht gegenseitig im Speicher.
+            camera.onDetect = nil
+        }
         .task(id: toast) {
             guard toast != nil else { return }
             try? await Task.sleep(for: .seconds(2))
