@@ -5,7 +5,7 @@ import SwiftUI
 /// (je mit Frage-Karte, die nach den Messwerten einfährt – erst die Daten, dann das Gefühl), 5 Gestern
 /// (Mehrfachauswahl), 6 Dein Tag, 7 AyriAI-Frage, 8 Einschätzung (beide im letzten Segment). Die Seiten
 /// laufen nach 6 s automatisch weiter; auf den Frage-Seiten wartet die Tour auf die Antwort (danach nach
-/// 600 ms weiter). Tippen rechts (⅔) weiter, links (⅓) zurück, Wischen nach links überspringt, Halten
+/// 1,8 s weiter – jede weitere Berührung der Karte hält die Seite an, dann geht es über "Weiter"). Tippen rechts (⅔) weiter, links (⅓) zurück, Wischen nach links überspringt, Halten
 /// pausiert, nach unten Wischen schließt. Die Antworten landen sofort im heutigen Check-in und gehen in
 /// die Einschätzung ein.
 struct MorningTourView: View {
@@ -49,7 +49,11 @@ struct MorningTourView: View {
     @State private var answers = CheckInEntry(day: CheckInDay.key(Date()), savedAt: Date())
     /// Zusatz-Chips auf dieser Seite angetippt → kein automatisches Weiter nach der Antwort.
     @State private var chipsTouched = false
+    /// Auf dieser Seite schon einmal geantwortet – eine geänderte Antwort schaltet nicht mehr automatisch weiter.
+    @State private var pickedOnce = false
     @State private var autoToken = 0
+    /// Wartezeit nach der Antwort, damit Zusatz-Chips noch in Ruhe angetippt werden können.
+    private static let autoAdvanceDelay: TimeInterval = 1.8
 
     private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
     /// Seiten mit Tippen/Wischen und Zeitgeber (Gestern hat eigene Buttons).
@@ -109,6 +113,10 @@ struct MorningTourView: View {
                 // Teil 17: Frage-Karte über der Tipp-Fläche (gleitet nach den Messwerten von unten ein).
                 if isQuestionStep && closingAt == nil {
                     questionCard
+                        // Tipps in Lücken der Karte nicht zur Tipp-Fläche dahinter durchlassen – sie halten
+                        // nur das automatische Weiter an.
+                        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .onTapGesture { holdOnPage() }
                         .id("q\(step)")
                         .padding(.horizontal, 12)
                         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -242,11 +250,10 @@ struct MorningTourView: View {
     private func cardChips(tags: [String], selection: [String], color: Color, title: String?, onToggle: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             IntroChipSection(title: title, tags: tags, selection: selection, color: color) { tag in
-                chipsTouched = true
-                autoToken += 1
+                holdOnPage()
                 onToggle(tag)
             }
-            if chipsTouched, currentAnswer != nil {
+            if currentAnswer != nil {
                 Button { advance() } label: {
                     HStack(spacing: 5) {
                         Text("Weiter").font(AppPalette.font(14.5, .bold))
@@ -273,17 +280,28 @@ struct MorningTourView: View {
         }
     }
 
-    /// Option gewählt: speichern, nach 600 ms weiter – außer es wurden Zusatz-Chips angetippt.
+    /// Option gewählt: speichern, nach 1,8 s weiter – außer die Karte wurde danach noch berührt (Chips,
+    /// Lücken) oder die Antwort geändert. Dann geht es über "Weiter", Tippen rechts oder Wischen.
     private func pick(_ change: () -> Void) {
         change()
-        guard !chipsTouched else { return }
+        guard !chipsTouched, !pickedOnce else {
+            holdOnPage()
+            return
+        }
+        pickedOnce = true
         autoToken += 1
         let token = autoToken
         let current = step
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            guard token == autoToken, step == current, closingAt == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoAdvanceDelay) {
+            guard token == autoToken, step == current, closingAt == nil, pausedAt == nil else { return }
             advance()
         }
+    }
+
+    /// Automatisches Weiter auf dieser Seite abbrechen.
+    private func holdOnPage() {
+        chipsTouched = true
+        autoToken += 1
     }
 
     // MARK: Kopfzeile
@@ -418,6 +436,7 @@ struct MorningTourView: View {
         pausedTotal = 0
         pausedAt = nil
         chipsTouched = false
+        pickedOnce = false
         autoToken += 1
         if newStep > Self.yesterdayStep { onQuestionsSeen() }
     }

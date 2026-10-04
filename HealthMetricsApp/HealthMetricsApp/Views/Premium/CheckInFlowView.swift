@@ -173,7 +173,7 @@ struct CheckInFlowView: View {
         autoToken += 1
         let token = autoToken
         let current = step
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
             guard token == autoToken, step == current else { return }
             goTo(step + 1)
         }

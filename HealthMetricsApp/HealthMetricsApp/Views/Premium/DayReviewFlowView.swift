@@ -216,7 +216,7 @@ struct DayReviewFlowView: View {
                         guard !chipsTouched else { return }
                         autoToken += 1
                         let token = autoToken
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
                             guard token == autoToken, step == 0 else { return }
                             goTo(1)
                         }
