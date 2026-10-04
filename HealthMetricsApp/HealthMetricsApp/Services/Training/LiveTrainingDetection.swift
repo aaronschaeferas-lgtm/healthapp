@@ -89,7 +89,10 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
         }
         let interval: TimeInterval = ProcessInfo.processInfo.isLowPowerModeEnabled ? 300 : 60
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { Task { await self?.check() } }
+            Task { @MainActor in
+                guard let self else { return }
+                await self.check()
+            }
         }
         Task { await check() }
     }

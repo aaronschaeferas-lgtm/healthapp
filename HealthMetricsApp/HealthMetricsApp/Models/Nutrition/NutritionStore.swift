@@ -77,7 +77,7 @@ final class NutritionStore: ObservableObject {
     }
 
     private nonisolated(unsafe) static var dayKeyCache: (minute: Int, key: String)?
-    private nonisolated(unsafe) static let dayKeyLock = NSLock()
+    private nonisolated static let dayKeyLock = NSLock()
 
     func entries(on day: String) -> [FoodEntry] { byDay[day] ?? [] }
 
