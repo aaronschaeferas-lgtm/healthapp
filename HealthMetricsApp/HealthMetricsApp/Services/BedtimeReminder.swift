@@ -15,7 +15,8 @@ enum BedtimeReminder {
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return false }
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
-        guard windDown > Date() else { return true }
+        // Teil 19: Krank-Pause → keine Erinnerung (Urlaub/Wochenende behalten die Abendroutine).
+        guard windDown > Date(), !PauseCenter.suppresses(.evening, at: windDown) else { return true }
 
         let content = UNMutableNotificationContent()
         content.title = "Zeit runterzufahren"

@@ -23,7 +23,7 @@ enum TrainingDetector {
     /// Höchstens alle 10 Minuten (außer `force`).
     static func scanIfNeeded(_ context: Context, force: Bool = false, now: Date = Date()) async {
         let store = TrainingDetectionStore.shared
-        guard store.settings.enabled, !scanning else { return }
+        guard store.settings.enabled, !scanning, PauseCenter.detectionMode(at: now) != .off else { return }
         guard force || now.timeIntervalSince(lastScan) > 600 else { return }
         scanning = true
         defer { scanning = false }

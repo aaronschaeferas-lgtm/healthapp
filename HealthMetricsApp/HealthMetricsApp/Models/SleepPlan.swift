@@ -15,8 +15,10 @@ struct SleepPlan: Equatable {
     /// Belastung, auf der `strainExtra` beruht (abends die von heute, tagsüber die von gestern).
     let strainReference: Double?
     let wake: Date
+    /// Teil 19: Krank-Pause mit eigenen Schlafzeiten → 30 Min. früher ins Bett.
+    var pauseExtra: TimeInterval = 0
 
-    var need: TimeInterval { baseNeed + strainExtra + debtExtra }
+    var need: TimeInterval { baseNeed + strainExtra + debtExtra + pauseExtra }
     var bedtime: Date { wake.addingTimeInterval(-need) }
     var windDown: Date { bedtime.addingTimeInterval(-Self.windDownMinutes * 60) }
 
@@ -35,12 +37,24 @@ struct SleepPlan: Equatable {
     ) -> SleepPlan {
         let reference = strainReference(strainHistory: strainHistory, now: now, calendar: calendar)
         let debt = SleepScoreCalculator.debtCarry(trailingSleepDebt: SleepScoreCalculator.trailingSleepDebt(from: sleepHistory, baseline: profile.baselineSleepNeed))
+        var wake = wakeDate(sleepHistory: sleepHistory, now: now, calendar: calendar)
+        var pauseExtra: TimeInterval = 0
+        // Teil 19: Pause am Morgen des Weckers – Wochenende mit eigener Weckzeit, Krank 30 Min. mehr Schlaf.
+        if let pause = PauseCenter.pauseAt(wake), pause.effects.sleepTimes {
+            if let minutes = pause.wakeMinutes {
+                let day = calendar.startOfDay(for: wake)
+                wake = calendar.date(byAdding: .minute, value: minutes, to: day) ?? wake
+            } else if pause.type == .sick {
+                pauseExtra = 30 * 60
+            }
+        }
         return SleepPlan(
             baseNeed: roundedToFiveMinutes(profile.baselineSleepNeed),
             strainExtra: roundedToFiveMinutes(SleepScoreCalculator.strainBonus(strain: reference)),
             debtExtra: roundedToFiveMinutes(debt),
             strainReference: reference,
-            wake: wakeDate(sleepHistory: sleepHistory, now: now, calendar: calendar)
+            wake: wake,
+            pauseExtra: pauseExtra
         )
     }
 

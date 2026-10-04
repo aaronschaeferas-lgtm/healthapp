@@ -11,13 +11,21 @@ enum WeekPlanReminders {
     /// Plant alle Erinnerungen des Plans neu. `false`, wenn Mitteilungen nicht erlaubt sind.
     @discardableResult
     static func schedule(_ plan: WeekPlan) async -> Bool {
+        await schedule([plan])
+    }
+
+    /// Mehrere Wochen auf einmal (Teil 19: nach Änderungen an Pausen laufende + kommende Woche neu planen).
+    @discardableResult
+    static func schedule(_ plans: [WeekPlan]) async -> Bool {
         let center = UNUserNotificationCenter.current()
         await removeAll()
+        guard !plans.isEmpty else { return true }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return false }
-        for session in plan.activeSessions {
+        for session in plans.flatMap(\.activeSessions) {
             let fireDate = session.start.addingTimeInterval(-30 * 60)
-            guard fireDate > Date() else { continue }
+            // Teil 19: in einer Pause (Urlaub/Krank) keine Trainings-Erinnerungen – die Einheit bleibt im Plan.
+            guard fireDate > Date(), !PauseCenter.suppresses(.training, at: session.start) else { continue }
             let content = UNMutableNotificationContent()
             content.title = "\(session.template) in 30 Min."
             content.body = "\(session.startText) · \(session.durationMin) Min – tippe, um direkt mit der Vorlage zu starten."
@@ -33,10 +41,12 @@ enum WeekPlanReminders {
     /// Wöchentliche Erinnerung "Nächste Woche planen" (sonntags 18:00, Einstellungen → Mitteilungen).
     /// Ohne `requestPermission` wird nur geplant, wenn Mitteilungen schon erlaubt sind.
     private static let sundayID = "hm.weekprompt.sunday"
+    /// Teil 19: einzelne Sonntage, wenn in den nächsten 4 Wochen eine Pause die Planung aussetzt.
+    private static let sundayIDs = (0..<4).map { "hm.weekprompt.sunday.\($0)" }
 
     static func scheduleSundayPrompt(enabled: Bool, requestPermission: Bool) async {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [sundayID])
+        center.removePendingNotificationRequests(withIdentifiers: [sundayID] + sundayIDs)
         guard enabled else { return }
         if requestPermission {
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
@@ -49,8 +59,30 @@ enum WeekPlanReminders {
         content.title = "Nächste Woche planen"
         content.body = "AyriAI hat einen Vorschlag für deine Trainingswoche – in einer Minute geplant."
         content.sound = .default
-        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 18, minute: 0, weekday: 1), repeats: true)
-        try? await center.add(UNNotificationRequest(identifier: sundayID, content: content, trigger: trigger))
+        let sundays = nextSundays(4)
+        if sundays.contains(where: { PauseCenter.suppresses(.training, at: $0) }) {
+            for (index, sunday) in sundays.enumerated() where !PauseCenter.suppresses(.training, at: sunday) {
+                let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: sunday)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                try? await center.add(UNNotificationRequest(identifier: sundayIDs[index], content: content, trigger: trigger))
+            }
+        } else {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 18, minute: 0, weekday: 1), repeats: true)
+            try? await center.add(UNNotificationRequest(identifier: sundayID, content: content, trigger: trigger))
+        }
+    }
+
+    /// Die nächsten Sonntage um 18:00.
+    private static func nextSundays(_ count: Int) -> [Date] {
+        let calendar = Calendar.current
+        var result: [Date] = []
+        var cursor = Date()
+        while result.count < count,
+              let next = calendar.nextDate(after: cursor, matching: DateComponents(hour: 18, minute: 0, weekday: 1), matchingPolicy: .nextTime) {
+            result.append(next)
+            cursor = next
+        }
+        return result
     }
 
     static func removeAll() async {

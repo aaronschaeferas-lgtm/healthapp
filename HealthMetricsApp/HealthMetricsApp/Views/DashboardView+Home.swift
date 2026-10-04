@@ -58,6 +58,7 @@ extension DashboardView {
         }
         .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
         .animation(.easeInOut(duration: 0.4), value: showsMorningBox)
+        .animation(.easeInOut(duration: 0.5), value: activePause?.type)
     }
 
     /// Bereiche in der gespeicherten Reihenfolge (Teil 15). Die Kontext-Karten (Woche planen, Routine-Kästen,
@@ -92,18 +93,22 @@ extension DashboardView {
                 checkIn: checkInStore.todayEntry,
                 briefingStore: fitnessBriefingStore,
                 apiKeySettings: apiKeySettings,
-                onOpen: openScreen
+                onOpen: openScreen,
+                pauseLine: activePause.flatMap { PauseText.headline(recovery: dataStore.todayRecovery?.recoveryScore, pause: $0) }
             )
         case .ziele:
-            TrendCard(
-                recoveryHistory: dataStore.recoveryHistory,
-                strainHistory: dataStore.strainHistory,
-                userProfile: dataStore.userProfile,
-                goalsStore: fitnessGoalsStore,
-                nutritionGoalStore: nutritionGoalStore,
-                onSaveWeight: { kg in await viewModel.saveWeight(kg) },
-                onOpenNutrition: { openScreen(.nutrition) }
-            )
+            if let pause = activePause, pause.type != .weekend, pause.effects.trainingGoal || pause.effects.calorieGoal {
+                // Teil 19: "Heute · ohne Ziele" – nur Werte, keine Fortschrittsbalken.
+                PauseTodayCard(
+                    pause: pause,
+                    strainHistory: dataStore.strainHistory,
+                    recoveryHistory: dataStore.recoveryHistory,
+                    training: trainingStore,
+                    onOpenNutrition: { openScreen(.nutrition) }
+                )
+            } else {
+                goalsCard
+            }
         case .vital:
             VitalzeichenCard(recoveryHistory: dataStore.recoveryHistory)
         case .training:
@@ -130,6 +135,18 @@ extension DashboardView {
         }
     }
 
+    var goalsCard: some View {
+        TrendCard(
+            recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory,
+            userProfile: dataStore.userProfile,
+            goalsStore: fitnessGoalsStore,
+            nutritionGoalStore: nutritionGoalStore,
+            onSaveWeight: { kg in await viewModel.saveWeight(kg) },
+            onOpenNutrition: { openScreen(.nutrition) }
+        )
+    }
+
     /// Krafttrainings-Tage (AyriAge-Faktor).
     var strengthDates: [Date] {
         workoutRows.filter { $0.type == .kraft }.map(\.date)
@@ -139,6 +156,17 @@ extension DashboardView {
     /// Check-in) – egal, welcher Bereich das ist.
     @ViewBuilder
     var homeContextCards: some View {
+        // Teil 19: Pausen-Band ganz oben, vor allen anderen Kontext-Karten.
+        if let pause = activePause {
+            PauseBand(
+                pause: pause,
+                now: now,
+                onOpen: { openPauseDetails(pause) },
+                onEnd: { withAnimation(PremiumMotion.ease(0.6)) { endPause(pause) } }
+            )
+            .transition(.opacity)
+        }
+
         // Teil 18: rückwirkend erkannte Trainings (gestapelt).
         let detected = detection.openCandidates
         if !detected.isEmpty {
@@ -168,7 +196,7 @@ extension DashboardView {
         }
 
         // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
-        if tourDate != CheckInDay.key(now) && launch == .idle {
+        if tourDate != CheckInDay.key(now) && launch == .idle && !(activePause?.type == .sick && activePause?.effects.tour == true) {
             TourHintRow(action: startTourManually)
         }
 
@@ -266,6 +294,13 @@ extension DashboardView {
                     .font(AppPalette.font(30, .bold))
                     .tracking(-0.75)
                     .foregroundStyle(AppPalette.textPrimary)
+            }
+            // Teil 19: langes Drücken auf die Begrüßung → "Pause einlegen".
+            .contentShape(Rectangle())
+            .contextMenu {
+                Button { openPauseSheet() } label: { Label("Pause einlegen", systemImage: "pause.circle") }
+                Button { openPauseSheet(PauseSheetRequest(type: .sick)) } label: { Label("Ich bin krank", systemImage: "thermometer.medium") }
+                Button { openPauseSheet(PauseSheetRequest(type: .weekend)) } label: { Label("Wochenend-Modus", systemImage: "sofa") }
             }
 
             Spacer()

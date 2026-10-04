@@ -48,6 +48,7 @@ extension DashboardView {
                 onStartTour: startTourFromSettings,
                 plannerLayout: LayoutPage.planner(plannerPhase.phase),
                 onCustomize: customizeFromSettings,
+                onPause: { openPauseSheet($0) },
                 onClose: closeSettings
             )
             .transition(.move(edge: .bottom))
@@ -132,5 +133,47 @@ extension DashboardView {
             await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
             await rescheduleReminderIfNeeded()
         }
+    }
+
+    /// Teil 19: Nach Änderungen an Pausen alle Erinnerungen neu planen, die eine Pause dämpft (Los-Check,
+    /// Abendroutine, Runterfahren, Trainings der laufenden und kommenden Woche, Sonntags-Planung).
+    func reschedulePauseDependentReminders() {
+        rescheduleAllReminders()
+        let thisWeek = WeekPlan.weekStart(of: now)
+        let plans = [thisWeek, Calendar.current.date(byAdding: .day, value: 7, to: thisWeek)]
+            .compactMap { $0 }
+            .compactMap { weekPlans.plan(weekStart: $0) }
+            .filter { $0.adoptedAt != nil && $0.reminds }
+        let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
+        Task {
+            await WeekPlanReminders.schedule(plans)
+            await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
+        }
+    }
+
+    /// "Pause einlegen" öffnen (Startseite, Einstellungen, Band).
+    func openPauseSheet(_ request: PauseSheetRequest = PauseSheetRequest()) {
+        Feedback.play(.press)
+        pauseSheet = request
+    }
+
+    /// Antippen des Bands: laufende Pause bearbeiten bzw. Wochenend-Modus.
+    func openPauseDetails(_ pause: ActivePause) {
+        if let id = pause.pauseID, let stored = pauseStore.pause(id) {
+            openPauseSheet(PauseSheetRequest(type: stored.type, editing: stored))
+        } else {
+            openPauseSheet(PauseSheetRequest(type: .weekend))
+        }
+    }
+
+    /// "Beenden" auf dem Band.
+    func endPause(_ pause: ActivePause) {
+        if let id = pause.pauseID {
+            pauseStore.end(id)
+        } else if let end = pause.end {
+            pauseStore.skipWeekend(until: end)
+        }
+        Feedback.play(.success)
+        toast.show(pause.type == .sick ? "Schön, dass du wieder fit bist." : "\(pause.title) beendet – willkommen zurück.")
     }
 }

@@ -185,6 +185,9 @@ struct SleepDetailScreen: View {
             needRow("Grundbedarf", value: PremiumFormat.duration(plan.baseNeed) + " h", color: AppPalette.textPrimary)
             needRow(strainLabel, value: "+ " + PremiumFormat.duration(plan.strainExtra) + " h", color: AppPalette.accentCoral)
             needRow("Schlafschuld (3 Nächte)", value: "+ " + PremiumFormat.duration(plan.debtExtra) + " h", color: AppPalette.gold)
+            if plan.pauseExtra > 0 {
+                needRow("Krank · mehr Erholung", value: "+ " + PremiumFormat.duration(plan.pauseExtra) + " h", color: PauseType.sick.color)
+            }
             Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
             HStack(alignment: .firstTextBaseline) {
                 Text("Empfohlen")

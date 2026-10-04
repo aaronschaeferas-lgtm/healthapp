@@ -22,9 +22,18 @@ struct TrainingAvatarCard: View {
     /// Teil 12: Zeile/Link wächst zur Seite (Zoom-Übergang).
     @Namespace private var zoom
 
-    private var goal: Int { goalsStore.targetWeeklyWorkouts }
+    /// Teil 19: Pausen kürzen das Wochenziel anteilig (`nil` = ganze Woche pausiert).
+    @ObservedObject private var pauses = PauseStore.shared
+
+    private var weekGoal: Int? { PauseCenter.weeklyGoal(base: goalsStore.targetWeeklyWorkouts) }
+    private var goal: Int { weekGoal ?? goalsStore.targetWeeklyWorkouts }
     private var doneCount: Int { store.doneCount() }
     private var openCount: Int { max(0, goal - doneCount) }
+    /// Laufende Pause, die das Trainingsziel aussetzt – dann ohne Ziel und "noch offen".
+    private var goalPause: ActivePause? {
+        PauseCenter.pauseAt().flatMap { $0.effects.trainingGoal ? $0 : nil }
+    }
+    private var goalHidden: Bool { goalPause != nil || weekGoal == nil }
 
     /// Alle Einheiten auf die laufende Montag–Sonntag-Woche filtern.
     private var weekRows: [WorkoutDisplayEntry] {
@@ -144,13 +153,15 @@ struct TrainingAvatarCard: View {
                         .font(AppPalette.font(56, .ultraLight))
                         .tracking(-2.8)
                         .foregroundStyle(AppPalette.textPrimary)
-                    Text("/\(goal)")
-                        .font(AppPalette.font(26, .light))
-                        .foregroundStyle(AppPalette.textMuted)
+                    if !goalHidden {
+                        Text("/\(goal)")
+                            .font(AppPalette.font(26, .light))
+                            .foregroundStyle(AppPalette.textMuted)
+                    }
                 }
-                Text(openCount == 0 ? "Wochenziel erreicht" : "\(openCount) Einheit\(openCount == 1 ? "" : "en") noch offen")
+                Text(goalLine)
                     .font(AppPalette.font(14, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(goalHidden ? (goalPause?.type.color ?? AppPalette.textSecondary) : AppPalette.textPrimary)
             }
             Spacer()
             HStack(spacing: 6) {
@@ -163,6 +174,15 @@ struct TrainingAvatarCard: View {
             .background(AppPalette.fillSuccess.opacity(0.1), in: Capsule())
             .overlay(Capsule().strokeBorder(AppPalette.fillSuccess.opacity(0.22), lineWidth: 1))
         }
+    }
+
+    private var goalLine: String {
+        if let pause = goalPause {
+            return "\(pause.title) · Wochenziel pausiert"
+        }
+        if weekGoal == nil { return "Wochenziel diese Woche pausiert" }
+        let adjusted = goal != goalsStore.targetWeeklyWorkouts ? " · angepasst" : ""
+        return (openCount == 0 ? "Wochenziel erreicht" : "\(openCount) Einheit\(openCount == 1 ? "" : "en") noch offen") + adjusted
     }
 
     /// Sieben Tageskacheln (52 pt hoch): erledigte Tage in der Farbe der Trainingsart mit Icon und Schein,

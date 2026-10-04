@@ -142,11 +142,15 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
     func check(now: Date = Date()) async {
         let store = TrainingDetectionStore.shared
         guard store.settings.enabled, !checking, ActiveWorkoutController.shared.workout == nil else { return }
+        // Teil 19: Krank → aus, Urlaub → still (nur Karte beim nächsten Öffnen).
+        let pauseMode = PauseCenter.detectionMode(at: now)
+        guard pauseMode != .off else { return }
         checking = true
         defer { checking = false }
         guard let candidate = await TrainingDetector.ongoing(context, now: now), candidate.score >= 75 else { return }
         guard notified[candidate.id] == nil else { return }
         markNotified(candidate.id)
+        guard pauseMode == .normal else { return }
         if store.settings.autoStart, candidate.score >= 90 {
             startRecording(candidate)
             await notifyAutoStarted(candidate)
@@ -355,7 +359,7 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
         let store = TrainingDetectionStore.shared
         store.recordArrival(at: place.id, date: date)
         guard store.settings.enabled, place.kind == .studio, store.settings.detectStrength,
-              ActiveWorkoutController.shared.workout == nil else {
+              ActiveWorkoutController.shared.workout == nil, PauseCenter.detectionMode(at: date) == .normal else {
             Task { await check() }
             return
         }

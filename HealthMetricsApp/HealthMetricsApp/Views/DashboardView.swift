@@ -59,6 +59,9 @@ struct DashboardView: View {
     @ObservedObject var detection = TrainingDetectionStore.shared
     @ObservedObject var liveDetection = LiveTrainingDetection.shared
     @State var detectedSheet: DetectedSheetRequest?
+    /// Teil 19: Pausenmodus (Wochenende, Urlaub, Krank) und das offene "Pause einlegen".
+    @ObservedObject var pauseStore = PauseStore.shared
+    @State var pauseSheet: PauseSheetRequest?
     var layoutEditing: Bool { editingLayout != nil }
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State var screen: PremiumScreen?
@@ -163,12 +166,17 @@ struct DashboardView: View {
     var isEvening: Bool { plannerPhase.phase == .evening || plannerPhase.phase == .night }
     var atmosphereKey: String {
         Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase)
+            + (activePause.map { "|" + $0.type.rawValue } ?? "")
     }
+
+    /// Teil 19: laufende Pause (Urlaub/Krank/Eigene vor Wochenende) – alle Module fragen über `PauseCenter`.
+    var activePause: ActivePause? { PauseCenter.pauseAt(now) }
 
     var dateText: String { PremiumFormat.headerDate(now) }
 
     /// Zeitabhängige Begrüßung (ohne die frühere leichte Drehung).
     var greeting: String {
+        if activePause?.type == .sick { return "Gute Besserung" }
         switch Calendar.current.component(.hour, from: now) {
         case 5..<12: return "Guten Morgen"
         case 12..<18: return "Guten Mittag"
@@ -184,7 +192,7 @@ struct DashboardView: View {
     var dayValues: (plan: SleepPlan, phase: PlannerPhaseInfo) {
         let key = DayValuesMemo.Key(
             now: now, revision: dataStore.historyRevision, profile: dataStore.userProfile,
-            wake: AppSettings.wakeMinutes, need: AppSettings.sleepNeed
+            wake: AppSettings.wakeMinutes, need: AppSettings.sleepNeed, pause: pauseStore.revision
         )
         if let cached = dayMemo.values, dayMemo.key == key { return cached }
         let plan = SleepPlan.make(profile: dataStore.userProfile, sleepHistory: dataStore.sleepHistory, strainHistory: dataStore.strainHistory, now: now)
@@ -216,7 +224,8 @@ struct DashboardView: View {
             stressHistory: dataStore.stressHistory,
             workoutRows: WorkoutDisplayEntry.rows(store: trainingStore),
             trainingDone: trainingStore.doneCount(inWeekOf: start),
-            trainingGoal: fitnessGoalsStore.targetWeeklyWorkouts,
+            trainingGoal: PauseCenter.weeklyGoal(base: fitnessGoalsStore.targetWeeklyWorkouts, weekContaining: start)
+                ?? fitnessGoalsStore.targetWeeklyWorkouts,
             checkIns: checkInStore.entries
         )
     }
@@ -227,7 +236,10 @@ struct DashboardView: View {
         ZStack {
             // Teil 12: Leuchten nach Tageszeit und Erholung, alle 5 Min. neu, weich überblendet (2 s).
             ZStack {
-                ScreenGlow(style: glowStyle, colors: Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase))
+                ScreenGlow(style: glowStyle, colors: PauseText.tinted(
+                    Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase),
+                    pause: activePause
+                ))
                     .id(atmosphereKey)
                     .transition(.opacity)
             }
@@ -322,6 +334,7 @@ struct DashboardView: View {
                         visitedTabs.insert(.plan)
                         tabRaw = RootTab.plan.rawValue
                     },
+                    skipsQuestions: activePause.map { $0.effects.tour && $0.type != .weekend } ?? false,
                     onCloseStart: {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
                     },
@@ -404,6 +417,16 @@ struct DashboardView: View {
                 Button("Fertig") { KeyboardDismiss.now() }
             }
         }
+        .sheet(item: $pauseSheet) { request in
+            PauseSheet(request: request, onClose: { pauseSheet = nil }, onDone: { text in
+                pauseSheet = nil
+                toast.show(text)
+            })
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
+        }
+        // Pausen geändert → Erinnerungen (Los-Check, Abend, Training, Sonntag) neu planen.
+        .onChange(of: pauseStore.revision) { _, _ in reschedulePauseDependentReminders() }
         .sheet(item: $detectedSheet) { request in
             DetectedWorkoutSheet(
                 candidate: request.candidate, initialType: request.type, store: trainingStore,
@@ -624,6 +647,8 @@ final class DayValuesMemo {
         let profile: UserProfile
         let wake: Int?
         let need: TimeInterval
+        /// Teil 19: Pausen ändern Weckzeit/Bettzeit.
+        let pause: Int
     }
 
     var key: Key?

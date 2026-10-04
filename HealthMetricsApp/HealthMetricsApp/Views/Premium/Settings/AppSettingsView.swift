@@ -30,9 +30,12 @@ struct AppSettingsView: View {
     let plannerLayout: LayoutPage
     /// Teil 15: Bearbeiten-Modus einer Seite öffnen.
     let onCustomize: (LayoutPage) -> Void
+    /// Teil 19: "Pause einlegen" bzw. eine Pause bearbeiten.
+    let onPause: (PauseSheetRequest) -> Void
     let onClose: () -> Void
     @ObservedObject var layouts = LayoutStore.shared
     @ObservedObject var detectionStore = TrainingDetectionStore.shared
+    @ObservedObject var pauses = PauseStore.shared
 
     @AppStorage(AppSettings.userNameKey) private var userName = ""
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
@@ -63,6 +66,7 @@ struct AppSettingsView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 22) {
+                            pauseGroup
                             profileCard
                             generalGroup
                             goalsGroup.id(Section.goals)
@@ -140,6 +144,29 @@ struct AppSettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    /// Teil 19: ganz oben – "Pause einlegen", laufende/geplante Pause und der Wochenend-Modus.
+    private var pauseGroup: some View {
+        group("Pause", footnote: "Ziele, Erinnerungen und Vorschläge machen Pause – gemessen wird weiter.") {
+            row("pause.circle", AppPalette.lilac, "Pause einlegen", nil) { onPause(PauseSheetRequest()) }
+            if let active = PauseCenter.pauseAt(), let id = active.pauseID, let pause = pauses.pause(id) {
+                divider
+                row(pause.type.icon, pause.type.color, PauseText.bandTitle(active, now: Date()), pause.end.map { "bis \(PauseText.day($0.addingTimeInterval(-1)))" }) {
+                    onPause(PauseSheetRequest(type: pause.type, editing: pause))
+                }
+            }
+            if let upcoming = pauses.upcoming() {
+                divider
+                row(upcoming.type.icon, upcoming.type.color, "\(upcoming.title) geplant", "ab \(PauseText.day(upcoming.start))") {
+                    onPause(PauseSheetRequest(type: upcoming.type, editing: upcoming))
+                }
+            }
+            divider
+            row(PauseType.weekend.icon, PauseType.weekend.color, "Wochenend-Modus", pauses.weekend.enabled ? pauses.weekend.summary : "aus") {
+                onPause(PauseSheetRequest(type: .weekend))
+            }
+        }
     }
 
     private var generalGroup: some View {

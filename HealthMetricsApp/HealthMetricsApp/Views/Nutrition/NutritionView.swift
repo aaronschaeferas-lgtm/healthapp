@@ -185,7 +185,9 @@ struct NutritionView: View {
         let eaten = totals.kcal
         let target = max(targets.kcal, 1)
         let remaining = targets.kcal - eaten
-        let over = eaten > targets.kcal * 1.05
+        // Teil 19: Urlaub/Eigene Pause → nur protokollieren (gegessen statt "übrig", keine Bewertung).
+        let logOnly = PauseCenter.caloriesLogOnly(dayKey: day)
+        let over = !logOnly && eaten > targets.kcal * 1.05
         let burned = EnergyMath.burned(
             dayKey: day, todayKey: todayKey, weightKg: weightKg ?? 75, profile: profile, strainHistory: strainHistory
         )
@@ -194,17 +196,17 @@ struct NutritionView: View {
                 NutritionRing(fraction: eaten / target, lineWidth: 14)
                     .frame(width: 184, height: 184)
                 VStack(spacing: 2) {
-                    Text(PremiumFormat.num(abs(remaining)))
+                    Text(PremiumFormat.num(logOnly ? eaten : abs(remaining)))
                         .font(AppPalette.font(46, .light))
                         .monospacedDigit()
                         .foregroundStyle(over ? NutritionPalette.over : AppPalette.textPrimary)
-                        .rollingNumber(Int(remaining.rounded()))
+                        .rollingNumber(Int((logOnly ? eaten : remaining).rounded()))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(remaining >= 0 ? "kcal übrig" : "kcal über dem Ziel")
+                    Text(logOnly ? "kcal gegessen" : (remaining >= 0 ? "kcal übrig" : "kcal über dem Ziel"))
                         .font(AppPalette.font(13.5, .bold))
-                        .foregroundStyle(remaining >= 0 ? AppPalette.textSecondary : NutritionPalette.over)
-                    Text("Ziel \(PremiumFormat.num(targets.kcal))")
+                        .foregroundStyle(remaining >= 0 || logOnly ? AppPalette.textSecondary : NutritionPalette.over)
+                    Text(logOnly ? "nur protokolliert" : "Ziel \(PremiumFormat.num(targets.kcal))")
                         .font(AppPalette.font(12.5))
                         .foregroundStyle(AppPalette.textMuted)
                         .padding(.top, 2)
@@ -281,6 +283,16 @@ struct NutritionView: View {
 
     /// Nur für heute: Protein-Lücke und Vorschlag fürs nächste Essen, bei geplantem Training mit Bezug.
     private var hint: String? {
+        if let pause = PauseCenter.pause(onDayKey: day), pause.effects.calorieGoal {
+            switch pause.type {
+            case .weekend:
+                return "Wochenende: **Der Wochenschnitt zählt** – das Tagesziel ist heute nur ein Richtwert."
+            case .vacation, .custom:
+                return "\(pause.title): **nur protokollieren** – heute ohne Tagesziel und ohne Bewertung."
+            case .sick:
+                return "Gute Besserung: **Erhaltung statt Defizit** – iss genug und achte auf Protein (\(PremiumFormat.num(targets.protein)) g)."
+            }
+        }
         guard isToday, !store.entries(on: day).isEmpty else { return nil }
         let remaining = targets.kcal - totals.kcal
         let proteinGap = targets.protein - totals.protein

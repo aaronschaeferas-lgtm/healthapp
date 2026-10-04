@@ -40,6 +40,12 @@ struct TrendCard: View {
         nutritionGoals.targets(on: NutritionStore.dayKey(for: Date())).kcal
     }
 
+    /// Teil 19: Wochenende mit Kalorien-Schalter – Wochenschnitt zählt, das Tagesziel ist nur Richtwert.
+    private var weekendGuide: Bool {
+        guard let pause = PauseCenter.pauseAt(), pause.type == .weekend else { return false }
+        return pause.effects.calorieGoal
+    }
+
     /// Gegessen am logischen Tag (Ernährungstagebuch, Teil 16).
     private var todayCalories: Double? {
         let key = NutritionStore.dayKey(for: Date())
@@ -83,7 +89,7 @@ struct TrendCard: View {
                 GoalRow(
                     accent: .calories,
                     currentText: todayCalories.map { PremiumFormat.num($0) } ?? "–",
-                    targetText: "/ \(PremiumFormat.num(todayCalorieGoal)) kcal",
+                    targetText: weekendGuide ? "≈ \(PremiumFormat.num(todayCalorieGoal)) Richtwert" : "/ \(PremiumFormat.num(todayCalorieGoal)) kcal",
                     progress: ratioGoalProgress(current: todayCalories, target: todayCalorieGoal)
                 )
                 .contentShape(Rectangle())

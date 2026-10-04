@@ -8,6 +8,8 @@ extension DashboardView {
     static func tourDue(_ stored: String?, now: Date = Date()) -> Bool {
         if ProcessInfo.processInfo.arguments.contains("-forceTour") { return true }
         guard AppSettings.autoMorningTour else { return false }
+        // Teil 19: Krank → keine Tour (die Krank-Karte fragt stattdessen).
+        if let pause = PauseCenter.pauseAt(now), pause.type == .sick, pause.effects.tour { return false }
         return stored != CheckInDay.key(now) && Calendar.current.component(.hour, from: now) < 14
     }
 

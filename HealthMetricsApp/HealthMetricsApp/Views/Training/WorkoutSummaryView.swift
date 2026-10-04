@@ -596,15 +596,22 @@ struct WorkoutSummaryView: View {
         }
     }
 
+    /// Teil 19: In einer Pause wird gespeichert, zählt aber nicht gegen ein Ziel.
+    private func goalText(_ workout: ActiveWorkout, goal: Int?, done: Int) -> String {
+        guard workout.countsTowardGoal else { return "Wird nicht mitgezählt" }
+        guard let goal, !PauseCenter.trainingGoalPausedNow else { return "Pause · zählt nicht gegen ein Ziel" }
+        return "Danach \(min(done + 1, max(goal, done + 1))) von \(goal) Einheiten"
+    }
+
     private func goalToggle(_ workout: ActiveWorkout) -> some View {
-        let goal = goalsStore.targetWeeklyWorkouts
+        let goal = PauseCenter.weeklyGoal(base: goalsStore.targetWeeklyWorkouts)
         let done = store.doneCount()
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Zählt zum Wochenziel")
                     .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
-                Text(workout.countsTowardGoal ? "Danach \(min(done + 1, max(goal, done + 1))) von \(goal) Einheiten" : "Wird nicht mitgezählt")
+                Text(goalText(workout, goal: goal, done: done))
                     .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textSecondary)
             }

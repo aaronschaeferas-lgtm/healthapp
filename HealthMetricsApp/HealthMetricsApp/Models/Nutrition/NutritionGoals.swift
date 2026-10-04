@@ -181,6 +181,14 @@ final class NutritionGoals: ObservableObject {
 
     /// Ziele eines Tages: Grundziel + Trainingstag-Ausgleich (+ gutgeschriebenes Training).
     func targets(on dayKey: String) -> NutritionTargets {
+        // Teil 19: Krank → Erhaltung (kein Defizit/Überschuss, kein Trainingstag-Ausgleich) mit Protein-Fokus.
+        if let pause = PauseCenter.pause(onDayKey: dayKey), pause.type == .sick, pause.effects.calorieGoal {
+            let kcal = plan?.expenditure ?? baseTarget
+            return NutritionTargets.make(
+                kcal: (kcal / 10).rounded() * 10, weightKg: weightKg,
+                proteinPerKg: max(settings.proteinPerKg, 1.8), fatPerKg: settings.fatPerKg
+            )
+        }
         var kcal = baseTarget + trainingDayAdjustment(dayKey)
         if settings.creditTraining { kcal += trainingByDay[dayKey] ?? 0 }
         if let plan { kcal = max(kcal, safetyFloor(bmr: plan.bmr)) }
@@ -304,7 +312,9 @@ final class NutritionGoals: ObservableObject {
         let store = NutritionStore.shared
         var kcal: [Double] = []
         for offset in 1...14 {
-            guard let day = calendar.date(byAdding: .day, value: -offset, to: endDay) else { continue }
+            // Teil 19: Urlaubs-/Krank-Tage zählen nicht für den lernenden Verbrauch.
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: endDay),
+                  !PauseCenter.excludedFromAdaptive(day: day) else { continue }
             let total = store.totals(on: CheckInDay.key(day)).kcal
             if total > 300 { kcal.append(total) }
         }

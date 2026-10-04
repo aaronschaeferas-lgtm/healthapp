@@ -86,14 +86,18 @@ struct PlannerEveningSection: View {
 
     /// Eigene Werte für das ⓘ: Wecker − Schlafbedarf (aus seinen Bestandteilen) = Bettzeit.
     private func bedtimeInfoValues(_ plan: SleepPlan) -> [InfoValue] {
-        [
+        var values = [
             InfoValue(label: "Wecker", value: PremiumFormat.time(plan.wake)),
             InfoValue(label: "Grundbedarf", value: PremiumFormat.longDuration(plan.baseNeed)),
             InfoValue(label: "+ Schlafschuld", value: PremiumFormat.longDuration(plan.debtExtra)),
             InfoValue(label: "+ Belastung", value: PremiumFormat.longDuration(plan.strainExtra)),
-            InfoValue(label: "= Schlafbedarf", value: PremiumFormat.longDuration(plan.need)),
-            InfoValue(label: "Bettzeit", value: PremiumFormat.time(plan.bedtime)),
         ]
+        if plan.pauseExtra > 0 {
+            values.append(InfoValue(label: "+ Krank", value: PremiumFormat.longDuration(plan.pauseExtra)))
+        }
+        values.append(InfoValue(label: "= Schlafbedarf", value: PremiumFormat.longDuration(plan.need)))
+        values.append(InfoValue(label: "Bettzeit", value: PremiumFormat.time(plan.bedtime)))
+        return values
     }
 
     private func routineCard(_ plan: SleepPlan) -> some View {

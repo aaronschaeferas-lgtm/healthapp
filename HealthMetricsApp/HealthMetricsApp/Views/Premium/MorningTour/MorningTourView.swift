@@ -26,6 +26,8 @@ struct MorningTourView: View {
     var routineTotal = 0
     /// "Morgen vorbereiten" gewählt → Planer im Morgenmodus öffnen.
     var onOpenPlanner: () -> Void = {}
+    /// Teil 19: Urlaub → kurze Tour ohne die Fragen (Seiten 2–4).
+    var skipsQuestions = false
     /// Schließen beginnt (Startseite darf sich aufbauen).
     let onCloseStart: () -> Void
     /// Tour vollständig ausgeblendet. `completed` = gesehen (nicht wegen fehlender Daten abgebrochen).
@@ -429,7 +431,11 @@ struct MorningTourView: View {
         if step < Self.askStep { goTo(step + 1) }
     }
 
-    private func goTo(_ newStep: Int) {
+    private func goTo(_ requested: Int) {
+        var newStep = requested
+        if skipsQuestions, Self.questionSteps.contains(newStep) {
+            newStep = requested > step ? Self.questionSteps.upperBound + 1 : Self.questionSteps.lowerBound - 1
+        }
         guard newStep != step else { return }
         withAnimation(.easeOut(duration: 0.25)) { step = newStep }
         stepStart = Date()

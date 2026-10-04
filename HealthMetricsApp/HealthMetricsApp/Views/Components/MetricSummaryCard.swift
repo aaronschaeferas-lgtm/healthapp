@@ -22,6 +22,8 @@ struct MetricSummaryCard: View {
     @ObservedObject var apiKeySettings: APIKeySettingsStore
 
     let onOpen: (PremiumScreen) -> Void
+    /// Teil 19: weiche Headline in der Pause ("Gut erholt – genieß den Tag.").
+    var pauseLine: String? = nil
 
     /// Mittelwert aus Schlaf und Erholung (fehlt einer, zählt nur der andere).
     private var dayForm: Int? {
@@ -64,6 +66,15 @@ struct MetricSummaryCard: View {
                     .padding(.vertical, -8)
             }
             .tourTarget(.tagesformHead)
+
+            if let pauseLine {
+                Text(pauseLine)
+                    .font(AppPalette.font(24, .bold))
+                    .tracking(-0.5)
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
 
             HStack(spacing: 8) {
                 recoveryGauge
