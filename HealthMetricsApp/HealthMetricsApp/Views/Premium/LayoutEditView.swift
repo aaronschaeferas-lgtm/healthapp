@@ -4,8 +4,8 @@ import SwiftUI
 // wieder hinzufügen) und das lange Drücken, das ihn öffnet – für Startseite, AyriAge und Planer.
 
 /// Bearbeiten-Modus (`2_bearbeiten.png`): Kacheln wackeln, lassen sich am Griff (bzw. nach langem Druck an
-/// der ganzen Kachel) ziehen, "−" blendet aus, "Weitere Karten" fügt unten an. "Fertig", ein Tipp ins Leere
-/// oder Wischen nach unten speichert.
+/// der ganzen Kachel) ziehen, "−" blendet aus, "Weitere Karten" fügt unten an. "Fertig" oder Wischen nach
+/// unten speichert – ein Tipp ins Leere (z. B. knapp neben dem "−") schließt bewusst nicht.
 struct LayoutEditView: View {
     let page: LayoutPage
     let initialOrder: [String]
@@ -54,12 +54,6 @@ struct LayoutEditView: View {
                         GeometryReader { proxy in
                             Color.clear.preference(key: LayoutEditScrollKey.self, value: proxy.frame(in: .named("homeEdit")).minY)
                         }
-                    )
-                    .background(
-                        // Tipp ins Leere → fertig.
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { finish() }
                     )
                 }
                 .coordinateSpace(name: "homeEdit")
@@ -229,11 +223,12 @@ struct LayoutEditView: View {
                             .background(Color(hex: "#3A3A42"), in: Circle())
                             .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 2))
                             .shadow(color: .black.opacity(0.6), radius: 5, y: 4)
-                            .frame(width: 44, height: 44)
+                            // Großzügige Trefferfläche, damit ein knapper Tipp das "−" noch erwischt.
+                            .frame(width: 56, height: 56)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .offset(x: -16, y: -16)
+                    .offset(x: -22, y: -22)
                     .transition(.scale.combined(with: .opacity))
                     .accessibilityLabel("\(item.title) ausblenden")
                 }

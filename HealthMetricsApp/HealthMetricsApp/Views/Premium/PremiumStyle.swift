@@ -545,3 +545,40 @@ enum PremiumFormat {
         return (value > 0 ? "+" : "−") + magnitude
     }
 }
+
+// MARK: - Zweistufiges Beenden
+
+/// Für Touren: Der erste Tipp fragt nur ("Wirklich beenden?"), erst ein zweiter Tipp innerhalb von 3 s
+/// beendet – so schließt ein versehentlicher Tipp nichts.
+struct ConfirmEndButton<Label: View>: View {
+    let action: () -> Void
+    let label: (_ confirming: Bool) -> Label
+
+    @State private var confirming = false
+    @State private var token = 0
+
+    init(action: @escaping () -> Void, @ViewBuilder label: @escaping (_ confirming: Bool) -> Label) {
+        self.action = action
+        self.label = label
+    }
+
+    var body: some View {
+        Button {
+            guard !confirming else {
+                action()
+                return
+            }
+            Feedback.play(.tick)
+            withAnimation(.premium(0.25)) { confirming = true }
+            token += 1
+            let current = token
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                guard current == token else { return }
+                withAnimation(.premium(0.25)) { confirming = false }
+            }
+        } label: {
+            label(confirming)
+        }
+        .buttonStyle(.plain)
+    }
+}

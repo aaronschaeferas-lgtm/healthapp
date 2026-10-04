@@ -313,10 +313,14 @@ private struct OnboardingSpotlight: View {
                     .foregroundStyle(station.accent)
                     .monospacedDigit()
                 Spacer()
-                Button("Tour beenden", action: onEnd)
-                    .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .buttonStyle(.plain)
+                // Zweistufig: erster Tipp fragt, zweiter beendet.
+                ConfirmEndButton(action: onEnd) { confirming in
+                    Text(confirming ? "Wirklich beenden?" : "Tour beenden")
+                        .font(AppPalette.font(12.5, .bold))
+                        .foregroundStyle(confirming ? station.accent : AppPalette.textSecondary)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(station.title)

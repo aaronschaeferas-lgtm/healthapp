@@ -145,7 +145,8 @@ struct MorningTourView: View {
             DragGesture(minimumDistance: 24)
                 .onEnded { value in
                     guard step > Self.storySteps else { return }
-                    if value.translation.height > 110, abs(value.translation.width) < 120 { close(completed: true) }
+                    if value.translation.height > 180, value.predictedEndTranslation.height > 260,
+                       abs(value.translation.width) < 120 { close(completed: true) }
                 }
         )
         .onReceive(ticker) { now in tick(now) }
@@ -323,17 +324,17 @@ struct MorningTourView: View {
                     .frame(height: 3)
                 }
             }
-            Button { close(completed: true) } label: {
-                Text("Überspringen")
+            // Zweistufig: erster Tipp fragt, zweiter beendet (kein versehentliches Schließen).
+            ConfirmEndButton { close(completed: true) } label: { confirming in
+                Text(confirming ? "Wirklich beenden?" : "Überspringen")
                     .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(confirming ? AppPalette.bgApp : AppPalette.textSecondary)
                     .padding(.horizontal, 12)
                     .frame(height: 32)
-                    .background(Color.white.opacity(0.07), in: Capsule())
+                    .background(confirming ? AppPalette.textPrimary : Color.white.opacity(0.07), in: Capsule())
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .accessibilityLabel("Tour überspringen")
         }
         .padding(.horizontal, 16)
@@ -380,7 +381,9 @@ struct MorningTourView: View {
                             pressBegan = nil
                             pressToken += 1
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragOffset = 0 }
-                            if value.translation.height > 100, abs(value.translation.width) < 120 {
+                            // Schließen nur mit deutlichem Wisch nach unten (nicht schon bei einem kurzen Zucken).
+                            if value.translation.height > 180, value.predictedEndTranslation.height > 260,
+                               abs(value.translation.width) < 120 {
                                 close(completed: true)
                                 return
                             }
