@@ -1,4 +1,4 @@
-import BackgroundTasks
+@preconcurrency import BackgroundTasks
 import CoreLocation
 import Foundation
 import UIKit
@@ -50,6 +50,7 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
     private let manager = CLLocationManager()
     private var monitor: CLMonitor?
     private var monitorTask: Task<Void, Never>?
+    private var monitorStarting = false
     private var regionSignature = ""
     private var timer: Timer?
     private var active = false
@@ -70,7 +71,7 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
 
     /// Beim App-Start (auch bei einem Hintergrund-Start durch ein Ortsereignis): Ortsüberwachung aufnehmen.
     func activate() {
-        Task { await startMonitor() }
+        Task { await syncRegions() }
     }
 
     private var context: TrainingDetector.Context {
@@ -98,8 +99,31 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
     }
 
     /// Gelegentliche Hintergrund-Prüfung (`BGAppRefreshTask`, das System bestimmt den Zeitpunkt).
+    /// Hintergrund-Prüfung nur, wenn Kennung und Hintergrundmodus in der Info.plist stehen – eine nicht
+    /// erlaubte Kennung anzumelden beendet die App sonst beim Start.
+    nonisolated static var backgroundRefreshAvailable: Bool {
+        let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
+        let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
+        return permitted.contains(refreshTaskID) && modes.contains("fetch")
+    }
+
+    /// Beim App-Start (vor dem Ende des Startvorgangs) anmelden.
+    nonisolated static func registerBackgroundTask() {
+        guard backgroundRefreshAvailable else { return }
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskID, using: .main) { task in
+            let work = Task { @MainActor in
+                await LiveTrainingDetection.shared.backgroundRefresh()
+                if !Task.isCancelled { task.setTaskCompleted(success: true) }
+            }
+            task.expirationHandler = {
+                work.cancel()
+                task.setTaskCompleted(success: false)
+            }
+        }
+    }
+
     func scheduleRefresh() {
-        guard TrainingDetectionStore.shared.settings.enabled else { return }
+        guard Self.backgroundRefreshAvailable, TrainingDetectionStore.shared.settings.enabled else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
         request.earliestBeginDate = Date().addingTimeInterval(15 * 60)
         try? BGTaskScheduler.shared.submit(request)
@@ -276,27 +300,27 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
         }
     }
 
-    private func startMonitor() async {
+    /// Überwachte Orte = "Meine Orte" (wenn Erkennung, Signal "Orte" und Standort "Immer" an sind). Der
+    /// Monitor wird erst angelegt, wenn es etwas zu überwachen gibt – und nur ein einziges Mal.
+    func syncRegions() async {
+        let store = TrainingDetectionStore.shared
+        let allowed = store.settings.enabled && store.settings.usePlaces && manager.authorizationStatus == .authorizedAlways
+        let places = allowed ? store.places : []
         if monitor == nil {
-            let monitor = await CLMonitor("hm.trainingPlaces")
-            self.monitor = monitor
+            guard !places.isEmpty, !monitorStarting else { return }
+            monitorStarting = true
+            let created = await CLMonitor("hm.trainingPlaces")
+            monitor = created
+            monitorStarting = false
             monitorTask = Task { [weak self] in
                 do {
-                    for try await event in await monitor.events {
+                    for try await event in await created.events {
                         self?.handle(event)
                     }
                 } catch {}
             }
         }
-        await syncRegions()
-    }
-
-    /// Überwachte Orte = "Meine Orte" (wenn Erkennung, Signal "Orte" und Standort "Immer" an sind).
-    func syncRegions() async {
         guard let monitor else { return }
-        let store = TrainingDetectionStore.shared
-        let allowed = store.settings.enabled && store.settings.usePlaces && manager.authorizationStatus == .authorizedAlways
-        let places = allowed ? store.places : []
         let signature = places.map { "\($0.id)\($0.latitude)\($0.longitude)\($0.radius)" }.joined()
         guard signature != regionSignature else { return }
         regionSignature = signature
