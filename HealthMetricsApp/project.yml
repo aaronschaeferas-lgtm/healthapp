@@ -74,9 +74,9 @@ targets:
         NSCameraUsageDescription: "Die Kamera wird zum Scannen von Barcodes und für Fotos von Mahlzeiten oder Nährwerttabellen genutzt, die AyriAI auswertet. Fotos werden nicht gespeichert."
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."
         NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du diktierst – eine Frage an AyriAI oder deinen Tagesrückblick."
-        NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft."
+        NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft. Für die Trainingserkennung prüft die App, ob du an einem deiner Trainingsorte bist."
         # Teil 14: Schritte/Kadenz (Laufband, schwaches GPS) und Höhenmeter beim Cardio-Training.
-        NSMotionUsageDescription: "Während eines Cardio-Trainings werden Schritte, Kadenz und Höhenmeter gemessen – auf dem Laufband auch die Distanz."
+        NSMotionUsageDescription: "Während eines Cardio-Trainings werden Schritte, Kadenz und Höhenmeter gemessen – auf dem Laufband auch die Distanz. Die Trainingserkennung nutzt die Bewegungsdaten des iPhones, um vergessene Einheiten (z. B. einen Lauf) zu finden. Alles bleibt auf dem Gerät."
         # Live-Puls während eines Trainings: Bluetooth-Herzfrequenz von Fitbit Air/Pulsgurt, auch bei
         # gesperrtem Bildschirm (Hintergrundmodus bluetooth-central).
         NSBluetoothAlwaysUsageDescription: "Bluetooth wird nur während eines Trainings genutzt, um deinen Puls live von deiner Fitbit Air oder einem Pulsgurt zu empfangen."

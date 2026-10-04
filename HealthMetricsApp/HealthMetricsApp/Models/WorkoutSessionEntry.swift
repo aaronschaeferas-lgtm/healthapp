@@ -130,4 +130,6 @@ enum WorkoutSource: String, Codable {
     case `import`
     /// Nachgetragen (Formular bzw. AyriAI), Puls aus Google/Apple Health.
     case manual
+    /// Teil 18: automatisch erkannt und übernommen.
+    case detected
 }

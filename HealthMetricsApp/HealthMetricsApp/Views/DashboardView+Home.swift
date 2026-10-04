@@ -139,6 +139,20 @@ extension DashboardView {
     /// Check-in) – egal, welcher Bereich das ist.
     @ViewBuilder
     var homeContextCards: some View {
+        // Teil 18: rückwirkend erkannte Trainings (gestapelt).
+        let detected = detection.openCandidates
+        if !detected.isEmpty {
+            DetectedWorkoutStack(
+                candidates: detected,
+                onAccept: { candidate, type in detectedSheet = DetectedSheetRequest(candidate: candidate, type: type) },
+                onReject: { candidate in
+                    TrainingDetectionStore.shared.reject(candidate)
+                    toast.show("Gemerkt – so etwas schlage ich nicht mehr vor.")
+                }
+            )
+            .transition(.opacity)
+        }
+
         // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist.
         if let weekStart = weekPlans.needsPlanning(now: now) {
             WeekPlanCard(
@@ -447,6 +461,15 @@ extension DashboardView {
         switch screen {
         case .nutritionGoals?, .nutritionTrends?: closeNutritionSubpage()
         default: close()
+        }
+    }
+
+    /// Teil 18: "Weiter zum Abschluss" – Karte erledigt, dann der Abschluss aus Teil 14.
+    func continueDetected(_ candidate: DetectedWorkout, workout: ActiveWorkout) {
+        TrainingDetectionStore.shared.accept(candidate, as: workout.type)
+        detectedSheet = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            ActiveWorkoutController.shared.presentDetected(workout)
         }
     }
 

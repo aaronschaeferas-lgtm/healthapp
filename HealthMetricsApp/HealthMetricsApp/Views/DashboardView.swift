@@ -55,6 +55,9 @@ struct DashboardView: View {
     @State var layoutEditNumber: String?
     /// Teil 17: offener Tagesrückblick (aus Abend-Intro, Planer oder Nacht).
     @State var reviewRequest: DayReviewRequest?
+    /// Teil 18: erkannte Trainings (Karte auf der Startseite) und das offene "Training übernehmen".
+    @ObservedObject var detection = TrainingDetectionStore.shared
+    @State var detectedSheet: DetectedSheetRequest?
     var layoutEditing: Bool { editingLayout != nil }
     /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
     @State var screen: PremiumScreen?
@@ -384,6 +387,15 @@ struct DashboardView: View {
                 Button("Fertig") { KeyboardDismiss.now() }
             }
         }
+        .sheet(item: $detectedSheet) { request in
+            DetectedWorkoutSheet(
+                candidate: request.candidate, initialType: request.type, store: trainingStore,
+                onClose: { detectedSheet = nil },
+                onContinue: { workout in continueDetected(request.candidate, workout: workout) }
+            )
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
+        }
         .task {
             await viewModel.requestAuthorizationAndLoad()
             // Teil 16: bisherige Kalorien aus Apple Health einmalig ins Ernährungstagebuch übernehmen.
@@ -630,8 +642,24 @@ private struct TrainingLifecycle: ViewModifier {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task { await ActiveWorkoutController.shared.refreshPendingHeartRates(store: store) }
+                Task { await detectTrainings() }
+            }
+            // Teil 18: vergessene Trainings der letzten 48 h suchen (nach dem Laden der Daten).
+            .task {
+                try? await Task.sleep(for: .seconds(5))
+                await detectTrainings()
             }
             .onChange(of: dataStore.userProfile) { _, _ in configure() }
+    }
+
+    private func detectTrainings() async {
+        await PlaceLocator.shared.checkPlaces()
+        await TrainingDetector.scanIfNeeded(TrainingDetector.Context(
+            sessions: store.history,
+            templates: store.templates,
+            restingHeartRate: dataStore.recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
+            heartRateLookup: ActiveWorkoutController.shared.heartRateLookup
+        ))
     }
 
     private func configure() {

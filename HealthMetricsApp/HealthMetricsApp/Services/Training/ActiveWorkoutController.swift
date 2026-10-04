@@ -939,6 +939,19 @@ final class ActiveWorkoutController: ObservableObject {
 
     // MARK: - Abschluss
 
+    /// Teil 18: Erkannte Einheit direkt in den Abschluss (RPE, Notiz, Wochenziel, "Training sichern").
+    func presentDetected(_ detected: ActiveWorkout) {
+        guard workout == nil else {
+            open()
+            return
+        }
+        workout = detected
+        locked = false
+        screen = .summary
+        isPresented = true
+        persist()
+    }
+
     func summaryStats() -> WorkoutSummaryStats? {
         guard let workout else { return nil }
         return WorkoutSummaryStats(workout: workout, maxHeartRate: maxHeartRate, profile: profile, weightKg: weightKg)
@@ -955,7 +968,7 @@ final class ActiveWorkoutController: ObservableObject {
             note: current.note.trimmingCharacters(in: .whitespacesAndNewlines), countsTowardGoal: current.countsTowardGoal
         )
         entry.endedAt = end
-        entry.source = .app
+        entry.source = current.detected == true ? .detected : .app
         entry.activeEnergyKcal = stats.calories > 0 ? stats.calories : nil
         entry.maxHeartRate = stats.maxHeartRate
         entry.elevationGainMeters = current.elevationGain > 0 ? current.elevationGain : nil

@@ -84,6 +84,8 @@ struct ActiveWorkout: Codable, Equatable {
     var rpe: Int = 6
     var note: String = ""
     var countsTowardGoal = true
+    /// Teil 18: aus einer erkannten Einheit übernommen (Abschluss ohne Live-Aufzeichnung).
+    var detected: Bool?
 
     var isStrength: Bool { type.isStrength }
     var isPaused: Bool { pauses.last.map { $0.end == nil } ?? false }

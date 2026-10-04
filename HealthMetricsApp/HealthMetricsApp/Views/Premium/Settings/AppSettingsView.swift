@@ -32,6 +32,7 @@ struct AppSettingsView: View {
     let onCustomize: (LayoutPage) -> Void
     let onClose: () -> Void
     @ObservedObject var layouts = LayoutStore.shared
+    @ObservedObject var detectionStore = TrainingDetectionStore.shared
 
     @AppStorage(AppSettings.userNameKey) private var userName = ""
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
@@ -50,7 +51,7 @@ struct AppSettingsView: View {
     @State private var editor: Editor?
 
     enum Editor: String, Identifiable {
-        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, tips, about
+        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, tips, about, detection
         var id: String { rawValue }
     }
 
@@ -70,6 +71,7 @@ struct AppSettingsView: View {
                             dataSourceGroup
                             notificationsGroup
                             flowsGroup
+                            trainingGroup
                             helpGroup
                         }
                         .padding(.horizontal, 16)
@@ -244,6 +246,13 @@ struct AppSettingsView: View {
             toggleRow("moon", AppPalette.accentBlue, "Abend-Intro automatisch", isOn: $autoEveningIntro)
             divider
             toggleRow("iphone", AppPalette.fillSuccess, "Bildschirm an beim Training", isOn: $keepScreenOn)
+        }
+    }
+
+    /// Teil 18: Trainingserkennung.
+    private var trainingGroup: some View {
+        group("Training", footnote: "Erkennt vergessene Einheiten und fragt nach, wenn es nach Training aussieht.") {
+            row("scope", AppPalette.fillSuccess, "Trainingserkennung", detectionStore.settings.enabled ? "An" : "Aus") { editor = .detection }
         }
     }
 
@@ -443,6 +452,9 @@ struct AppSettingsView: View {
         case .about:
             SettingsAboutView()
                 .presentationDetents([.medium, .large])
+        case .detection:
+            TrainingDetectionSettingsView(store: TrainingDetectionStore.shared) { editor = nil }
+                .presentationDetents([.large])
         }
     }
 }
