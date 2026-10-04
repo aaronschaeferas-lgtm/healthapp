@@ -295,10 +295,11 @@ extension DashboardView {
                     .tracking(-0.75)
                     .foregroundStyle(AppPalette.textPrimary)
             }
-            // Langes Drücken auf die Begrüßung → Wochenrückblick (jederzeit) und "Pause einlegen" (Teil 19).
+            // Langes Drücken auf die Begrüßung → Wochenrückblick, Morgen-Tour (jederzeit) und "Pause einlegen" (Teil 19).
             .contentShape(Rectangle())
             .contextMenu {
                 Button { openScreen(.review) } label: { Label("Wochenrückblick", systemImage: "calendar.badge.clock") }
+                Button { startTourManually() } label: { Label("Morgen-Tour", systemImage: "sun.max") }
                 Divider()
                 Button { openPauseSheet() } label: { Label("Pause einlegen", systemImage: "pause.circle") }
                 Button { openPauseSheet(PauseSheetRequest(type: .sick)) } label: { Label("Ich bin krank", systemImage: "thermometer.medium") }
