@@ -375,7 +375,19 @@ extension DashboardView {
             )
         case .routines:
             RoutinesScreen(planner: plannerStore, windDown: sleepPlan.windDown, onToast: { toast.show($0) }, onClose: close)
-        case .nutrition:
+        case .nutrition, .nutritionGoals, .nutritionTrends:
+            // Ein Zweig für alle drei: "Ernährung" bleibt darunter bestehen (Tag, Scrollposition), Trends und
+            // Ziele schieben sich von rechts darüber.
+            nutritionFlow(target)
+        }
+    }
+
+    /// Ernährung mit den Unterseiten Trends/Ziele als Push-Übergang (rein von rechts, die Seite darunter
+    /// rückt leicht nach links und dunkelt ab; zurück umgekehrt).
+    @ViewBuilder
+    func nutritionFlow(_ target: PremiumScreen) -> some View {
+        let subpage = target != .nutrition
+        ZStack {
             NutritionView(
                 store: NutritionStore.shared,
                 goals: NutritionGoals.shared,
@@ -383,22 +395,58 @@ extension DashboardView {
                 weightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
                 strainHistory: dataStore.strainHistory,
                 training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
-                onOpenTrends: { withAnimation(PremiumMotion.push) { screen = .nutritionTrends } },
-                onOpenGoals: { withAnimation(PremiumMotion.push) { screen = .nutritionGoals } },
+                onOpenTrends: { openNutritionSubpage(.nutritionTrends) },
+                onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
                 onClose: close
             )
             .onAppear(perform: refreshNutritionGoals)
-        case .nutritionGoals:
-            NutritionGoalsView(
-                goals: NutritionGoals.shared, store: NutritionStore.shared, targetWeightKg: fitnessGoalsStore.targetWeightKg,
-                onClose: { withAnimation(PremiumMotion.pop) { screen = .nutrition } }
-            )
-            .onDisappear { nutritionGoalStore.calorieGoal = NutritionGoals.shared.baseTarget }
-        case .nutritionTrends:
-            NutritionTrendsView(
-                store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
-                onClose: { withAnimation(PremiumMotion.pop) { screen = .nutrition } }
-            )
+            .offset(x: subpage && !reduceMotion ? -90 : 0)
+            .scaleEffect(subpage && !reduceMotion ? 0.97 : 1)
+            .overlay(Color.black.opacity(subpage ? 0.45 : 0).ignoresSafeArea().allowsHitTesting(false))
+            .allowsHitTesting(!subpage)
+            .accessibilityHidden(subpage)
+
+            if target == .nutritionGoals {
+                NutritionGoalsView(
+                    goals: NutritionGoals.shared, store: NutritionStore.shared, targetWeightKg: fitnessGoalsStore.targetWeightKg,
+                    onClose: closeNutritionSubpage
+                )
+                .onDisappear { nutritionGoalStore.calorieGoal = NutritionGoals.shared.baseTarget }
+                .transition(nutritionSubpageTransition)
+                .zIndex(1)
+            }
+            if target == .nutritionTrends {
+                NutritionTrendsView(
+                    store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
+                    onClose: closeNutritionSubpage
+                )
+                .transition(nutritionSubpageTransition)
+                .zIndex(1)
+            }
+        }
+    }
+
+    var nutritionSubpageTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .trailing)
+    }
+
+    func openNutritionSubpage(_ target: PremiumScreen) {
+        Feedback.play(.press)
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : PremiumMotion.push) { screen = target }
+    }
+
+    func closeNutritionSubpage() {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : PremiumMotion.pop) {
+            screenEdgeProgress = 0
+            screen = .nutrition
+        }
+    }
+
+    /// Wischen vom linken Rand: auf Trends/Ziele zurück zu "Ernährung", sonst Ebene schließen.
+    func dismissScreen() {
+        switch screen {
+        case .nutritionGoals?, .nutritionTrends?: closeNutritionSubpage()
+        default: close()
         }
     }
 

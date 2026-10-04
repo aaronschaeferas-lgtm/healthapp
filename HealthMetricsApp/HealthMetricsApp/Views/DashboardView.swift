@@ -262,7 +262,7 @@ struct DashboardView: View {
 
             if let screen {
                 premiumScreen(screen)
-                    .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: close))
+                    .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
                     .transition(screenTransition)
                     .zIndex(2)
             }
