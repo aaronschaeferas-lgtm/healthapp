@@ -329,6 +329,7 @@ final class TrainingDetectionStore: ObservableObject {
         }
         save()
         // Etappe 2: Ortsüberwachung braucht Standort "Immer" (wird jetzt mit Erklärung angefragt).
+        LiveTrainingDetection.shared.resumeRegionMonitoring()
         LiveTrainingDetection.shared.requestAlwaysIfNeeded()
         Task { await LiveTrainingDetection.shared.syncRegions() }
     }

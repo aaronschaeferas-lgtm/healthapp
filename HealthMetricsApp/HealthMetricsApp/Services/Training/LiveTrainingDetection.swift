@@ -5,7 +5,7 @@ import UIKit
 import UserNotifications
 
 /// Teil 18 · Etappe 2: Live-Erkennung.
-/// - **Orte** (`CLMonitor`, weckt die App auch im Hintergrund): Ankunft im Studio → Karte oben in der App
+/// - **Orte** (Region-Überwachung von `CLLocationManager`, weckt die App auch im Hintergrund): Ankunft im Studio → Karte oben in der App
 ///   bzw. Mitteilung "Im Studio angekommen" mit "Pull starten"/"Andere"; Verlassen bei laufendem
 ///   Krafttraining → "Training beenden?".
 /// - **Bewegung** (bei offener App jede Minute, im Stromsparmodus alle 5 Minuten, sonst bei Ortsereignissen
@@ -48,9 +48,11 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
     var contextProvider: (() -> TrainingDetector.Context)?
 
     private let manager = CLLocationManager()
-    private var monitor: CLMonitor?
-    private var monitorTask: Task<Void, Never>?
-    private var monitorStarting = false
+    private static let regionPrefix = "hm.place."
+    /// Absturzschutz: gesetzt während der Einrichtung der Ortsüberwachung.
+    private static let regionSetupPendingKey = "hm.detect.regionSetupPending"
+    /// Nach einer abgebrochenen Einrichtung aus, bis "Meine Orte" geändert werden.
+    static let regionMonitoringPausedKey = "hm.detect.regionMonitoringPaused"
     private var regionSignature = ""
     private var timer: Timer?
     private var active = false
@@ -300,49 +302,52 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
         }
     }
 
-    /// Überwachte Orte = "Meine Orte" (wenn Erkennung, Signal "Orte" und Standort "Immer" an sind). Der
-    /// Monitor wird erst angelegt, wenn es etwas zu überwachen gibt – und nur ein einziges Mal.
+    /// Überwachte Orte = "Meine Orte" (wenn Erkennung, Signal "Orte" und Standort "Immer" an sind) über die
+    /// bewährte Region-Überwachung (max. 20 Regionen). Ändert sich nichts, passiert nichts.
     func syncRegions() async {
+        let defaults = UserDefaults.standard
+        // Lief die letzte Einrichtung nicht durch (App beendet), nicht endlos erneut versuchen.
+        if defaults.bool(forKey: Self.regionSetupPendingKey) {
+            defaults.set(false, forKey: Self.regionSetupPendingKey)
+            defaults.set(true, forKey: Self.regionMonitoringPausedKey)
+        }
+        guard !defaults.bool(forKey: Self.regionMonitoringPausedKey),
+              CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
         let store = TrainingDetectionStore.shared
         let allowed = store.settings.enabled && store.settings.usePlaces && manager.authorizationStatus == .authorizedAlways
-        let places = allowed ? store.places : []
-        if monitor == nil {
-            guard !places.isEmpty, !monitorStarting else { return }
-            monitorStarting = true
-            let created = await CLMonitor("hm.trainingPlaces")
-            monitor = created
-            monitorStarting = false
-            monitorTask = Task { [weak self] in
-                do {
-                    for try await event in await created.events {
-                        self?.handle(event)
-                    }
-                } catch {}
-            }
-        }
-        guard let monitor else { return }
+        let places = allowed ? Array(store.places.prefix(TrainingDetectionStore.maxPlaces)) : []
         let signature = places.map { "\($0.id)\($0.latitude)\($0.longitude)\($0.radius)" }.joined()
         guard signature != regionSignature else { return }
         regionSignature = signature
-        for identifier in await monitor.identifiers {
-            await monitor.remove(identifier)
+
+        defaults.set(true, forKey: Self.regionSetupPendingKey)
+        for region in manager.monitoredRegions where region.identifier.hasPrefix(Self.regionPrefix) {
+            manager.stopMonitoring(for: region)
         }
         for place in places {
-            let condition = CLMonitor.CircularGeographicCondition(center: place.coordinate, radius: place.radius)
-            await monitor.add(condition, identifier: place.id.uuidString, assuming: .unsatisfied)
+            let region = CLCircularRegion(
+                center: place.coordinate,
+                radius: min(max(place.radius, 50), manager.maximumRegionMonitoringDistance),
+                identifier: Self.regionPrefix + place.id.uuidString
+            )
+            region.notifyOnEntry = true
+            region.notifyOnExit = true
+            manager.startMonitoring(for: region)
         }
+        defaults.set(false, forKey: Self.regionSetupPendingKey)
     }
 
-    private func handle(_ event: CLMonitor.Event) {
-        guard let id = UUID(uuidString: event.identifier), let place = TrainingDetectionStore.shared.place(id) else { return }
-        switch event.state {
-        case .satisfied:
-            arrived(at: place, date: event.date)
-        case .unsatisfied:
-            left(place, date: event.date)
-        default:
-            break
-        }
+    /// "Meine Orte" geändert → Ortsüberwachung wieder zulassen.
+    func resumeRegionMonitoring() {
+        UserDefaults.standard.set(false, forKey: Self.regionMonitoringPausedKey)
+        regionSignature = ""
+    }
+
+    private func regionEvent(_ identifier: String, entered: Bool) {
+        guard identifier.hasPrefix(Self.regionPrefix),
+              let id = UUID(uuidString: String(identifier.dropFirst(Self.regionPrefix.count))),
+              let place = TrainingDetectionStore.shared.place(id) else { return }
+        if entered { arrived(at: place) } else { left(place, date: Date()) }
     }
 
     /// Ankunft an einem Ort (Ortsereignis oder Standort bei offener App).
@@ -423,6 +428,22 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
         let id = "studio-\(place.id.uuidString)-\(Int(Date().timeIntervalSince1970 / 3600))"
         await deliver(content, id: id, reminder: true)
     }
+
+    // MARK: Delegate (Manager auf dem Main-Thread angelegt → Aufrufe kommen dort an)
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+        let identifier = region.identifier
+        MainActor.assumeIsolated { self.regionEvent(identifier, entered: true) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
+        let identifier = region.identifier
+        MainActor.assumeIsolated { self.regionEvent(identifier, entered: false) }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, monitoringDidFailFor region: CLRegion?, withError error: Error) {}
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 
     // MARK: Berechtigung
 
