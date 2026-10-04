@@ -85,6 +85,8 @@ private struct IntroOption: View {
     @State private var pickToken = 0
 
     var body: some View {
+        // Als Wert übernommen – der Keyframe-Inhalt läuft in einer `@Sendable`-Closure.
+        let still = reduceMotion
         Button {
             pickToken += 1
             action()
@@ -106,7 +108,7 @@ private struct IntroOption: View {
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? color.opacity(0.85) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .keyframeAnimator(initialValue: 1.0, trigger: pickToken) { content, scale in
-                content.scaleEffect(reduceMotion ? 1 : scale)
+                content.scaleEffect(still ? 1 : scale)
             } keyframes: { _ in
                 KeyframeTrack {
                     CubicKeyframe(0.92, duration: 0.18)

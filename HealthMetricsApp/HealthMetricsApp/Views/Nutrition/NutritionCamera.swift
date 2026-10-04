@@ -1,10 +1,12 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import SwiftUI
 import UIKit
 
 /// Teil 16 · Kamera für den Barcode-Scan (AVFoundation, EAN-13/EAN-8/UPC-E; UPC-A kommt als EAN-13 mit
 /// führender 0). Meldet den ersten Treffer samt Lage im Vorschaubild und pausiert dann, bis `resume()`.
-final class BarcodeCamera: NSObject, ObservableObject, AVCaptureMetadataOutputObjectsDelegate {
+// `@unchecked Sendable`: Die Session wird nur auf der eigenen seriellen Warteschlange konfiguriert und
+// gestartet, alle übrigen Zustände nur auf dem Main-Thread (Delegate ebenfalls auf `.main`).
+final class BarcodeCamera: NSObject, ObservableObject, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
     enum Status {
         case idle, running, denied, unavailable
     }
