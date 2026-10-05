@@ -1,4 +1,6 @@
 import Foundation
+import HealthKit
+import UIKit
 
 /// Lädt Gesundheits-Rohdaten und berechnet Sleep/Recovery/Strain über die Calculators, schreibt das
 /// Ergebnis in den `HealthKitDataStore`. Schlaf/Erholung: zwei Quellen (siehe `HealthDataProvider`,
@@ -16,6 +18,15 @@ final class DashboardViewModel: ObservableObject {
     /// Der gesicherte Verlauf reicht schon bis heute – die Startseite kann sofort Werte zeigen,
     /// während im Hintergrund die letzten Tage frisch geladen werden.
     @Published private(set) var hasCurrentCachedData = false
+    /// Letztes vollständig geglücktes Laden (für "beim Öffnen frisch laden").
+    private(set) var lastLoadedAt: Date?
+    /// Start bzw. Laden wartet auf ein entsperrtes Gerät im Vordergrund: Startet iOS die App im Hintergrund
+    /// (Ortsereignis, Hintergrund-Prüfung) bei gesperrtem iPhone, sind die Health-Daten verschlüsselt
+    /// ("Protected health data is inaccessible").
+    private var deferredStart = false
+    private var deferredLoad = false
+    /// Erster Start läuft (Berechtigung, Verlauf) – solange kein zusätzliches Nachladen.
+    private var starting = false
 
     let dataStore: HealthKitDataStore
     private let healthKitManager: HealthKitManager
@@ -51,7 +62,40 @@ final class DashboardViewModel: ObservableObject {
         self.historyDays = historyDays
     }
 
+    /// Health-Daten sind lesbar: Gerät entsperrt und App nicht nur im Hintergrund gestartet.
+    private var canReadHealthData: Bool {
+        UIApplication.shared.isProtectedDataAvailable && UIApplication.shared.applicationState != .background
+    }
+
+    /// Gesperrtes Gerät: HealthKit meldet `errorDatabaseInaccessible` – kein Fehler für den Nutzer.
+    private static func isProtectedDataError(_ error: Error) -> Bool {
+        if case HealthKitError.authorizationFailed(let inner) = error { return isProtectedDataError(inner) }
+        let error = error as NSError
+        return error.domain == HKErrorDomain && error.code == HKError.Code.errorDatabaseInaccessible.rawValue
+    }
+
+    /// Beim Wechsel in den Vordergrund: aufgeschobenen Start nachholen, sonst frisch laden, wenn das letzte
+    /// Laden fehlschlug oder älter als 10 Minuten ist (heutige Puls-/Belastungswerte laufen laufend nach).
+    func resumeIfNeeded() async {
+        if deferredStart {
+            await requestAuthorizationAndLoad()
+            return
+        }
+        guard dataStore.isAuthorized, !isLoading, !starting else { return }
+        let stale = lastLoadedAt.map { Date().timeIntervalSince($0) > 10 * 60 } ?? true
+        if deferredLoad || stale { await refresh() }
+    }
+
     func requestAuthorizationAndLoad() async {
+        guard canReadHealthData else {
+            // Im Hintergrund bei gesperrtem Gerät gestartet: gesicherten Verlauf zeigen, Rest beim Öffnen.
+            deferredStart = true
+            await restoreCachedHistory()
+            return
+        }
+        deferredStart = false
+        starting = true
+        defer { starting = false }
         do {
             try await healthKitManager.requestAuthorization()
             dataStore.isAuthorized = true
@@ -62,7 +106,11 @@ final class DashboardViewModel: ObservableObject {
             applySettingsToProfile()
             await loadHistory()
         } catch {
-            errorMessage = error.localizedDescription
+            if Self.isProtectedDataError(error) {
+                deferredStart = true
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -74,7 +122,7 @@ final class DashboardViewModel: ObservableObject {
             try await healthKitManager.saveBodyWeight(kilograms)
             await loadHistory()
         } catch {
-            errorMessage = error.localizedDescription
+            if !Self.isProtectedDataError(error) { errorMessage = error.localizedDescription }
         }
     }
 
@@ -189,6 +237,10 @@ final class DashboardViewModel: ObservableObject {
     /// Verlauf (erster Start, lange Pause, geänderte Einstellungen) zuerst die letzten `initialDays`,
     /// danach im Hintergrund der Rest bis `historyDays`.
     private func loadHistory() async {
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            deferredLoad = true
+            return
+        }
         backfillTask?.cancel()
         backfillTask = nil
         loadGeneration += 1
@@ -227,6 +279,8 @@ final class DashboardViewModel: ObservableObject {
             apply(computed, config: config)
             await loadStress(today: today, calendar: calendar)
             saveHistoryCache()
+            lastLoadedAt = Date()
+            deferredLoad = false
 
             if let first = computed.sleep.first?.date, first > windowStart,
                let lastMissing = calendar.date(byAdding: .day, value: -1, to: first) {
@@ -235,7 +289,12 @@ final class DashboardViewModel: ObservableObject {
         } catch is CancellationError {
             // Abgebrochen (z.B. neues Laden gestartet) – der bisherige Verlauf bleibt stehen.
         } catch {
-            errorMessage = error.localizedDescription
+            // Gerät wurde während des Ladens gesperrt → still beim nächsten Öffnen nachholen.
+            if Self.isProtectedDataError(error) {
+                deferredLoad = true
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 

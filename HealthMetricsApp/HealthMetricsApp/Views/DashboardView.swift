@@ -496,6 +496,10 @@ struct DashboardView: View {
             if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
                 beginLaunch(Self.launchMode(planner: plannerStore, now: now))
                 Task { await viewModel.refresh() }
+            } else {
+                // Im Hintergrund (gesperrt) gestartet, letztes Laden gescheitert oder älter als 10 Min.:
+                // still nachladen, damit heutige Puls-/Belastungswerte aktuell sind.
+                Task { await viewModel.resumeIfNeeded() }
             }
             backgroundedAt = nil
             // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
