@@ -261,7 +261,7 @@ enum CheckInText {
 }
 
 /// Kleine, dauerhaft gemerkte UI-Einstellungen des Premium-Updates: Erinnerung zum Runterfahren,
-/// zuletzt geöffneter Wochenrückblick und das gesetzte Wochenziel.
+/// zuletzt geöffneter Wochenrückblick und der Wochenfokus (aus Wochenrückblick oder AyriAge).
 @MainActor
 final class PremiumPreferences: ObservableObject {
     @Published var windDownReminder: Bool {
@@ -271,19 +271,56 @@ final class PremiumPreferences: ObservableObject {
     @Published var reviewSeenWeek: String? {
         didSet { defaults.set(reviewSeenWeek, forKey: Self.reviewSeenKey) }
     }
-    @Published var weekFocus: String? {
+    /// Zuletzt gesetzter Wochenfokus – angezeigt wird er nur in seiner Woche (`activeWeekFocus`).
+    @Published private(set) var weekFocus: String? {
         didSet { defaults.set(weekFocus, forKey: Self.weekFocusKey) }
+    }
+    /// Woche ("2026-W41"), für die der Fokus gilt.
+    @Published private(set) var weekFocusWeek: String? {
+        didSet { defaults.set(weekFocusWeek, forKey: Self.weekFocusWeekKey) }
     }
 
     private let defaults: UserDefaults
     private static let reminderKey = "hm.windReminder"
     private static let reviewSeenKey = "hm.reviewSeen"
     private static let weekFocusKey = "hm.weekFocus"
+    private static let weekFocusWeekKey = "hm.weekFocusWeek"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         windDownReminder = defaults.bool(forKey: Self.reminderKey)
         reviewSeenWeek = defaults.string(forKey: Self.reviewSeenKey)
         weekFocus = defaults.string(forKey: Self.weekFocusKey)
+        weekFocusWeek = defaults.string(forKey: Self.weekFocusWeekKey)
+        // Früher ohne Woche gespeichert: gilt noch für die laufende Woche, danach läuft er aus.
+        if weekFocus != nil, weekFocusWeek == nil {
+            let week = Self.focusWeekKey(Date())
+            weekFocusWeek = week
+            defaults.set(week, forKey: Self.weekFocusWeekKey)
+        }
+    }
+
+    /// Sonntags gilt ein neuer Fokus schon für die kommende Woche.
+    static func focusWeekKey(_ now: Date) -> String {
+        let isSunday = Calendar.current.component(.weekday, from: now) == 1
+        let reference = isSunday ? now.addingTimeInterval(86_400) : now
+        return WeeklyReview.weekKey(for: WeekPlan.weekStart(of: reference))
+    }
+
+    /// Wochenrückblick und AyriAge teilen sich EINEN Wochenfokus; der neuere ersetzt den älteren.
+    /// Rückgabe: der ersetzte Fokus (für den Hinweis).
+    @discardableResult
+    func setWeekFocus(_ focus: String, now: Date = Date()) -> String? {
+        let previous = activeWeekFocus(now: now)
+        weekFocus = focus
+        weekFocusWeek = Self.focusWeekKey(now)
+        return previous == focus ? nil : previous
+    }
+
+    /// Fokus der laufenden Woche (sonntags auch schon der für die kommende).
+    func activeWeekFocus(now: Date = Date()) -> String? {
+        guard let weekFocus, let weekFocusWeek else { return nil }
+        let current = WeeklyReview.weekKey(for: WeekPlan.weekStart(of: now))
+        return weekFocusWeek == current || weekFocusWeek == Self.focusWeekKey(now) ? weekFocus : nil
     }
 }

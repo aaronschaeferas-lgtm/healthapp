@@ -543,7 +543,7 @@ private struct BodyAgeContent {
 
     private func leverCard(_ factor: BodyAgeCalculator.Factor) -> some View {
         let text = leverText(factor)
-        let isSet = preferences.weekFocus == text.focus
+        let isSet = preferences.activeWeekFocus() == text.focus
         return VStack(alignment: .leading, spacing: 12) {
             PremiumLabel(text: "Dein größter Hebel · letzte 4 Wochen", color: AppPalette.age, size: 11)
             Text(text.title)
@@ -556,8 +556,8 @@ private struct BodyAgeContent {
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                preferences.weekFocus = text.focus
-                onToast("Wochenfokus gesetzt")
+                let replaced = preferences.setWeekFocus(text.focus)
+                onToast(replaced == nil ? "Wochenfokus gesetzt" : "Wochenfokus ersetzt (vorher: \(replaced ?? ""))")
             } label: {
                 HStack(spacing: 8) {
                     if isSet { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)) }

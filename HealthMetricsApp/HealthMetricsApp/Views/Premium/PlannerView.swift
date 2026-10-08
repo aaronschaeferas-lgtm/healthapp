@@ -657,7 +657,7 @@ private struct PlannerMorningSection: View {
     private var top3Section: some View {
         let tasks = state.top3
         return VStack(alignment: .leading, spacing: 10) {
-            if let focus = preferences.weekFocus {
+            if let focus = preferences.activeWeekFocus() {
                 HStack(spacing: 6) {
                     Image(systemName: "scope").font(.system(size: 11, weight: .bold))
                     Text("Wochenfokus: \(focus)")

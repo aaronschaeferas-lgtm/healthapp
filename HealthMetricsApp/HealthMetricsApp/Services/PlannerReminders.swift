@@ -1,11 +1,12 @@
 import Foundation
 import UserNotifications
 
-/// Lokale Erinnerungen des Planers (Routinen-Seite): Los-Check 20 Min. vor Abfahrt (täglich), Abendroutine
-/// zur Runterfahr-Zeit und Tagesrückblick 15 Min. danach (jeweils für den laufenden Abend neu geplant, da
-/// sich die Zeiten täglich ändern).
+/// Lokale Erinnerungen des Planers (Routinen-Seite): Los-Check 20 Min. vor Abfahrt (täglich) und
+/// Tagesrückblick 15 Min. nach der Runterfahr-Zeit (für den laufenden Abend neu geplant, da sich die Zeit
+/// täglich ändert). Die Abendroutine selbst erinnert `BedtimeReminder` – eine Mitteilung statt zwei.
 enum PlannerReminders {
     private static let departureID = "hm.plan.departure"
+    /// Frühere eigene Abendroutine-Erinnerung (jetzt `BedtimeReminder`) – wird weiterhin gelöscht.
     private static let eveningID = "hm.plan.evening"
     private static let reviewID = "hm.plan.review"
     /// Teil 19: Los-Check einzeln je Tag, wenn in den nächsten 7 Tagen eine Pause ihn aussetzt.
@@ -18,7 +19,7 @@ enum PlannerReminders {
     static func reschedule(routines: PlannerRoutines, windDown: Date) async -> Bool {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [departureID, eveningID, reviewID] + departureDayIDs + waterIDs)
-        let anyOn = routines.remindDeparture || routines.remindEvening || routines.remindReview
+        let anyOn = routines.remindDeparture || routines.remindReview
         guard anyOn else { return true }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return false }
@@ -42,11 +43,6 @@ enum PlannerReminders {
                           body: "In 20 Minuten geht's los – hast du alles dabei?",
                           components: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
             }
-        }
-        if routines.remindEvening, windDown > Date(), !PauseCenter.suppresses(.evening, at: windDown) {
-            await add(center, id: eveningID, title: "Abendroutine",
-                      body: "Zeit runterzufahren – deine Abendroutine wartet.",
-                      components: components(of: windDown), repeats: false)
         }
         let reviewTime = windDown.addingTimeInterval(15 * 60)
         if routines.remindReview, reviewTime > Date(), !PauseCenter.suppresses(.evening, at: reviewTime) {

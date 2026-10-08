@@ -381,8 +381,11 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
         TrainingDetectionStore.shared.recordDeparture(from: place.id, date: date)
         studioPrompt = nil
         let controller = ActiveWorkoutController.shared
-        guard place.kind == .studio, let workout = controller.workout, workout.endedAt == nil, workout.isStrength else { return }
-        // Studio verlassen bei laufendem Krafttraining → "Training beenden?" (ergänzt die 15-Min.-Regel).
+        guard place.kind == .studio, let workout = controller.workout, workout.endedAt == nil, workout.isStrength,
+              !controller.endPromptSent else { return }
+        // Studio verlassen bei laufendem Krafttraining → "Training beenden?" – nur eine Nachfrage je Training
+        // (ersetzt dann die 15-Min.-Regel).
+        controller.markEndPromptSent()
         Task {
             let time = PremiumFormat.time(date)
             let action = UNNotificationAction(identifier: TrainingNotification.endAtLastActivityAction, title: "Beenden um \(time)", options: [.foreground])

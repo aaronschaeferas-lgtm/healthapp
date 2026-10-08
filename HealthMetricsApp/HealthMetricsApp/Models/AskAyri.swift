@@ -138,7 +138,6 @@ final class AskAyriModel: ObservableObject {
     private weak var dataStore: HealthKitDataStore?
     private weak var training: TrainingAvatarStore?
     private weak var goals: FitnessGoalsStore?
-    private weak var nutrition: NutritionGoalStore?
     private weak var checkIns: CheckInStore?
     private weak var apiKeys: APIKeySettingsStore?
 
@@ -148,11 +147,10 @@ final class AskAyriModel: ObservableObject {
 
     /// Die Stores leben in `DashboardView` – hier nur schwach referenziert.
     func configure(dataStore: HealthKitDataStore, training: TrainingAvatarStore, goals: FitnessGoalsStore,
-                   nutrition: NutritionGoalStore, checkIns: CheckInStore, apiKeys: APIKeySettingsStore) {
+                   checkIns: CheckInStore, apiKeys: APIKeySettingsStore) {
         self.dataStore = dataStore
         self.training = training
         self.goals = goals
-        self.nutrition = nutrition
         self.checkIns = checkIns
         self.apiKeys = apiKeys
     }

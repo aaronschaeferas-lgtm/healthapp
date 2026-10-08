@@ -8,12 +8,13 @@ import SwiftUI
 
 /// Welche zwei Leuchtfarben ein Screen oben bekommt (Tabelle 2.4 im Briefing).
 enum ScreenGlowStyle {
-    case home, homeEvening, sleep, recovery, strain, stress, review, checkIn, age, plannerMorning, plannerEvening
+    // Die drei Hauptseiten (Heute, AyriAge, Planer) nutzen statt eines festen Stils die Atmosphäre
+    // nach Tageszeit (`Atmosphere`); `.home` ist nur noch der Standard der Unterseiten.
+    case home, sleep, recovery, strain, stress, review, checkIn, age, plannerMorning
 
     var colors: (Color, Color) {
         switch self {
         case .home: return (AppPalette.fillSuccess.opacity(0.16), AppPalette.accentBlue.opacity(0.08))
-        case .homeEvening: return (AppPalette.accentBlue.opacity(0.16), AppPalette.lilac.opacity(0.12))
         case .sleep: return (AppPalette.accentBlue.opacity(0.18), AppPalette.lilac.opacity(0.08))
         case .recovery: return (AppPalette.fillSuccess.opacity(0.18), AppPalette.accentBlue.opacity(0.08))
         case .strain: return (AppPalette.accentCoral.opacity(0.16), AppPalette.accentRed.opacity(0.06))
@@ -22,7 +23,6 @@ enum ScreenGlowStyle {
         case .checkIn: return (AppPalette.fillSuccess.opacity(0.14), AppPalette.accentBlue.opacity(0.08))
         case .age: return (AppPalette.age.opacity(0.16), AppPalette.fillSuccess.opacity(0.08))
         case .plannerMorning: return (AppPalette.accentCoral.opacity(0.16), AppPalette.age.opacity(0.10))
-        case .plannerEvening: return (AppPalette.accentBlue.opacity(0.16), AppPalette.lilac.opacity(0.12))
         }
     }
 }

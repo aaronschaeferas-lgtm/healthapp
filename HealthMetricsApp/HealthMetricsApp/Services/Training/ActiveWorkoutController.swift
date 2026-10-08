@@ -86,6 +86,15 @@ final class ActiveWorkoutController: ObservableObject {
     private var lastFiveMinBlock = 0
     private var lastActivityAt = Date()
     private var forgotNotified = false
+
+    /// Schon einmal gefragt, ob das Training beendet werden soll ("noch aktiv?" bzw. Studio verlassen)?
+    var endPromptSent: Bool { forgotNotified }
+
+    /// Teil 18: "Training beenden?" beim Verlassen des Studios gesendet – die 15-Min.-Regel fragt dann
+    /// nicht noch einmal.
+    func markEndPromptSent() {
+        forgotNotified = true
+    }
     private var hadHeartRate = false
     private var relativeAltitude: Double?
     private var altitudeAtLastSplit: Double?

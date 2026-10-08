@@ -6,7 +6,10 @@ import SwiftUI
 /// sich Einträge mit ↑/↓ verschieben und direkt löschen.
 struct RoutinesScreen: View {
     @ObservedObject var planner: PlannerStore
+    /// Abendroutine-Erinnerung: derselbe Schalter wie in den Einstellungen und auf der Abend-Seite.
+    @ObservedObject var preferences: PremiumPreferences
     let windDown: Date
+    let onToggleEveningReminder: (Bool) -> Void
     let onToast: (String) -> Void
     let onClose: () -> Void
 
@@ -444,7 +447,7 @@ struct RoutinesScreen: View {
                             isOn: Binding(get: { planner.routines.remindDeparture }, set: { planner.routines.remindDeparture = $0; reschedule() }))
                 GroupDivider(inset: 52)
                 reminderRow(icon: "moon", title: "Abendroutine", subtitle: "zu Beginn des Runterfahrens · \(PremiumFormat.time(windDown))",
-                            isOn: Binding(get: { planner.routines.remindEvening }, set: { planner.routines.remindEvening = $0; reschedule() }))
+                            isOn: Binding(get: { preferences.windDownReminder }, set: { onToggleEveningReminder($0) }))
                 GroupDivider(inset: 52)
                 reminderRow(icon: "book.closed", title: "Tagesrückblick", subtitle: "nach der Abendroutine",
                             isOn: Binding(get: { planner.routines.remindReview }, set: { planner.routines.remindReview = $0; reschedule() }))

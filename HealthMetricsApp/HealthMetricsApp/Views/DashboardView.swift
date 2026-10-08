@@ -24,7 +24,6 @@ struct DashboardView: View {
     @StateObject var apiKeySettings = APIKeySettingsStore()
     @StateObject var fitnessBriefingStore = FitnessBriefingStore()
     @StateObject var fitnessGoalsStore = FitnessGoalsStore()
-    @StateObject var nutritionGoalStore = NutritionGoalStore()
     @StateObject var checkInStore = CheckInStore()
     @StateObject var preferences = PremiumPreferences()
     @StateObject var toast = ToastCenter()
@@ -146,14 +145,6 @@ struct DashboardView: View {
     var dataStore: HealthKitDataStore { viewModel.dataStore }
     var tab: RootTab { RootTab(rawValue: tabRaw) ?? .today }
 
-    var glowStyle: ScreenGlowStyle {
-        switch tab {
-        case .today: return isEvening ? .homeEvening : .home
-        case .age: return .age
-        case .plan: return plannerPhase.phase == .morning || plannerPhase.phase == .day ? .plannerMorning : .plannerEvening
-        }
-    }
-
     var workoutRows: [WorkoutDisplayEntry] {
         WorkoutDisplayEntry.rows(store: trainingStore)
     }
@@ -237,7 +228,7 @@ struct DashboardView: View {
         ZStack {
             // Teil 12: Leuchten nach Tageszeit und Erholung, alle 5 Min. neu, weich überblendet (2 s).
             ZStack {
-                ScreenGlow(style: glowStyle, colors: PauseText.tinted(
+                ScreenGlow(colors: PauseText.tinted(
                     Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase),
                     pause: activePause
                 ))
@@ -277,7 +268,6 @@ struct DashboardView: View {
             .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
             .animation(PremiumMotion.ease(0.8).delay(0.3), value: homeRevealed)
             .zIndex(1)
-
 
             if let screen {
                 premiumScreen(screen)
@@ -440,6 +430,11 @@ struct DashboardView: View {
             .preferredColorScheme(.dark)
         }
         .task {
+            // Früher zwei Abendroutine-Erinnerungen (Planer + Runterfahren) – jetzt nur noch eine.
+            if plannerStore.routines.remindEvening {
+                plannerStore.routines.remindEvening = false
+                preferences.windDownReminder = true
+            }
             await viewModel.requestAuthorizationAndLoad()
             // Teil 16: bisherige Kalorien aus Apple Health einmalig ins Ernährungstagebuch übernehmen.
             if dataStore.isAuthorized { await NutritionStore.shared.importFromHealthIfNeeded() }
@@ -452,7 +447,7 @@ struct DashboardView: View {
         .onAppear {
             askModel.configure(
                 dataStore: dataStore, training: trainingStore, goals: fitnessGoalsStore,
-                nutrition: nutritionGoalStore, checkIns: checkInStore, apiKeys: apiKeySettings
+                checkIns: checkInStore, apiKeys: apiKeySettings
             )
             visitedTabs.insert(tab)
             if launch == .splash { armSplashTimeout() }
@@ -622,8 +617,8 @@ struct DashboardView: View {
 
     func setWeekFocus() {
         let review = makeReview()
-        preferences.weekFocus = review.focus.title
-        toast.show("Wochenziel gesetzt")
+        let replaced = preferences.setWeekFocus(review.focus.title)
+        toast.show(replaced == nil ? "Wochenfokus gesetzt" : "Wochenfokus ersetzt (vorher: \(replaced ?? ""))")
     }
 }
 
@@ -664,7 +659,6 @@ final class DayValuesMemo {
     var key: Key?
     var values: (plan: SleepPlan, phase: PlannerPhaseInfo)?
 }
-
 
 /// Teil 14: Trainingsfenster einrichten, ein laufendes Training wiederherstellen, die alte Historie einmalig
 /// übernehmen und Profil/Gewicht/Ruhepuls/Erholung an die Aufzeichnung weitergeben.

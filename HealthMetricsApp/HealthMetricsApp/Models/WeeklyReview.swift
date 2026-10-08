@@ -73,11 +73,12 @@ struct WeeklyReview {
 
     // MARK: - Zeitraum
 
-    /// Sonntag ab 18:00 bis Montag 23:59 erscheint der Hinweis auf der Startseite.
+    /// Sonntag ab 17:00 (zeitgleich mit der Wochenplanung) bis Montag 23:59 erscheint der Hinweis auf der
+    /// Startseite.
     static func isHintWindow(_ date: Date = Date(), calendar: Calendar = .current) -> Bool {
         let weekday = calendar.component(.weekday, from: date)
         let hour = calendar.component(.hour, from: date)
-        return (weekday == 1 && hour >= 18) || weekday == 2
+        return (weekday == 1 && hour >= 17) || weekday == 2
     }
 
     /// Montag der Rückblick-Woche: sonntags die laufende, sonst die zuletzt abgeschlossene Woche.

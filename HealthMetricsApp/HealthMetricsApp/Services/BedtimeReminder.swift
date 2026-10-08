@@ -1,8 +1,8 @@
 import Foundation
 import UserNotifications
 
-/// Lokale Erinnerung "Zeit runterzufahren" zur Runterfahr-Zeit aus dem `SleepPlan` (Umschalter auf der
-/// Abend-Karte). Rein lokal – keine Push-Infrastruktur nötig. Wird bei jedem Laden der Daten neu für den
+/// Lokale Erinnerung "Zeit runterzufahren" zur Runterfahr-Zeit aus dem `SleepPlan` – die EINE Abendroutine-
+/// Erinnerung (Schalter in Einstellungen, Planer-Abend und Routinen teilen sich `windDownReminder`). Rein lokal – keine Push-Infrastruktur nötig. Wird bei jedem Laden der Daten neu für den
 /// laufenden Abend geplant, da sich Bettzeit/Runterfahr-Zeit täglich ändern.
 enum BedtimeReminder {
     private static let identifier = "hm.windDownReminder"
@@ -20,7 +20,7 @@ enum BedtimeReminder {
 
         let content = UNMutableNotificationContent()
         content.title = "Zeit runterzufahren"
-        content.body = "Um \(PremiumFormat.time(bedtime)) solltest du im Bett liegen – jetzt Bildschirm weglegen."
+        content.body = "Deine Abendroutine wartet – um \(PremiumFormat.time(bedtime)) solltest du im Bett liegen."
         content.sound = .default
 
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: windDown)

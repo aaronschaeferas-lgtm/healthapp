@@ -132,7 +132,7 @@ final class NutritionGoals: ObservableObject {
     private var hasStoredSettings: Bool
 
     private static let settingsKey = "hm.nutrition.goals"
-    /// Gleicher Schlüssel wie `NutritionGoalStore` – so kennen auch ältere Stellen das aktuelle Ziel.
+    /// Zuletzt berechnetes Grundziel (Rückfall für `baseTarget`, solange noch nicht neu berechnet wurde).
     private static let targetKey = "nutrition.calorieGoal"
 
     private init() {

@@ -12,7 +12,6 @@ struct AppSettingsView: View {
 
     let focus: Section?
     @ObservedObject var goalsStore: FitnessGoalsStore
-    @ObservedObject var nutritionGoalStore: NutritionGoalStore
     @ObservedObject var apiKeySettings: APIKeySettingsStore
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
     @ObservedObject var planner: PlannerStore
@@ -36,6 +35,8 @@ struct AppSettingsView: View {
     @ObservedObject var layouts = LayoutStore.shared
     @ObservedObject var detectionStore = TrainingDetectionStore.shared
     @ObservedObject var pauses = PauseStore.shared
+    /// Teil 16: Kalorienziel aus Ernährung → Ziele (nur angezeigt).
+    @ObservedObject var nutritionGoals = NutritionGoals.shared
 
     @AppStorage(AppSettings.userNameKey) private var userName = ""
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
@@ -187,7 +188,7 @@ struct AppSettingsView: View {
             divider
             row("figure.walk", AppPalette.accentBlue, "Schritte am Tag", PremiumFormat.num(Double(goalsStore.targetSteps))) { editor = .steps }
             divider
-            row("flame", AppPalette.accentCoral, "Kalorien am Tag", "\(Int(nutritionGoalStore.calorieGoal)) kcal") { editor = .calories }
+            row("flame", AppPalette.accentCoral, "Kalorien am Tag", "\(Int(nutritionGoals.baseTarget)) kcal") { editor = .calories }
         }
     }
 
@@ -446,7 +447,7 @@ struct AppSettingsView: View {
                     .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .padding(.top, 24)
-                Text("\(Int(nutritionGoalStore.calorieGoal)) kcal")
+                Text("\(Int(nutritionGoals.baseTarget)) kcal")
                     .font(AppPalette.font(34, .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .monospacedDigit()

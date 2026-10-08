@@ -35,7 +35,6 @@ extension DashboardView {
             AppSettingsView(
                 focus: settingsFocus,
                 goalsStore: fitnessGoalsStore,
-                nutritionGoalStore: nutritionGoalStore,
                 apiKeySettings: apiKeySettings,
                 googleHealthAuth: googleHealthAuth,
                 planner: plannerStore,

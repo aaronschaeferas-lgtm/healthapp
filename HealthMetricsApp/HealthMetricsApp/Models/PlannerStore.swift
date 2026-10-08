@@ -123,6 +123,8 @@ struct PlannerRoutines: Codable, Equatable {
 
     // Erinnerungen
     var remindDeparture = false
+    /// Früherer eigener Schalter der Abendroutine-Erinnerung – wird beim Start in
+    /// `PremiumPreferences.windDownReminder` übernommen und danach nicht mehr genutzt.
     var remindEvening = false
     var remindReview = false
 

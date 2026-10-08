@@ -10,6 +10,8 @@ struct WeeklyReviewScreen: View {
     let onClose: () -> Void
     /// Tage dieser Woche mit Journal-Eintrag (Planer, Tagesrückblick).
     var journalDays: Int = 0
+    /// Woche noch nicht geplant → am Ende direkt "Nächste Woche planen" (ein Sonntagsablauf statt zwei).
+    var onPlanWeek: (() -> Void)? = nil
 
     var body: some View {
         PremiumFocusScaffold(glow: .review, onClose: onClose) {
@@ -317,7 +319,7 @@ struct WeeklyReviewScreen: View {
     // MARK: - Fokus
 
     private var focusCard: some View {
-        let isSet = preferences.weekFocus == review.focus.title
+        let isSet = preferences.activeWeekFocus() == review.focus.title
         return VStack(alignment: .leading, spacing: 14) {
             PremiumLabel(text: "Fokus für nächste Woche", color: AppPalette.accentBlue, size: 11)
             Text(review.focus.title)
@@ -336,7 +338,7 @@ struct WeeklyReviewScreen: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 13, weight: .bold))
                     }
-                    Text(isSet ? "Als Wochenziel gesetzt" : "Als Wochenziel setzen")
+                    Text(isSet ? "Als Wochenfokus gesetzt" : "Als Wochenfokus setzen")
                         .font(AppPalette.font(16, .bold))
                 }
                 .foregroundStyle(AppPalette.bgApp)
@@ -346,6 +348,22 @@ struct WeeklyReviewScreen: View {
             }
             .buttonStyle(PlayfulPressStyle())
             .padding(.top, 4)
+            if let onPlanWeek {
+                Button(action: onPlanWeek) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "calendar.badge.plus")
+                            .font(.system(size: 14, weight: .bold))
+                        Text("Nächste Woche planen")
+                            .font(AppPalette.font(16, .bold))
+                    }
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
         }
         .padding(22)
         .background(

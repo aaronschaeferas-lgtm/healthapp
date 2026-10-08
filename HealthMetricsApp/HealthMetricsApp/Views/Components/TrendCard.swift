@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - TrendCard ("Ziele"-Karte: Gewicht/Schritte/Kalorien)
 
 /// Eigenständige Karte für die drei Fitness-Ziele (Gewicht/Schritte/Kalorien, siehe `FitnessGoalsStore`/
-/// `NutritionGoalStore`) – 1:1 im dunklen Karten-Look einer vom Nutzer bereitgestellten Referenzvorlage
+/// `NutritionGoals`) – 1:1 im dunklen Karten-Look einer vom Nutzer bereitgestellten Referenzvorlage
 /// umgesetzt (siehe `GoalCardPalette.swift`), bewusst unabhängig vom sonstigen `AppPalette.theme`. Rein
 /// lesend mit Fortschrittsanzeige – die Zielwerte selbst bleiben in den Einstellungen editierbar
 /// (`AppSettingsView`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst keine eigene Zeile mehr
@@ -16,7 +16,6 @@ struct TrendCard: View {
     /// `GoalDetailView`) – nur dort gebraucht, hier nur durchgereicht.
     let userProfile: UserProfile
     @ObservedObject var goalsStore: FitnessGoalsStore
-    @ObservedObject var nutritionGoalStore: NutritionGoalStore
     /// Schreibt ein manuell eingetragenes Gewicht nach Apple Health (siehe
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu. Wird nur
     /// in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht direkt hier.

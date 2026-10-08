@@ -141,10 +141,22 @@ extension DashboardView {
             strainHistory: dataStore.strainHistory,
             userProfile: dataStore.userProfile,
             goalsStore: fitnessGoalsStore,
-            nutritionGoalStore: nutritionGoalStore,
             onSaveWeight: { kg in await viewModel.saveWeight(kg) },
             onOpenNutrition: { openScreen(.nutrition) }
         )
+    }
+
+    /// Sonntagsablauf: aus dem Wochenrückblick direkt in die Wochenplanung.
+    func planWeekAfterReview() {
+        close()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
+    }
+
+    /// Zeile "Morgen-Tour starten": heute noch nicht gesehen (Krank-Pause: keine Tour).
+    var showsTourHint: Bool {
+        guard tourDate != CheckInDay.key(now), launch == .idle else { return false }
+        if let pause = activePause, pause.type == .sick, pause.effects.tour { return false }
+        return true
     }
 
     /// Krafttrainings-Tage (AyriAge-Faktor).
@@ -181,8 +193,9 @@ extension DashboardView {
             .transition(.opacity)
         }
 
-        // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist.
-        if let weekStart = weekPlans.needsPlanning(now: now) {
+        // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist. Steht der
+        // Wochenrückblick noch aus, kommt erst er (mit "Nächste Woche planen" am Ende) – eine Karte statt zwei.
+        if !showsReviewHint, let weekStart = weekPlans.needsPlanning(now: now) {
             WeekPlanCard(
                 weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
                 subtitle: weekPlanSubtitle,
@@ -196,7 +209,7 @@ extension DashboardView {
         }
 
         // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
-        if tourDate != CheckInDay.key(now) && launch == .idle && !(activePause?.type == .sick && activePause?.effects.tour == true) {
+        if showsTourHint {
             TourHintRow(action: startTourManually)
         }
 
@@ -234,7 +247,8 @@ extension DashboardView {
             .cardFrame("today/screen-review")
         }
 
-        if !isEvening && checkInStore.showsBanner(now: now) && screen != .checkIn {
+        // Die Tour enthält die Check-in-Fragen – steht ihre Zeile da, kein zweiter Hinweis.
+        if !isEvening && !showsTourHint && checkInStore.showsBanner(now: now) && screen != .checkIn {
             CheckInBanner { openScreen(.checkIn) }
                 .transition(.opacity.combined(with: .scale(scale: 0.97)))
         }
@@ -410,7 +424,8 @@ extension DashboardView {
                 preferences: preferences,
                 onSetFocus: setWeekFocus,
                 onClose: close,
-                journalDays: journalDaysInReviewWeek
+                journalDays: journalDaysInReviewWeek,
+                onPlanWeek: weekPlans.needsPlanning(now: now) == nil ? nil : planWeekAfterReview
             )
         case .checkIn:
             CheckInFlowView(store: checkInStore, onClose: close)
@@ -426,7 +441,10 @@ extension DashboardView {
                 onClose: { withAnimation(PremiumMotion.pop) { screen = .journal } }
             )
         case .routines:
-            RoutinesScreen(planner: plannerStore, windDown: sleepPlan.windDown, onToast: { toast.show($0) }, onClose: close)
+            RoutinesScreen(
+                planner: plannerStore, preferences: preferences, windDown: sleepPlan.windDown,
+                onToggleEveningReminder: setReminder, onToast: { toast.show($0) }, onClose: close
+            )
         case .nutrition, .nutritionGoals, .nutritionTrends:
             // Ein Zweig für alle drei: "Ernährung" bleibt darunter bestehen (Tag, Scrollposition), Trends und
             // Ziele schieben sich von rechts darüber.
@@ -463,7 +481,6 @@ extension DashboardView {
                     goals: NutritionGoals.shared, store: NutritionStore.shared, targetWeightKg: fitnessGoalsStore.targetWeightKg,
                     onClose: closeNutritionSubpage
                 )
-                .onDisappear { nutritionGoalStore.calorieGoal = NutritionGoals.shared.baseTarget }
                 .transition(nutritionSubpageTransition)
                 .zIndex(1)
             }
@@ -511,8 +528,7 @@ extension DashboardView {
         }
     }
 
-    /// Teil 16: Ernährungsziele mit aktuellen Daten neu berechnen (Start, Ernährung geöffnet); das Grundziel
-    /// geht zurück in den `NutritionGoalStore` (Ziele-Karte, Frag AyriAI).
+    /// Teil 16: Ernährungsziele mit aktuellen Daten neu berechnen (Start, Ernährung geöffnet).
     func refreshNutritionGoals() {
         NutritionGoals.shared.update(NutritionInputs(
             profile: dataStore.userProfile,
@@ -521,6 +537,5 @@ extension DashboardView {
             trainings: trainingStore.history,
             targetWeightKg: fitnessGoalsStore.targetWeightKg
         ))
-        nutritionGoalStore.calorieGoal = NutritionGoals.shared.baseTarget
     }
 }

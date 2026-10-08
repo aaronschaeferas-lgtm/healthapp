@@ -927,7 +927,7 @@ private struct HourlyStepsChartView: View {
         GoalCardPalette.background.ignoresSafeArea()
         TrendCard(
             recoveryHistory: [], strainHistory: [], userProfile: .default,
-            goalsStore: FitnessGoalsStore(), nutritionGoalStore: NutritionGoalStore(),
+            goalsStore: FitnessGoalsStore(),
             onSaveWeight: { _ in }, onOpenNutrition: {}
         )
         .padding()

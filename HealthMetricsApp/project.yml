@@ -42,6 +42,9 @@ targets:
           - "Models/BudgetModels.swift"
           - "Models/BudgetStore.swift"
           - "Models/HouseholdSyncStore.swift"
+          # Früherer Kalorienziel-Speicher (nur noch von der ruhenden NutritionCard genutzt) – seit Teil 16
+          # gilt allein `NutritionGoals`.
+          - "Models/NutritionGoalStore.swift"
           - "Models/RecipeModels.swift"
           - "Models/TodoItem.swift"
           - "Services/CloudSyncService.swift"
