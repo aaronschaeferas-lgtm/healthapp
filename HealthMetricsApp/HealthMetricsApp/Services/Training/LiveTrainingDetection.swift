@@ -253,8 +253,13 @@ final class LiveTrainingDetection: NSObject, ObservableObject, CLLocationManager
             case Self.rejectAction:
                 store.reject(candidate)
             default:
-                // "Später entscheiden" bzw. Antippen: als Karte auf der Startseite.
+                // "Später entscheiden": als Karte (Startseite, Tab Training). Antippen öffnet zusätzlich
+                // den Tab Training mit "Training übernehmen" (Teil 21).
                 store.merge([candidate])
+                if action == UNNotificationDefaultActionIdentifier {
+                    NotificationRouter.shared.pendingTab = .training
+                    NotificationRouter.shared.pendingDetectedID = candidate.id
+                }
             }
         } else if category == Self.autoCategory {
             if let candidate { clearNotifications(for: candidate.id) }

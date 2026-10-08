@@ -130,7 +130,8 @@ extension DashboardView {
                 goalsStore: fitnessGoalsStore,
                 strainHistory: dataStore.strainHistory,
                 recoveryHistory: dataStore.recoveryHistory,
-                maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
+                maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate(),
+                onOpenTraining: { selectTab(.training) }
             )
         case .ayriage:
             // Teil 21: AyriAge ist ein Bereich der Startseite; "Details" öffnet die AyriAge-Seite (Karte wird Seite).

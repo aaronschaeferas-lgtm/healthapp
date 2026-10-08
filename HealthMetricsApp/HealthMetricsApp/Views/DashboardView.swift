@@ -532,14 +532,16 @@ struct DashboardView: View {
                 .modifier(RootVisibility(isActive: tab == .today))
             // Teil 21: Tabs werden erst beim ersten Öffnen aufgebaut und behalten danach ihren Zustand.
             if visitedTabs.contains(.training) {
-                WorkoutsView(
+                TrainingTabView(
                     store: trainingStore,
                     goalsStore: fitnessGoalsStore,
                     strainHistory: dataStore.strainHistory,
                     recoveryHistory: dataStore.recoveryHistory,
+                    recoveryToday: dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil },
                     maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate(),
-                    isTab: true,
-                    scrollToTopToken: scrollTokens[.training] ?? 0
+                    scrollToTopToken: scrollTokens[.training] ?? 0,
+                    onOpenDetected: { candidate in detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type) },
+                    onOpenWeekPlan: openWeekPlan
                 )
                 .modifier(RootVisibility(isActive: tab == .training))
             }
@@ -577,10 +579,27 @@ struct DashboardView: View {
         // Wochenplan: Status der Einheiten aus den absolvierten Workouts.
         .onAppear { weekPlans.refreshStatuses(workouts: workoutRows) }
         .onChange(of: workoutRows.count) { _, _ in weekPlans.refreshStatuses(workouts: workoutRows) }
-        // Angetippte Trainings-Erinnerung → Training mit der Vorlage starten (Teil 14).
+        // Teil 21: Mitteilung mit Ziel-Tab → dorthin wechseln (Unterseiten schließen).
+        .onReceive(notifications.$pendingTab) { target in
+            guard let target else { return }
+            notifications.pendingTab = nil
+            if screen != nil { close() }
+            selectTab(target)
+        }
+        // Teil 18/21: angetippte Erkennung → Tab Training mit "Training übernehmen".
+        .onReceive(notifications.$pendingDetectedID) { id in
+            guard let id else { return }
+            notifications.pendingDetectedID = nil
+            guard let candidate = detection.openCandidates.first(where: { $0.id == id }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type)
+            }
+        }
+        // Angetippte Trainings-Erinnerung → Training mit der Vorlage starten (Teil 14); im Tab Training.
         .onReceive(notifications.$pendingTemplate) { name in
             guard let name else { return }
             notifications.pendingTemplate = nil
+            if tab != .training { selectTab(.training) }
             let training = ActiveWorkoutController.shared
             guard training.workout == nil else { return training.open() }
             if let template = trainingStore.templates.first(where: { $0.name == name }) {

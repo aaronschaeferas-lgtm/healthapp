@@ -116,6 +116,12 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
     /// Vorlagenname aus einer angetippten Trainings-Erinnerung (Dashboard startet damit das Training).
     /// Wird nur auf dem Main Thread gesetzt (`MainActor.run`).
     @Published var pendingTemplate: String?
+    /// Teil 21: Tab, den eine angetippte Mitteilung öffnet (Training, Ernährung …).
+    @Published var pendingTab: RootTab?
+    /// Teil 21: erkannte Einheit, deren "Training übernehmen" im Tab Training geöffnet werden soll.
+    @Published var pendingDetectedID: String?
+    /// Schlüssel in `userInfo` für den Ziel-Tab (Rohwert von `RootTab`).
+    static let tabKey = "hm.tab"
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
@@ -143,6 +149,12 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
                 if endNow { controller.finish(at: endAt) } else { controller.open() }
             }
             return
+        }
+        // Teil 21: Mitteilungen mit Ziel-Tab (z. B. Intervallfasten → Ernährung).
+        let requestID = response.notification.request.identifier
+        let tabRaw = userInfo[Self.tabKey] as? String ?? (requestID.hasPrefix("hm.fasting.") ? RootTab.nutrition.rawValue : nil)
+        if let tab = tabRaw.flatMap(RootTab.init(rawValue:)) {
+            await MainActor.run { self.pendingTab = tab }
         }
         guard let template = userInfo[WeekPlanReminders.templateKey] as? String else { return }
         await MainActor.run { self.pendingTemplate = template }

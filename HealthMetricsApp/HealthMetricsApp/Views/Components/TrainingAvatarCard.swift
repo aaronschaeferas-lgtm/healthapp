@@ -3,20 +3,19 @@ import SwiftUI
 /// Übersichtskarte für den Home-Screen – nach dem Teil-3-Redesign (Main): große Zahl "2/4" gegen das
 /// Wochenziel (`FitnessGoalsStore.targetWeeklyWorkouts`) mit Rang-Pille, sieben Tageskacheln, die Einheiten
 /// dieser Woche als gruppierte Liste und "Training starten" (Teil 14, läuft eins: "Training fortsetzen").
-/// Die Vollbild-Unterseiten (`WorkoutsView`, `WorkoutDetailView`) hängen als `.fullScreenCover` daran;
-/// die Trainingsentwicklung ist über `WorkoutsView` erreichbar.
+/// Seit Teil 21 optionaler Bereich der Startseite; "Alle Workouts" wechselt zum Tab "Training", die
+/// Detailseite einer Einheit hängt als `.fullScreenCover` daran.
 struct TrainingAvatarCard: View {
-    /// Wochenplan (Teil 10) für die geplanten Tage im Wochenstreifen.
-    @ObservedObject private var weekPlans = WeekPlanStore.shared
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
     let strainHistory: [StrainMetrics]
     let recoveryHistory: [RecoveryMetrics]
     /// Für die Herzfrequenzzonen in der Workout-Detailansicht (siehe `UserProfile.estimatedMaxHeartRate`).
     var maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()
+    /// Teil 21: "Alle Workouts" wechselt zum Tab "Training".
+    let onOpenTraining: () -> Void
 
     @ObservedObject private var training = ActiveWorkoutController.shared
-    @State private var showingWorkouts = false
     /// Direkt aus der Übersicht angetippte Einheit – öffnet sofort deren Detailseite.
     @State private var detailEntry: WorkoutDisplayEntry?
     /// Teil 12: Zeile/Link wächst zur Seite (Zoom-Übergang).
@@ -42,40 +41,11 @@ struct TrainingAvatarCard: View {
         return allRows.filter { calendar.isDate($0.date, equalTo: Date(), toGranularity: .weekOfYear) }
     }
 
-    private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-
-    /// Für jeden Wochentag (Mo–So) den Typ der ersten an diesem Tag auf das Ziel angerechneten Einheit
-    /// (für die farbige Checkmark), ob der Tag "heute" ist, und ob er in der Zukunft liegt.
-    private var weekDayStates: [DayState] {
-        let calendar = DateHelpers.mondayFirstCalendar
-        let today = calendar.startOfDay(for: Date())
-        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
-        let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)
-        // Wochenplan (Teil 10): geplante Tage als gestrichelte Kapsel in Typ-Farbe, erledigt → gefüllt.
-        let plan = weekPlans.plan(containing: today).flatMap { $0.adoptedAt == nil ? nil : $0 }
-
-        return (0..<7).compactMap { offset -> DayState? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
-            let type = sessions.first { calendar.isDate($0.date, inSameDayAs: day) }?.type
-            let planned = plan?.sessions(on: day).first?.type
-            return DayState(label: Self.weekdaySymbols[offset], type: type, planned: planned,
-                            isToday: calendar.isDate(day, inSameDayAs: today), isFuture: day > today)
-        }
-    }
-
-    private struct DayState {
-        let label: String
-        let type: WorkoutType?
-        let planned: WorkoutType?
-        let isToday: Bool
-        let isFuture: Bool
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             titleRow
             header
-            weekDots
+            TrainingWeekStrip(store: store)
 
             if weekRows.isEmpty {
                 emptyState
@@ -111,10 +81,6 @@ struct TrainingAvatarCard: View {
             .buttonStyle(PlayfulPressStyle())
         }
         .playfulCard()
-        .fullScreenCover(isPresented: $showingWorkouts) {
-            WorkoutsView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory, maxHeartRate: maxHeartRate)
-                .cardDestination("workouts", in: zoom)
-        }
         .fullScreenCover(item: $detailEntry) { entry in
             WorkoutDetailView(
                 entry: entry, store: store, strainHistory: strainHistory, maxHeartRate: maxHeartRate,
@@ -129,7 +95,7 @@ struct TrainingAvatarCard: View {
         HStack {
             PremiumLabel(text: "Training · Diese Woche")
             Spacer()
-            Button { showingWorkouts = true } label: {
+            Button(action: onOpenTraining) {
                 HStack(spacing: 4) {
                     Text("Alle Workouts").font(AppPalette.font(13.5, .bold))
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
@@ -138,7 +104,6 @@ struct TrainingAvatarCard: View {
                 .frame(minHeight: 32)
             }
             .buttonStyle(PlayfulPressStyle())
-            .cardSource("workouts", in: zoom)
             InfoButton(info: .trainingWeek, size: 28)
                 .padding(.vertical, -6)
         }
@@ -183,53 +148,6 @@ struct TrainingAvatarCard: View {
         if weekGoal == nil { return "Wochenziel diese Woche pausiert" }
         let adjusted = goal != goalsStore.targetWeeklyWorkouts ? " · angepasst" : ""
         return (openCount == 0 ? "Wochenziel erreicht" : "\(openCount) Einheit\(openCount == 1 ? "" : "en") noch offen") + adjusted
-    }
-
-    /// Sieben Tageskacheln (52 pt hoch): erledigte Tage in der Farbe der Trainingsart mit Icon und Schein,
-    /// heute gestrichelt mit pulsierendem Punkt, übrige Tage leer.
-    private var weekDots: some View {
-        HStack(spacing: 6) {
-            ForEach(weekDayStates, id: \.label) { day in
-                VStack(spacing: 7) {
-                    Text(day.label)
-                        .font(AppPalette.font(11, day.isToday ? .heavy : .semibold))
-                        .foregroundStyle(day.isToday ? AppPalette.textPrimary : AppPalette.textMuted)
-                    dayTile(day)
-                        .frame(height: 52)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func dayTile(_ day: DayState) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        if let type = day.type {
-            Image(systemName: type.systemImage)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(type.color)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(type.color.opacity(0.14), in: shape)
-                .overlay(shape.strokeBorder(type.color.opacity(0.4), lineWidth: 1))
-                .shadow(color: type.color.opacity(0.14), radius: 7)
-        } else if let planned = day.planned, day.isFuture || day.isToday {
-            // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe.
-            Image(systemName: planned.systemImage)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(planned.color.opacity(0.75))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(planned.color.opacity(0.05), in: shape)
-                .overlay(shape.strokeBorder(planned.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-        } else if day.isToday {
-            PulsingDot(color: AppPalette.fillSuccess, size: 6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(shape.strokeBorder(AppPalette.fillSuccess.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-        } else {
-            shape
-                .fill(Color.white.opacity(0.035))
-                .overlay(shape.strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
-        }
     }
 
     private var emptyState: some View {
@@ -328,7 +246,91 @@ private struct WorkoutMiniRow: View {
 }
 
 #Preview {
-    TrainingAvatarCard(store: TrainingAvatarStore(), goalsStore: FitnessGoalsStore(), strainHistory: [], recoveryHistory: [])
+    TrainingAvatarCard(store: TrainingAvatarStore(), goalsStore: FitnessGoalsStore(), strainHistory: [], recoveryHistory: [], onOpenTraining: {})
         .padding()
         .background(AppPalette.bgApp)
+}
+
+/// Sieben Tageskacheln Mo–So (Startseite "Training" und Tab "Training", Teil 21): erledigte Tage in der Farbe
+/// der Trainingsart mit Icon und Schein, geplante gestrichelt (Wochenplan, Teil 10), heute mit pulsierendem
+/// Punkt, übrige Tage leer.
+struct TrainingWeekStrip: View {
+    @ObservedObject var store: TrainingAvatarStore
+    var tileHeight: CGFloat = 52
+    /// Wochenplan (Teil 10) für die geplanten Tage.
+    @ObservedObject private var weekPlans = WeekPlanStore.shared
+
+    private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+    /// Für jeden Wochentag (Mo–So) den Typ der ersten an diesem Tag auf das Ziel angerechneten Einheit
+    /// (für die farbige Checkmark), ob der Tag "heute" ist, und ob er in der Zukunft liegt.
+    private var weekDayStates: [DayState] {
+        let calendar = DateHelpers.mondayFirstCalendar
+        let today = calendar.startOfDay(for: Date())
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
+        let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)
+        // Wochenplan (Teil 10): geplante Tage als gestrichelte Kapsel in Typ-Farbe, erledigt → gefüllt.
+        let plan = weekPlans.plan(containing: today).flatMap { $0.adoptedAt == nil ? nil : $0 }
+
+        return (0..<7).compactMap { offset -> DayState? in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
+            let type = sessions.first { calendar.isDate($0.date, inSameDayAs: day) }?.type
+            let planned = plan?.sessions(on: day).first?.type
+            return DayState(label: Self.weekdaySymbols[offset], type: type, planned: planned,
+                            isToday: calendar.isDate(day, inSameDayAs: today), isFuture: day > today)
+        }
+    }
+
+    private struct DayState {
+        let label: String
+        let type: WorkoutType?
+        let planned: WorkoutType?
+        let isToday: Bool
+        let isFuture: Bool
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(weekDayStates, id: \.label) { day in
+                VStack(spacing: 7) {
+                    Text(day.label)
+                        .font(AppPalette.font(11, day.isToday ? .heavy : .semibold))
+                        .foregroundStyle(day.isToday ? AppPalette.textPrimary : AppPalette.textMuted)
+                    dayTile(day)
+                        .frame(height: tileHeight)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func dayTile(_ day: DayState) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        if let type = day.type {
+            Image(systemName: type.systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(type.color)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(type.color.opacity(0.14), in: shape)
+                .overlay(shape.strokeBorder(type.color.opacity(0.4), lineWidth: 1))
+                .shadow(color: type.color.opacity(0.14), radius: 7)
+        } else if let planned = day.planned, day.isFuture || day.isToday {
+            // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe.
+            Image(systemName: planned.systemImage)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(planned.color.opacity(0.75))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(planned.color.opacity(0.05), in: shape)
+                .overlay(shape.strokeBorder(planned.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+        } else if day.isToday {
+            PulsingDot(color: AppPalette.fillSuccess, size: 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(shape.strokeBorder(AppPalette.fillSuccess.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+        } else {
+            shape
+                .fill(Color.white.opacity(0.035))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
+        }
+    }
 }
