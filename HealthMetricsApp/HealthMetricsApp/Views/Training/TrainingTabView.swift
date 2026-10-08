@@ -3,7 +3,8 @@ import SwiftUI
 /// Teil 21 · Tab "Training" (`3_training.png`): Kopf mit Wochenstand, "Heute laut Plan" (bzw. Training
 /// starten mit der zuletzt genutzten Vorlage), erkanntes Training (Teil 18), Wochenstreifen mit Wochenplan,
 /// Vorlagen zum Wischen, die letzten zwei Workouts und die Trainingsentwicklung. "Alle Workouts" öffnet die
-/// bisherige Workouts-Seite mit Filter. (Ziel-Zeile und Flaggen-Button folgen mit Teil 20.)
+/// bisherige Workouts-Seite mit Filter. Teil 20: Flaggen-Button im Kopf und Ziel-Zeile (bzw. "Ziel setzen")
+/// über "Heute" öffnen "Ziel anlegen" als Vollbild-Ablauf bzw. den gespeicherten Plan.
 struct TrainingTabView: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
@@ -22,6 +23,9 @@ struct TrainingTabView: View {
     @ObservedObject private var weekPlans = WeekPlanStore.shared
     @ObservedObject private var detection = TrainingDetectionStore.shared
     @ObservedObject private var pauses = PauseStore.shared
+    @ObservedObject private var goals = GoalStore.shared
+    @State private var showingGoalFlow = false
+    @State private var viewingGoal: TrainingGoal?
     @State private var showingWorkouts = false
     @State private var showingDevelopment = false
     @State private var showingNewTemplate = false
@@ -92,6 +96,7 @@ struct TrainingTabView: View {
                     let color = Self.green
                     FocusSection("Heute", color: color) {
                         VStack(alignment: .leading, spacing: 12) {
+                            goalRows
                             todayCard
                             if let candidate = detection.openCandidates.first {
                                 detectedRow(candidate, more: detection.openCandidates.count - 1)
@@ -107,6 +112,25 @@ struct TrainingTabView: View {
                         }
                     }
                 }
+            }
+        }
+        .fullScreenCover(isPresented: $showingGoalFlow) {
+            GoalFlowView(store: store, maxHeartRate: maxHeartRate, onAdopt: { goal in
+                withAnimation(.premium(0.6)) { goals.save(goal) }
+                showingGoalFlow = false
+                Feedback.play(.plan)
+            }, onClose: { showingGoalFlow = false })
+        }
+        .fullScreenCover(item: $viewingGoal) { goal in
+            if let plan = goal.plan {
+                GoalPlanView(
+                    goal: goal, plan: plan, strengthDays: GoalMath.strengthDays(history: store.history),
+                    onBack: { viewingGoal = nil },
+                    onDelete: {
+                        viewingGoal = nil
+                        withAnimation(.premium(0.5)) { goals.delete(goal.id) }
+                    }
+                )
             }
         }
         .fullScreenCover(isPresented: $showingWorkouts) {
@@ -163,8 +187,141 @@ struct TrainingTabView: View {
                     .foregroundStyle(AppPalette.textPrimary)
             }
             Spacer()
+            IconCircleButton(systemImage: "flag", accessibilityLabel: "Ziel setzen") {
+                Feedback.play(.press)
+                showingGoalFlow = true
+            }
         }
         .padding(.top, 12)
+    }
+
+    // MARK: Ziel (Teil 20)
+
+    /// Aktive Ziele (Lauf zuerst), sonst "Ziel setzen".
+    @ViewBuilder
+    private var goalRows: some View {
+        let active = goals.active.sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }
+        if active.isEmpty {
+            setGoalRow
+        } else {
+            ForEach(active) { goal in
+                goalRow(goal)
+                    .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
+            }
+        }
+    }
+
+    private func goalRow(_ goal: TrainingGoal) -> some View {
+        let peach = AppPalette.accentCoral
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return Button {
+            Feedback.play(.press)
+            viewingGoal = goal
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "flag")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(peach)
+                    .frame(width: 46, height: 46)
+                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(goal.title)
+                        .font(AppPalette.font(16, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text("\(goal.eventName) · \(Self.countdown(goal.date))")
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                VStack(alignment: .trailing, spacing: 2) {
+                    PremiumLabel(text: Self.forecastLabel(goal.kind), size: 9.5)
+                    Text(Self.forecast(goal))
+                        .font(AppPalette.font(22, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(peach)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 76)
+            .background(
+                LinearGradient(colors: [peach.opacity(0.12), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: shape
+            )
+            .overlay(shape.strokeBorder(peach.opacity(0.28), lineWidth: 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private var setGoalRow: some View {
+        Button {
+            Feedback.play(.press)
+            showingGoalFlow = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "flag")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(AppPalette.accentCoral)
+                    .frame(width: 46, height: 46)
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ziel setzen")
+                        .font(AppPalette.font(16, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text("Lauf-Event oder Kraft-Ziel – AyriAI plant bis dahin")
+                        .font(AppPalette.font(13))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(AppPalette.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 76)
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private static func countdown(_ date: Date) -> String {
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: date)).day ?? 0
+        switch days {
+        case ..<0: return "vorbei"
+        case 0: return "heute"
+        case 1: return "morgen"
+        default: return "noch \(days) Tage"
+        }
+    }
+
+    private static func forecastLabel(_ kind: GoalKind) -> String {
+        switch kind {
+        case .run: return "Prognose"
+        case .strength: return "1RM"
+        case .custom: return "Heute"
+        }
+    }
+
+    /// Prognose (ab Teil 20 Etappe 3 laufend neu berechnet; bis dahin der Stand beim Anlegen).
+    private static func forecast(_ goal: TrainingGoal) -> String {
+        guard let value = goal.history.last?.value ?? goal.startValue else { return "–" }
+        switch goal.kind {
+        case .run: return GoalFormat.time(value)
+        case .strength: return GoalFormat.kg((value * 2).rounded() / 2)
+        case .custom: return GoalFormat.number(value)
+        }
     }
 
     // MARK: Heute
