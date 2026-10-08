@@ -42,7 +42,7 @@ struct AskAyriButton: View {
     var body: some View {
         Button { askAyri?() } label: {
             // Statisch, damit die Startseite keine Dauer-Animation im Kopf hat.
-            AuroraOrb(size: 24, showsHalo: false, paused: true)
+            AuroraOrb(size: 26, showsHalo: false, paused: true)
                 .frame(width: 44, height: 44)
                 .background(Color.white.opacity(0.06), in: Circle())
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))

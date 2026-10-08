@@ -8,8 +8,10 @@ enum PremiumScreen: Identifiable, Equatable {
     case journal, routines
     /// Einzelner Journal-Eintrag ("yyyy-MM-dd").
     case journalEntry(String)
-    /// Teil 16: Ernährung (ersetzt die frühere Kalorien-Detailseite).
-    case nutrition, nutritionGoals, nutritionTrends
+    /// Teil 16: Ziele und Trends der Ernährung (Teil 21: über dem Tab "Ernährung").
+    case nutritionGoals, nutritionTrends
+    /// Teil 21: AyriAge-Seite (Details der AyriAge-Karte auf "Heute").
+    case age
 
     var id: String {
         switch self {
@@ -22,7 +24,7 @@ enum PremiumScreen: Identifiable, Equatable {
         case .journal: return "journal"
         case .routines: return "routines"
         case .journalEntry(let key): return "journal-" + key
-        case .nutrition: return "nutrition"
+        case .age: return "age"
         case .nutritionGoals: return "nutrition-goals"
         case .nutritionTrends: return "nutrition-trends"
         }

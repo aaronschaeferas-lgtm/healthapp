@@ -60,7 +60,7 @@ extension DashboardView {
 
     /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform (wo auch immer
     /// sie in der eigenen Reihenfolge steht), Station 4 zeigt kurz das Prinzip der Leiste (springt zum
-    /// nächsten Bereich und zurück).
+    /// nächsten Bereich und zurück), Station 5 den AyriAge-Bereich; danach die Tabs.
     func goToStation(_ index: Int) {
         if tab != .today { tabRaw = RootTab.today.rawValue }
         if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
@@ -69,6 +69,11 @@ extension DashboardView {
         let home = order.firstIndex(of: .tagesform) ?? 0
         if index <= 2 {
             if home == 0 { homeResetToken += 1 } else { homeJump.go(to: home) }
+        }
+        // Teil 21: Station 5 zeigt den AyriAge-Bereich der Startseite (falls eingeblendet).
+        if TourStation.all.indices.contains(index), TourStation.all[index].target == .ageSection,
+           let age = order.firstIndex(of: .ayriage) {
+            if age == 0 { homeResetToken += 1 } else { homeJump.go(to: age) }
         }
         setOnboarding(.station(index))
         guard index == 3, order.count > 1 else { return }

@@ -20,7 +20,7 @@ struct TrendCard: View {
     /// `HealthKitManager.saveBodyWeight`/`DashboardViewModel.saveWeight`) und lädt danach neu. Wird nur
     /// in der Vollbild-Detailansicht (`GoalDetailView`) benutzt, nicht direkt hier.
     let onSaveWeight: (Double) async -> Void
-    /// Teil 16: öffnet "Ernährung".
+    /// Teil 16/21: wechselt zum Tab "Ernährung".
     let onOpenNutrition: () -> Void
 
     @ObservedObject private var nutrition = NutritionStore.shared
@@ -92,8 +92,8 @@ struct TrendCard: View {
                     progress: ratioGoalProgress(current: todayCalories, target: todayCalorieGoal)
                 )
                 .contentShape(Rectangle())
+                // Teil 21: wechselt zum Tab "Ernährung".
                 .onTapGesture { onOpenNutrition() }
-                .cardFrame("today/screen-nutrition")
             }
         }
         .goalGlassCard()

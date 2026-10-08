@@ -9,7 +9,10 @@ enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
 
     var id: String { rawValue }
 
-    static let defaultOrder: [HomeSectionID] = [.tagesform, .ziele, .vital, .training]
+    /// Teil 21: AyriAge ist Standard-Bereich, "Training" optional (es gibt den Tab).
+    static let defaultOrder: [HomeSectionID] = [.tagesform, .ayriage, .ziele, .vital]
+    /// Standard bis Teil 20 – wer ihn unverändert hatte, bekommt den neuen Standard.
+    static let legacyDefaultOrder: [HomeSectionID] = [.tagesform, .ziele, .vital, .training]
 
     var title: String { section.title }
     var color: Color { section.color }
@@ -19,8 +22,8 @@ enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
         case .tagesform: return LayoutSection(rawValue, "Tagesform", "Erholung, Schlaf, Belastung · Briefing", "scope", AppPalette.fillSuccess, .arcs)
         case .ziele: return LayoutSection(rawValue, "Ziele", "Schritte, Training, Gewicht", "drop", AppPalette.accentCoral, .bars)
         case .vital: return LayoutSection(rawValue, "Vitalzeichen", "Ruhepuls, HRV, Atmung, SpO₂", "heart", AppPalette.accentBlue, .pulse)
-        case .training: return LayoutSection(rawValue, "Training", "Woche, letzte Einheit, starten", "dumbbell", AppPalette.age, .weekBars)
-        case .ayriage: return LayoutSection(rawValue, "AyriAge", "Biologisches Alter kompakt", "hourglass", AppPalette.gold, .number)
+        case .training: return LayoutSection(rawValue, "Training", "Woche kompakt (alles Weitere im Tab)", "dumbbell", AppPalette.age, .weekBars)
+        case .ayriage: return LayoutSection(rawValue, "AyriAge", "Biologisches Alter · Details", "hourglass", AppPalette.gold, .number)
         case .deintag: return LayoutSection(rawValue, "Dein Tag", "Nächster Termin & Top 3", "checklist", AppPalette.lilac, .lines)
         }
     }
@@ -185,6 +188,11 @@ final class LayoutStore: ObservableObject {
     private static func load(_ page: LayoutPage) -> [String] {
         guard let data = UserDefaults.standard.data(forKey: page.storageKey),
               let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
+            return page.defaultOrder
+        }
+        // Teil 21: Unveränderte alte Standard-Reihenfolge → neuer Standard (AyriAge statt Training);
+        // eigene Reihenfolgen bleiben, wie sie sind.
+        if page == .home, stored.order == HomeSectionID.legacyDefaultOrder.map(\.rawValue) {
             return page.defaultOrder
         }
         return cleaned(stored.order, page: page)

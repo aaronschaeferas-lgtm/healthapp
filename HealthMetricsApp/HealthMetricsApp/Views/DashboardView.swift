@@ -33,7 +33,6 @@ struct DashboardView: View {
     @StateObject var googleHealthAuth: GoogleHealthAuthManager
     /// Teil 12: Frag AyriAI (Unterhaltung bleibt für die Sitzung erhalten).
     @StateObject var askModel = AskAyriModel()
-    @State var isRefreshing = false
     /// Pull-to-Refresh läuft (Teil 12) – dann zeigt nur die Tropfen-Kugel das Laden, nicht der Island-Ring.
     @State var pullRefreshing = false
     @Environment(\.scenePhase) var scenePhase
@@ -67,6 +66,10 @@ struct DashboardView: View {
     // Teil 12: Übergänge der Unterseiten.
     /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
     @State var screenSource: CGRect?
+    /// Unterseite schiebt sich von rechts herein (Trends/Ziele der Ernährung).
+    @State var screenFromTrailing = false
+    /// Teil 21: AyriAge-Seite (Unterseite von Heute) nach dem Anpassen wieder auf den ersten Bereich.
+    @State var ageResetToken = 0
     /// Fortschritt der Wischgeste vom linken Rand (0…1) – die Startseite tritt dabei wieder hervor.
     @State var screenEdgeProgress: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -259,7 +262,12 @@ struct DashboardView: View {
 
             VStack {
                 Spacer()
-                RootTabBar(selection: tab, onSelect: selectTab)
+                RootTabBar(
+                    selection: tab,
+                    // Badge: erkannte, noch nicht übernommene Einheit (Teil 18).
+                    badges: detection.openCandidates.isEmpty ? [] : [.training],
+                    onSelect: selectTab
+                )
                     .padding(.bottom, 10)
                     .offset(y: screen == nil && !layoutEditing ? 0 : 140)
                     .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !layoutEditing)
@@ -272,6 +280,14 @@ struct DashboardView: View {
             if let screen {
                 premiumScreen(screen)
                     .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
+                    // AyriAge-Seite anpassen: die Seite tritt zurück wie die Startseite.
+                    .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
+                    .overlay {
+                        Color.black.opacity(layoutEditing ? 0.55 : 0)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
+                    .allowsHitTesting(!layoutEditing)
                     .transition(screenTransition)
                     .zIndex(2)
             }
@@ -514,18 +530,22 @@ struct DashboardView: View {
         ZStack {
             homeScroll
                 .modifier(RootVisibility(isActive: tab == .today))
-            if visitedTabs.contains(.age) {
-                BodyAgeView(
-                    dataStore: dataStore,
-                    preferences: preferences,
-                    strengthDates: strengthDates,
-                    scrollToTopToken: scrollTokens[.age] ?? 0,
-                    isActive: tab == .age && homeRevealed,
-                    onRevealChange: { ageRevealActive = $0 },
-                    onToast: { toast.show($0) },
-                    onRefresh: pullRefresh
+            // Teil 21: Tabs werden erst beim ersten Öffnen aufgebaut und behalten danach ihren Zustand.
+            if visitedTabs.contains(.training) {
+                WorkoutsView(
+                    store: trainingStore,
+                    goalsStore: fitnessGoalsStore,
+                    strainHistory: dataStore.strainHistory,
+                    recoveryHistory: dataStore.recoveryHistory,
+                    maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate(),
+                    isTab: true,
+                    scrollToTopToken: scrollTokens[.training] ?? 0
                 )
-                .modifier(RootVisibility(isActive: tab == .age))
+                .modifier(RootVisibility(isActive: tab == .training))
+            }
+            if visitedTabs.contains(.nutrition) {
+                nutritionTab
+                    .modifier(RootVisibility(isActive: tab == .nutrition))
             }
             if visitedTabs.contains(.plan) {
                 PlannerView(
@@ -626,7 +646,7 @@ struct DashboardView: View {
     DashboardView()
 }
 
-/// Blendet einen Bereich weich ein/aus (Deckkraft + 6 pt Versatz), ohne ihn abzubauen – so bleibt die
+/// Blendet einen Bereich weich ein/aus (Deckkraft + leichter Zoom), ohne ihn abzubauen – so bleibt die
 /// Scroll-Position je Bereich erhalten.
 private struct RootVisibility: ViewModifier {
     let isActive: Bool
@@ -637,7 +657,8 @@ private struct RootVisibility: ViewModifier {
             // Ausgeblendete Bereiche bleiben aufgebaut, ihre Dauer-Animationen stehen aber still.
             .environment(\.decorativeMotion, parentMotion && isActive)
             .opacity(isActive ? 1 : 0)
-            .offset(y: isActive ? 0 : 6)
+            // Teil 21: Inhalt blendet mit leichtem Zoom über (0,98 → 1).
+            .scaleEffect(isActive ? 1 : 0.98)
             .allowsHitTesting(isActive)
             .accessibilityHidden(!isActive)
             .zIndex(isActive ? 1 : 0)

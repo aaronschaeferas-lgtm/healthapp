@@ -6,13 +6,15 @@ import SwiftUI
 // MARK: - Bereiche & Navigationsleiste
 
 enum RootTab: String, CaseIterable, Identifiable {
-    case today, age, plan
+    /// Teil 21: vier Tabs – AyriAge ist jetzt ein Bereich auf "Heute" (gespeichertes "age" → Heute).
+    case today, training, nutrition, plan
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .today: return "Heute"
-        case .age: return "AyriAge"
+        case .training: return "Training"
+        case .nutrition: return "Ernährung"
         case .plan: return "Planer"
         }
     }
@@ -20,29 +22,44 @@ enum RootTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .today: return "smallcircle.filled.circle"
-        case .age: return "hourglass"
+        case .training: return "dumbbell"
+        case .nutrition: return "fork.knife"
         case .plan: return "checklist"
         }
     }
 
+    /// Farbe des aktiven Icons: Heute `ink`, Training `mint`, Ernährung `peach`, Planer `sky`.
     var accent: Color {
         switch self {
-        case .today: return AppPalette.fillSuccess
-        case .age: return AppPalette.age
+        case .today: return AppPalette.textPrimary
+        case .training: return AppPalette.fillSuccess
+        case .nutrition: return NutritionPalette.accent
         case .plan: return AppPalette.accentBlue
+        }
+    }
+
+    var tourTarget: TourTarget? {
+        switch self {
+        case .today: return nil
+        case .training: return .tabTraining
+        case .nutrition: return .tabFood
+        case .plan: return .tabPlan
         }
     }
 }
 
-/// Schwebende Leiste unten (318 × 64, Radius 32) mit gleitendem Hintergrund für den aktiven Bereich.
+/// Schwebende Leiste unten (350 × 64, Radius 32): die helle Fläche gleitet zum aktiven Tab (350 ms),
+/// roter Punkt als Hinweis (Training: erkannte Einheit wartet).
 struct RootTabBar: View {
     let selection: RootTab
+    var badges: Set<RootTab> = []
     let onSelect: (RootTab) -> Void
 
     @Namespace private var highlight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(RootTab.allCases) { tab in
                 let isActive = tab == selection
                 Button {
@@ -52,9 +69,21 @@ struct RootTabBar: View {
                         Image(systemName: tab.icon)
                             .font(.system(size: 19, weight: .semibold))
                             .foregroundStyle(isActive ? tab.accent : AppPalette.textMuted)
+                            .frame(height: 22)
+                            .overlay(alignment: .topTrailing) {
+                                if badges.contains(tab) {
+                                    Circle()
+                                        .fill(AppPalette.accentRed)
+                                        .frame(width: 8, height: 8)
+                                        .offset(x: 7, y: -2)
+                                        .transition(.scale.combined(with: .opacity))
+                                }
+                            }
                         Text(tab.title)
                             .font(AppPalette.font(10.5, isActive ? .bold : .semibold))
                             .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textMuted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
@@ -68,19 +97,21 @@ struct RootTabBar: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(PlayfulPressStyle())
-                .accessibilityLabel(tab.title)
+                .accessibilityLabel(badges.contains(tab) ? "\(tab.title), neu" : tab.title)
                 .accessibilityAddTraits(isActive ? .isSelected : [])
-                .tourTarget(tab == .age ? .tabAge : (tab == .plan ? .tabPlan : nil))
+                .tourTarget(tab.tourTarget)
             }
         }
         .padding(6)
-        .frame(width: 318, height: 64)
+        .frame(width: 350, height: 64)
         // Feste, fast deckende Fläche statt Milchglas: das Material lag zu 78 % unter dieser Farbe, musste
         // aber bei jedem Scroll-Bild live neu weichgezeichnet werden.
         .background(Capsule().fill(Color(red: 20 / 255, green: 20 / 255, blue: 27 / 255).opacity(0.95)))
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         .shadow(color: .black.opacity(0.7), radius: 24, y: 16)
-        .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.32), value: selection)
+        // Mit "Bewegung reduzieren" springt die Markierung ohne Gleiten.
+        .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.35), value: selection)
+        .animation(.easeOut(duration: 0.25), value: badges)
     }
 }
 

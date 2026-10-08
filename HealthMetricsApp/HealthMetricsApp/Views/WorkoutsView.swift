@@ -10,6 +10,10 @@ struct WorkoutsView: View {
     let strainHistory: [StrainMetrics]
     let recoveryHistory: [RecoveryMetrics]
     var maxHeartRate: Double = UserProfile.default.estimatedMaxHeartRate()
+    /// Teil 21: als Tab "Training" – ohne Zurück-Pfeil, Platz für die Tab-Leiste.
+    var isTab = false
+    /// Erneutes Tippen auf den Tab → erster Bereich.
+    var scrollToTopToken = 0
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var training = ActiveWorkoutController.shared
@@ -66,14 +70,14 @@ struct WorkoutsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
                     header
-                    Text("Workouts")
+                    Text(isTab ? "Training" : "Workouts")
                         .font(AppPalette.font(32, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
 
-                FocusStackView(bottomReserve: 20) {
+                FocusStackView(resetToken: scrollToTopToken, bottomReserve: isTab ? 82 : 20) {
                     let color = AppPalette.fillSuccess
                     FocusSection("Woche", color: color) {
                         VStack(alignment: .leading, spacing: 20) {
@@ -142,7 +146,9 @@ struct WorkoutsView: View {
 
     private var header: some View {
         HStack {
-            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zur Übersicht") { dismiss() }
+            if !isTab {
+                IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zur Übersicht") { dismiss() }
+            }
             Spacer()
             Button {
                 training.open()

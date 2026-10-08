@@ -13,7 +13,12 @@ struct NutritionView: View {
     let training: PlannerEvent?
     let onOpenTrends: () -> Void
     let onOpenGoals: () -> Void
-    let onClose: () -> Void
+    /// `nil` = als Tab (Teil 21): kein Zurück-Pfeil.
+    let onClose: (() -> Void)?
+    /// Teil 21: Abstand der Erfassen-Leiste und des Inhalts zur Tab-Leiste darunter.
+    var bottomInset: CGFloat = 0
+    /// Erneutes Tippen auf den Tab → zurück zu heute, nach oben.
+    var scrollToTopToken = 0
 
     private struct CaptureRequest: Identifiable {
         let id = UUID()
@@ -57,7 +62,7 @@ struct NutritionView: View {
             bottomBar
             if let undo {
                 undoBanner(undo)
-                    .padding(.bottom, 92)
+                    .padding(.bottom, 92 + bottomInset)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -129,7 +134,9 @@ struct NutritionView: View {
             .buttonStyle(.plain)
             .disabled(isToday)
             HStack(spacing: 8) {
-                NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
+                if let onClose {
+                    NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
+                }
                 Spacer()
                 NutritionHeaderButton(icon: "chart.bar", label: "Trends", action: onOpenTrends)
                 NutritionHeaderButton(icon: "slider.horizontal.3", label: "Ziele", action: onOpenGoals)
@@ -153,9 +160,25 @@ struct NutritionView: View {
     // MARK: Liste
 
     private var list: some View {
+        ScrollViewReader { proxy in
+            listContent
+                // Teil 21: Tab erneut getippt → zurück zu heute und nach oben.
+                .onChange(of: scrollToTopToken) { _, _ in
+                    withAnimation(.premium(0.4)) {
+                        day = todayKey
+                        proxy.scrollTo(Self.topRowID, anchor: .top)
+                    }
+                }
+        }
+    }
+
+    private static let topRowID = "nutrition-top"
+
+    private var listContent: some View {
         List {
             NutritionWeekStrip(selected: $day, todayKey: todayKey, goal: { goals.targets(on: $0).kcal }) { store.totals(on: $0).kcal }
                 .plainNutritionRow(top: 6, bottom: 8)
+                .id(Self.topRowID)
             heroCard
                 .plainNutritionRow(top: 6, bottom: 6)
             if let hint {
@@ -170,7 +193,7 @@ struct NutritionView: View {
                     .plainNutritionRow(top: 18, bottom: 6)
             }
             Color.clear
-                .frame(height: 110)
+                .frame(height: 110 + bottomInset)
                 .plainNutritionRow(top: 0, bottom: 0)
         }
         .listStyle(.plain)
@@ -701,7 +724,7 @@ struct NutritionView: View {
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
         .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.bottom, 8 + bottomInset)
     }
 
     private func barButton(_ icon: String, label: String, tint: Color, action: @escaping () -> Void) -> some View {

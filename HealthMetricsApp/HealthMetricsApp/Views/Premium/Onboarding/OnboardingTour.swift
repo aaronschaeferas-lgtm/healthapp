@@ -5,7 +5,7 @@ import SwiftUI
 /// Elemente, die die App-Tour (Teil 11) hervorhebt. Sie werden über `.tourTarget(_:)` markiert und per
 /// Anker vermessen – keine festen Koordinaten, passt sich jeder Bildschirmgröße an.
 enum TourTarget: String, CaseIterable {
-    case tagesformHead, tagesformGauges, briefingRow, homeRail, tabAge, tabPlan, settingsButton
+    case tagesformHead, tagesformGauges, briefingRow, homeRail, ageSection, tabTraining, tabFood, tabPlan, settingsButton
 }
 
 struct TourTargetKey: PreferenceKey {
@@ -45,19 +45,25 @@ struct TourStation {
         TourStation(target: .homeRail, title: "Ein Bereich im Fokus",
                     text: "Wische nach oben oder unten – oder tippe hier, um direkt zu einem Bereich zu springen. Halte eine Karte gedrückt, um die Startseite anzupassen.",
                     accent: AppPalette.age, radius: 16),
-        TourStation(target: .tabAge, title: "AyriAge",
-                    text: "Dein biologisches Alter, jeden Montag neu – mit den Hebeln, die dich jünger halten.",
-                    accent: AppPalette.age, radius: 32),
+        TourStation(target: .ageSection, title: "AyriAge",
+                    text: "Dein biologisches Alter, jeden Montag neu – „Details“ zeigt die Hebel, die dich jünger halten.",
+                    accent: AppPalette.age, radius: 28),
+        TourStation(target: .tabTraining, title: "Training",
+                    text: "Heute laut Plan starten, erkannte Trainings übernehmen, Vorlagen und deine Entwicklung.",
+                    accent: AppPalette.fillSuccess, radius: 26),
+        TourStation(target: .tabFood, title: "Ernährung",
+                    text: "Essen erfassen, scannen oder fotografieren – mit Zielen, Trends und Intervallfasten.",
+                    accent: NutritionPalette.accent, radius: 26),
         TourStation(target: .tabPlan, title: "Planer",
                     text: "Morgens der Los-Check, abends Routine und Journal. Sonntags plant AyriAI deine Woche.",
-                    accent: AppPalette.accentBlue, radius: 32),
+                    accent: AppPalette.accentBlue, radius: 26),
         TourStation(target: .settingsButton, title: "Einstellungen",
                     text: "Ziele, Weckzeit, Kalender und Mitteilungen. Diese Tour findest du hier unter „Hilfe“.",
                     accent: AppPalette.textPrimary, radius: 26),
     ]
 }
 
-/// Ablauf: Willkommen → Stationen 1–7 → Startklar.
+/// Ablauf: Willkommen → Stationen 1–9 → Startklar.
 enum OnboardingStage: Equatable {
     case welcome
     case station(Int)
@@ -162,10 +168,15 @@ private struct OnboardingWelcome: View {
                     .padding(.top, 34)
                     .padding(.horizontal, 32)
 
-                    HStack(spacing: 8) {
-                        pill(.today)
-                        pill(.age)
-                        pill(.plan)
+                    VStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            pill(.today)
+                            pill(.training)
+                        }
+                        HStack(spacing: 8) {
+                            pill(.nutrition)
+                            pill(.plan)
+                        }
                     }
                     .padding(.top, 26)
                     .tourIn(t, 0.7)

@@ -2,13 +2,26 @@ import SwiftUI
 
 // Startseite: Bereiche, Kopfzeile, Routine-Kästen, Unterseiten und Bereichswechsel.
 extension DashboardView {
+    /// Teil 21: Wechsel mit gleitender Markierung (350 ms), Inhalt blendet mit leichtem Zoom über, Haptik
+    /// `selection`. Erneutes Tippen auf den aktiven Tab → nach oben bzw. erster Bereich im Fokus.
     func selectTab(_ target: RootTab) {
         if target == tab {
             scrollTokens[target, default: 0] += 1
             return
         }
         visitedTabs.insert(target)
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.24)) { tabRaw = target.rawValue }
+        // Ernährungsziele mit aktuellen Daten (Trainingstag, Verbrauch) – wie früher beim Öffnen der Seite.
+        if target == .nutrition { refreshNutritionGoals() }
+        Feedback.play(.select)
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.35)) {
+            tabRaw = target.rawValue
+        }
+    }
+
+    /// Ernährung ist ein Tab (Teil 21) – Verweise wechseln dorthin statt eine Unterseite zu öffnen.
+    func openNutritionTab() {
+        if screen != nil { close() }
+        selectTab(.nutrition)
     }
 
     /// In den Planer wechseln (z.B. von der Abend-Karte oder nach dem Check-in) – er zeigt immer die Phase,
@@ -104,7 +117,7 @@ extension DashboardView {
                     strainHistory: dataStore.strainHistory,
                     recoveryHistory: dataStore.recoveryHistory,
                     training: trainingStore,
-                    onOpenNutrition: { openScreen(.nutrition) }
+                    onOpenNutrition: openNutritionTab
                 )
             } else {
                 goalsCard
@@ -120,7 +133,10 @@ extension DashboardView {
                 maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate()
             )
         case .ayriage:
-            HomeAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { selectTab(.age) })
+            // Teil 21: AyriAge ist ein Bereich der Startseite; "Details" öffnet die AyriAge-Seite (Karte wird Seite).
+            HomeAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
+                .cardFrame("today/screen-age")
+                .tourTarget(.ageSection)
         case .deintag:
             HomeDayCard(
                 planner: plannerStore,
@@ -142,7 +158,7 @@ extension DashboardView {
             userProfile: dataStore.userProfile,
             goalsStore: fitnessGoalsStore,
             onSaveWeight: { kg in await viewModel.saveWeight(kg) },
-            onOpenNutrition: { openScreen(.nutrition) }
+            onOpenNutrition: openNutritionTab
         )
     }
 
@@ -258,7 +274,7 @@ extension DashboardView {
 
     /// Langes Drücken öffnet den Bearbeiten-Modus nur auf einer ruhigen Seite (Startseite, AyriAge, Planer).
     var canEditLayout: Bool {
-        screen == nil && onboarding == nil && launch == .idle && !layoutEditing
+        (screen == nil || screen == .age) && onboarding == nil && launch == .idle && !layoutEditing
             && weekPlanModel == nil && !showingSettings && homeRevealed && !ageRevealActive
     }
 
@@ -280,22 +296,25 @@ extension DashboardView {
         }
         switch page {
         case .home: homeResetToken += 1
-        case .age: scrollTokens[.age, default: 0] += 1
+        case .age: ageResetToken += 1
         case .planMorning, .planDay, .planEvening: scrollTokens[.plan, default: 0] += 1
         }
     }
 
-    /// Einstellungen → "Startseite/AyriAge/Planer anpassen": zur Seite wechseln, dann bearbeiten.
+    /// Einstellungen → "Startseite/AyriAge/Planer anpassen": zur Seite wechseln, dann bearbeiten. AyriAge ist
+    /// seit Teil 21 eine Unterseite von "Heute".
     func customizeFromSettings(_ page: LayoutPage) {
         closeSettings()
-        if screen != nil { close() }
+        if screen != nil, !(page == .age && screen == .age) { close() }
         let target: RootTab = switch page {
-        case .home: .today
-        case .age: .age
+        case .home, .age: .today
         case .planMorning, .planDay, .planEvening: .plan
         }
         if tab != target { selectTab(target) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openLayoutEditor(page) }
+        if page == .age, screen != .age {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openScreen(.age) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (page == .age ? 0.85 : 0.45)) { openLayoutEditor(page) }
     }
 
     var header: some View {
@@ -322,29 +341,14 @@ extension DashboardView {
 
             Spacer()
 
+            // Teil 21: Einstellungen und Frag AyriAI (Aurora-Kugel); aktualisiert wird per Pull-to-Refresh.
             HStack(spacing: 10) {
-                // Teil 12: Frag AyriAI links neben den Einstellungen.
-                AskAyriButton()
-
                 IconCircleButton(systemImage: "slider.horizontal.3", accessibilityLabel: "Einstellungen") {
                     openSettings(nil)
                 }
                 .tourTarget(.settingsButton)
 
-                // Rotation läuft imperativ über withAnimation (repeatForever), solange neu geladen wird.
-                IconCircleButton(systemImage: "arrow.clockwise", accessibilityLabel: "Aktualisieren", rotation: isRefreshing ? 360 : 0) {
-                    guard !isRefreshing else { return }
-                    withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) {
-                        isRefreshing = true
-                    }
-                    Task {
-                        await viewModel.refresh()
-                        await rescheduleReminderIfNeeded()
-                        withAnimation(.default) {
-                            isRefreshing = false
-                        }
-                    }
-                }
+                AskAyriButton()
             }
         }
         .padding(.top, 12)
@@ -372,6 +376,7 @@ extension DashboardView {
             preferences.reviewSeenWeek = WeeklyReview.weekKey(for: WeeklyReview.reviewWeekStart(now: now))
         }
         screenEdgeProgress = 0
+        screenFromTrailing = false
         let frames = CardFrames.shared
         // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
         let prefix = tab.rawValue + "/"
@@ -385,6 +390,7 @@ extension DashboardView {
     /// Übergang der Unterseiten-Ebene: Karte wird Seite, mit "Bewegung reduzieren" nur Überblenden, sonst von unten.
     var screenTransition: AnyTransition {
         if reduceMotion { return .opacity }
+        if screenFromTrailing { return .move(edge: .trailing) }
         guard let source = screenSource else { return .move(edge: .bottom) }
         return .cardReveal(from: source)
     }
@@ -445,78 +451,67 @@ extension DashboardView {
                 planner: plannerStore, preferences: preferences, windDown: sleepPlan.windDown,
                 onToggleEveningReminder: setReminder, onToast: { toast.show($0) }, onClose: close
             )
-        case .nutrition, .nutritionGoals, .nutritionTrends:
-            // Ein Zweig für alle drei: "Ernährung" bleibt darunter bestehen (Tag, Scrollposition), Trends und
-            // Ziele schieben sich von rechts darüber.
-            nutritionFlow(target)
-        }
-    }
-
-    /// Ernährung mit den Unterseiten Trends/Ziele als Push-Übergang (rein von rechts, die Seite darunter
-    /// rückt leicht nach links und dunkelt ab; zurück umgekehrt).
-    @ViewBuilder
-    func nutritionFlow(_ target: PremiumScreen) -> some View {
-        let subpage = target != .nutrition
-        ZStack {
-            NutritionView(
-                store: NutritionStore.shared,
-                goals: NutritionGoals.shared,
-                profile: dataStore.userProfile,
-                weightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
-                strainHistory: dataStore.strainHistory,
-                training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
-                onOpenTrends: { openNutritionSubpage(.nutritionTrends) },
-                onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
+        case .nutritionGoals:
+            NutritionGoalsView(
+                goals: NutritionGoals.shared, store: NutritionStore.shared, targetWeightKg: fitnessGoalsStore.targetWeightKg,
                 onClose: close
             )
-            .onAppear(perform: refreshNutritionGoals)
-            .offset(x: subpage && !reduceMotion ? -90 : 0)
-            .scaleEffect(subpage && !reduceMotion ? 0.97 : 1)
-            .overlay(Color.black.opacity(subpage ? 0.45 : 0).ignoresSafeArea().allowsHitTesting(false))
-            .allowsHitTesting(!subpage)
-            .accessibilityHidden(subpage)
-
-            if target == .nutritionGoals {
-                NutritionGoalsView(
-                    goals: NutritionGoals.shared, store: NutritionStore.shared, targetWeightKg: fitnessGoalsStore.targetWeightKg,
-                    onClose: closeNutritionSubpage
-                )
-                .transition(nutritionSubpageTransition)
-                .zIndex(1)
-            }
-            if target == .nutritionTrends {
-                NutritionTrendsView(
-                    store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
-                    onClose: closeNutritionSubpage
-                )
-                .transition(nutritionSubpageTransition)
-                .zIndex(1)
-            }
+        case .nutritionTrends:
+            NutritionTrendsView(
+                store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
+                onClose: close
+            )
+        case .age:
+            // Teil 21: AyriAge-Seite als Unterseite von "Heute" (bisher eigener Tab).
+            BodyAgeView(
+                dataStore: dataStore,
+                preferences: preferences,
+                strengthDates: strengthDates,
+                scrollToTopToken: ageResetToken,
+                isActive: homeRevealed,
+                onRevealChange: { ageRevealActive = $0 },
+                onToast: { toast.show($0) },
+                onRefresh: pullRefresh,
+                onClose: close
+            )
+            // Langes Drücken → "AyriAge anpassen" (wie bisher im Tab).
+            .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
         }
     }
 
-    var nutritionSubpageTransition: AnyTransition {
-        reduceMotion ? .opacity : .move(edge: .trailing)
+    /// Teil 21: Ernährung als Tab – Tagesansicht ohne Zurück-Pfeil, Erfassen-Leiste über der Tab-Leiste.
+    var nutritionTab: some View {
+        NutritionView(
+            store: NutritionStore.shared,
+            goals: NutritionGoals.shared,
+            profile: dataStore.userProfile,
+            weightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
+            strainHistory: dataStore.strainHistory,
+            training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
+            onOpenTrends: { openNutritionSubpage(.nutritionTrends) },
+            onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
+            onClose: nil,
+            bottomInset: Self.tabBarClearance,
+            scrollToTopToken: scrollTokens[.nutrition] ?? 0
+        )
+        .onAppear(perform: refreshNutritionGoals)
     }
 
+    /// Platz, den die Tab-Leiste über der unteren sicheren Kante belegt (64 + 10 Abstand + 4 Luft).
+    static let tabBarClearance: CGFloat = 78
+
+    /// Trends/Ziele schieben sich von rechts über die Ernährung.
     func openNutritionSubpage(_ target: PremiumScreen) {
         Feedback.play(.press)
+        screenEdgeProgress = 0
+        screenSource = nil
+        screenFromTrailing = true
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : PremiumMotion.push) { screen = target }
     }
 
-    func closeNutritionSubpage() {
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : PremiumMotion.pop) {
-            screenEdgeProgress = 0
-            screen = .nutrition
-        }
-    }
-
-    /// Wischen vom linken Rand: auf Trends/Ziele zurück zu "Ernährung", sonst Ebene schließen.
+    /// Wischen vom linken Rand schließt die Unterseite.
     func dismissScreen() {
-        switch screen {
-        case .nutritionGoals?, .nutritionTrends?: closeNutritionSubpage()
-        default: close()
-        }
+        close()
     }
 
     /// Teil 18: "Weiter zum Abschluss" – Karte erledigt, dann der Abschluss aus Teil 14.

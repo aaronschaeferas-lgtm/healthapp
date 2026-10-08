@@ -15,8 +15,10 @@ struct BodyAgeView: View {
     let onToast: (String) -> Void
     /// Teil 12: Pull-to-Refresh am oberen Ende.
     var onRefresh: (() async -> Void)? = nil
+    /// Teil 21: als Unterseite von "Heute" (Details der AyriAge-Karte) – mit Zurück-Knopf, ohne Tab-Leiste.
+    var onClose: (() -> Void)? = nil
 
-    /// Tag ("yyyy-MM-dd") der letzten AyriAge-Enthüllung.
+    /// Aktualisierung ("yyyy-MM-dd" des Stichtags, montags), die zuletzt enthüllt wurde.
     @AppStorage("hm.ageRevealDate") private var ageRevealDate = ""
     @State private var revealStart: Date?
     /// Kopf, Karten und Info – während der Enthüllung erst ab 3,6 s.
@@ -42,6 +44,16 @@ struct BodyAgeView: View {
         let cutoff = values.cutoff
         let result = values.result
         VStack(spacing: 0) {
+            if let onClose {
+                HStack {
+                    IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zu Heute", action: onClose)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .opacity(showRest ? 1 : 0)
+                .animation(PremiumMotion.ease(0.9), value: showRest)
+            }
             RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
                 InfoButton(info: .ayriAge, values: infoValues(result), size: 44, extra: infoExtra(result))
             }
@@ -55,11 +67,17 @@ struct BodyAgeView: View {
             FocusStackView(
                 sections: sections(values),
                 resetToken: scrollToTopToken,
+                // Als Unterseite ohne Tab-Leiste darunter.
+                bottomReserve: onClose == nil ? 82 : 20,
                 // Während der Enthüllung kein Aktualisieren.
                 onRefresh: showRest ? onRefresh : nil
             )
             // Teil 15: Langes Drücken → Bereiche anpassen (nicht während der Enthüllung/im Leerzustand).
             .modifier(LayoutEditPress(page: .age, active: showRest && result != nil))
+        }
+        // Als Unterseite eigener Hintergrund (als Bereich lag die Atmosphäre der Startseite dahinter).
+        .background {
+            if onClose != nil { ScreenGlow(style: .age) }
         }
         .contentShape(Rectangle())
         // Antippen während der Enthüllung springt zum Endzustand.
@@ -75,11 +93,11 @@ struct BodyAgeView: View {
         birthDate != nil && ageValues.available >= BodyAgeCalculator.minimumDays
     }
 
-    /// Einmal pro Tag beim ersten Öffnen des Bereichs.
+    /// Teil 21: einmal je Aktualisierung (montags) beim ersten Öffnen der AyriAge-Seite.
     private func startRevealIfNeeded() {
-        let today = CheckInDay.key(Date())
-        guard isActive, ageRevealDate != today, canShowValue else { return }
-        ageRevealDate = today
+        let update = CheckInDay.key(ageValues.cutoff)
+        guard isActive, ageRevealDate != update, canShowValue else { return }
+        ageRevealDate = update
         revealToken += 1
         let token = revealToken
         revealStart = Date()
