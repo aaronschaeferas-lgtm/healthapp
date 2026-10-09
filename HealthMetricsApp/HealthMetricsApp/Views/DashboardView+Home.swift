@@ -175,9 +175,7 @@ extension DashboardView {
 
     /// Teil 20: Ziel-Einheit von heute starten (Cardio-Setup bzw. Training starten).
     func startGoalSession(_ session: WeekPlan.Session) {
-        let training = ActiveWorkoutController.shared
-        training.open()
-        if !session.type.isStrength { training.showSetup(session.type) }
+        ActiveWorkoutController.shared.startGoalSession(session, store: trainingStore)
     }
 
     /// Sonntagsablauf: aus dem Wochenrückblick direkt in die Wochenplanung.
@@ -488,7 +486,8 @@ extension DashboardView {
                         close()
                         withAnimation(.premium(0.5)) { GoalSchedule.remove(goal) }
                     },
-                    closeSymbol: "chevron.left"
+                    closeSymbol: "chevron.left",
+                    history: trainingStore.history
                 )
             }
         case .age:

@@ -93,9 +93,10 @@ enum GoalSchedule {
     // MARK: Wochenplan
 
     /// Laufende Woche abgleichen: fehlende Ziel-Einheiten ab heute ergänzen, offene Einheiten beendeter Ziele
-    /// und Einheiten an Pausen-Tagen entfernen. `true`, wenn sich der Wochenplan geändert hat.
+    /// und Einheiten an Pausen-Tagen entfernen. Mit `history`: verpasste Schlüssel-Einheiten wandern auf den
+    /// nächsten freien Lauftag der Woche, lockere fallen weg. `true`, wenn sich der Wochenplan geändert hat.
     @discardableResult
-    static func syncCurrentWeek(now: Date = Date()) -> Bool {
+    static func syncCurrentWeek(now: Date = Date(), history: [WorkoutSessionEntry]? = nil) -> Bool {
         let calendar = Calendar.current
         let weekStart = WeekPlan.weekStart(of: now)
         let today = calendar.startOfDay(for: now)
@@ -121,7 +122,9 @@ enum GoalSchedule {
             }
             sessions.append(session)
         }
-        guard Set(sessions.map(\.id)) != Set(existing.map(\.id)) else { return false }
+        var rescheduled = false
+        if let history { rescheduled = rescheduleMissedKeys(&sessions, goals: goals, history: history, now: now) }
+        guard rescheduled || Set(sessions.map(\.id)) != Set(existing.map(\.id)) else { return false }
 
         let plan: WeekPlan
         if var current = stored {
@@ -147,6 +150,172 @@ enum GoalSchedule {
         WeekPlanStore.shared.save(plan)
         rescheduleReminders(now: now)
         return true
+    }
+
+    /// Verpasste Schlüssel-Einheiten (vor heute, nicht erledigt) auf den nächsten freien Tag dieser Woche:
+    /// Lauftage zuerst, nicht neben einer anderen Schlüssel-Einheit, nicht in einer Pause. Eine lockere
+    /// Ziel-Einheit am neuen Tag weicht.
+    private static func rescheduleMissedKeys(_ sessions: inout [WeekPlan.Session], goals: [TrainingGoal],
+                                             history: [WorkoutSessionEntry], now: Date) -> Bool {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let weekStart = WeekPlan.weekStart(of: now)
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+            .filter { WeekPlan.weekStart(of: $0) == weekStart }
+        var changed = false
+        for index in sessions.indices {
+            let session = sessions[index]
+            guard let link = session.goal, link.key, link.kind != "race", session.date < today,
+                  session.status == .planned || session.status == .missed,
+                  let goal = goals.first(where: { $0.id == link.goalID }) else { continue }
+            let done = history.contains { calendar.isDate($0.date, inSameDayAs: session.date) && $0.type.group == session.type.group }
+            guard !done else { continue }
+            let keyDays = sessions.filter { $0.isLockedKey && $0.id != session.id && $0.status != .moved }
+                .map { calendar.startOfDay(for: $0.date) }
+            let free = days.filter { day in
+                !pausesTraining(on: day) && !keyDays.contains { abs($0.timeIntervalSince(day)) < 1.5 * 86_400 }
+            }
+            guard let target = free.first(where: { goal.runDays.contains(GoalMath.mondayIndex($0)) }) ?? free.first else { continue }
+            for other in sessions.indices where calendar.isDate(sessions[other].date, inSameDayAs: target)
+                && sessions[other].goal?.goalID == goal.id && sessions[other].goal?.key == false && sessions[other].status == .planned {
+                sessions[other].status = .moved
+            }
+            sessions[index].date = target
+            sessions[index].status = .planned
+            sessions[index].reason = "verschoben – verpasst am \(WeekPlan.weekdayShort(session.date))"
+            changed = true
+        }
+        return changed
+    }
+
+    // MARK: Tausch bei niedriger Erholung
+
+    /// Erholung unter 50 % am Tag einer Schlüssel-Einheit: tauschbar, wenn morgen in derselben Woche liegt und
+    /// dort keine andere Schlüssel-Einheit steht (nicht am Ziel-Lauf).
+    static func canSwap(_ session: WeekPlan.Session, now: Date = Date()) -> Bool {
+        let calendar = Calendar.current
+        guard let link = session.goal, link.key, link.kind != "race", calendar.isDate(session.date, inSameDayAs: now),
+              session.status == .planned,
+              GoalStore.shared.goals.first(where: { $0.id == link.goalID })?.kind == .run,
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+              WeekPlan.weekStart(of: tomorrow) == WeekPlan.weekStart(of: now),
+              let plan = WeekPlanStorage.load(containing: now) else { return false }
+        return !plan.sessions(on: tomorrow).contains { $0.isLockedKey }
+    }
+
+    /// Heute ein lockerer Lauf, die Schlüssel-Einheit morgen (eine lockere Ziel-Einheit von morgen entfällt).
+    @discardableResult
+    static func swapKeyToTomorrow(_ session: WeekPlan.Session, now: Date = Date()) -> Bool {
+        let calendar = Calendar.current
+        guard canSwap(session, now: now), var plan = WeekPlanStorage.load(containing: now),
+              let index = plan.sessions.firstIndex(where: { $0.id == session.id }), let link = session.goal,
+              let goal = GoalStore.shared.goals.first(where: { $0.id == link.goalID }),
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else { return false }
+        for other in plan.sessions.indices where calendar.isDate(plan.sessions[other].date, inSameDayAs: tomorrow)
+            && plan.sessions[other].goal?.goalID == goal.id && plan.sessions[other].status == .planned {
+            plan.sessions[other].status = .moved
+        }
+        var key = plan.sessions[index]
+        key.date = tomorrow
+        key.reason = "getauscht – Erholung unter 50 %"
+
+        let easyKm = min(6, max(3, ((link.km ?? 5) * 0.7).rounded()))
+        let pace = (goal.targetSeconds ?? 3300) / max(goal.distanceKm ?? 10, 1)
+        var easy = plan.sessions[index]
+        easy.id = UUID()
+        easy.date = calendar.startOfDay(for: now)
+        easy.template = "Locker \(GoalFormat.number(easyKm)) km"
+        easy.intensity = .locker
+        easy.durationMin = Int((easyKm * pace * 1.16 / 60 / 5).rounded()) * 5
+        easy.reason = "Zone 2 · statt \(session.template)"
+        easy.status = .planned
+        easy.calendarEventID = nil
+        easy.goal = WeekPlan.GoalLink(goalID: goal.id, sessionID: UUID(), week: link.week, kind: "easy", key: false,
+                                      detail: "Zone 2 · ca. \(GoalFormat.time(pace * 1.16)) /km · \(session.template) morgen", km: easyKm)
+
+        plan.sessions[index] = key
+        plan.sessions.append(easy)
+        plan.sessions.sort { $0.start < $1.start }
+        WeekPlanStore.shared.save(plan)
+        rescheduleReminders(now: now)
+        return true
+    }
+
+    // MARK: Anpassen ("Hinter Plan" zwei Wochen)
+
+    /// Zwei Wochen in Folge hinter Plan → AyriAI schlägt eine Anpassung vor.
+    static func needsAdjustment(_ goal: TrainingGoal, now: Date = Date()) -> Bool {
+        guard let since = goal.behindSince else { return false }
+        return now.timeIntervalSince(since) >= 14 * 86_400
+    }
+
+    /// Leichteres Ziel: halber Weg vom Ziel zur Prognose.
+    static func easeTarget(_ goal: TrainingGoal) {
+        guard let prediction = goal.prediction else { return }
+        var updated = goal
+        switch goal.kind {
+        case .run:
+            let target = goal.targetSeconds ?? prediction
+            updated.targetSeconds = ((target + (prediction - target) / 2) / 30).rounded(.up) * 30
+        case .strength:
+            let kg = goal.targetKg ?? 100
+            let reps = Double(goal.targetReps ?? 1)
+            let predictedKg = reps > 1 ? prediction / (1 + reps / 30) : prediction
+            updated.targetKg = ((kg + (predictedKg - kg) / 2) / 2.5).rounded(.down) * 2.5
+        case .custom:
+            let value = goal.customValue ?? prediction
+            updated.customValue = (value + (prediction - value) / 2).rounded(.down)
+        }
+        updated.behindSince = nil
+        GoalStore.shared.save(updated)
+    }
+
+    /// Eine Woche mehr Umfang: lockere und lange Läufe der nächsten Woche +10 % (nicht im Tapering).
+    static func addVolume(_ goal: TrainingGoal, now: Date = Date()) {
+        guard var plan = goal.plan else { return }
+        let next = (goal.planWeek(for: now) ?? 0) + 1
+        guard let w = plan.weeks.firstIndex(where: { $0.n == next }), plan.weeks[w].phase != .taper else { return }
+        plan.weeks[w].volume = (plan.weeks[w].volume * 1.1).rounded()
+        for s in plan.weeks[w].sessions.indices where ["easy", "long"].contains(plan.weeks[w].sessions[s].kind) {
+            guard let km = plan.weeks[w].sessions[s].km else { continue }
+            let more = (km * 1.1).rounded()
+            plan.weeks[w].sessions[s].km = more
+            plan.weeks[w].sessions[s].title = plan.weeks[w].sessions[s].title
+                .replacingOccurrences(of: "\(GoalFormat.number(km)) km", with: "\(GoalFormat.number(more)) km")
+        }
+        var updated = goal
+        updated.plan = plan
+        updated.behindSince = nil
+        GoalStore.shared.save(updated)
+    }
+
+    /// Späteres Datum (+2 Wochen): Plan mit denselben Eingaben neu erstellen (AyriAI, sonst Regel-Plan).
+    static func extend(_ goal: TrainingGoal, weeks extra: Int = 2, history: [WorkoutSessionEntry]) async {
+        var updated = goal
+        updated.date = Calendar.current.date(byAdding: .day, value: 7 * extra, to: goal.date) ?? goal.date
+        updated.plan = nil
+        let input = GoalPlanner.Input(
+            goal: updated, weeks: updated.weeks, current: goal.prediction,
+            weeklyKm: GoalMath.weeklyRunKm(history: history), strengthDays: GoalMath.strengthDays(history: history)
+        )
+        updated.plan = await GoalPlanner.makePlan(input)
+        updated.behindSince = nil
+        clearOpenSessions(goalID: goal.id)
+        if let id = goal.calendarEventID {
+            removeCalendarEvent(id)
+            updated.calendarEventID = await addCalendarEvent(for: updated)
+        }
+        GoalStore.shared.save(updated)
+        syncCurrentWeek()
+    }
+
+    /// Offene Einheiten eines Ziels ab heute aus dem Wochenplan nehmen (vor einem neuen Plan).
+    private static func clearOpenSessions(goalID: UUID, now: Date = Date()) {
+        guard var plan = WeekPlanStorage.load(weekStart: WeekPlan.weekStart(of: now)) else { return }
+        let today = Calendar.current.startOfDay(for: now)
+        let before = plan.sessions.count
+        plan.sessions.removeAll { $0.goal?.goalID == goalID && $0.status == .planned && $0.date >= today }
+        if plan.sessions.count != before { WeekPlanStore.shared.save(plan) }
     }
 
     /// Erinnerungen der laufenden und der kommenden Woche neu planen.

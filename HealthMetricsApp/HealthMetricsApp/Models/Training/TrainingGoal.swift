@@ -160,6 +160,13 @@ struct GoalPrediction: Codable, Equatable {
     var value: Double
 }
 
+/// Ø Pace (s/km) und Ø Puls der Wiederholungen einer Intervall-Einheit.
+struct GoalIntervalMark: Codable, Equatable {
+    var date: Date
+    var pace: Double
+    var bpm: Double
+}
+
 /// Ein Ziel mit Datum.
 struct TrainingGoal: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -194,6 +201,10 @@ struct TrainingGoal: Codable, Identifiable, Equatable {
     var archived = false
     /// Angelegter Kalendertermin (neue Felder bleiben optional, damit gespeicherte Ziele lesbar bleiben).
     var calendarEventID: String?
+    /// Ø Pace und Puls der Intervall-Einheiten (Korrektur der Prognose um bis zu ±30 s).
+    var intervalMarks: [GoalIntervalMark]?
+    /// Seit wann der Status "Hinter Plan" ist (zwei Wochen → AyriAI schlägt eine Anpassung vor).
+    var behindSince: Date?
 
     /// "10 km unter 55:00", "Bankdrücken 100 kg", "10 Klimmzüge".
     var title: String {

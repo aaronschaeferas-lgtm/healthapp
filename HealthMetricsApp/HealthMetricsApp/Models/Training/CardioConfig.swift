@@ -93,6 +93,8 @@ struct CardioPrefs: Codable, Equatable {
     var poolLength = 25
     /// Sonstiges: frei gewählter Name.
     var customName = ""
+    /// Teil 20: Pace-Vorgabe (s/km) einer Ziel-Einheit – Intervalle bekommen je Wiederholung eine Rückmeldung.
+    var targetPace: Int?
 
     static func key(_ type: WorkoutType) -> String { "hm.cardioPrefs.\(type.rawValue)" }
 

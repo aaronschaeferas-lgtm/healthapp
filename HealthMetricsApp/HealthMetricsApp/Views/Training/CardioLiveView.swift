@@ -394,9 +394,12 @@ private struct CardioBoardPage: View {
         let goal = self.goal ?? CardioGoal()
         let state = TrainingMath.intervalState(activeSeconds: active, work: goal.workSeconds, rest: goal.restSeconds, rounds: goal.rounds)
         let phaseColor = state.isWork ? color : AppPalette.accentBlue
+        // Teil 20: Ziel-Intervalle heißen "Schnell"/"Trab", dazu die Rückmeldung der letzten Wiederholung.
+        let isGoal = workout.goal != nil
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                PremiumLabel(text: state.finished ? "Geschafft" : (state.isWork ? "Arbeit" : "Pause"), color: phaseColor, size: 14)
+                PremiumLabel(text: state.finished ? "Geschafft" : (state.isWork ? (isGoal ? "Schnell" : "Arbeit") : (isGoal ? "Trab" : "Pause")),
+                             color: phaseColor, size: 14)
                 Spacer()
                 Text("Runde \(state.round)/\(state.rounds)")
                     .font(AppPalette.font(17, .bold))
@@ -414,7 +417,30 @@ private struct CardioBoardPage: View {
                         .frame(height: 8)
                 }
             }
+            if let target = workout.prefs?.targetPace {
+                repFeedbackLine(target: target)
+            }
         }
+    }
+
+    /// "Runde 3 · 5:12 /km · passt" (Vorgabe 5:15).
+    private func repFeedbackLine(target: Int) -> some View {
+        let feedback = controller.repFeedback
+        let color = feedback.map { $0.onTarget ? AppPalette.fillSuccess : AppPalette.gold } ?? AppPalette.textSecondary
+        return HStack(spacing: 8) {
+            Image(systemName: feedback == nil ? "speedometer" : (feedback?.onTarget == true ? "checkmark.circle.fill" : "exclamationmark.circle.fill"))
+                .font(.system(size: 14, weight: .bold))
+            if let feedback {
+                Text("Runde \(feedback.round) · \(TrainingMath.pace(feedback.pace)) /km · \(feedback.verdict)")
+            } else {
+                Text("Vorgabe \(TrainingMath.pace(Double(target))) /km")
+            }
+        }
+        .font(AppPalette.font(15, .bold))
+        .monospacedDigit()
+        .foregroundStyle(color)
+        .padding(.top, 4)
+        .animation(.premium(0.3), value: feedback)
     }
 
     private var lapsHero: some View {

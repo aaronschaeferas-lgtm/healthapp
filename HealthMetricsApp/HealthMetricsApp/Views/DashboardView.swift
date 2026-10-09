@@ -439,7 +439,7 @@ struct DashboardView: View {
         // Pausen geändert → Erinnerungen (Los-Check, Abend, Training, Sonntag) neu planen.
         .onChange(of: pauseStore.revision) { _, _ in
             // Teil 20: An Pausen-Tagen stehen keine Ziel-Einheiten.
-            GoalSchedule.syncCurrentWeek()
+            GoalSchedule.syncCurrentWeek(history: trainingStore.history)
             reschedulePauseDependentReminders()
         }
         .sheet(item: $detectedSheet) { request in
@@ -466,7 +466,7 @@ struct DashboardView: View {
             let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
             await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
             // Teil 20: Ziel-Einheiten der laufenden Woche in den Wochenplan.
-            GoalSchedule.syncCurrentWeek()
+            GoalSchedule.syncCurrentWeek(history: trainingStore.history)
         }
         .onAppear {
             askModel.configure(
@@ -511,7 +511,7 @@ struct DashboardView: View {
             guard phase == .active else { return }
             now = Date()
             fitnessBriefingStore.expireIfStale()
-            GoalSchedule.syncCurrentWeek(now: now)
+            GoalSchedule.syncCurrentWeek(now: now, history: trainingStore.history)
             // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
             if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
                 beginLaunch(Self.launchMode(planner: plannerStore, now: now))
@@ -618,6 +618,9 @@ struct DashboardView: View {
                     training.open()
                     training.showSetup(template.type)
                 }
+            } else if let session = weekPlans.plan(containing: now)?.sessions(on: now).first(where: { $0.goal != nil && $0.template == name }) {
+                // Teil 20: Erinnerung an eine Ziel-Einheit → mit Vorgaben starten.
+                training.startGoalSession(session, store: trainingStore)
             } else {
                 training.open()
             }

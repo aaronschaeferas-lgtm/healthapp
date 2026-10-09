@@ -18,6 +18,8 @@ struct GoalPlanView: View {
     var onDelete: (() -> Void)? = nil
     /// Ziel-Detail: "xmark" als Vollbild-Blatt, "chevron.left" als Unterseite im Stapel.
     var closeSymbol = "xmark"
+    /// Für "Späteres Datum" (Plan neu erstellen).
+    var history: [WorkoutSessionEntry] = []
 
     private enum AdoptPhase: Int, Comparable {
         case idle, saving, saved, stage
@@ -31,6 +33,7 @@ struct GoalPlanView: View {
     @State private var adoptPhase: AdoptPhase = .idle
     @State private var pressing = false
     @State private var adoptDone = false
+    @State private var adjusting = false
 
     private static let peach = AppPalette.accentCoral
 
@@ -80,6 +83,9 @@ struct GoalPlanView: View {
                     hero.appear(1, appeared, reduceMotion)
                     if onAdopt == nil {
                         progressCard.appear(2, appeared, reduceMotion)
+                        if GoalSchedule.needsAdjustment(goal) {
+                            adjustCard.appear(2, appeared, reduceMotion)
+                        }
                     }
                     volumeCard.appear(2, appeared, reduceMotion)
                     if let week = plan.weeks.first(where: { $0.n == currentWeek }) {
@@ -187,6 +193,87 @@ struct GoalPlanView: View {
             GoalProgressSection(goal: goal, chartHeight: 110)
         }
         .playfulCard(padding: 18)
+    }
+
+    /// Zwei Wochen "Hinter Plan": späteres Datum, leichteres Ziel oder (bei guter Erholung) mehr Umfang.
+    private var adjustCard: some View {
+        let lilac = AppPalette.lilac
+        let ideal = goal.ideal(at: Date())
+        let recoveryGood = (ActiveWorkoutController.shared.recoveryScore ?? 0) >= 60
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkle")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(lilac)
+                PremiumLabel(text: "AyriAI schlägt vor", color: lilac)
+                Spacer()
+                if adjusting { ProgressView().tint(lilac).controlSize(.small) }
+            }
+            Text(adjustText(ideal: ideal))
+                .font(AppPalette.font(14))
+                .foregroundStyle(AppPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            adjustButton("Späteres Datum · \(GoalFormat.dayShort(Calendar.current.date(byAdding: .day, value: 14, to: goal.date) ?? goal.date))") {
+                adjusting = true
+                Task { @MainActor in
+                    await GoalSchedule.extend(goal, history: history)
+                    adjusting = false
+                    Feedback.play(.success)
+                    onBack()
+                }
+            }
+            adjustButton(easierLabel) {
+                GoalSchedule.easeTarget(goal)
+                Feedback.play(.success)
+                onBack()
+            }
+            if recoveryGood, goal.kind == .run {
+                adjustButton("Eine Woche mehr Umfang") {
+                    GoalSchedule.addVolume(goal)
+                    Feedback.play(.success)
+                    onBack()
+                }
+            }
+        }
+        .padding(16)
+        .background(lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(lilac.opacity(0.2), lineWidth: 1))
+        .disabled(adjusting)
+    }
+
+    private func adjustText(ideal: Double?) -> String {
+        var text = "Seit zwei Wochen hinter Plan"
+        if let ideal, let prediction = goal.prediction {
+            text += " – Prognose \(goal.formatted(prediction)) statt \(goal.formatted(ideal)) laut Ideallinie"
+        }
+        return text + ". Was passt dir besser?"
+    }
+
+    private var easierLabel: String {
+        guard let prediction = goal.prediction else { return "Leichteres Ziel" }
+        switch goal.kind {
+        case .run:
+            let target = goal.targetSeconds ?? prediction
+            return "Leichtere Zielzeit · \(GoalFormat.time(((target + (prediction - target) / 2) / 30).rounded(.up) * 30))"
+        case .strength, .custom:
+            return "Leichteres Ziel"
+        }
+    }
+
+    private func adjustButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Feedback.play(.press)
+            action()
+        } label: {
+            Text(title)
+                .font(AppPalette.font(14.5, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+        }
+        .buttonStyle(PlayfulPressStyle())
     }
 
     // MARK: Wochenumfang

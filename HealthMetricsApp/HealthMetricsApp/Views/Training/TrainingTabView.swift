@@ -144,7 +144,8 @@ struct TrainingTabView: View {
                     onDelete: {
                         viewingGoal = nil
                         withAnimation(.premium(0.5)) { GoalSchedule.remove(goal) }
-                    }
+                    },
+                    history: store.history
                 )
             }
         }
@@ -444,11 +445,45 @@ struct TrainingTabView: View {
             cardHead("Heute laut Plan")
             titleRow(icon: GoalPlanSession.icon(kind: link.kind), color: GoalPlanSession.color(kind: link.kind),
                      title: "\(session.template) · \(session.startText)", subtitle: parts.joined(separator: " · "))
+            if let recoveryToday, recoveryToday < 50, GoalSchedule.canSwap(session) {
+                swapBanner(session, recovery: recoveryToday)
+            }
             buttons(primary: Self.startTitle(link.kind)) { start(session) }
             if let next {
                 secondPlannedRow(next)
             }
         }
+    }
+
+    /// Teil 20: Erholung unter 50 % am Tag einer Schlüssel-Einheit → heute locker, Schlüssel-Einheit morgen.
+    private func swapBanner(_ session: WeekPlan.Session, recovery: Double) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "sparkle")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(AppPalette.lilac)
+                .padding(.top, 3)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Erholung \(Int(recovery.rounded())) % – heute lieber locker laufen und \(session.template) morgen?")
+                    .font(AppPalette.font(13.5))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    if GoalSchedule.swapKeyToTomorrow(session) { Feedback.play(.success) } else { Feedback.play(.error) }
+                } label: {
+                    Text("Tauschen")
+                        .font(AppPalette.font(13.5, .bold))
+                        .foregroundStyle(AppPalette.lilac)
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(AppPalette.lilac.opacity(0.14), in: Capsule())
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(AppPalette.lilac.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.18), lineWidth: 1))
     }
 
     private static func startTitle(_ kind: String) -> String {
@@ -883,7 +918,10 @@ struct TrainingTabView: View {
     }
 
     private func start(_ session: WeekPlan.Session) {
-        if let planTemplate = template(named: session.template) {
+        if session.goal != nil {
+            // Teil 20: Cardio-Setup bzw. Kraft-Live mit den Vorgaben der Ziel-Einheit.
+            training.startGoalSession(session, store: store)
+        } else if let planTemplate = template(named: session.template) {
             start(planTemplate)
         } else {
             training.open()

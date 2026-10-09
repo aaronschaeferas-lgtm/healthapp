@@ -87,6 +87,13 @@ struct ActiveWorkout: Codable, Equatable {
     /// Teil 18: aus einer erkannten Einheit übernommen (Abschluss ohne Live-Aufzeichnung).
     var detected: Bool?
 
+    // MARK: Ziel-Einheit (Teil 20)
+    /// Einheit aus einem Ziel-Plan – nach dem Beenden kommt "Für dein Ziel" vor der Zusammenfassung.
+    var goal: WeekPlan.GoalLink?
+    /// Pace (s/km) und Ø Puls je Intervall-Wiederholung.
+    var intervalPaces: [Double]?
+    var intervalBPM: [Int]?
+
     var isStrength: Bool { type.isStrength }
     var isPaused: Bool { pauses.last.map { $0.end == nil } ?? false }
     var isAutoPaused: Bool { pauses.last.map { $0.end == nil && $0.auto } ?? false }

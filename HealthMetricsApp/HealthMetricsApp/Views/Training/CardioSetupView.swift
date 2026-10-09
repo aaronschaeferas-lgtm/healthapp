@@ -16,7 +16,9 @@ struct CardioSetupView: View {
         self.store = store
         self.type = type
         _location = ObservedObject(wrappedValue: controller.location)
-        _prefs = State(initialValue: CardioPrefs.load(for: type))
+        // Teil 20: Ziel-Einheit → vorausgefüllte Vorgaben.
+        let preset = controller.goalPreset?.type == type ? controller.goalPreset : nil
+        _prefs = State(initialValue: preset?.prefs ?? CardioPrefs.load(for: type))
     }
 
     private var color: Color { type.color }
@@ -27,6 +29,7 @@ struct CardioSetupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
+                    if let preset = controller.goalPreset, preset.type == type { goalBanner(preset) }
                     if type.cardioModes.count > 1 { modePicker }
                     if prefs.mode == .outdoor { mapCard }
                     if type == .sonst { nameField }
@@ -59,7 +62,10 @@ struct CardioSetupView: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") { controller.screen = .picker }
+            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") {
+                controller.dropGoalPreset()
+                controller.screen = .picker
+            }
             Image(systemName: type.systemImage)
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(color)
@@ -73,6 +79,36 @@ struct CardioSetupView: View {
             }
             .scaleEffect(0.86, anchor: .trailing)
         }
+    }
+
+    /// Teil 20: "Ziel-Einheit · 5 × 1.000 m · Pace 5:10" über den Einstellungen.
+    private func goalBanner(_ preset: GoalProgress.Preset) -> some View {
+        let peach = AppPalette.accentCoral
+        var parts = [preset.prefs.goalText]
+        if let pace = preset.prefs.targetPace { parts.append("Pace \(TrainingMath.pace(Double(pace))) /km") }
+        if preset.link.kind == "easy" || preset.link.kind == "long" { parts.append("Zone 2") }
+        return HStack(spacing: 12) {
+            Image(systemName: "flag")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(peach)
+                .frame(width: 40, height: 40)
+                .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Ziel-Einheit · \(preset.title)")
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(parts.joined(separator: " · "))
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(peach.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
     }
 
     private var modePicker: some View {

@@ -53,6 +53,9 @@ struct TrainingFlowView: View {
             } else {
                 CardioLiveView(controller: controller)
             }
+        case .goalReview:
+            GoalReviewView(controller: controller, store: store)
+                .transition(.opacity)
         case .summary:
             WorkoutSummaryView(controller: controller, store: store, goalsStore: goalsStore)
         case .log:
@@ -108,7 +111,9 @@ struct TrainingPickerView: View {
     /// Heute geplante, noch offene Einheit aus dem übernommenen Wochenplan (Teil 10).
     private var plannedToday: WeekPlan.Session? {
         guard let plan = weekPlans.plan(containing: Date()), plan.adoptedAt != nil else { return nil }
-        return plan.sessions(on: Date()).first { $0.status == .planned }
+        // Teil 20: Ziel-Einheiten zuerst.
+        let open = plan.sessions(on: Date()).filter { $0.status == .planned }
+        return open.first { $0.goal != nil } ?? open.first
     }
 
     var body: some View {
@@ -249,7 +254,10 @@ struct TrainingPickerView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button {
-                if session.type.isStrength {
+                if session.goal != nil {
+                    // Teil 20: Ziel-Einheit mit vorausgefüllten Vorgaben.
+                    controller.startGoalSession(session, store: store)
+                } else if session.type.isStrength {
                     controller.startStrength(template: template ?? WorkoutTemplate(name: session.template, type: .kraft, exerciseNames: []), store: store)
                 } else {
                     controller.showSetup(session.type)

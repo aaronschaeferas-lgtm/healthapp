@@ -27,6 +27,18 @@ final class ActiveWorkoutController: ObservableObject {
         case summary
         /// Training nachtragen (Formular bzw. AyriAI).
         case log
+        /// Teil 20: "Für dein Ziel" – nach einer Ziel-Einheit, vor der Zusammenfassung.
+        case goalReview
+    }
+
+    /// Teil 20: Pace-Rückmeldung einer Intervall-Wiederholung.
+    struct RepFeedback: Equatable {
+        let round: Int
+        /// Sekunden pro km.
+        let pace: Double
+        /// "passt", "zu schnell", "zu langsam".
+        let verdict: String
+        let onTarget: Bool
     }
 
     /// Setup → Countdown: gewählte Cardio-Art samt Einstellungen.
@@ -55,6 +67,10 @@ final class ActiveWorkoutController: ObservableObject {
     @Published var logText: String?
     /// Nachtragen: fertiger Entwurf (aus dem Chat "Im Formular bearbeiten").
     @Published var logDraft: TrainingLogDraft?
+    /// Teil 20: vorausgefülltes Cardio-Setup einer Ziel-Einheit.
+    @Published private(set) var goalPreset: GoalProgress.Preset?
+    /// Teil 20: Rückmeldung der letzten Intervall-Wiederholung.
+    @Published private(set) var repFeedback: RepFeedback?
 
     /// Puls für einen Zeitraum (Google Health, sonst Apple Health) – von der Startseite gesetzt.
     var heartRateLookup: ((Date, Date) async -> (samples: [HeartRateSample], fromGoogle: Bool))?
@@ -83,6 +99,8 @@ final class ActiveWorkoutController: ObservableObject {
     private var outOfZoneSince: Date?
     private var zoneWarned = false
     private var lastInterval: TrainingMath.IntervalState?
+    private var repStartMeters: Double = 0
+    private var repStartAt: Date?
     private var lastFiveMinBlock = 0
     private var lastActivityAt = Date()
     private var forgotNotified = false
@@ -280,7 +298,36 @@ final class ActiveWorkoutController: ObservableObject {
     // MARK: - Start
 
     func showSetup(_ type: WorkoutType) {
+        if goalPreset?.type != type { goalPreset = nil }
         screen = .setup(type)
+    }
+
+    /// Teil 20: Ziel-Einheit starten – Lauf mit vorausgefülltem Cardio-Setup (Distanz bzw. Intervalle mit
+    /// Pace-Vorgabe), Kraft mit Topsatz und Back-off-Sätzen in Kraft-Live.
+    func startGoalSession(_ session: WeekPlan.Session, store: TrainingAvatarStore) {
+        guard workout == nil else { return open() }
+        guard let link = session.goal, let goal = GoalStore.shared.goals.first(where: { $0.id == link.goalID }) else {
+            open()
+            if !session.type.isStrength { showSetup(session.type) }
+            return
+        }
+        if goal.kind == .run {
+            goalPreset = GoalProgress.cardioPreset(for: session, goal: goal)
+            screen = .setup(.laufen)
+            isPresented = true
+        } else {
+            let now = Date()
+            var new = ActiveWorkout(type: .kraft, name: session.template, templateID: nil, startedAt: now)
+            new.exercises = GoalProgress.strengthExercises(for: session, goal: goal, history: store.history)
+            new.goal = link
+            new.setClock = now
+            begin(new)
+        }
+    }
+
+    /// Setup verlassen: Vorgaben der Ziel-Einheit verwerfen.
+    func dropGoalPreset() {
+        goalPreset = nil
     }
 
     func startStrength(template: WorkoutTemplate?, store: TrainingAvatarStore) {
@@ -297,7 +344,8 @@ final class ActiveWorkoutController: ObservableObject {
 
     /// Setup → Countdown. Die Einstellungen werden je Art gemerkt.
     func beginCountdown(type: WorkoutType, prefs: CardioPrefs) {
-        prefs.save(for: type)
+        // Vorgaben einer Ziel-Einheit überschreiben nicht die gemerkten Einstellungen.
+        if goalPreset?.type != type { prefs.save(for: type) }
         pendingCardio = PendingCardio(type: type, prefs: prefs)
         warmUp(gps: prefs.mode.usesGPS)
         screen = .countdown
@@ -314,10 +362,14 @@ final class ActiveWorkoutController: ObservableObject {
     /// "Los": Die Aufzeichnung beginnt jetzt.
     func startCardio() {
         guard workout == nil, let pending = pendingCardio else { return }
-        let name = pending.type == .sonst ? pending.prefs.customName.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        var name = pending.type == .sonst ? pending.prefs.customName.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        let preset = goalPreset?.type == pending.type ? goalPreset : nil
+        if let preset { name = preset.title }
         var new = ActiveWorkout(type: pending.type, name: name, templateID: nil, startedAt: Date())
         new.prefs = pending.prefs
+        new.goal = preset?.link
         pendingCardio = nil
+        goalPreset = nil
         begin(new)
     }
 
@@ -333,6 +385,9 @@ final class ActiveWorkoutController: ObservableObject {
         lastActivityAt = new.startedAt
         lastFiveMinBlock = 0
         lastInterval = nil
+        repStartMeters = 0
+        repStartAt = nil
+        repFeedback = nil
         altitudeAtLastSplit = nil
         relativeAltitude = nil
         lastPedometerMeters = nil
@@ -608,11 +663,30 @@ final class ActiveWorkoutController: ObservableObject {
                     rest: prefs.goal.restSeconds, rounds: prefs.goal.rounds
                 )
                 if let last = lastInterval, last.isWork != state.isWork || last.finished != state.finished {
-                    Feedback.play(state.finished ? .pr : (state.isWork ? .tick : .soft))
-                    if prefs.announcements != .off {
-                        announcer.speak(state.finished ? "Geschafft." : (state.isWork ? "Los." : "Pause."))
+                    // Teil 20: Ende einer Wiederholung mit Pace-Vorgabe → Rückmeldung per Ansage und Haptik.
+                    let feedback = last.isWork ? repResult(current, round: last.round, prefs: prefs, now: now) : nil
+                    if let feedback {
+                        current.intervalPaces = (current.intervalPaces ?? []) + [feedback.pace]
+                        if let bpm = feedback.bpm { current.intervalBPM = (current.intervalBPM ?? []) + [bpm] }
+                        changed = true
+                        repFeedback = feedback.result
+                        Feedback.play(state.finished ? .pr : (feedback.result.onTarget ? .tick : .error))
+                        if prefs.announcements != .off {
+                            let pace = Int(feedback.pace.rounded())
+                            announcer.speak("Runde \(last.round): \(pace / 60) Minuten \(pace % 60), \(feedback.result.verdict)."
+                                            + (state.finished ? " Geschafft." : ""))
+                        }
+                    } else {
+                        Feedback.play(state.finished ? .pr : (state.isWork ? .tick : .soft))
+                        if prefs.announcements != .off {
+                            announcer.speak(state.finished ? "Geschafft." : (state.isWork ? "Los." : "Pause."))
+                        }
                     }
                     if state.finished { goalReached = true }
+                }
+                if state.isWork, !state.finished, !(lastInterval?.isWork ?? false) || lastInterval?.round != state.round {
+                    repStartMeters = current.distanceMeters
+                    repStartAt = now
                 }
                 lastInterval = state
             }
@@ -634,6 +708,20 @@ final class ActiveWorkoutController: ObservableObject {
         if changed { workout = current }
         if now.timeIntervalSince(lastPersist) >= 5 { persist() }
         updateLiveActivity(now: now)
+    }
+
+    /// Pace und Ø Puls der gerade beendeten Wiederholung gegen die Vorgabe (± 3 % "passt").
+    private func repResult(_ current: ActiveWorkout, round: Int, prefs: CardioPrefs, now: Date)
+        -> (pace: Double, bpm: Int?, result: RepFeedback)? {
+        guard let target = prefs.targetPace, target > 0, let start = repStartAt else { return nil }
+        let meters = current.distanceMeters - repStartMeters
+        guard meters >= 30 else { return nil }
+        let pace = Double(prefs.goal.workSeconds) / (meters / 1000)
+        let bpms = current.heartRate.filter { $0.t >= start && $0.t <= now }.map(\.bpm)
+        let bpm = bpms.isEmpty ? nil : bpms.reduce(0, +) / bpms.count
+        let deviation = (pace - Double(target)) / Double(target)
+        let verdict = deviation < -0.03 ? "zu schnell" : (deviation > 0.03 ? "zu langsam" : "passt")
+        return (pace, bpm, RepFeedback(round: round, pace: pace, verdict: verdict, onTarget: abs(deviation) <= 0.03))
     }
 
     /// Ziel erreicht → einmal Haptik + Ton (und Ansage, falls an).
@@ -736,7 +824,8 @@ final class ActiveWorkoutController: ObservableObject {
         LiveWorkoutActivityController.shared.endAll()
         RestTimerActivityController.shared.end()
         locked = false
-        screen = .summary
+        // Teil 20: Ziel-Einheit → erst "Für dein Ziel", dann die Zusammenfassung.
+        screen = current.goal != nil ? .goalReview : .summary
         isPresented = true
         persist()
         Feedback.play(.success)
@@ -776,6 +865,8 @@ final class ActiveWorkoutController: ObservableObject {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.forgottenRequestID])
         workout = nil
         pendingCardio = nil
+        goalPreset = nil
+        repFeedback = nil
         splitToast = nil
         locked = false
         goalReached = false
@@ -1031,6 +1122,12 @@ final class ActiveWorkoutController: ObservableObject {
         )
         withAnimation(.premium(0.6)) { _ = store.logSession(entry, fromTemplate: current.templateID) }
         if !current.isStrength { UserDefaults.standard.set(current.type.rawValue, forKey: Self.lastCardioKey) }
+        // Teil 20: Prognosen neu berechnen; nach einer Ziel-Einheit zurück in den Tab Training.
+        GoalProgress.record(workout: current, history: store.history, maxHeartRate: maxHeartRate)
+        if current.goal != nil {
+            WeekPlanStore.shared.refreshStatuses(workouts: WorkoutDisplayEntry.rows(store: store))
+            NotificationRouter.shared.pendingTab = .training
+        }
 
         // Apple Health: Aktivenergie ohne Grundumsatz (wie Apple sie führt).
         let samples = current.heartRate.map { HeartRateSample(date: $0.t, bpm: Double($0.bpm)) }
@@ -1048,7 +1145,7 @@ final class ActiveWorkoutController: ObservableObject {
         clear()
     }
 
-    private static func exerciseEntries(_ workout: ActiveWorkout) -> [ExerciseEntry] {
+    static func exerciseEntries(_ workout: ActiveWorkout) -> [ExerciseEntry] {
         workout.exercises.map { input in
             ExerciseEntry(name: input.name, sets: input.sets.map { set in
                 SetEntry(
