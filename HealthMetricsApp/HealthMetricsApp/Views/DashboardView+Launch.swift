@@ -187,6 +187,7 @@ extension DashboardView {
         screen = nil
         homeRevealed = false
         dataLoaded = false
+        startupDone = false
         splashSince = Date()
         splashReadyAt = nil
         splashExitAt = nil
@@ -195,16 +196,59 @@ extension DashboardView {
         if mode == .splash { armSplashTimeout() }
     }
 
-    /// Nach 8 s ohne Daten trotzdem zur Startseite; der Island-Ring übernimmt das Weiterladen.
+    /// Wie ein Kaltstart (nach mehr als 30 Min. im Hintergrund oder nach einem Start im Hintergrund): Splash
+    /// bzw. Tour/Abend-Intro, frisch laden und Trainings nachholen – der Splash wartet auf alles.
+    func relaunch() {
+        beginLaunch(Self.launchMode(planner: plannerStore, now: now))
+        let token = launchToken
+        Task {
+            await viewModel.resumeIfNeeded()
+            // Nach einem Start im Hintergrund war Apple Health noch gesperrt – Übernahme jetzt nachholen.
+            if dataStore.isAuthorized { await NutritionStore.shared.importFromHealthIfNeeded() }
+            await catchUpTrainings()
+            guard token == launchToken else { return }
+            completeStartup()
+        }
+    }
+
+    /// Teil 14b/18 nach dem Laden: fehlende Pulswerte nachgetragener Trainings (Google synchronisiert
+    /// verzögert) und vergessene Trainings der letzten 48 h – beim Start noch unter der Start-Animation.
+    /// Der Standortabgleich (bis zu 10 s GPS) läuft nebenher, ohne dass der Splash darauf wartet; ein noch
+    /// offener Aufenthalt zählt für die Suche ohnehin bis jetzt.
+    func catchUpTrainings() async {
+        Task { await PlaceLocator.shared.checkPlaces() }
+        await ActiveWorkoutController.shared.refreshPendingHeartRates(store: trainingStore)
+        await TrainingDetector.scanIfNeeded(TrainingDetector.Context(
+            sessions: trainingStore.history,
+            templates: trainingStore.templates,
+            restingHeartRate: dataStore.recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
+            heartRateLookup: ActiveWorkoutController.shared.heartRateLookup
+        ))
+    }
+
+    /// Start-Arbeiten fertig: Der Splash endet, sobald auch kein Laden mehr läuft.
+    func completeStartup() {
+        startupDone = true
+        if !viewModel.isLoading { dataLoaded = true }
+        finishSplashIfReady()
+    }
+
+    /// Splash erst beenden, wenn wirklich alles geladen ist – sonst ruckelt die Startseite beim ersten Wischen.
+    func finishSplashIfReady() {
+        guard launch == .splash, startupDone, !viewModel.isLoading else { return }
+        splashReady()
+    }
+
+    /// Sicherheitsnetz: Nach 15 s trotzdem zur Startseite; der Island-Ring übernimmt das Weiterladen.
     func armSplashTimeout() {
         let token = launchToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
             guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
             splashReady()
         }
     }
 
-    /// Daten da: mindestens 700 ms Ladeanimation, dann Bögen schließen (ready), 450 ms später Ausflug (exit).
+    /// Alles geladen: mindestens 700 ms Ladeanimation, dann Bögen schließen (ready), 450 ms später Ausflug (exit).
     func splashReady() {
         guard launch == .splash, splashReadyAt == nil else { return }
         let token = launchToken

@@ -92,7 +92,7 @@ struct DashboardView: View {
     let minuteTimer = Timer.publish(every: 60, tolerance: 5, on: .main, in: .common).autoconnect()
 
     /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
-    /// Hintergrund läuft der Splash (`StartSplashView`), bis die Daten da sind; am ersten Start des Tages
+    /// Hintergrund läuft der Splash (`StartSplashView`), bis alles geladen ist; am ersten Start des Tages
     /// vor 14 Uhr stattdessen die Morgen-Tour (`MorningTourView`).
     enum Launch: Equatable { case idle, splash, tour, evening }
     static let tourDayKey = "hm.tourDate"
@@ -108,6 +108,11 @@ struct DashboardView: View {
     @State var launchToken = 0
     /// Daten seit dem letzten Start/Neuladen fertig geladen (Tour-Schritt 1 wartet darauf).
     @State var dataLoaded = false
+    /// Start-Arbeiten seit dem letzten Start fertig (frisches Laden, Ernährung, Erinnerungen, Ziele,
+    /// Trainings-Erkennung) – erst dann endet der Splash, damit danach nichts mehr nachlädt und ruckelt.
+    @State var startupDone = false
+    /// Im Hintergrund gestartet (Ortsereignis, Hintergrund-Prüfung): beim ersten Öffnen wie ein Kaltstart.
+    @State var startedHidden = false
     @State var backgroundedAt: Date?
     /// AyriAge-Enthüllung läuft (Navigationsleiste blendet erst danach ein).
     @State var ageRevealActive = false
@@ -452,6 +457,9 @@ struct DashboardView: View {
             .preferredColorScheme(.dark)
         }
         .task {
+            let token = launchToken
+            let hidden = UIApplication.shared.applicationState == .background
+            startedHidden = hidden
             // Früher zwei Abendroutine-Erinnerungen (Planer + Runterfahren) – jetzt nur noch eine.
             if plannerStore.routines.remindEvening {
                 plannerStore.routines.remindEvening = false
@@ -468,6 +476,9 @@ struct DashboardView: View {
             // Teil 20: abgelaufene Ziele ins Archiv, Ziel-Einheiten der laufenden Woche in den Wochenplan.
             GoalLifecycle.expireOverdue()
             GoalSchedule.syncCurrentWeek(history: trainingStore.history)
+            // Im Hintergrund (Gerät meist gesperrt) fände die Suche nichts – das holt `relaunch` beim Öffnen nach.
+            if !hidden { await catchUpTrainings() }
+            if token == launchToken { completeStartup() }
         }
         .onAppear {
             askModel.configure(
@@ -481,22 +492,22 @@ struct DashboardView: View {
         .onChange(of: viewModel.isLoading) { _, loading in
             guard !loading else { return }
             dataLoaded = true
-            if launch == .splash { splashReady() }
+            finishSplashIfReady()
             // Tour ohne Werte ergibt keinen Sinn – dann direkt zur Startseite (Tour später über die Zeile).
             if launch == .tour, dataStore.today == nil, dataStore.todayRecovery == nil { abortTour() }
         }
-        // Gesicherter Verlauf reicht bis heute: Start- und Abendanimation nicht auf das frische Laden warten
-        // lassen (die Morgen-Tour dagegen schon – sie erklärt die Werte der letzten Nacht).
+        // Gesicherter Verlauf reicht bis heute: das Abend-Intro nicht auf das frische Laden warten lassen. Die
+        // Start-Animation wartet dagegen auf alles (`completeStartup`), die Morgen-Tour auf das frische Laden –
+        // sie erklärt die Werte der letzten Nacht.
         .onChange(of: viewModel.hasCurrentCachedData) { _, current in
-            guard current, launch == .splash || launch == .evening else { return }
+            guard current, launch == .evening else { return }
             dataLoaded = true
-            if launch == .splash { splashReady() }
         }
         .onChange(of: viewModel.errorMessage) { _, message in
             guard message != nil else { return }
             Feedback.play(.error)
             dataLoaded = true
-            if launch == .splash { splashReady() }
+            finishSplashIfReady()
             if launch == .tour { abortTour() }
         }
         .onReceive(minuteTimer) { date in
@@ -514,15 +525,21 @@ struct DashboardView: View {
             fitnessBriefingStore.expireIfStale()
             GoalLifecycle.expireOverdue(now: now)
             GoalSchedule.syncCurrentWeek(now: now, history: trainingStore.history)
-            // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
-            if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
-                beginLaunch(Self.launchMode(planner: plannerStore, now: now))
-                Task { await viewModel.refresh() }
+            // Mehr als 30 Min. im Hintergrund oder im Hintergrund gestartet: wie ein Kaltstart (Splash bzw. am
+            // neuen Tag die Tour) – der Splash bleibt, bis frisch geladen und alles nachgeholt ist.
+            let longAway = backgroundedAt.map { now.timeIntervalSince($0) > 30 * 60 } ?? false
+            if startedHidden || (launch == .idle && longAway) {
+                relaunch()
             } else {
-                // Im Hintergrund (gesperrt) gestartet, letztes Laden gescheitert oder älter als 10 Min.:
-                // still nachladen, damit heutige Puls-/Belastungswerte aktuell sind.
-                Task { await viewModel.resumeIfNeeded() }
+                // Letztes Laden gescheitert oder älter als 10 Min.: still nachladen, damit heutige Puls-/
+                // Belastungswerte aktuell sind; danach Trainings nachholen (beim Start macht das der Start-Ablauf).
+                let catchUp = startupDone
+                Task {
+                    await viewModel.resumeIfNeeded()
+                    if catchUp { await catchUpTrainings() }
+                }
             }
+            startedHidden = false
             backgroundedAt = nil
             // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
             if visitedTabs.contains(.plan) {
@@ -735,7 +752,6 @@ private struct TrainingLifecycle: ViewModifier {
     @ObservedObject var dataStore: HealthKitDataStore
     let store: TrainingAvatarStore
     let goalsStore: FitnessGoalsStore
-    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
@@ -765,29 +781,8 @@ private struct TrainingLifecycle: ViewModifier {
                 TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)
             }
             .onChange(of: dataStore.recoveryHistory.count) { _, _ in configure() }
-            // Nachgetragene Trainings: fehlende Pulswerte nachladen (Google synchronisiert verzögert).
-            .task { await ActiveWorkoutController.shared.refreshPendingHeartRates(store: store) }
-            .onChange(of: scenePhase) { _, phase in
-                guard phase == .active else { return }
-                Task { await ActiveWorkoutController.shared.refreshPendingHeartRates(store: store) }
-                Task { await detectTrainings() }
-            }
-            // Teil 18: vergessene Trainings der letzten 48 h suchen (nach dem Laden der Daten).
-            .task {
-                try? await Task.sleep(for: .seconds(5))
-                await detectTrainings()
-            }
+            // Fehlende Pulswerte und vergessene Trainings holt `catchUpTrainings` nach dem Laden nach.
             .onChange(of: dataStore.userProfile) { _, _ in configure() }
-    }
-
-    private func detectTrainings() async {
-        await PlaceLocator.shared.checkPlaces()
-        await TrainingDetector.scanIfNeeded(TrainingDetector.Context(
-            sessions: store.history,
-            templates: store.templates,
-            restingHeartRate: dataStore.recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
-            heartRateLookup: ActiveWorkoutController.shared.heartRateLookup
-        ))
     }
 
     private func configure() {
