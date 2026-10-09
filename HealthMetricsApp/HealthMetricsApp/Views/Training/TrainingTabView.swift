@@ -26,6 +26,14 @@ struct TrainingTabView: View {
     @ObservedObject private var goals = GoalStore.shared
     @State private var showingGoalFlow = false
     @State private var viewingGoal: TrainingGoal?
+    /// Teil 20 · Ende der Hinzufügen-Animation: Tab wächst von 93 %, die neue Ziel-Zeile klappt mit
+    /// Pfirsich-Halo auf, danach ploppen die Ziel-Einheiten im Wochenstreifen auf.
+    @State private var revealing = false
+    @State private var hiddenGoalID: UUID?
+    @State private var haloGoalID: UUID?
+    @State private var goalMarksHidden = false
+    @State private var weeklyQuestion: WeeklyGoalQuestion?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingWorkouts = false
     @State private var showingDevelopment = false
     @State private var showingNewTemplate = false
@@ -49,12 +57,15 @@ struct TrainingTabView: View {
         return "Woche \(week) · \(done) von \(goal) Einheiten"
     }
 
-    /// Heute noch offene Einheit aus dem übernommenen Wochenplan.
-    private var plannedToday: WeekPlan.Session? {
+    /// Heute noch offene Einheiten aus dem übernommenen Wochenplan – Ziel-Einheiten zuerst (Teil 20).
+    private var plannedTodaySessions: [WeekPlan.Session] {
         let today = Date()
-        guard let plan = weekPlans.plan(containing: today), plan.adoptedAt != nil else { return nil }
-        return plan.sessions(on: today).first { $0.status == .planned }
+        guard let plan = weekPlans.plan(containing: today), plan.adoptedAt != nil else { return [] }
+        let open = plan.sessions(on: today).filter { $0.status == .planned }
+        return open.filter { $0.goal != nil } + open.filter { $0.goal == nil }
     }
+
+    private var plannedToday: WeekPlan.Session? { plannedTodaySessions.first }
 
     private func template(named name: String) -> WorkoutTemplate? {
         store.templates.first { $0.name == name }
@@ -113,13 +124,17 @@ struct TrainingTabView: View {
                     }
                 }
             }
+            .scaleEffect(revealing ? 0.93 : 1)
+            .opacity(revealing ? 0.5 : 1)
         }
         .fullScreenCover(isPresented: $showingGoalFlow) {
             GoalFlowView(store: store, maxHeartRate: maxHeartRate, onAdopt: { goal in
-                withAnimation(.premium(0.6)) { goals.save(goal) }
-                showingGoalFlow = false
-                Feedback.play(.plan)
-            }, onClose: { showingGoalFlow = false })
+                // Gespeichert wird beim Übernehmen (hinter dem Blatt); die Zeile erscheint erst beim Aufklappen.
+                hiddenGoalID = goal.id
+                goalMarksHidden = true
+                if !reduceMotion { revealing = true }
+                GoalSchedule.adopt(goal)
+            }, onFinished: finishGoalFlow, onClose: { showingGoalFlow = false })
         }
         .fullScreenCover(item: $viewingGoal) { goal in
             if let plan = goal.plan {
@@ -128,10 +143,27 @@ struct TrainingTabView: View {
                     onBack: { viewingGoal = nil },
                     onDelete: {
                         viewingGoal = nil
-                        withAnimation(.premium(0.5)) { goals.delete(goal.id) }
+                        withAnimation(.premium(0.5)) { GoalSchedule.remove(goal) }
                     }
                 )
             }
+        }
+        .confirmationDialog(
+            "Ziel-Läufe zählen zum Wochenziel",
+            isPresented: Binding(get: { weeklyQuestion != nil }, set: { if !$0 { weeklyQuestion = nil } }),
+            titleVisibility: .visible,
+            presenting: weeklyQuestion
+        ) { question in
+            Button("Wochenziel auf \(question.total) anheben") {
+                goalsStore.targetWeeklyWorkouts = question.total
+                Feedback.play(.success)
+            }
+            Button("Kraft auf \(max(0, question.weekly - question.runs))× reduzieren") {
+                Feedback.play(.select)
+            }
+            Button("Später", role: .cancel) {}
+        } message: { question in
+            Text("\(question.runs) Läufe + \(question.strength)× Kraft sind \(question.total) Einheiten – dein Wochenziel sind \(question.weekly). Die Sonntags-Planung legt Kraft um die festen Läufe.")
         }
         .fullScreenCover(isPresented: $showingWorkouts) {
             WorkoutsView(store: store, goalsStore: goalsStore, strainHistory: strainHistory, recoveryHistory: recoveryHistory, maxHeartRate: maxHeartRate)
@@ -187,7 +219,7 @@ struct TrainingTabView: View {
                     .foregroundStyle(AppPalette.textPrimary)
             }
             Spacer()
-            IconCircleButton(systemImage: "flag", accessibilityLabel: "Ziel setzen") {
+            IconCircleButton(systemImage: "flag", accessibilityLabel: "Neues Ziel") {
                 Feedback.play(.press)
                 showingGoalFlow = true
             }
@@ -200,13 +232,19 @@ struct TrainingTabView: View {
     /// Aktive Ziele (Lauf zuerst), sonst "Ziel setzen".
     @ViewBuilder
     private var goalRows: some View {
-        let active = goals.active.sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }
+        let active = goals.active
+            .filter { $0.id != hiddenGoalID }
+            .sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }
         if active.isEmpty {
             setGoalRow
+                .transition(.opacity)
         } else {
             ForEach(active) { goal in
                 goalRow(goal)
-                    .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
+                    .overlay {
+                        if haloGoalID == goal.id { GoalRowHalo() }
+                    }
+                    .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .top).combined(with: .opacity), removal: .opacity))
             }
         }
     }
@@ -231,15 +269,15 @@ struct TrainingTabView: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    Text("\(goal.eventName) · \(Self.countdown(goal.date))")
+                    Text("\(goal.eventName) · \(GoalText.countdown(goal.date))")
                         .font(AppPalette.font(13))
                         .foregroundStyle(AppPalette.textSecondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 2) {
-                    PremiumLabel(text: Self.forecastLabel(goal.kind), size: 9.5)
-                    Text(Self.forecast(goal))
+                    PremiumLabel(text: GoalText.forecastLabel(goal.kind), size: 9.5)
+                    Text(goal.prediction.map(goal.formatted) ?? "–")
                         .font(AppPalette.font(22, .bold))
                         .monospacedDigit()
                         .foregroundStyle(peach)
@@ -295,33 +333,36 @@ struct TrainingTabView: View {
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
 
-    private static func countdown(_ date: Date) -> String {
-        let calendar = Calendar.current
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: date)).day ?? 0
-        switch days {
-        case ..<0: return "vorbei"
-        case 0: return "heute"
-        case 1: return "morgen"
-        default: return "noch \(days) Tage"
+    /// Ende der Hinzufügen-Animation: Blatt gleitet weg, der Tab wächst auf volle Größe (650 ms), die
+    /// Ziel-Zeile klappt mit Halo auf (Haptik `selection`), danach die Pfirsich-Punkte im Wochenstreifen.
+    private func finishGoalFlow() {
+        let goalID = hiddenGoalID
+        showingGoalFlow = false
+        withAnimation(reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.65)) { revealing = false }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 550_000_000)
+            Feedback.play(.select)
+            withAnimation(reduceMotion ? nil : .premium(0.6)) {
+                hiddenGoalID = nil
+                haloGoalID = reduceMotion ? nil : goalID
+            }
+            try? await Task.sleep(nanoseconds: 550_000_000)
+            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.6)) { goalMarksHidden = false }
+            try? await Task.sleep(nanoseconds: 1_100_000_000)
+            haloGoalID = nil
+            if let goal = goals.active.first(where: { $0.id == goalID }) { askWeeklyGoalIfNeeded(goal) }
         }
     }
 
-    private static func forecastLabel(_ kind: GoalKind) -> String {
-        switch kind {
-        case .run: return "Prognose"
-        case .strength: return "1RM"
-        case .custom: return "Heute"
-        }
-    }
-
-    /// Prognose (ab Teil 20 Etappe 3 laufend neu berechnet; bis dahin der Stand beim Anlegen).
-    private static func forecast(_ goal: TrainingGoal) -> String {
-        guard let value = goal.history.last?.value ?? goal.startValue else { return "–" }
-        switch goal.kind {
-        case .run: return GoalFormat.time(value)
-        case .strength: return GoalFormat.kg((value * 2).rounded() / 2)
-        case .custom: return GoalFormat.number(value)
-        }
+    /// Ziel-Läufe zählen zum Wochenziel: Mit Kraft mehr Einheiten als das Ziel → anheben oder Kraft reduzieren?
+    private func askWeeklyGoalIfNeeded(_ goal: TrainingGoal) {
+        guard goal.kind == .run, let plan = goal.plan else { return }
+        let week = plan.weeks.first { $0.n == (goal.planWeek(for: Date()) ?? 1) } ?? plan.weeks.first
+        let runs = week?.sessions.count ?? goal.runDays.count
+        let strength = GoalMath.strengthDays(history: store.history).count
+        let weekly = goalsStore.targetWeeklyWorkouts
+        guard strength > 0, runs + strength > weekly else { return }
+        weeklyQuestion = WeeklyGoalQuestion(runs: runs, strength: strength, weekly: weekly)
     }
 
     // MARK: Heute
@@ -383,7 +424,80 @@ struct TrainingTabView: View {
         }
     }
 
+    @ViewBuilder
     private func plannedContent(_ session: WeekPlan.Session) -> some View {
+        if let link = session.goal {
+            goalPlannedContent(session, link: link, next: plannedTodaySessions.dropFirst().first)
+        } else {
+            templatePlannedContent(session)
+        }
+    }
+
+    /// Teil 20: Ziel-Einheit zuerst ("4 × 1.000 m", "Intervalle starten"), eine weitere Einheit des Tages
+    /// (meist Kraft) folgt als zweite Zeile.
+    private func goalPlannedContent(_ session: WeekPlan.Session, link: WeekPlan.GoalLink, next: WeekPlan.Session?) -> some View {
+        var parts: [String] = []
+        if !link.detail.isEmpty { parts.append(link.detail) }
+        if link.key { parts.append(link.kind == "race" ? "Ziel-Lauf" : "Schlüssel-Einheit") }
+        parts.append("Woche \(link.week)")
+        return VStack(alignment: .leading, spacing: 16) {
+            cardHead("Heute laut Plan")
+            titleRow(icon: GoalPlanSession.icon(kind: link.kind), color: GoalPlanSession.color(kind: link.kind),
+                     title: "\(session.template) · \(session.startText)", subtitle: parts.joined(separator: " · "))
+            buttons(primary: Self.startTitle(link.kind)) { start(session) }
+            if let next {
+                secondPlannedRow(next)
+            }
+        }
+    }
+
+    private static func startTitle(_ kind: String) -> String {
+        switch kind {
+        case "interval": return "Intervalle starten"
+        case "tempo": return "Tempolauf starten"
+        case "test": return "Testlauf starten"
+        case "race": return "Ziel-Lauf starten"
+        case "strength": return "Training starten"
+        default: return "Lauf starten"
+        }
+    }
+
+    private func secondPlannedRow(_ session: WeekPlan.Session) -> some View {
+        Button {
+            Feedback.play(.press)
+            start(session)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: session.icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(session.type.color)
+                    .frame(width: 34, height: 34)
+                    .background(session.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Danach · \(session.template)")
+                        .font(AppPalette.font(14, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                        .lineLimit(1)
+                    Text("\(session.startText) · ca. \(session.durationMin) Min.")
+                        .font(AppPalette.font(12))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                Spacer(minLength: 6)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Self.green)
+                    .frame(width: 30, height: 30)
+                    .background(Self.green.opacity(0.14), in: Circle())
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 52)
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private func templatePlannedContent(_ session: WeekPlan.Session) -> some View {
         let planTemplate = template(named: session.template)
         let detail = planTemplate.map { $0.type.isStrength ? "\($0.exerciseNames.count) Übungen" : $0.type.label } ?? session.type.label
         return VStack(alignment: .leading, spacing: 16) {
@@ -549,7 +663,7 @@ struct TrainingTabView: View {
                     .frame(minHeight: 32)
                     .buttonStyle(.plain)
             }
-            TrainingWeekStrip(store: store, tileHeight: 44)
+            TrainingWeekStrip(store: store, tileHeight: 44, hidesGoalMarks: goalMarksHidden)
         }
         .playfulCard(padding: 18)
     }
@@ -801,5 +915,31 @@ struct TrainingTabView: View {
         if calendar.isDateInYesterday(date) { return "gestern" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
         return days < 7 ? weekdayFormatter.string(from: date) : "vor \(days) T."
+    }
+}
+
+// MARK: - Teil 20
+
+/// "Wochenziel anheben oder Kraft reduzieren?" nach dem Übernehmen eines Lauf-Ziels.
+private struct WeeklyGoalQuestion {
+    let runs: Int
+    let strength: Int
+    let weekly: Int
+
+    var total: Int { runs + strength }
+}
+
+/// Pfirsich-Halo um die neue Ziel-Zeile (1,6 s).
+private struct GoalRowHalo: View {
+    @State private var faded = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .strokeBorder(AppPalette.accentCoral.opacity(faded ? 0 : 0.9), lineWidth: 2)
+            .shadow(color: AppPalette.accentCoral.opacity(faded ? 0 : 0.6), radius: faded ? 24 : 6)
+            .allowsHitTesting(false)
+            .onAppear {
+                withAnimation(.easeOut(duration: 1.6)) { faded = true }
+            }
     }
 }

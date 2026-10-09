@@ -12,6 +12,8 @@ enum PremiumScreen: Identifiable, Equatable {
     case nutritionGoals, nutritionTrends
     /// Teil 21: AyriAge-Seite (Details der AyriAge-Karte auf "Heute").
     case age
+    /// Teil 20: Ziel-Detail (aus "Mein Ziel" auf Heute).
+    case goal(UUID)
 
     var id: String {
         switch self {
@@ -27,6 +29,7 @@ enum PremiumScreen: Identifiable, Equatable {
         case .age: return "age"
         case .nutritionGoals: return "nutrition-goals"
         case .nutritionTrends: return "nutrition-trends"
+        case .goal(let id): return "goal-" + id.uuidString
         }
     }
 }

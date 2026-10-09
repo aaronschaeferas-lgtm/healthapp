@@ -93,7 +93,10 @@ struct GoalPlanSession: Codable, Identifiable, Equatable {
 
     var isRunning: Bool { kind != "strength" }
 
-    var icon: String {
+    var icon: String { Self.icon(kind: kind) }
+    var color: Color { Self.color(kind: kind) }
+
+    static func icon(kind: String) -> String {
         switch kind {
         case "interval", "tempo": return "bolt.fill"
         case "long": return "figure.run"
@@ -104,12 +107,11 @@ struct GoalPlanSession: Codable, Identifiable, Equatable {
         }
     }
 
-    var color: Color {
+    static func color(kind: String) -> Color {
         switch kind {
         case "interval", "tempo": return AppPalette.fillSuccess
         case "long": return AppPalette.accentCoral
-        case "test": return AppPalette.gold
-        case "race": return AppPalette.gold
+        case "test", "race": return AppPalette.gold
         case "strength": return AppPalette.fillSuccess
         default: return AppPalette.accentBlue
         }
@@ -190,6 +192,8 @@ struct TrainingGoal: Codable, Identifiable, Equatable {
     /// Kalendertermin zum Datum anlegen (beim Übernehmen).
     var addToCalendar = true
     var archived = false
+    /// Angelegter Kalendertermin (neue Felder bleiben optional, damit gespeicherte Ziele lesbar bleiben).
+    var calendarEventID: String?
 
     /// "10 km unter 55:00", "Bankdrücken 100 kg", "10 Klimmzüge".
     var title: String {
@@ -245,11 +249,83 @@ struct TrainingGoal: Codable, Identifiable, Equatable {
         return Calendar.current.date(byAdding: .day, value: -(planWeeks - n) * 7, to: last) ?? last
     }
 
+    /// Tag einer Plan-Einheit (Wochentag 1 = Mo … 7 = So in Plan-Woche `week`).
+    func day(of session: GoalPlanSession, week: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: session.weekday - 1, to: weekStart(week)) ?? weekStart(week)
+    }
+
+    // MARK: Fortschritt
+
+    /// Aktuelle Prognose: letzter Verlaufswert, sonst der Stand beim Anlegen.
+    var prediction: Double? { history.last?.value ?? startValue }
+
+    /// Ideallinie: linear vom Startwert (beim Anlegen) bis zum Ziel am Ziel-Datum.
+    func ideal(at day: Date) -> Double? {
+        guard let start = startValue, let target = targetValue else { return nil }
+        let total = date.timeIntervalSince(createdAt)
+        guard total > 0 else { return target }
+        let share = min(max(day.timeIntervalSince(createdAt) / total, 0), 1)
+        return start + (target - start) * share
+    }
+
+    /// Lauf: kleinere Zeit ist besser; Kraft/Eigenes: größerer Wert.
+    var lowerIsBetter: Bool { kind == .run }
+
+    /// Status-Pille: Prognose gegen die Ideallinie (> 1 % besser vorne, ± 1 % im Plan, bis 3 % knapp).
+    func status(at day: Date = Date()) -> GoalStatus? {
+        guard let prediction, let ideal = ideal(at: day), ideal > 0 else { return nil }
+        let worse = (lowerIsBetter ? prediction - ideal : ideal - prediction) / ideal * 100
+        if worse < -1 { return .ahead }
+        if worse <= 1 { return .onTrack }
+        if worse <= 3 { return .close }
+        return .behind
+    }
+
+    /// Wert im Format des Ziels ("57:00", "92,5 kg", "8").
+    func formatted(_ value: Double) -> String {
+        switch kind {
+        case .run: return GoalFormat.time(value)
+        case .strength: return GoalFormat.kg((value * 2).rounded() / 2)
+        case .custom: return GoalFormat.number(value)
+        }
+    }
+
     /// Plan-Woche (1 …) eines Tages, nil vor bzw. nach dem Plan.
     func planWeek(for day: Date) -> Int? {
         let days = Calendar.current.dateComponents([.day], from: WeekPlan.weekStart(of: day), to: WeekPlan.weekStart(of: date)).day ?? 0
         let n = planWeeks - Int((Double(days) / 7).rounded())
         return n >= 1 && n <= planWeeks ? n : nil
+    }
+}
+
+/// Status-Pille (Teil 20, Abschnitt 8).
+enum GoalStatus {
+    case ahead, onTrack, close, behind
+
+    var title: String {
+        switch self {
+        case .ahead: return "Vorne"
+        case .onTrack: return "Im Plan"
+        case .close: return "Knapp"
+        case .behind: return "Hinter Plan"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .ahead: return "arrow.up.right"
+        case .onTrack: return "checkmark"
+        case .close: return "minus"
+        case .behind: return "arrow.down.right"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .ahead, .onTrack: return AppPalette.fillSuccess
+        case .close: return AppPalette.age
+        case .behind: return AppPalette.accentRed
+        }
     }
 }
 
@@ -295,6 +371,14 @@ enum GoalFormat {
         let components = Calendar.current.dateComponents([.day, .month], from: date)
         return "\(WeekPlan.weekdayShort(date)), \(components.day ?? 1). \(months[max(0, min(11, (components.month ?? 1) - 1))])"
     }
+
+    /// "6. Dez".
+    static func dateShort(_ date: Date) -> String {
+        let components = Calendar.current.dateComponents([.day, .month], from: date)
+        return "\(components.day ?? 1). \(monthsShort[max(0, min(11, (components.month ?? 1) - 1))])"
+    }
+
+    static let weekdayLong = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 
     /// "So, 6. Dez".
     static func dayShort(_ date: Date) -> String {

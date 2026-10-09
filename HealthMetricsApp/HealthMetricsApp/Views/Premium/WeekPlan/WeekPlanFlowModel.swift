@@ -130,6 +130,11 @@ final class WeekPlanFlowModel: ObservableObject {
     /// Einheit ändern (Tag, Zeit, Dauer, Vorlage).
     func update(_ session: WeekPlan.Session) {
         guard var plan, let index = plan.sessions.firstIndex(where: { $0.id == session.id }) else { return }
+        // Teil 20: Schlüssel-Einheiten aus dem Ziel-Plan bleiben, wo sie sind.
+        guard !plan.sessions[index].isLockedKey else {
+            Feedback.play(.error)
+            return
+        }
         plan.sessions[index] = session
         commit(plan)
     }
@@ -139,6 +144,10 @@ final class WeekPlanFlowModel: ObservableObject {
         guard first != second, var plan,
               let a = plan.sessions.firstIndex(where: { $0.id == first }),
               let b = plan.sessions.firstIndex(where: { $0.id == second }) else { return }
+        guard !plan.sessions[a].isLockedKey, !plan.sessions[b].isLockedKey else {
+            Feedback.play(.error)
+            return
+        }
         let date = plan.sessions[a].date
         plan.sessions[a].date = plan.sessions[b].date
         plan.sessions[b].date = date
@@ -186,6 +195,7 @@ final class WeekPlanFlowModel: ObservableObject {
         plan.reminds = reminds
         plan.preparesPlanner = preparesPlanner
         plan.adoptedAt = Date()
+        plan.goalOnly = nil
         Feedback.play(.plan)
         // Neu übernommen (z.B. nach erneutem Planen): alte Kalendereinträge derselben Woche ersetzen.
         if let previous = WeekPlanStorage.load(weekStart: plan.weekStart) {

@@ -119,6 +119,8 @@ struct DashboardView: View {
 
     // Wochenplanung (Teil 10)
     @ObservedObject var weekPlans = WeekPlanStore.shared
+    /// Teil 20: Ziele (Bereich "Mein Ziel", Ziel-Detail).
+    @ObservedObject var goalStore = GoalStore.shared
     @ObservedObject var notifications = NotificationRouter.shared
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
@@ -435,7 +437,11 @@ struct DashboardView: View {
             .preferredColorScheme(.dark)
         }
         // Pausen geändert → Erinnerungen (Los-Check, Abend, Training, Sonntag) neu planen.
-        .onChange(of: pauseStore.revision) { _, _ in reschedulePauseDependentReminders() }
+        .onChange(of: pauseStore.revision) { _, _ in
+            // Teil 20: An Pausen-Tagen stehen keine Ziel-Einheiten.
+            GoalSchedule.syncCurrentWeek()
+            reschedulePauseDependentReminders()
+        }
         .sheet(item: $detectedSheet) { request in
             DetectedWorkoutSheet(
                 candidate: request.candidate, initialType: request.type, store: trainingStore,
@@ -459,6 +465,8 @@ struct DashboardView: View {
             await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
             let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
             await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
+            // Teil 20: Ziel-Einheiten der laufenden Woche in den Wochenplan.
+            GoalSchedule.syncCurrentWeek()
         }
         .onAppear {
             askModel.configure(
@@ -503,6 +511,7 @@ struct DashboardView: View {
             guard phase == .active else { return }
             now = Date()
             fitnessBriefingStore.expireIfStale()
+            GoalSchedule.syncCurrentWeek(now: now)
             // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
             if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
                 beginLaunch(Self.launchMode(planner: plannerStore, now: now))

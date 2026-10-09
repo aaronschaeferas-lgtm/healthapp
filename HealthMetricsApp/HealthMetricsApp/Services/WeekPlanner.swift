@@ -39,6 +39,11 @@ struct WeekPlanInput {
     var bufferMin = 30
     /// Termintitel an AyriAI senden (Datenschutz-Schalter, Standard aus).
     var sendTitles = false
+    /// Teil 20: feste Einheiten aus dem Ziel-Plan – zählen zum Wochenziel, Kraft und Rest kommen drumherum.
+    var fixed: [WeekPlan.Session] = []
+
+    /// Einheiten, die noch zu planen sind (Wochenziel minus feste Ziel-Einheiten).
+    var openSessionCount: Int { max(0, min(7, sessionsPerWeek) - fixed.count) }
 
     var strengthTemplates: [Template] { templates.filter { $0.type == .kraft } }
     var cardioTemplates: [Template] { templates.filter { $0.type.group == .cardio } }
@@ -185,7 +190,7 @@ enum WeekPlanner {
             calendarEntries.append(entry)
         }
 
-        let context: [String: Any] = [
+        var context: [String: Any] = [
             "week": ["kw": Calendar(identifier: .iso8601).component(.weekOfYear, from: input.weekStart), "start": dayString(input.weekStart), "end": dayString(end)],
             "goals": goals,
             "routines": routines,
@@ -194,6 +199,13 @@ enum WeekPlanner {
             "strength": ["stagnating": input.stagnating, "lastSessionPerTemplate": lastPerTemplate],
             "calendar": input.busy == nil ? "kein Zugriff – Zeiten frei wählbar" as Any : calendarEntries as Any,
         ]
+        if !input.fixed.isEmpty {
+            context["fixedSessions"] = input.fixed.map { session -> [String: Any] in
+                ["date": dayString(session.date), "start": session.startText, "durationMin": session.durationMin,
+                 "type": typeKey(session.type), "title": session.template, "key": session.goal?.key ?? false]
+            }
+            context["sessionsToPlan"] = input.openSessionCount
+        }
         guard let data = try? JSONSerialization.data(withJSONObject: context, options: [.sortedKeys]),
               let text = String(data: data, encoding: .utf8) else { return "{}" }
         return text
@@ -222,6 +234,15 @@ enum WeekPlanner {
         "restDays": [{"date": "YYYY-MM-DD", "reason": "..."}], "extras": [{"date": "YYYY-MM-DD", "kind": "walk", "start": "HH:MM", "durationMin": 20}], \
         "rules": ["..."], "plannedLoad": [0, 0, 0, 0, 0, 0, 0]}
         """
+        if !input.fixed.isEmpty {
+            text += """
+
+            Feste Einheiten: "fixedSessions" kommen aus dem Ziel-Plan des Nutzers und stehen schon fest – nicht \
+            in "sessions" wiederholen. Sie zählen zum Wochenziel; plane genau "sessionsToPlan" weitere Einheiten \
+            an anderen Tagen. Keine harte Kraft (vor allem Beine) am Tag vor oder nach einer festen Einheit mit \
+            "key": true.
+            """
+        }
         if let instruction = wish?.instruction {
             text += "\n\nZusätzlicher Wunsch des Nutzers: \(instruction)"
         }
@@ -281,9 +302,12 @@ enum WeekPlanner {
         }
 
         var sessions: [WeekPlan.Session] = []
-        for raw in rawSessions {
+        // Teil 20: Tage mit festen Ziel-Einheiten bleiben frei; mehr als nötig wird nicht übernommen.
+        let fixedDays = input.fixed.map(\.date)
+        for raw in rawSessions where input.fixed.isEmpty || sessions.count < input.openSessionCount {
             guard let date = day(raw["date"]),
                   let start = (raw["start"] as? String).flatMap(WeekPlan.minutes),
+                  !fixedDays.contains(where: { Calendar.current.isDate($0, inSameDayAs: date) }),
                   !sessions.contains(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }) else { continue }
             let type = workoutType(raw["type"] as? String ?? "kraft")
             let duration = min(max(number(raw["durationMin"]) ?? 45, 10), 150)
@@ -301,6 +325,7 @@ enum WeekPlanner {
             }
             sessions.append(session)
         }
+        sessions += input.fixed
         guard !sessions.isEmpty else { return nil }
 
         let restDays: [WeekPlan.RestDay] = ((json["restDays"] as? [[String: Any]]) ?? []).compactMap { raw in
@@ -509,7 +534,14 @@ enum WeekPlanner {
 
     /// Regelbasierter Plan in derselben Struktur, wenn die KI nicht erreichbar ist.
     static func fallback(_ input: WeekPlanInput, wish: WeekPlanWish?) -> WeekPlan {
-        let count = max(1, min(7, input.sessionsPerWeek))
+        // Teil 20: feste Ziel-Einheiten zählen mit – ohne sie mindestens eine Einheit.
+        let count = input.fixed.isEmpty ? max(1, min(7, input.sessionsPerWeek)) : input.openSessionCount
+        let fixedIndices = Set(input.fixed.compactMap { session in
+            input.days.firstIndex { Calendar.current.isDate($0, inSameDayAs: session.date) }
+        })
+        let keyIndices = Set(input.fixed.filter(\.isHard).compactMap { session in
+            input.days.firstIndex { Calendar.current.isDate($0, inSameDayAs: session.date) }
+        })
         let shorter = wish == .shorter
         let preferred: [ClosedRange<Int>] = wish == .mornings ? [6 * 60...8 * 60 + 30] : input.preferredTimes
 
@@ -518,17 +550,23 @@ enum WeekPlanner {
             ? [WeekPlanInput.Template(name: "Ganzkörper", type: .kraft, exerciseNames: [])]
             : sortedRotation(input.strengthTemplates)
         let cardioTemplate = input.cardioTemplates.first ?? WeekPlanInput.Template(name: "Laufen locker", type: .laufen, exerciseNames: [])
-        var cardioBudget = count >= 3 ? 1 : 0
+        // Mit Ziel-Läufen ist die Ausdauer schon abgedeckt.
+        let fixedCardio = input.fixed.contains { $0.type.group == .cardio }
+        var cardioBudget = count >= 3 && !fixedCardio ? 1 : 0
         if wish == .moreCardio { cardioBudget = min(count, cardioBudget + 1) }
         var strengthBudget = count - cardioBudget
 
-        // Tage verteilen: möglichst gleichmäßig, Tage mit ganztägigen Terminen zuletzt.
-        let order = [0, 3, 6, 1, 4, 2, 5]
-        let ranked = order.sorted { lhs, rhs in
-            let l = input.busyDay(input.days[lhs])?.allDayTitles.isEmpty == false
-            let r = input.busyDay(input.days[rhs])?.allDayTitles.isEmpty == false
-            return !l && r
+        // Tage verteilen: möglichst gleichmäßig, Tage mit ganztägigen Terminen und Tage direkt neben einer
+        // Schlüssel-Einheit aus dem Ziel-Plan zuletzt; Tage mit festen Ziel-Einheiten bleiben frei.
+        let order = [0, 3, 6, 1, 4, 2, 5].filter { !fixedIndices.contains($0) }
+        func penalty(_ index: Int) -> Int {
+            var value = input.busyDay(input.days[index])?.allDayTitles.isEmpty == false ? 2 : 0
+            if keyIndices.contains(index - 1) || keyIndices.contains(index + 1) { value += 1 }
+            return value
         }
+        let ranked = order.enumerated().sorted { lhs, rhs in
+            penalty(lhs.element) != penalty(rhs.element) ? penalty(lhs.element) < penalty(rhs.element) : lhs.offset < rhs.offset
+        }.map { $0.element }
         var chosen: [Int] = []
         for index in ranked where chosen.count < count {
             let duration = shorter ? 45 : 60
@@ -544,7 +582,8 @@ enum WeekPlanner {
         for index in chosen {
             let day = input.days[index]
             let busy = input.busyDay(day)
-            let adjacentHard = previousHardIndex.map { index - $0 == 1 } ?? false
+            let adjacentHard = (previousHardIndex.map { index - $0 == 1 } ?? false)
+                || keyIndices.contains(index - 1) || keyIndices.contains(index + 1)
             let useStrength = strengthBudget > 0 && (!adjacentHard || cardioBudget == 0)
             let template = useStrength ? strength[rotation % strength.count] : cardioTemplate
             let duration = useStrength ? (shorter ? 45 : min(60, input.maxSessionMin)) : (shorter ? 30 : 40)
@@ -580,6 +619,7 @@ enum WeekPlanner {
             }
         }
 
+        sessions = (sessions + input.fixed).sorted { $0.start < $1.start }
         var plan = WeekPlan(
             weekStart: input.weekStart,
             headline: defaultHeadline(sessions.count),
@@ -620,6 +660,9 @@ enum WeekPlanner {
 
     static func defaultRules(_ plan: WeekPlan, input: WeekPlanInput) -> [String] {
         var rules = ["Harte Tage nie hintereinander – zwischen zwei Krafteinheiten liegt mindestens ein Tag."]
+        if !input.fixed.isEmpty {
+            rules.append("Deine Ziel-Einheiten stehen fest und zählen zum Wochenziel – Kraft liegt nicht direkt neben einem Schlüssel-Lauf.")
+        }
         if input.busy != nil {
             rules.append("Einheiten nur in freien Zeiten, mit \(input.bufferMin) Min. Puffer zu deinen Terminen.")
         }

@@ -83,7 +83,8 @@ extension DashboardView {
             busy: nil,
             preferredTimes: preferred,
             lastWeekLoad: strain.isEmpty ? nil : strain.suffix(7).reduce(0) { $0 + $1.strainScore },
-            sendTitles: sendEventTitles
+            sendTitles: sendEventTitles,
+            fixed: GoalSchedule.fixedSessions(weekStart: weekStart, now: now)
         )
     }
 }

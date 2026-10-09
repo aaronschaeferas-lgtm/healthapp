@@ -6,6 +6,8 @@ import SwiftUI
 /// Ein Bereich der Startseite.
 enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
     case tagesform, ziele, vital, training, ayriage, deintag
+    /// Teil 20: "Mein Ziel" (nur sichtbar, solange ein Ziel aktiv ist).
+    case ziel
 
     var id: String { rawValue }
 
@@ -25,6 +27,7 @@ enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
         case .training: return LayoutSection(rawValue, "Training", "Woche kompakt (alles Weitere im Tab)", "dumbbell", AppPalette.age, .weekBars)
         case .ayriage: return LayoutSection(rawValue, "AyriAge", "Biologisches Alter · Details", "hourglass", AppPalette.gold, .number)
         case .deintag: return LayoutSection(rawValue, "Dein Tag", "Nächster Termin & Top 3", "checklist", AppPalette.lilac, .lines)
+        case .ziel: return LayoutSection(rawValue, "Mein Ziel", "Countdown, Prognose, heute laut Plan", "flag", AppPalette.accentCoral, .chart)
         }
     }
 }
@@ -167,6 +170,19 @@ final class LayoutStore: ObservableObject {
 
     /// "4 von 6".
     func countText(_ page: LayoutPage) -> String { "\(order(page).count) von \(page.catalog.count)" }
+
+    /// Teil 20: Beim ersten Ziel "Mein Ziel" direkt nach Tagesform einfügen (einmalig – wer den Bereich
+    /// später entfernt, bekommt ihn nicht ungefragt zurück).
+    func insertGoalSectionIfNeeded() {
+        let flag = "hm.goals.homeSectionInserted"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        UserDefaults.standard.set(true, forKey: flag)
+        var current = order(.home)
+        guard !current.contains(HomeSectionID.ziel.rawValue) else { return }
+        let index = current.firstIndex(of: HomeSectionID.tagesform.rawValue).map { $0 + 1 } ?? 0
+        current.insert(HomeSectionID.ziel.rawValue, at: index)
+        save(.home, current)
+    }
 
     func save(_ page: LayoutPage, _ newOrder: [String]) {
         let cleaned = Self.cleaned(newOrder, page: page)

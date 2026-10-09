@@ -20,16 +20,23 @@ struct WeekPlan: Codable, Equatable {
         var reason: String
         var status: Status = .planned
         var calendarEventID: String?
+        /// Teil 20: Einheit aus einem Ziel-Plan – fest im Wochenplan (Schloss); Schlüssel-Einheiten lassen
+        /// sich nicht verschieben, lockere schon.
+        var goal: GoalLink?
 
         var start: Date { date.addingTimeInterval(Double(startMinutes) * 60) }
         var end: Date { start.addingTimeInterval(Double(durationMin) * 60) }
         var endMinutes: Int { startMinutes + durationMin }
         var startText: String { WeekPlan.timeText(startMinutes) }
 
-        /// Harte Einheit: Kraft (nicht locker) oder HIIT – nie an zwei Tagen hintereinander.
+        /// Harte Einheit: Kraft (nicht locker), HIIT oder eine Schlüssel-Einheit aus dem Ziel-Plan – nie an
+        /// zwei Tagen hintereinander.
         var isHard: Bool {
-            (type == .kraft && intensity != .locker) || type == .hiit
+            (type == .kraft && intensity != .locker) || type == .hiit || goal?.key == true
         }
+
+        /// Schlüssel-Einheit eines Ziels: bleibt, wo sie ist.
+        var isLockedKey: Bool { goal?.key == true }
 
         /// Symbol wie in der Vorlage: Hantel, Läufer, Mobility.
         var icon: String {
@@ -39,6 +46,21 @@ struct WeekPlan: Codable, Equatable {
             default: return type.systemImage
             }
         }
+    }
+
+    /// Verbindung einer Einheit zum Ziel-Plan (Teil 20).
+    struct GoalLink: Codable, Equatable {
+        var goalID: UUID
+        /// `GoalPlanSession.id` – dieselbe Einheit wird nicht doppelt eingeplant.
+        var sessionID: UUID
+        /// Plan-Woche (1 …).
+        var week: Int
+        /// easy, interval, tempo, long, test, race, strength.
+        var kind: String
+        var key: Bool
+        /// "Zone 2 · ca. 6:20 /km".
+        var detail: String
+        var km: Double?
     }
 
     struct RestDay: Codable, Equatable {
@@ -70,6 +92,8 @@ struct WeekPlan: Codable, Equatable {
     /// Vom regelbasierten Fallback erstellt (keine Verbindung / Fehler).
     var offline = false
     var adoptedAt: Date?
+    /// Teil 20: nur aus dem Ziel-Plan angelegt (noch keine Wochenplanung) – "Woche planen" bleibt offen.
+    var goalOnly: Bool?
 
     // Optionen aus "Anpassen"
     var writesCalendar = true
@@ -250,7 +274,8 @@ final class WeekPlanStore: ObservableObject {
     /// Karte "Nächste Woche planen" zeigen: im Zeitfenster und noch kein Plan übernommen.
     func needsPlanning(now: Date = Date()) -> Date? {
         guard let weekStart = Self.planningWeekStart(now: now) else { return nil }
-        return plan(weekStart: weekStart)?.adoptedAt == nil ? weekStart : nil
+        guard let plan = plan(weekStart: weekStart) else { return weekStart }
+        return plan.adoptedAt == nil || plan.goalOnly == true ? weekStart : nil
     }
 
     /// Status der vergangenen Einheiten aus den tatsächlich absolvierten Workouts ableiten: am selben Tag

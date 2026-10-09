@@ -77,7 +77,10 @@ extension DashboardView {
     /// Bereiche in der gespeicherten Reihenfolge (Teil 15). Die Kontext-Karten (Woche planen, Routine-Kästen,
     /// Rückblick, Check-in) hängen immer über dem ersten sichtbaren Bereich.
     var homeSections: [FocusSection] {
-        layouts.homeOrder.enumerated().map { index, id -> FocusSection in
+        // Teil 20: "Mein Ziel" nur mit aktivem Ziel.
+        let filtered = layouts.homeOrder.filter { $0 != .ziel || !goalStore.active.isEmpty }
+        let order = filtered.isEmpty ? [HomeSectionID.tagesform] : filtered
+        return order.enumerated().map { index, id -> FocusSection in
             FocusSection(id.title, color: id.color, standalone: id == .tagesform) {
                 VStack(alignment: .leading, spacing: 16) {
                     if index == 0 {
@@ -138,6 +141,13 @@ extension DashboardView {
             HomeAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
                 .cardFrame("today/screen-age")
                 .tourTarget(.ageSection)
+        case .ziel:
+            VStack(spacing: 12) {
+                ForEach(goalStore.active.sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }) { goal in
+                    GoalHomeCard(goal: goal, onOpen: { openScreen(.goal(goal.id)) }, onStart: startGoalSession)
+                        .cardFrame("today/screen-goal-" + goal.id.uuidString)
+                }
+            }
         case .deintag:
             HomeDayCard(
                 planner: plannerStore,
@@ -161,6 +171,13 @@ extension DashboardView {
             onSaveWeight: { kg in await viewModel.saveWeight(kg) },
             onOpenNutrition: openNutritionTab
         )
+    }
+
+    /// Teil 20: Ziel-Einheit von heute starten (Cardio-Setup bzw. Training starten).
+    func startGoalSession(_ session: WeekPlan.Session) {
+        let training = ActiveWorkoutController.shared
+        training.open()
+        if !session.type.isStrength { training.showSetup(session.type) }
     }
 
     /// Sonntagsablauf: aus dem Wochenrückblick direkt in die Wochenplanung.
@@ -462,6 +479,18 @@ extension DashboardView {
                 store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
                 onClose: close
             )
+        case .goal(let id):
+            if let goal = goalStore.goals.first(where: { $0.id == id }), let plan = goal.plan {
+                GoalPlanView(
+                    goal: goal, plan: plan, strengthDays: GoalMath.strengthDays(history: trainingStore.history),
+                    onBack: close,
+                    onDelete: {
+                        close()
+                        withAnimation(.premium(0.5)) { GoalSchedule.remove(goal) }
+                    },
+                    closeSymbol: "chevron.left"
+                )
+            }
         case .age:
             // Teil 21: AyriAge-Seite als Unterseite von "Heute" (bisher eigener Tab).
             BodyAgeView(

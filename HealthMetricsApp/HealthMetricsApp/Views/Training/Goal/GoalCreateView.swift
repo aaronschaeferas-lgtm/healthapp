@@ -8,8 +8,10 @@ import SwiftUI
 struct GoalFlowView: View {
     @ObservedObject var store: TrainingAvatarStore
     let maxHeartRate: Double
-    /// "Plan übernehmen": Ziel mit Plan (noch nicht gespeichert).
+    /// "Plan übernehmen": Ziel mit Plan speichern (Wochenplan, Startseite, Kalender).
     let onAdopt: (TrainingGoal) -> Void
+    /// Hinzufügen-Animation fertig → Ablauf schließen.
+    let onFinished: () -> Void
     let onClose: () -> Void
 
     private enum Step { case form, loading, plan }
@@ -50,7 +52,7 @@ struct GoalFlowView: View {
                         adopted.plan = plan
                         adopted.createdAt = Date()
                         onAdopt(adopted)
-                    })
+                    }, onAdoptFinished: onFinished)
                     .transition(.opacity)
                 }
             }

@@ -257,6 +257,8 @@ private struct WorkoutMiniRow: View {
 struct TrainingWeekStrip: View {
     @ObservedObject var store: TrainingAvatarStore
     var tileHeight: CGFloat = 52
+    /// Teil 20: Ziel-Einheiten noch verbergen (sie ploppen nach dem Übernehmen auf).
+    var hidesGoalMarks = false
     /// Wochenplan (Teil 10) für die geplanten Tage.
     @ObservedObject private var weekPlans = WeekPlanStore.shared
 
@@ -275,8 +277,11 @@ struct TrainingWeekStrip: View {
         return (0..<7).compactMap { offset -> DayState? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
             let type = sessions.first { calendar.isDate($0.date, inSameDayAs: day) }?.type
-            let planned = plan?.sessions(on: day).first?.type
-            return DayState(label: Self.weekdaySymbols[offset], type: type, planned: planned,
+            // Teil 20: Ziel-Einheiten zuerst (Pfirsich), sonst die erste geplante Einheit.
+            let daySessions = (plan?.sessions(on: day) ?? []).filter { !hidesGoalMarks || $0.goal == nil }
+            let first = daySessions.first { $0.goal != nil } ?? daySessions.first
+            return DayState(label: Self.weekdaySymbols[offset], type: type, planned: first?.type,
+                            plannedGoalKind: first?.goal?.kind,
                             isToday: calendar.isDate(day, inSameDayAs: today), isFuture: day > today)
         }
     }
@@ -285,6 +290,8 @@ struct TrainingWeekStrip: View {
         let label: String
         let type: WorkoutType?
         let planned: WorkoutType?
+        /// Art der Ziel-Einheit (Teil 20), falls die geplante Einheit aus dem Ziel-Plan kommt.
+        let plannedGoalKind: String?
         let isToday: Bool
         let isFuture: Bool
     }
@@ -316,13 +323,21 @@ struct TrainingWeekStrip: View {
                 .overlay(shape.strokeBorder(type.color.opacity(0.4), lineWidth: 1))
                 .shadow(color: type.color.opacity(0.14), radius: 7)
         } else if let planned = day.planned, day.isFuture || day.isToday {
-            // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe.
-            Image(systemName: planned.systemImage)
+            // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe; Ziel-Einheiten in Pfirsich mit Punkt.
+            let goalKind = day.plannedGoalKind
+            let color = goalKind == nil ? planned.color : AppPalette.accentCoral
+            Image(systemName: goalKind.map { GoalPlanSession.icon(kind: $0) } ?? planned.systemImage)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(planned.color.opacity(0.75))
+                .foregroundStyle(color.opacity(0.75))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(planned.color.opacity(0.05), in: shape)
-                .overlay(shape.strokeBorder(planned.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                .background(color.opacity(0.05), in: shape)
+                .overlay(shape.strokeBorder(color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                .overlay(alignment: .bottom) {
+                    if goalKind != nil {
+                        Circle().fill(AppPalette.accentCoral).frame(width: 5, height: 5).padding(.bottom, 5)
+                    }
+                }
+                .transition(.scale(scale: 0.5).combined(with: .opacity))
         } else if day.isToday {
             PulsingDot(color: AppPalette.fillSuccess, size: 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

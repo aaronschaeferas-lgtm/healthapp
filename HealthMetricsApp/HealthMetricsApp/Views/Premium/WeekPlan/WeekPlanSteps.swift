@@ -490,18 +490,28 @@ struct WeekPlanAdjustStep: View {
                         .monospacedDigit()
                 }
                 Spacer(minLength: 6)
-                Button("Ändern") { editing = session }
-                    .font(AppPalette.font(13, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .padding(.horizontal, 10)
-                    .frame(height: 32)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .buttonStyle(PlayfulPressStyle())
-                Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
-                    .frame(width: 24, height: 44)
-                    .accessibilityHidden(true)
+                if session.isLockedKey {
+                    // Teil 20: Schlüssel-Einheit aus dem Ziel-Plan – fest.
+                    Label("Ziel · fest", systemImage: "lock.fill")
+                        .font(AppPalette.font(12, .bold))
+                        .foregroundStyle(AppPalette.accentCoral)
+                        .padding(.horizontal, 10)
+                        .frame(height: 32)
+                        .background(AppPalette.accentCoral.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                } else {
+                    Button("Ändern") { editing = session }
+                        .font(AppPalette.font(13, .bold))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .padding(.horizontal, 10)
+                        .frame(height: 32)
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .buttonStyle(PlayfulPressStyle())
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppPalette.textMuted)
+                        .frame(width: 24, height: 44)
+                        .accessibilityHidden(true)
+                }
             }
             if let issue = model.issues[session.id] {
                 HStack(spacing: 6) {
@@ -531,7 +541,7 @@ struct WeekPlanAdjustStep: View {
             return true
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAction(named: "Ändern") { editing = session }
+        .accessibilityAction(named: "Ändern") { if !session.isLockedKey { editing = session } }
     }
 
     private var wishChips: some View {

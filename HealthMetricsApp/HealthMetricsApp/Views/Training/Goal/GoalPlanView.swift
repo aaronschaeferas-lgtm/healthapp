@@ -2,19 +2,35 @@ import SwiftUI
 
 /// Teil 20 · Der Plan (`3_plan.png`, `Ziel-Plan.dc.html`): Kopf mit Flagge, Wochenumfang je Woche in
 /// Phasenfarben (wachsen gestaffelt, Testläufe und Event darüber), die Einheiten dieser Woche mit
-/// "Schlüssel"-Etikett, Meilensteine, der AyriAI-Satz und "Plan übernehmen". Ohne `onAdopt` zeigt die Seite
-/// den gespeicherten Plan eines aktiven Ziels (mit "Ziel entfernen").
+/// "Schlüssel"-Etikett, Meilensteine, der AyriAI-Satz und "Plan übernehmen" mit der Hinzufügen-Animation
+/// (`4a–4d`, `Ziel-Plan-Uebernehmen.dc.html`): Button federt, schrumpft zum Kreis mit Spinner (hier wird
+/// gespeichert), Haken mit Konfetti, danach `GoalAdoptStage`. Ein Tipp nach dem Haken springt zum Ende.
+/// Ohne `onAdopt` ist die Seite das Ziel-Detail: Prognose-Verlauf, Status, Plan (mit "Ziel entfernen").
 struct GoalPlanView: View {
     let goal: TrainingGoal
     let plan: GoalPlan
     let strengthDays: [Int]
     let onBack: () -> Void
+    /// "Plan übernehmen": speichern und Wochenplan abgleichen.
     var onAdopt: (() -> Void)? = nil
+    /// Hinzufügen-Animation fertig (oder übersprungen).
+    var onAdoptFinished: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
+    /// Ziel-Detail: "xmark" als Vollbild-Blatt, "chevron.left" als Unterseite im Stapel.
+    var closeSymbol = "xmark"
+
+    private enum AdoptPhase: Int, Comparable {
+        case idle, saving, saved, stage
+        static func < (lhs: AdoptPhase, rhs: AdoptPhase) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var weekPlans = WeekPlanStore.shared
     @State private var appeared = false
     @State private var confirmingDelete = false
+    @State private var adoptPhase: AdoptPhase = .idle
+    @State private var pressing = false
+    @State private var adoptDone = false
 
     private static let peach = AppPalette.accentCoral
 
@@ -30,10 +46,41 @@ struct GoalPlanView: View {
     var body: some View {
         ZStack {
             ScreenGlow(colors: (Self.peach.opacity(0.16), AppPalette.fillSuccess.opacity(0.06)))
+            if adoptPhase >= .stage {
+                VStack(spacing: 0) {
+                    topBar.padding(.horizontal, 16)
+                    GoalAdoptStage(goal: goal, plan: plan, strengthDays: strengthDays, onFinished: finishAdopt)
+                }
+                .transition(.opacity)
+            } else {
+                planScroll
+                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .offset(y: -24))))
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if onAdopt != nil { adoptButton }
+        }
+        // Nach dem Haken: Tipp irgendwo → Endzustand.
+        .simultaneousGesture(TapGesture().onEnded {
+            if adoptPhase >= .saved { finishAdopt() }
+        })
+        .onAppear { appeared = true }
+        .confirmationDialog("Ziel „\(goal.title)“ entfernen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Entfernen", role: .destructive) { onDelete?() }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Der Plan wird gelöscht. Bisherige Workouts bleiben erhalten.")
+        }
+    }
+
+    private var planScroll: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     topBar
                     hero.appear(1, appeared, reduceMotion)
+                    if onAdopt == nil {
+                        progressCard.appear(2, appeared, reduceMotion)
+                    }
                     volumeCard.appear(2, appeared, reduceMotion)
                     if let week = plan.weeks.first(where: { $0.n == currentWeek }) {
                         weekCard(week).appear(3, appeared, reduceMotion)
@@ -48,17 +95,6 @@ struct GoalPlanView: View {
                 .padding(.bottom, 32)
             }
             .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom) {
-                if onAdopt != nil { adoptButton }
-            }
-        }
-        .onAppear { appeared = true }
-        .confirmationDialog("Ziel „\(goal.title)“ entfernen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Entfernen", role: .destructive) { onDelete?() }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Der Plan wird gelöscht. Bisherige Workouts bleiben erhalten.")
-        }
     }
 
     // MARK: Kopf
@@ -75,8 +111,10 @@ struct GoalPlanView: View {
             }
             .padding(.horizontal, 52)
             HStack {
-                IconCircleButton(systemImage: onAdopt == nil ? "xmark" : "chevron.left",
-                                 accessibilityLabel: onAdopt == nil ? "Schließen" : "Zurück", action: onBack)
+                IconCircleButton(systemImage: onAdopt == nil ? closeSymbol : "chevron.left",
+                                 accessibilityLabel: onAdopt == nil && closeSymbol == "xmark" ? "Schließen" : "Zurück", action: onBack)
+                    .opacity(adoptPhase == .idle ? 1 : 0)
+                    .disabled(adoptPhase != .idle)
                 Spacer()
             }
         }
@@ -122,6 +160,33 @@ struct GoalPlanView: View {
             let sessions = plan.weeks.first?.sessions.count ?? 3
             return "\(day) · \(sessions) Einheit\(sessions == 1 ? "" : "en") pro Woche"
         }
+    }
+
+    // MARK: Fortschritt (Ziel-Detail)
+
+    private var progressCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                PremiumLabel(text: GoalText.forecastLabel(goal.kind))
+                Spacer()
+                GoalStatusPill(goal: goal)
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Text(goal.prediction.map(goal.formatted) ?? "–")
+                    .font(AppPalette.font(40, .light))
+                    .monospacedDigit()
+                    .foregroundStyle(Self.peach)
+                Spacer()
+                if let target = goal.targetValue {
+                    Text("Ziel \(goal.formatted(target))")
+                        .font(AppPalette.font(13.5, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(AppPalette.fillSuccess)
+                }
+            }
+            GoalProgressSection(goal: goal, chartHeight: 110)
+        }
+        .playfulCard(padding: 18)
     }
 
     // MARK: Wochenumfang
@@ -267,8 +332,10 @@ struct GoalPlanView: View {
                     .monospacedDigit()
                     .foregroundStyle(AppPalette.textMuted)
             }
+            let statuses = onAdopt == nil ? GoalSchedule.statuses(for: goal, week: week.n) : [:]
+            let _ = weekPlans.revision
             ForEach(week.sessions) { session in
-                sessionRow(session)
+                sessionRow(session, status: statuses[session.id])
             }
         }
         .playfulCard(padding: 18)
@@ -283,7 +350,7 @@ struct GoalPlanView: View {
         }
     }
 
-    private func sessionRow(_ session: GoalPlanSession) -> some View {
+    private func sessionRow(_ session: GoalPlanSession, status: WeekPlan.Session.Status? = nil) -> some View {
         HStack(spacing: 12) {
             Image(systemName: session.icon)
                 .font(.system(size: 15, weight: .semibold))
@@ -304,7 +371,21 @@ struct GoalPlanView: View {
                 }
             }
             Spacer(minLength: 6)
-            if session.key {
+            if status == .done {
+                Label("erledigt", systemImage: "checkmark")
+                    .font(AppPalette.font(11, .bold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+                    .padding(.horizontal, 9)
+                    .frame(height: 24)
+                    .background(AppPalette.fillSuccess.opacity(0.1), in: Capsule())
+            } else if status == .missed {
+                Text("verpasst")
+                    .font(AppPalette.font(11, .bold))
+                    .foregroundStyle(AppPalette.textMuted)
+                    .padding(.horizontal, 9)
+                    .frame(height: 24)
+                    .background(Color.white.opacity(0.06), in: Capsule())
+            } else if session.key {
                 let race = session.kind == "race"
                 let color = race ? AppPalette.gold : AppPalette.fillSuccess
                 Text(race ? "Ziel" : "Schlüssel")
@@ -390,20 +471,43 @@ struct GoalPlanView: View {
     // MARK: Aktionen
 
     private var adoptButton: some View {
-        Button {
-            Feedback.play(.press)
-            onAdopt?()
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy))
-                Text("Plan übernehmen").font(AppPalette.font(16.5, .heavy))
+        let morphed = adoptPhase >= .saving
+        return ZStack {
+            Button(action: startAdopt) {
+                ZStack {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy))
+                        Text("Plan übernehmen").font(AppPalette.font(16.5, .heavy))
+                    }
+                    .lineLimit(1)
+                    .opacity(morphed ? 0 : 1)
+                    if adoptPhase == .saving {
+                        ProgressView()
+                            .tint(AppPalette.bgApp)
+                            .transition(.opacity)
+                    }
+                    if adoptPhase >= .saved {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 22, weight: .heavy))
+                            .transition(.scale(scale: 0.3).combined(with: .opacity))
+                    }
+                }
+                .foregroundStyle(AppPalette.bgApp)
+                .frame(maxWidth: morphed ? 56 : .infinity)
+                .frame(height: 56)
+                .background(Self.peach, in: RoundedRectangle(cornerRadius: morphed ? 28 : 18, style: .continuous))
+                .shadow(color: Self.peach.opacity(adoptPhase >= .saved ? 0.45 : 0), radius: 22)
+                .scaleEffect(pressing ? 0.96 : 1)
             }
-            .foregroundStyle(AppPalette.bgApp)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(Self.peach, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .buttonStyle(.plain)
+            .disabled(adoptPhase != .idle)
+            .accessibilityLabel(adoptPhase >= .saved ? "Plan übernommen" : "Plan übernehmen")
+            if adoptPhase >= .saved && !reduceMotion {
+                GoalConfetti(colors: GoalPhase.allCases.map(\.color))
+                    .allowsHitTesting(false)
+            }
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.96))
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 8)
@@ -411,7 +515,41 @@ struct GoalPlanView: View {
             LinearGradient(colors: [AppPalette.bgApp.opacity(0), AppPalette.bgApp.opacity(0.92), AppPalette.bgApp],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
+                .opacity(adoptPhase >= .stage ? 0 : 1)
         )
+    }
+
+    /// 0,00 s federn · 0,70 s Kreis mit Spinner, speichern (mind. 300 ms) · ~1,32 s Haken + Konfetti ·
+    /// 1,35 s Wochenstreifen und Flüge (`GoalAdoptStage`).
+    private func startAdopt() {
+        guard adoptPhase == .idle else { return }
+        Feedback.play(.tick)
+        let motion = !reduceMotion
+        if motion { withAnimation(.spring(response: 0.22, dampingFraction: 0.6)) { pressing = true } }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if motion { withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { pressing = false } }
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            withAnimation(motion ? .timingCurve(0.65, 0, 0.35, 1, duration: 0.45) : .easeInOut(duration: 0.2)) {
+                adoptPhase = .saving
+            }
+            let saveStart = Date()
+            onAdopt?()
+            let remaining = max(0.3, 0.62 - Date().timeIntervalSince(saveStart))
+            try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+            withAnimation(motion ? .spring(response: 0.4, dampingFraction: 0.55) : .easeInOut(duration: 0.2)) {
+                adoptPhase = .saved
+            }
+            Feedback.play(.success)
+            try? await Task.sleep(nanoseconds: 40_000_000)
+            withAnimation(motion ? .premium(0.55) : .easeInOut(duration: 0.25)) { adoptPhase = .stage }
+        }
+    }
+
+    private func finishAdopt() {
+        guard !adoptDone else { return }
+        adoptDone = true
+        onAdoptFinished?()
     }
 
     private var deleteButton: some View {
