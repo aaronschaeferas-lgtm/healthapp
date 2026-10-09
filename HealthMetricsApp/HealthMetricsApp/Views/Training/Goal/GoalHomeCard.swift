@@ -210,7 +210,14 @@ struct GoalProgressChart: View {
         var target = Path()
         var targetY: CGFloat = 0
         var last: CGPoint?
+        /// Kraft: Entlastungswochen als blasse Streifen.
+        var deloads: [CGRect] = []
     }
+
+    /// Kraft: grüne Linie, gestrichelte Plan-Linie aus den Wochenwerten, Ziellinie in Champagner.
+    private var isStrength: Bool { goal.kind == .strength }
+    private var lineColor: Color { isStrength ? AppPalette.fillSuccess : AppPalette.accentCoral }
+    private var targetColor: Color { isStrength ? AppPalette.age : AppPalette.fillSuccess }
 
     var body: some View {
         GeometryReader { proxy in
@@ -223,14 +230,20 @@ struct GoalProgressChart: View {
 
     @ViewBuilder
     private func chart(_ layout: Layout, size: CGSize) -> some View {
-        let green = AppPalette.fillSuccess
+        let green = targetColor
         ZStack(alignment: .topLeading) {
+            ForEach(layout.deloads.indices, id: \.self) { index in
+                Rectangle()
+                    .fill(Color.white.opacity(0.045))
+                    .frame(width: layout.deloads[index].width, height: layout.deloads[index].height)
+                    .offset(x: layout.deloads[index].minX, y: layout.deloads[index].minY)
+            }
             layout.ideal
-                .stroke(Color.white.opacity(0.22), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [2, 4]))
+                .stroke(Color.white.opacity(isStrength ? 0.35 : 0.22), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: isStrength ? [4, 4] : [2, 4]))
             layout.target
                 .stroke(green.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             if let target = goal.targetValue {
-                Text("Ziel \(goal.formatted(target))")
+                Text(isStrength ? "\(goal.formatted(target)) · \(GoalFormat.dateShort(goal.date))" : "Ziel \(goal.formatted(target))")
                     .font(AppPalette.font(11.5, .heavy))
                     .monospacedDigit()
                     .foregroundStyle(green)
@@ -239,11 +252,11 @@ struct GoalProgressChart: View {
             }
             layout.line
                 .trim(from: 0, to: drawn || reduceMotion ? 1 : 0)
-                .stroke(AppPalette.accentCoral, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                .stroke(lineColor, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                 .animation(reduceMotion ? nil : .timingCurve(0.4, 0, 0.2, 1, duration: 1.2).delay(0.2), value: drawn)
             if let last = layout.last {
                 Circle()
-                    .fill(AppPalette.accentCoral)
+                    .fill(lineColor)
                     .frame(width: 11, height: 11)
                     .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 2))
                     .position(last)
@@ -274,6 +287,9 @@ struct GoalProgressChart: View {
         let points = self.points
         var values = points.map(\.value)
         if let target = goal.targetValue { values.append(target) }
+        // Kraft: Plan-Linie aus den Wochenwerten (geschätztes 1RM je Woche).
+        let planWeeks = isStrength ? (goal.plan?.weeks ?? []) : []
+        values += planWeeks.map(\.volume)
         guard let low = values.min(), let high = values.max() else { return layout }
         let range = max(high - low, abs(high) * 0.01, 0.0001)
         let bottom = low - range * 0.15
@@ -289,10 +305,20 @@ struct GoalProgressChart: View {
             layout.targetY = y(target)
             layout.target.move(to: CGPoint(x: 0, y: layout.targetY))
             layout.target.addLine(to: CGPoint(x: size.width, y: layout.targetY))
-            if let first = points.first {
+            if !planWeeks.isEmpty {
+                for (index, week) in planWeeks.enumerated() {
+                    let point = CGPoint(x: x(goal.weekStart(week.n).addingTimeInterval(3.5 * 86_400)), y: y(week.volume))
+                    if index == 0 { layout.ideal.move(to: point) } else { layout.ideal.addLine(to: point) }
+                }
+            } else if let first = points.first {
                 layout.ideal.move(to: CGPoint(x: x(first.date), y: y(first.value)))
                 layout.ideal.addLine(to: CGPoint(x: x(end), y: y(target)))
             }
+        }
+        for week in planWeeks where week.lighter && week.n != planWeeks.count {
+            let from = x(goal.weekStart(week.n))
+            let to = x(goal.weekStart(week.n).addingTimeInterval(7 * 86_400))
+            layout.deloads.append(CGRect(x: from, y: 0, width: max(2, to - from), height: size.height))
         }
         for (index, point) in points.enumerated() {
             let location = CGPoint(x: x(point.date), y: y(point.value))

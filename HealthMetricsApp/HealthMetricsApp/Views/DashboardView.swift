@@ -465,7 +465,8 @@ struct DashboardView: View {
             await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
             let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
             await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
-            // Teil 20: Ziel-Einheiten der laufenden Woche in den Wochenplan.
+            // Teil 20: abgelaufene Ziele ins Archiv, Ziel-Einheiten der laufenden Woche in den Wochenplan.
+            GoalLifecycle.expireOverdue()
             GoalSchedule.syncCurrentWeek(history: trainingStore.history)
         }
         .onAppear {
@@ -511,6 +512,7 @@ struct DashboardView: View {
             guard phase == .active else { return }
             now = Date()
             fitnessBriefingStore.expireIfStale()
+            GoalLifecycle.expireOverdue(now: now)
             GoalSchedule.syncCurrentWeek(now: now, history: trainingStore.history)
             // Mehr als 30 Min. im Hintergrund: wie ein Kaltstart (Splash bzw. am neuen Tag die Tour) + Neuladen.
             if launch == .idle, let backgroundedAt, now.timeIntervalSince(backgroundedAt) > 30 * 60 {
@@ -594,6 +596,20 @@ struct DashboardView: View {
             notifications.pendingTab = nil
             if screen != nil { close() }
             selectTab(target)
+        }
+        // Teil 20: Anpassungsvorschlag → Tab Training → Ziel-Detail.
+        .onReceive(notifications.$pendingGoalID) { id in
+            guard let id else { return }
+            notifications.pendingGoalID = nil
+            goalStore.request = .open(id)
+        }
+        // Teil 20: Ziel anlegen/öffnen (Einstellungen, Frag AyriAI, Ergebnis-Karte) → Tab Training.
+        .onChange(of: goalStore.request) { _, request in
+            guard request != nil else { return }
+            if showingSettings { closeSettings() }
+            if screen != nil { close() }
+            visitedTabs.insert(.training)
+            if tab != .training { selectTab(.training) }
         }
         // Teil 18/21: angetippte Erkennung → Tab Training mit "Training übernehmen".
         .onReceive(notifications.$pendingDetectedID) { id in

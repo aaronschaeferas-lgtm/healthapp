@@ -8,6 +8,8 @@ import SwiftUI
 struct GoalFlowView: View {
     @ObservedObject var store: TrainingAvatarStore
     let maxHeartRate: Double
+    /// Vorbelegung (Frag AyriAI, Einstellungen).
+    var preset: GoalPreset? = nil
     /// "Plan übernehmen": Ziel mit Plan speichern (Wochenplan, Startseite, Kalender).
     let onAdopt: (TrainingGoal) -> Void
     /// Hinzufügen-Animation fertig → Ablauf schließen.
@@ -70,6 +72,7 @@ struct GoalFlowView: View {
         exerciseOptions = Self.exercises(store: store)
         if let first = exerciseOptions.first { draft.exercise = first }
         draft.suggestTarget(history: store.history, maxHeartRate: maxHeartRate)
+        if let preset { draft.apply(preset, history: store.history, maxHeartRate: maxHeartRate) }
     }
 
     private func createPlan(current: Double?) {
@@ -168,6 +171,30 @@ struct GoalDraft: Equatable {
             targetSeconds = min(max((estimate.seconds * 0.95 / 30).rounded() * 30, timeRange.lowerBound), timeRange.upperBound)
         } else {
             targetSeconds = Self.defaultTarget(km: distanceKm)
+        }
+    }
+
+    /// Vorbelegung aus Frag AyriAI bzw. den Einstellungen übernehmen.
+    mutating func apply(_ preset: GoalPreset, history: [WorkoutSessionEntry], maxHeartRate: Double) {
+        kind = preset.kind
+        if let km = preset.distanceKm {
+            distanceKm = km
+            customDistance = !Self.distances.contains(km)
+            suggestTarget(history: history, maxHeartRate: maxHeartRate)
+        }
+        if let seconds = preset.targetSeconds { targetSeconds = min(max(seconds, timeRange.lowerBound), timeRange.upperBound) }
+        if let date = preset.date {
+            let range = Self.dateRange
+            self.date = min(max(date, range.lowerBound), range.upperBound)
+        }
+        if let name = preset.name { self.name = name }
+        if let exercise = preset.exercise {
+            self.exercise = exercise
+            suggestWeight(history: history)
+        }
+        if let kg = preset.targetKg {
+            targetKg = kg
+            targetReps = 1
         }
     }
 

@@ -120,6 +120,8 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
     @Published var pendingTab: RootTab?
     /// Teil 21: erkannte Einheit, deren "Training übernehmen" im Tab Training geöffnet werden soll.
     @Published var pendingDetectedID: String?
+    /// Teil 20: Ziel, dessen Detail im Tab Training geöffnet werden soll (Anpassungsvorschlag).
+    @Published var pendingGoalID: UUID?
     /// Schlüssel in `userInfo` für den Ziel-Tab (Rohwert von `RootTab`).
     static let tabKey = "hm.tab"
 
@@ -155,6 +157,10 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
         let tabRaw = userInfo[Self.tabKey] as? String ?? (requestID.hasPrefix("hm.fasting.") ? RootTab.nutrition.rawValue : nil)
         if let tab = tabRaw.flatMap(RootTab.init(rawValue:)) {
             await MainActor.run { self.pendingTab = tab }
+        }
+        if let goalID = (userInfo[GoalLifecycle.goalIDKey] as? String).flatMap(UUID.init(uuidString:)) {
+            await MainActor.run { self.pendingGoalID = goalID }
+            return
         }
         guard let template = userInfo[WeekPlanReminders.templateKey] as? String else { return }
         await MainActor.run { self.pendingTemplate = template }

@@ -41,9 +41,17 @@ struct WeekPlanInput {
     var sendTitles = false
     /// Teil 20: feste Einheiten aus dem Ziel-Plan – zählen zum Wochenziel, Kraft und Rest kommen drumherum.
     var fixed: [WeekPlan.Session] = []
+    /// Teil 20: Erholungswoche nach einem Ziel-Event (höchstens 3 lockere Einheiten).
+    var recoveryWeek = false
 
     /// Einheiten, die noch zu planen sind (Wochenziel minus feste Ziel-Einheiten).
     var openSessionCount: Int { max(0, min(7, sessionsPerWeek) - fixed.count) }
+
+    /// Obergrenze für die Antwort von AyriAI (nur mit festen Einheiten bzw. in der Erholungswoche).
+    var maxPlannedSessions: Int? {
+        if recoveryWeek { return min(3, openSessionCount) }
+        return fixed.isEmpty ? nil : openSessionCount
+    }
 
     var strengthTemplates: [Template] { templates.filter { $0.type == .kraft } }
     var cardioTemplates: [Template] { templates.filter { $0.type.group == .cardio } }
@@ -243,6 +251,9 @@ enum WeekPlanner {
             "key": true.
             """
         }
+        if input.recoveryWeek {
+            text += "\n\nErholungswoche nach dem Ziel-Event des Nutzers: höchstens 3 Einheiten, alle mit intensity \"locker\", kürzer als sonst."
+        }
         if let instruction = wish?.instruction {
             text += "\n\nZusätzlicher Wunsch des Nutzers: \(instruction)"
         }
@@ -304,7 +315,7 @@ enum WeekPlanner {
         var sessions: [WeekPlan.Session] = []
         // Teil 20: Tage mit festen Ziel-Einheiten bleiben frei; mehr als nötig wird nicht übernommen.
         let fixedDays = input.fixed.map(\.date)
-        for raw in rawSessions where input.fixed.isEmpty || sessions.count < input.openSessionCount {
+        for raw in rawSessions where input.maxPlannedSessions.map({ sessions.count < $0 }) ?? true {
             guard let date = day(raw["date"]),
                   let start = (raw["start"] as? String).flatMap(WeekPlan.minutes),
                   !fixedDays.contains(where: { Calendar.current.isDate($0, inSameDayAs: date) }),
@@ -535,7 +546,8 @@ enum WeekPlanner {
     /// Regelbasierter Plan in derselben Struktur, wenn die KI nicht erreichbar ist.
     static func fallback(_ input: WeekPlanInput, wish: WeekPlanWish?) -> WeekPlan {
         // Teil 20: feste Ziel-Einheiten zählen mit – ohne sie mindestens eine Einheit.
-        let count = input.fixed.isEmpty ? max(1, min(7, input.sessionsPerWeek)) : input.openSessionCount
+        let planned = input.fixed.isEmpty ? max(1, min(7, input.sessionsPerWeek)) : input.openSessionCount
+        let count = input.recoveryWeek ? min(planned, 3) : planned
         let fixedIndices = Set(input.fixed.compactMap { session in
             input.days.firstIndex { Calendar.current.isDate($0, inSameDayAs: session.date) }
         })
@@ -596,8 +608,9 @@ enum WeekPlanner {
                 reason = adjacentHard ? "Zone 2 – Erholung nach Kraft" : "lockere Ausdauer · Zone 2"
             }
             sessions.append(WeekPlan.Session(
-                date: day, startMinutes: start, durationMin: duration, type: template.type,
-                template: template.name, intensity: useStrength ? .hoch : .locker, reason: reason
+                date: day, startMinutes: start, durationMin: input.recoveryWeek ? min(duration, 40) : duration, type: template.type,
+                template: template.name, intensity: useStrength && !input.recoveryWeek ? .hoch : .locker,
+                reason: input.recoveryWeek ? "Erholungswoche · locker" : reason
             ))
             if useStrength {
                 strengthBudget -= 1

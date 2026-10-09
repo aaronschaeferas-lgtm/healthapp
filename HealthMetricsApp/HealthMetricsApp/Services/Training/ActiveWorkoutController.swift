@@ -325,6 +325,27 @@ final class ActiveWorkoutController: ObservableObject {
         }
     }
 
+    /// Teil 20 · Event-Tag: Lauf mit Pace-Plan (Vorgabe je km, Ansagen an jedem Kilometer).
+    func startEventRun(_ goal: TrainingGoal) {
+        guard workout == nil else { return open() }
+        let distance = goal.distanceKm ?? 10
+        let plan = GoalLifecycle.pacePlan(for: goal)
+        var prefs = CardioPrefs.load(for: .laufen)
+        prefs.goal.kind = .distance
+        prefs.goal.distanceKm = distance
+        prefs.targetPace = Int((plan.aim / distance).rounded())
+        prefs.pacePlan = plan.perKm
+        prefs.announcements = .everyKm
+        prefs.zoneHint = false
+        let today = Date()
+        let link = WeekPlanStorage.load(containing: today)?.sessions(on: today).first { $0.goal?.goalID == goal.id }?.goal
+            ?? WeekPlan.GoalLink(goalID: goal.id, sessionID: UUID(), week: goal.planWeeks, kind: "race", key: true,
+                                 detail: "Pace-Plan", km: distance)
+        goalPreset = GoalProgress.Preset(type: .laufen, prefs: prefs, title: goal.eventName, link: link)
+        screen = .setup(.laufen)
+        isPresented = true
+    }
+
     /// Setup verlassen: Vorgaben der Ziel-Einheit verwerfen.
     func dropGoalPreset() {
         goalPreset = nil
@@ -580,6 +601,13 @@ final class ActiveWorkoutController: ObservableObject {
             text += " \(Int((split.meters / split.seconds * 3.6).rounded())) Kilometer pro Stunde."
         }
         if let bpm = heartRate.currentBPM() ?? split.avgBPM { text += " Puls \(bpm)." }
+        // Teil 20 · Event-Tag: Vergleich mit dem Pace-Plan.
+        if let plan = workout?.prefs?.pacePlan, km >= 1, km <= plan.count, split.pace > 0 {
+            let target = Double(plan[km - 1])
+            let deviation = (split.pace - target) / target
+            let verdict = deviation < -0.02 ? "etwas zu schnell" : (deviation > 0.02 ? "etwas zu langsam" : "genau im Plan")
+            text += " Plan \(TrainingMath.spokenPace(target)), \(verdict)."
+        }
         announcer.speak(text)
     }
 
@@ -672,8 +700,7 @@ final class ActiveWorkoutController: ObservableObject {
                         repFeedback = feedback.result
                         Feedback.play(state.finished ? .pr : (feedback.result.onTarget ? .tick : .error))
                         if prefs.announcements != .off {
-                            let pace = Int(feedback.pace.rounded())
-                            announcer.speak("Runde \(last.round): \(pace / 60) Minuten \(pace % 60), \(feedback.result.verdict)."
+                            announcer.speak("Runde \(last.round): \(TrainingMath.spokenPace(feedback.pace)), \(feedback.result.verdict)."
                                             + (state.finished ? " Geschafft." : ""))
                         }
                     } else {
@@ -1124,9 +1151,11 @@ final class ActiveWorkoutController: ObservableObject {
         if !current.isStrength { UserDefaults.standard.set(current.type.rawValue, forKey: Self.lastCardioKey) }
         // Teil 20: Prognosen neu berechnen; nach einer Ziel-Einheit zurück in den Tab Training.
         GoalProgress.record(workout: current, history: store.history, maxHeartRate: maxHeartRate)
-        if current.goal != nil {
+        // Event-Tag bzw. Testtag → Ergebnis-Karte auf Heute, sonst nach einer Ziel-Einheit zurück ins Training.
+        let result = GoalLifecycle.checkResult(workout: current, history: store.history)
+        if result || current.goal != nil {
             WeekPlanStore.shared.refreshStatuses(workouts: WorkoutDisplayEntry.rows(store: store))
-            NotificationRouter.shared.pendingTab = .training
+            NotificationRouter.shared.pendingTab = result ? .today : .training
         }
 
         // Apple Health: Aktivenergie ohne Grundumsatz (wie Apple sie führt).

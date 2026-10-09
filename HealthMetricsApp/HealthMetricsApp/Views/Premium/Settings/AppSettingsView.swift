@@ -35,6 +35,8 @@ struct AppSettingsView: View {
     @ObservedObject var layouts = LayoutStore.shared
     @ObservedObject var detectionStore = TrainingDetectionStore.shared
     @ObservedObject var pauses = PauseStore.shared
+    /// Teil 20: Ziele mit Datum.
+    @ObservedObject var trainingGoals = GoalStore.shared
     /// Teil 16: Kalorienziel aus Ernährung → Ziele (nur angezeigt).
     @ObservedObject var nutritionGoals = NutritionGoals.shared
 
@@ -55,7 +57,7 @@ struct AppSettingsView: View {
     @State private var editor: Editor?
 
     enum Editor: String, Identifiable {
-        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, tips, about, detection
+        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, tips, about, detection, goals
         var id: String { rawValue }
     }
 
@@ -279,9 +281,20 @@ struct AppSettingsView: View {
 
     /// Teil 18: Trainingserkennung.
     private var trainingGroup: some View {
-        group("Training", footnote: "Erkennt vergessene Einheiten und fragt nach, wenn es nach Training aussieht.") {
+        group("Training", footnote: "Ziele mit Datum: AyriAI plant jede Woche darauf hin. Die Trainingserkennung fragt nach, wenn es nach Training aussieht.") {
+            row("flag", AppPalette.accentCoral, "Ziele", goalsSummary) { editor = .goals }
+            divider
             row("scope", AppPalette.fillSuccess, "Trainingserkennung", detectionStore.settings.enabled ? "An" : "Aus") { editor = .detection }
         }
+    }
+
+    /// "1 aktiv · 2 erreicht".
+    private var goalsSummary: String {
+        let active = trainingGoals.active.count
+        let reached = trainingGoals.archive.filter { $0.result?.achieved == true }.count
+        var parts: [String] = [active == 0 ? "Keins aktiv" : "\(active) aktiv"]
+        if reached > 0 { parts.append("\(reached) erreicht") }
+        return parts.joined(separator: " · ")
     }
 
     private var helpGroup: some View {
@@ -483,6 +496,19 @@ struct AppSettingsView: View {
         case .detection:
             TrainingDetectionSettingsView(store: TrainingDetectionStore.shared) { editor = nil }
                 .presentationDetents([.large])
+        case .goals:
+            // Teil 20: Ziele – öffnen bzw. anlegen führt in den Tab Training.
+            GoalsSettingsView(
+                onOpen: { id in
+                    editor = nil
+                    trainingGoals.request = .open(id)
+                },
+                onNew: {
+                    editor = nil
+                    trainingGoals.request = .create(nil)
+                }
+            )
+            .presentationDetents([.large])
         }
     }
 }

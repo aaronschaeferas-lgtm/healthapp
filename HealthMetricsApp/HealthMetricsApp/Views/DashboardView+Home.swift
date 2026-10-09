@@ -173,6 +173,19 @@ extension DashboardView {
         )
     }
 
+    /// Teil 20 · Event-Tag: Lauf mit Pace-Plan bzw. Testtag mit Aufwärmschema.
+    func startEventDay(_ goal: TrainingGoal) {
+        let training = ActiveWorkoutController.shared
+        if goal.kind == .run {
+            training.startEventRun(goal)
+        } else if let session = weekPlans.plan(containing: now)?.sessions(on: now).first(where: { $0.goal?.goalID == goal.id })
+                    ?? GoalSchedule.upcoming(for: goal, now: now) {
+            training.startGoalSession(session, store: trainingStore)
+        } else {
+            training.open()
+        }
+    }
+
     /// Teil 20: Ziel-Einheit von heute starten (Cardio-Setup bzw. Training starten).
     func startGoalSession(_ session: WeekPlan.Session) {
         ActiveWorkoutController.shared.startGoalSession(session, store: trainingStore)
@@ -209,6 +222,29 @@ extension DashboardView {
                 onEnd: { withAnimation(PremiumMotion.ease(0.6)) { endPause(pause) } }
             )
             .transition(.opacity)
+        }
+
+        // Teil 20: Ergebnis nach dem Event bzw. Testtag, am Event-Tag selbst die Event-Karte.
+        if let goal = goalStore.unseenResult, let result = goal.result {
+            GoalResultCard(
+                goal: goal, result: result,
+                onNext: {
+                    goalStore.markResultSeen(goal.id)
+                    goalStore.request = .create(nil)
+                },
+                onDismiss: { withAnimation(PremiumMotion.ease(0.5)) { goalStore.markResultSeen(goal.id) } }
+            )
+            .transition(.opacity)
+        }
+        if let goal = GoalLifecycle.eventToday(now: now) {
+            GoalEventCard(
+                goal: goal,
+                recovery: dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil },
+                weather: weatherService.today,
+                onStart: { startEventDay(goal) }
+            )
+            .transition(.opacity)
+            .task { await weatherService.refreshIfAuthorized() }
         }
 
         // Teil 18: rückwirkend erkannte Trainings (gestapelt).

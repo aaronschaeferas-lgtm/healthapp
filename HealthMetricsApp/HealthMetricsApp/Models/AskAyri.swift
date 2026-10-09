@@ -95,6 +95,8 @@ struct AskMessage: Identifiable, Equatable {
         case failed(String)
         /// Teil 14b: Training nachtragen.
         case trainingLog(AskTrainingLog)
+        /// Teil 20: Ziel mit Datum erkannt → "Ziel anlegen".
+        case goal(AskGoalSuggestion)
     }
 
     let id = UUID()
@@ -108,6 +110,7 @@ struct AskMessage: Identifiable, Equatable {
         case .thinking, .streaming: return true
         case .answer, .failed: return false
         case .trainingLog(let log): return log.status == .parsing || log.status == .loadingPulse
+        case .goal: return false
         }
     }
 }
@@ -163,6 +166,7 @@ final class AskAyriModel: ObservableObject {
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !isThinking else { return }
         if handleTrainingLog(trimmed) { return }
+        if handleGoalIntent(trimmed) { return }
         remember(trimmed)
         let message = AskMessage(question: trimmed, topic: topic, state: .thinking)
         messages.append(message)
@@ -200,6 +204,28 @@ final class AskAyriModel: ObservableObject {
             guard let self, let index = self.messages.firstIndex(where: { $0.id == message.id }) else { return }
             if case .failed = state { Feedback.play(.error) }
             self.messages[index].state = state
+        }
+    }
+
+    // MARK: Ziel anlegen (Teil 20)
+
+    /// "Ich will im Dezember 10 km laufen" → Vorschlag mit "Ziel anlegen" (direkt, ohne Wartezeit).
+    private func handleGoalIntent(_ text: String) -> Bool {
+        guard !text.hasSuffix("?"), let preset = GoalIntentParser.parse(text) else { return false }
+        remember(text)
+        messages.append(AskMessage(question: text, topic: nil, state: .goal(AskGoalSuggestion(preset: preset))))
+        return true
+    }
+
+    /// "Ziel anlegen": Frag AyriAI schließt, der Tab Training öffnet "Ziel anlegen" vorausgefüllt.
+    func createGoal(_ id: UUID) {
+        guard let index = messages.firstIndex(where: { $0.id == id }),
+              case .goal(var suggestion) = messages[index].state else { return }
+        suggestion.status = .created
+        messages[index].state = .goal(suggestion)
+        let preset = suggestion.preset
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            GoalStore.shared.request = .create(preset)
         }
     }
 

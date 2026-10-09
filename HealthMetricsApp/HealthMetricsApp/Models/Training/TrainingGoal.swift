@@ -160,6 +160,38 @@ struct GoalPrediction: Codable, Equatable {
     var value: Double
 }
 
+/// Ergebnis eines Ziels (Event-Tag, Testtag, eigener Stand).
+struct GoalResult: Codable, Equatable {
+    var date: Date
+    /// Lauf: Sekunden auf die Ziel-Distanz, Kraft: kg (bzw. 1RM), Eigenes: Wert.
+    var value: Double
+    var achieved: Bool
+    /// Neue Bestzeit auf der Distanz.
+    var personalBest: Bool
+    /// Ø Pace des Laufs (s/km).
+    var pace: Double?
+    /// Ergebnis-Karte auf Heute gesehen.
+    var seen: Bool
+}
+
+/// Vorbelegung für "Ziel anlegen" (Frag AyriAI, Einstellungen).
+struct GoalPreset: Equatable {
+    var kind: GoalKind = .run
+    var distanceKm: Double?
+    var targetSeconds: Double?
+    var date: Date?
+    var name: String?
+    var exercise: String?
+    var targetKg: Double?
+}
+
+/// Auftrag an den Tab Training: Ziel anlegen bzw. ein Ziel öffnen (aus Einstellungen, Mitteilungen,
+/// Frag AyriAI, der Ergebnis-Karte).
+enum GoalRequest: Equatable {
+    case create(GoalPreset?)
+    case open(UUID)
+}
+
 /// Ø Pace (s/km) und Ø Puls der Wiederholungen einer Intervall-Einheit.
 struct GoalIntervalMark: Codable, Equatable {
     var date: Date
@@ -205,6 +237,10 @@ struct TrainingGoal: Codable, Identifiable, Equatable {
     var intervalMarks: [GoalIntervalMark]?
     /// Seit wann der Status "Hinter Plan" ist (zwei Wochen → AyriAI schlägt eine Anpassung vor).
     var behindSince: Date?
+    /// Mitteilung "Anpassung vorgeschlagen" schon gesendet (für diese Phase "Hinter Plan").
+    var adjustmentNotified: Bool?
+    /// Ergebnis am Event-Tag bzw. Testtag (danach wandert das Ziel ins Archiv).
+    var result: GoalResult?
 
     /// "10 km unter 55:00", "Bankdrücken 100 kg", "10 Klimmzüge".
     var title: String {
@@ -533,6 +569,8 @@ final class GoalStore: ObservableObject {
     nonisolated static let storageKey = "hm.goals"
 
     @Published private(set) var goals: [TrainingGoal]
+    /// Offener Auftrag an den Tab Training.
+    @Published var request: GoalRequest?
 
     private init() {
         goals = UserDefaults.standard.data(forKey: Self.storageKey)
@@ -540,6 +578,10 @@ final class GoalStore: ObservableObject {
     }
 
     var active: [TrainingGoal] { goals.filter { !$0.archived } }
+    /// Archiv (neueste zuerst).
+    var archive: [TrainingGoal] { goals.filter(\.archived).sorted { $0.date > $1.date } }
+    /// Ergebnis, dessen Karte auf Heute noch nicht gesehen wurde.
+    var unseenResult: TrainingGoal? { goals.first { $0.archived && $0.result.map { !$0.seen } == true } }
     var runGoal: TrainingGoal? { active.first { $0.kind == .run } }
     /// Kraft- bzw. eigenes Ziel (eins neben dem Lauf-Ziel).
     var otherGoal: TrainingGoal? { active.first { $0.kind != .run } }
@@ -556,6 +598,12 @@ final class GoalStore: ObservableObject {
             list.append(goal)
         }
         goals = list
+        persist()
+    }
+
+    func markResultSeen(_ id: UUID) {
+        guard let index = goals.firstIndex(where: { $0.id == id }), goals[index].result != nil else { return }
+        goals[index].result?.seen = true
         persist()
     }
 

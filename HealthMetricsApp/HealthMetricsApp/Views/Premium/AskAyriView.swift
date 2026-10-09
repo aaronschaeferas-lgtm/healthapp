@@ -88,6 +88,7 @@ struct AskAyriView: View {
     let topic: AskTopic?
 
     @StateObject private var dictation = SpeechDictation()
+    @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @State private var showingHistory = false
     @FocusState private var inputFocused: Bool
@@ -293,6 +294,12 @@ struct AskAyriView: View {
                         onEdit: { model.editTrainingLogInForm(message.id) },
                         onDiscard: { model.discardTrainingLog(message.id) }
                     )
+                case .goal(let suggestion):
+                    // Teil 20: Ziel mit Datum → "Ziel anlegen" im Tab Training.
+                    AskGoalCard(suggestion: suggestion) {
+                        model.createGoal(message.id)
+                        dismiss()
+                    }
                 case .failed(let reason):
                     VStack(alignment: .leading, spacing: 10) {
                         Text("AyriAI ist gerade nicht erreichbar")
@@ -600,6 +607,53 @@ private struct ThinkingDots: View {
 
 /// Entwurf eines nachgetragenen Trainings im Chat: erkannte Daten, Puls aus Google Health (mit Abdeckung),
 /// Korrekturen per Nachricht, "Eintragen" / "Formular" / "Verwerfen".
+/// Teil 20: "Klingt nach einem Ziel" mit Zusammenfassung und "Ziel anlegen".
+private struct AskGoalCard: View {
+    let suggestion: AskGoalSuggestion
+    let onCreate: () -> Void
+
+    var body: some View {
+        let peach = AppPalette.accentCoral
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Klingt nach einem Ziel! Ich plane dir die Wochen bis dahin – mit Einschätzung, Phasen und Schlüssel-Einheiten.")
+                .font(AppPalette.font(15.5))
+                .foregroundStyle(AppPalette.textPrimary)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Image(systemName: "flag")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(peach)
+                    .frame(width: 36, height: 36)
+                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                Text(suggestion.summary)
+                    .font(AppPalette.font(15, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if suggestion.status == .created {
+                Label("Geöffnet im Tab Training", systemImage: "checkmark")
+                    .font(AppPalette.font(13.5, .bold))
+                    .foregroundStyle(AppPalette.fillSuccess)
+            } else {
+                Button {
+                    Feedback.play(.press)
+                    onCreate()
+                } label: {
+                    Text("Ziel anlegen")
+                        .font(AppPalette.font(15, .heavy))
+                        .foregroundStyle(AppPalette.bgApp)
+                        .padding(.horizontal, 18)
+                        .frame(height: 44)
+                        .background(peach, in: Capsule())
+                }
+                .buttonStyle(PlayfulPressStyle())
+            }
+        }
+        .padding(.top, 4)
+    }
+}
+
 private struct AskTrainingLogCard: View {
     let log: AskTrainingLog
     let onSave: () -> Void

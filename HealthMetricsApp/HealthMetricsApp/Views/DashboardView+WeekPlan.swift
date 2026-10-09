@@ -84,7 +84,8 @@ extension DashboardView {
             preferredTimes: preferred,
             lastWeekLoad: strain.isEmpty ? nil : strain.suffix(7).reduce(0) { $0 + $1.strainScore },
             sendTitles: sendEventTitles,
-            fixed: GoalSchedule.fixedSessions(weekStart: weekStart, now: now)
+            fixed: GoalSchedule.fixedSessions(weekStart: weekStart, now: now),
+            recoveryWeek: GoalLifecycle.isRecoveryWeek(weekStart)
         )
     }
 }

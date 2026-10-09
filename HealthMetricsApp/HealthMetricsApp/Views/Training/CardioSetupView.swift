@@ -87,6 +87,7 @@ struct CardioSetupView: View {
         var parts = [preset.prefs.goalText]
         if let pace = preset.prefs.targetPace { parts.append("Pace \(TrainingMath.pace(Double(pace))) /km") }
         if preset.link.kind == "easy" || preset.link.kind == "long" { parts.append("Zone 2") }
+        if preset.prefs.pacePlan != nil { parts.append("Pace-Plan mit Ansage je km") }
         return HStack(spacing: 12) {
             Image(systemName: "flag")
                 .font(.system(size: 16, weight: .semibold))

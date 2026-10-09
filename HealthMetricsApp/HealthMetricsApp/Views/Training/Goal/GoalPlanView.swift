@@ -34,6 +34,7 @@ struct GoalPlanView: View {
     @State private var pressing = false
     @State private var adoptDone = false
     @State private var adjusting = false
+    @State private var customValue: Double?
 
     private static let peach = AppPalette.accentCoral
 
@@ -80,9 +81,17 @@ struct GoalPlanView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     topBar
-                    hero.appear(1, appeared, reduceMotion)
+                    if onAdopt == nil && goal.kind == .strength {
+                        // Kraft-Ziel (`7_kraft_ziel.png`): 1RM-Verlauf, Kacheln, nächste Einheit.
+                        strengthCard.appear(1, appeared, reduceMotion)
+                        strengthTiles.appear(2, appeared, reduceMotion)
+                        nextStrengthCard.appear(2, appeared, reduceMotion)
+                    } else {
+                        hero.appear(1, appeared, reduceMotion)
+                    }
                     if onAdopt == nil {
-                        progressCard.appear(2, appeared, reduceMotion)
+                        if goal.kind != .strength { progressCard.appear(2, appeared, reduceMotion) }
+                        if goal.kind == .custom { customEntryCard.appear(2, appeared, reduceMotion) }
                         if GoalSchedule.needsAdjustment(goal) {
                             adjustCard.appear(2, appeared, reduceMotion)
                         }
@@ -108,7 +117,7 @@ struct GoalPlanView: View {
     private var topBar: some View {
         ZStack {
             VStack(spacing: 3) {
-                PremiumLabel(text: onAdopt == nil ? "Mein Ziel" : "Dein Plan", size: 10)
+                PremiumLabel(text: onAdopt != nil ? "Dein Plan" : (goal.kind == .strength ? "Kraft-Ziel" : "Mein Ziel"), size: 10)
                 Text(goal.title)
                     .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
@@ -193,6 +202,179 @@ struct GoalPlanView: View {
             GoalProgressSection(goal: goal, chartHeight: 110)
         }
         .playfulCard(padding: 18)
+    }
+
+    // MARK: Kraft-Ziel
+
+    private var strengthCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Geschätztes 1RM")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                Spacer()
+                if let prediction = goal.prediction {
+                    Text("jetzt ")
+                        .font(AppPalette.font(13.5))
+                        .foregroundStyle(AppPalette.textSecondary)
+                    + Text(goal.formatted(prediction))
+                        .font(AppPalette.font(15, .heavy))
+                        .foregroundStyle(AppPalette.fillSuccess)
+                }
+            }
+            GoalProgressChart(goal: goal)
+                .frame(height: 190)
+            HStack(spacing: 14) {
+                legendItem(Capsule().fill(AppPalette.fillSuccess).frame(width: 14, height: 3), "du")
+                legendItem(Capsule().fill(Color.white.opacity(0.4)).frame(width: 14, height: 2), "Plan")
+                legendItem(RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.14)).frame(width: 10, height: 10), "Entlastungswoche")
+            }
+            .font(AppPalette.font(12))
+            .foregroundStyle(AppPalette.textSecondary)
+        }
+        .playfulCard(padding: 18)
+    }
+
+    private func legendItem<Mark: View>(_ mark: Mark, _ title: String) -> some View {
+        HStack(spacing: 6) {
+            mark
+            Text(title)
+        }
+    }
+
+    private var strengthTiles: some View {
+        let current = goal.planWeek(for: Date()) ?? 1
+        let planned = plan.weeks.first { $0.n == current }?.volume
+        let status = GoalText.paused ? nil : goal.status()
+        let toPlan: Double? = goal.prediction.flatMap { prediction in planned.map { prediction - $0 } }
+        let nextDeload = plan.weeks.first { $0.n >= current && $0.lighter && $0.n != plan.weeks.count }?.n
+        let remaining = max(0, (goal.targetValue ?? 0) - (goal.prediction ?? 0))
+        let weeksLeft = max(1, plan.weeks.count - current)
+        return HStack(spacing: 8) {
+            strengthTile("Status", status?.title.lowercased() ?? "–", status?.color ?? AppPalette.textSecondary,
+                         toPlan.map { ($0 >= 0 ? "+" : "−") + GoalFormat.kg((abs($0) * 2).rounded() / 2) + " zum Plan" } ?? "noch kein Satz")
+            strengthTile("Woche", "\(current) / \(plan.weeks.count)", AppPalette.textPrimary,
+                         nextDeload.map { $0 == current ? "Entlastung jetzt" : "Entlastung in W\($0)" } ?? "Testtag in W\(plan.weeks.count)")
+            strengthTile("Noch", GoalFormat.kg((remaining * 2).rounded() / 2), AppPalette.age,
+                         "≈ \(GoalFormat.number((remaining / Double(weeksLeft) * 10).rounded() / 10)) kg/Woche")
+        }
+    }
+
+    private func strengthTile(_ label: String, _ value: String, _ color: Color, _ caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            PremiumLabel(text: label, size: 9.5)
+            Text(value)
+                .font(AppPalette.font(20, .bold))
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(caption)
+                .font(AppPalette.font(11.5))
+                .foregroundStyle(AppPalette.textMuted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .subTile(padding: 12)
+    }
+
+    /// "Nächste Bankdrück-Einheit · Mo": Topsatz (+1,25 kg, wenn letzte Woche alle Wdh. saßen) und Back-off.
+    @ViewBuilder
+    private var nextStrengthCard: some View {
+        if let session = GoalSchedule.upcoming(for: goal), let link = session.goal {
+            let exercises = GoalProgress.strengthExercises(for: session, goal: goal, history: history)
+            let sets = exercises.first?.sets ?? []
+            let lastTop = GoalProgress.lastTopSet(exercise: goal.exercise ?? "", history: history)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Nächste \(goal.exercise ?? "Kraft")-Einheit · \(GoalText.dayLabel(session.date))")
+                    .font(AppPalette.font(17, .bold))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
+                    HStack(spacing: 14) {
+                        Text("\(index + 1)")
+                            .font(AppPalette.font(13, .bold))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .frame(width: 18, alignment: .leading)
+                        Text("\(set.kgText) kg × \(set.repsText)")
+                            .font(AppPalette.font(16, .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Spacer()
+                        Text(setRole(index: index, link: link, lastTop: lastTop))
+                            .font(AppPalette.font(12.5))
+                            .foregroundStyle(index == 0 && link.kind != "test" ? AppPalette.fillSuccess : AppPalette.textSecondary)
+                    }
+                    .frame(minHeight: 40)
+                }
+                Text("Wird in Kraft-Live als „Jetzt“-Vorschlag vorausgefüllt.")
+                    .font(AppPalette.font(12.5))
+                    .foregroundStyle(AppPalette.textMuted)
+                    .padding(.top, 4)
+            }
+            .playfulCard(padding: 18)
+        }
+    }
+
+    private func setRole(index: Int, link: WeekPlan.GoalLink, lastTop: (kg: Double, reps: Int)?) -> String {
+        if link.kind == "test" {
+            return ["50 %", "70 %", "85 %", "95 %", "Versuch"][min(index, 4)]
+        }
+        guard index == 0 else { return "Back-off" }
+        if let lastTop { return lastTop.reps >= 3 ? "Topsatz · +1,25 kg" : "Topsatz · halten" }
+        return "Topsatz"
+    }
+
+    // MARK: Eigenes Ziel
+
+    /// Stand eintragen (z. B. Klimmzüge am Stück) – erreicht bzw. am Ziel-Datum wird es zum Ergebnis.
+    private var customEntryCard: some View {
+        let value = customValue ?? goal.prediction ?? 0
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Stand eintragen")
+                .font(AppPalette.font(17, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            HStack(spacing: 12) {
+                stepButton("minus") { customValue = max(0, value - 1) }
+                Text(GoalFormat.number(value))
+                    .font(AppPalette.font(34, .light))
+                    .monospacedDigit()
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .frame(maxWidth: .infinity)
+                    .contentTransition(.numericText())
+                stepButton("plus") { customValue = value + 1 }
+            }
+            Button {
+                GoalLifecycle.recordCustom(goal, value: value)
+                Feedback.play(.success)
+                onBack()
+            } label: {
+                Text("Eintragen")
+                    .font(AppPalette.font(15.5, .heavy))
+                    .foregroundStyle(AppPalette.bgApp)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .background(Self.peach, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(PlayfulPressStyle())
+        }
+        .playfulCard(padding: 18)
+    }
+
+    private func stepButton(_ icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Feedback.play(.tick)
+            withAnimation(.premium(0.25)) { action() }
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppPalette.textPrimary)
+                .frame(width: 48, height: 48)
+                .background(Color.white.opacity(0.06), in: Circle())
+        }
+        .buttonStyle(PlayfulPressStyle())
     }
 
     /// Zwei Wochen "Hinter Plan": späteres Datum, leichteres Ziel oder (bei guter Erholung) mehr Umfang.

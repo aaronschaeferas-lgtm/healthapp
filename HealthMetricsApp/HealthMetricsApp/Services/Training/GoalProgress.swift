@@ -60,6 +60,11 @@ enum GoalProgress {
                 goal.history.append(GoalPrediction(date: now, value: value))
             }
             goal.behindSince = goal.status(at: now) == .behind ? (goal.behindSince ?? now) : nil
+            if goal.behindSince == nil { goal.adjustmentNotified = nil }
+            if GoalSchedule.needsAdjustment(goal, now: now), goal.adjustmentNotified != true {
+                goal.adjustmentNotified = true
+                GoalLifecycle.notifyAdjustment(goal)
+            }
             if goal != original { GoalStore.shared.save(goal) }
         }
     }

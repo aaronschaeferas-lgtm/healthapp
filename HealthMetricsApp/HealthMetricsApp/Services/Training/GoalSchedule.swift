@@ -307,6 +307,7 @@ enum GoalSchedule {
         }
         GoalStore.shared.save(updated)
         syncCurrentWeek()
+        GoalLifecycle.scheduleEventMorning(updated)
     }
 
     /// Offene Einheiten eines Ziels ab heute aus dem Wochenplan nehmen (vor einem neuen Plan).
@@ -349,9 +350,11 @@ enum GoalSchedule {
         for old in replaced {
             if let id = old.calendarEventID { removeCalendarEvent(id) }
         }
+        for old in replaced { GoalLifecycle.cancelNotifications(for: old) }
         GoalStore.shared.save(goal)
         LayoutStore.shared.insertGoalSectionIfNeeded()
         syncCurrentWeek()
+        GoalLifecycle.scheduleEventMorning(goal)
         guard goal.addToCalendar else { return }
         Task {
             guard let id = await addCalendarEvent(for: goal),
@@ -363,6 +366,7 @@ enum GoalSchedule {
 
     /// Ziel entfernen: offene Einheiten fallen aus dem Wochenplan, der Kalendertermin wird gelöscht.
     static func remove(_ goal: TrainingGoal) {
+        GoalLifecycle.cancelNotifications(for: goal)
         GoalStore.shared.delete(goal.id)
         syncCurrentWeek()
         if let id = goal.calendarEventID { removeCalendarEvent(id) }

@@ -33,6 +33,7 @@ struct TrainingTabView: View {
     @State private var haloGoalID: UUID?
     @State private var goalMarksHidden = false
     @State private var weeklyQuestion: WeeklyGoalQuestion?
+    @State private var flowPreset: GoalPreset?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingWorkouts = false
     @State private var showingDevelopment = false
@@ -128,7 +129,7 @@ struct TrainingTabView: View {
             .opacity(revealing ? 0.5 : 1)
         }
         .fullScreenCover(isPresented: $showingGoalFlow) {
-            GoalFlowView(store: store, maxHeartRate: maxHeartRate, onAdopt: { goal in
+            GoalFlowView(store: store, maxHeartRate: maxHeartRate, preset: flowPreset, onAdopt: { goal in
                 // Gespeichert wird beim Übernehmen (hinter dem Blatt); die Zeile erscheint erst beim Aufklappen.
                 hiddenGoalID = goal.id
                 goalMarksHidden = true
@@ -136,6 +137,9 @@ struct TrainingTabView: View {
                 GoalSchedule.adopt(goal)
             }, onFinished: finishGoalFlow, onClose: { showingGoalFlow = false })
         }
+        // Teil 20: Aufträge aus Einstellungen, Mitteilungen, Frag AyriAI und der Ergebnis-Karte.
+        .onAppear(perform: handleGoalRequest)
+        .onChange(of: goals.request) { _, _ in handleGoalRequest() }
         .fullScreenCover(item: $viewingGoal) { goal in
             if let plan = goal.plan {
                 GoalPlanView(
@@ -222,6 +226,7 @@ struct TrainingTabView: View {
             Spacer()
             IconCircleButton(systemImage: "flag", accessibilityLabel: "Neues Ziel") {
                 Feedback.play(.press)
+                flowPreset = nil
                 showingGoalFlow = true
             }
         }
@@ -301,6 +306,7 @@ struct TrainingTabView: View {
     private var setGoalRow: some View {
         Button {
             Feedback.play(.press)
+            flowPreset = nil
             showingGoalFlow = true
         } label: {
             HStack(spacing: 14) {
@@ -332,6 +338,20 @@ struct TrainingTabView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
+    }
+
+    private func handleGoalRequest() {
+        guard let request = goals.request else { return }
+        goals.request = nil
+        switch request {
+        case .create(let preset):
+            flowPreset = preset
+            viewingGoal = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showingGoalFlow = true }
+        case .open(let id):
+            guard let goal = goals.goals.first(where: { $0.id == id }), goal.plan != nil else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { viewingGoal = goal }
+        }
     }
 
     /// Ende der Hinzufügen-Animation: Blatt gleitet weg, der Tab wächst auf volle Größe (650 ms), die
