@@ -24,7 +24,7 @@ extension EnvironmentValues {
 }
 
 /// "Tag abschließen" als Ablauf (Teil 17, ab Teil 22 in fünf Schritten): Nachthimmel, oben Segmente und
-/// "Später". 1 Stimmung (Tageszahlen + Frage-Karte, nach 1,8 s weiter), 2 Top 3 (erledigt / auf morgen / Datum /
+/// "Später". 1 Stimmung (Tageszahlen + Frage-Karte, weiter per "Weiter"), 2 Top 3 (erledigt / auf morgen / Datum /
 /// streichen), 3 Was lief gut?, optional "Wofür bist du dankbar?" (Einstellungen → Tag abschließen), 4 Kopf leeren
 /// (AyriAI sortiert), 5 Morgen vorbereiten (Vorhaben → Top 1 von morgen, Wecker), danach "Tag abgeschlossen."
 /// mit Zusammenfassung und Abendroutine bzw. sonntags zuerst "Woche planen". Gespeichert wird beim logischen
@@ -93,8 +93,6 @@ struct DayReviewFlowView: View {
     @State private var alarmOn = false
     @State private var suggestedAlarm: Date?
     @State private var suggestedReason: String?
-    @State private var chipsTouched = false
-    @State private var autoToken = 0
     @State private var cardVisible = false
     @State private var moonIn = false
 
@@ -247,8 +245,6 @@ struct DayReviewFlowView: View {
 
     private func advance() {
         persist()
-        chipsTouched = false
-        autoToken += 1
         withAnimation(.premium(0.32)) { index += 1 }
     }
 
@@ -380,20 +376,9 @@ struct DayReviewFlowView: View {
                 IntroQuestionCard(
                     label: "Stimmung", color: AppPalette.age, title: "Wie war dein Tag insgesamt?",
                     options: PlannerReviewCard.moodWords, style: .dots, selection: mood,
-                    onPick: { value in
-                        mood = value
-                        guard !chipsTouched else { return }
-                        autoToken += 1
-                        let token = autoToken
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-                            guard token == autoToken, currentStep == .mood else { return }
-                            advance()
-                        }
-                    }
+                    onPick: { value in mood = value }
                 ) {
                     IntroChipSection(title: "Was hat den Tag geprägt?", tags: Self.tagOptions, selection: tags, color: AppPalette.age) { tag in
-                        chipsTouched = true
-                        autoToken += 1
                         tags = IntroSelection.toggled(tags, tag)
                     }
                 }
@@ -404,7 +389,7 @@ struct DayReviewFlowView: View {
                             Text(mood == nil ? "Überspringen" : "Weiter").font(AppPalette.font(14.5, .bold))
                             Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
                         }
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .foregroundStyle(mood == nil ? AppPalette.textSecondary : AppPalette.textPrimary)
                         .frame(minHeight: 44)
                         .padding(.horizontal, 12)
                         .contentShape(Rectangle())

@@ -1,16 +1,14 @@
 import SwiftUI
 
 /// "Check-in nachholen" (Teil 17): nur die Fragen der Morgen-Tour – Schlaf, Körper, Kopf, Gestern – im
-/// selben Stil, ohne Messwert-Inszenierung. Eine Antwort schaltet nach 600 ms weiter (außer Zusatz-Chips
-/// wurden angetippt), jede Änderung wird sofort gespeichert. "Später" schließt jederzeit.
+/// selben Stil, ohne Messwert-Inszenierung. Weiter geht es über "Weiter" oder Wischen (Zeit für die
+/// Zusatz-Chips), jede Änderung wird sofort gespeichert. "Später" schließt jederzeit.
 struct CheckInFlowView: View {
     @ObservedObject var store: CheckInStore
     let onClose: () -> Void
 
     @State private var step = 0
     @State private var answers: CheckInEntry
-    @State private var chipsTouched = false
-    @State private var autoToken = 0
 
     private static let steps = 4
 
@@ -97,7 +95,7 @@ struct CheckInFlowView: View {
                         Text(currentAnswer == nil ? "Überspringen" : "Weiter").font(AppPalette.font(14.5, .bold))
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
                     }
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(currentAnswer == nil ? AppPalette.textSecondary : AppPalette.textPrimary)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -121,7 +119,7 @@ struct CheckInFlowView: View {
         case 0:
             IntroQuestionCard(
                 label: "Schlaf", color: AppPalette.accentBlue, title: "Wie erholt bist du aufgewacht?",
-                options: CheckInOptions.sleepWords, selection: answers.sleepFeel, onPick: { value in pick { answers.sleepFeel = value } }
+                options: CheckInOptions.sleepWords, selection: answers.sleepFeel, onPick: { value in answers.sleepFeel = value }
             ) {
                 chips(CheckInOptions.sleepNotes, selection: answers.sleepNotes, color: AppPalette.accentBlue, title: nil) { tag in
                     answers.sleepNotes = IntroSelection.toggled(answers.sleepNotes, tag)
@@ -130,7 +128,7 @@ struct CheckInFlowView: View {
         case 1:
             IntroQuestionCard(
                 label: "Körper", color: AppPalette.fillSuccess, title: "Wie fühlt sich dein Körper an?",
-                options: CheckInOptions.fitWords, selection: answers.fit, onPick: { value in pick { answers.fit = value } }
+                options: CheckInOptions.fitWords, selection: answers.fit, onPick: { value in answers.fit = value }
             ) {
                 chips(CheckInOptions.sore, selection: answers.sore, color: AppPalette.fillSuccess, title: "Muskelkater?") { tag in
                     answers.sore = IntroSelection.toggled(answers.sore, tag, exclusive: CheckInOptions.soreNone)
@@ -139,7 +137,7 @@ struct CheckInFlowView: View {
         default:
             IntroQuestionCard(
                 label: "Kopf", color: AppPalette.lilac, title: "Wie ist deine Stimmung heute?",
-                options: CheckInOptions.moodWords, selection: answers.mood, onPick: { value in pick { answers.mood = value } }
+                options: CheckInOptions.moodWords, selection: answers.mood, onPick: { value in answers.mood = value }
             ) {
                 let tension = answers.tension.map { CheckInOptions.tensionWords[$0] }
                 chips(CheckInOptions.tensionWords, selection: tension.map { [$0] } ?? [], color: AppPalette.lilac, title: "Angespannt?") { tag in
@@ -151,11 +149,7 @@ struct CheckInFlowView: View {
     }
 
     private func chips(_ tags: [String], selection: [String], color: Color, title: String?, onToggle: @escaping (String) -> Void) -> some View {
-        IntroChipSection(title: title, tags: tags, selection: selection, color: color) { tag in
-            chipsTouched = true
-            autoToken += 1
-            onToggle(tag)
-        }
+        IntroChipSection(title: title, tags: tags, selection: selection, color: color, onToggle: onToggle)
     }
 
     private var currentAnswer: Int? {
@@ -167,22 +161,8 @@ struct CheckInFlowView: View {
         }
     }
 
-    private func pick(_ change: () -> Void) {
-        change()
-        guard !chipsTouched else { return }
-        autoToken += 1
-        let token = autoToken
-        let current = step
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-            guard token == autoToken, step == current else { return }
-            goTo(step + 1)
-        }
-    }
-
     private func goTo(_ newStep: Int) {
         guard newStep != step, newStep >= 0, newStep < Self.steps else { return }
-        chipsTouched = false
-        autoToken += 1
         withAnimation(.premium(0.32)) { step = newStep }
     }
 }
