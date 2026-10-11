@@ -394,6 +394,7 @@ struct DashboardView: View {
             if let reviewRequest {
                 DayReviewFlowView(
                     planner: plannerStore,
+                    calendar: calendarService,
                     request: reviewRequest,
                     context: dayReviewContext(for: reviewRequest.day),
                     onStartRoutine: {
@@ -404,7 +405,10 @@ struct DashboardView: View {
                         closeDayReview()
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
                     },
-                    onClose: closeDayReview
+                    onClose: {
+                        closeDayReview()
+                        if tab != .today { selectTab(.today) }
+                    }
                 )
                 .id(reviewRequest.id)
                 .transition(.opacity)

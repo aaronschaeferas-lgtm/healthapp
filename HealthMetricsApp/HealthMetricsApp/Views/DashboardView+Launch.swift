@@ -121,7 +121,9 @@ extension DashboardView {
         var tomorrow: [IntroSuggestion] = state.top3.filter { !$0.done }.prefix(2).map {
             IntroSuggestion("Offen: \($0.title)", text: $0.title)
         }
-        if let nextDay = calendar.date(byAdding: .day, value: 1, to: day) {
+        let plan = sleepPlan
+        var tomorrowInfo: DayReviewFlowView.Tomorrow?
+        if let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day)) {
             // Nach Mitternacht ist "morgen" schon der heutige Kalendertag.
             let events = calendar.isDate(nextDay, inSameDayAs: now) ? calendarService.today : calendarService.tomorrow
             let context = PlannerDayContext(date: nextDay, events: events, weather: nil, routines: plannerStore.routines)
@@ -129,12 +131,24 @@ extension DashboardView {
                 let text = "\(PlannerDayContext.shortTitle(first.title)) \(PremiumFormat.time(first.start))"
                 tomorrow.append(IntroSuggestion(text))
             }
+            // Teil 22 · "Morgen vorbereiten": erster Termin (Los-Zeit außer Haus), Training, gewohnter Wecker.
+            let firstEvent = context.timedEvents.first { $0.kind != .training }
+            let wakeTime = calendar.dateComponents([.hour, .minute], from: plan.wake)
+            let plannedWake = calendar.date(bySettingHour: wakeTime.hour ?? 7, minute: wakeTime.minute ?? 0, second: 0, of: nextDay) ?? plan.wake
+            tomorrowInfo = DayReviewFlowView.Tomorrow(
+                date: nextDay,
+                firstEvent: firstEvent,
+                leaveAt: firstEvent.flatMap { $0.kind == .meeting ? $0.start.addingTimeInterval(-Double(plannerStore.routines.commuteMinutes) * 60) : nil },
+                commute: plannerStore.routines.commuteMode,
+                training: context.training,
+                trainingFromPlan: context.training?.id.hasPrefix("weekplan-") ?? false,
+                plannedWake: plannedWake
+            )
         }
         tomorrow += state.thoughts.prefix(2).map { IntroSuggestion($0.text) }
 
         let steps = plannerStore.routines.evening
         let routineDone = steps.filter { state.checks["e:" + $0.id.uuidString] == true }.count
-        let plan = sleepPlan
         return DayReviewFlowView.Context(
             recovery: recovery.map { "\(Int($0.recoveryScore.rounded())) %" } ?? "–",
             strain: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–",
@@ -149,7 +163,8 @@ extension DashboardView {
             routineTotal: steps.count,
             bedtime: plan.bedtime,
             wake: plan.wake,
-            weekPlan: eveningWeekPlanOption
+            weekPlan: eveningWeekPlanOption,
+            tomorrow: tomorrowInfo
         )
     }
 

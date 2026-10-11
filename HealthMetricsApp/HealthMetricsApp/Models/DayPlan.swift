@@ -14,11 +14,62 @@ struct DayPlan: Codable, Equatable {
     var losCheck: DayLosCheck?
     /// "Später" mitten im Ablauf: hier geht es weiter.
     var draft: DayPlanDraft?
+    /// Teil 22 · "Kopf leeren" beim Tagesabschluss, von AyriAI sortiert (gespeichert beim Abend-Tag).
+    var brainDump: [BrainDumpItem]?
+    /// Teil 22 · "Morgen vorbereiten": Wecker für den nächsten Morgen.
+    var tomorrow: DayTomorrow?
 
     /// Geplante Uhrzeit einer Top-3-Aufgabe (Fokus-Block).
     func block(forTask id: UUID) -> DayBlock? {
         blocks?.first { $0.taskID == id && $0.accepted }
     }
+}
+
+/// Ein sortierter Gedanke aus "Kopf leeren" (Tag abschließen).
+struct BrainDumpItem: Codable, Equatable, Identifiable {
+    enum Kind: String, Codable, CaseIterable {
+        case task, event, training, note
+
+        var label: String {
+            switch self {
+            case .task: return "Aufgabe"
+            case .event: return "Termin"
+            case .training: return "Training"
+            case .note: return "Notiz"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .task: return "checklist"
+            case .event: return "calendar"
+            case .training: return "dumbbell"
+            case .note: return "note.text"
+            }
+        }
+    }
+
+    var id = UUID()
+    var text: String
+    var kind: Kind
+    /// Tag, an dem es dran ist (Aufgabe/Termin/Training) – Aufgaben stehen dann im Stapel von "Tag planen".
+    var date: Date?
+    /// Uhrzeit in Minuten seit Mitternacht (Termin, "09:00 anrufen").
+    var minutes: Int?
+    /// "diese Woche" statt eines festen Tags (steht ab morgen im Stapel).
+    var flexible: Bool?
+    /// Kurzer Zusatz von AyriAI ("anrufen").
+    var detail: String?
+    /// In "Tag planen" übernommen bzw. erledigt.
+    var taken: Bool?
+}
+
+/// Wecker für den nächsten Morgen ("Morgen vorbereiten").
+struct DayTomorrow: Codable, Equatable {
+    var alarm: Date
+    var alarmOn: Bool
+    /// Wozu der Wecker passt ("Laufen 07:30").
+    var reason: String?
 }
 
 /// Eine Karte im Top-3-Stapel.
@@ -117,6 +168,35 @@ final class DayPlanStore: ObservableObject {
         days = list
         if let data = try? JSONEncoder().encode(list) {
             UserDefaults.standard.set(data, forKey: Self.storageKey)
+        }
+    }
+
+    // MARK: Kopf leeren
+
+    /// Offene Aufgaben aus "Kopf leeren", die bis `day` dran sind (Tag der Speicherung, Eintrag).
+    func brainTasks(dueBy day: Date) -> [(day: Date, item: BrainDumpItem)] {
+        let end = Calendar.current.startOfDay(for: day).addingTimeInterval(86_400)
+        var result: [(day: Date, item: BrainDumpItem)] = []
+        for (key, plan) in days {
+            guard let stored = CheckInDay.date(key) else { continue }
+            for item in plan.brainDump ?? [] where item.kind == .task && item.taken != true {
+                if let date = item.date, date < end { result.append((day: stored, item: item)) }
+            }
+        }
+        return result.sorted { ($0.item.date ?? .distantPast) < ($1.item.date ?? .distantPast) }
+    }
+
+    /// In "Tag planen" gewählt (`to == nil`) oder auf einen anderen Tag verschoben.
+    func updateBrainItem(day: Date, id: UUID, movedTo: Date? = nil) {
+        update(day) { plan in
+            guard var list = plan.brainDump, let index = list.firstIndex(where: { $0.id == id }) else { return }
+            if let movedTo {
+                list[index].date = movedTo
+                list[index].flexible = nil
+            } else {
+                list[index].taken = true
+            }
+            plan.brainDump = list
         }
     }
 

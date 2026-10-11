@@ -237,6 +237,9 @@ final class DayPlanFlowModel: ObservableObject {
             if let thought = Self.thoughtRef(card) {
                 planner.update(thought.day) { $0.thoughts.removeAll { $0.id == thought.id } }
             }
+            if let brain = Self.brainRef(card) {
+                DayPlanStore.shared.updateBrainItem(day: brain.day, id: brain.id)
+            }
             newTop.append(task)
             sources[task.id.uuidString] = card.source
             slotTasks[index + 1] = task.id
@@ -246,6 +249,11 @@ final class DayPlanFlowModel: ObservableObject {
             let target = deferredDates[card.id] ?? tomorrow
             if let reminderID = Self.reminderID(card) {
                 DayPlanner.snoozeReminder(reminderID, until: target)
+                continue
+            }
+            // Aus "Kopf leeren": bleibt dort und kommt am gewählten Tag wieder in den Stapel.
+            if let brain = Self.brainRef(card) {
+                DayPlanStore.shared.updateBrainItem(day: brain.day, id: brain.id, movedTo: Calendar.current.startOfDay(for: target))
                 continue
             }
             var moved = PlannerTask(title: card.title, fromYesterday: true)
@@ -322,6 +330,14 @@ final class DayPlanFlowModel: ObservableObject {
     static func thoughtRef(_ card: DayCard) -> (day: Date, id: UUID)? {
         guard card.id.hasPrefix("thought:") else { return nil }
         let parts = card.id.dropFirst(8).split(separator: "|")
+        guard parts.count == 2, let day = CheckInDay.date(String(parts[0])), let id = UUID(uuidString: String(parts[1])) else { return nil }
+        return (day: day, id: id)
+    }
+
+    /// Teil 22 · "brain:<Tag>|<UUID>" (Aufgabe aus "Kopf leeren", gespeichert beim Abend-Tag).
+    static func brainRef(_ card: DayCard) -> (day: Date, id: UUID)? {
+        guard card.id.hasPrefix("brain:") else { return nil }
+        let parts = card.id.dropFirst(6).split(separator: "|")
         guard parts.count == 2, let day = CheckInDay.date(String(parts[0])), let id = UUID(uuidString: String(parts[1])) else { return nil }
         return (day: day, id: id)
     }

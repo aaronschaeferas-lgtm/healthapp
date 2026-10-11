@@ -75,6 +75,8 @@ targets:
         NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
         # Teil 22: überfällige Erinnerungen als Vorschläge für die Top 3 ("Tag planen").
         NSRemindersFullAccessUsageDescription: "„Tag planen“ schlägt überfällige Erinnerungen für deine Top 3 vor. Was du in der App erledigst, wird dort abgehakt."
+        # Teil 22: Wecker aus "Tag abschließen → Morgen vorbereiten" (AlarmKit, ab iOS 26; nur mit Schalter).
+        NSAlarmKitUsageDescription: "Beim Tag abschließen kannst du deinen Wecker für morgen stellen – passend zu deinem ersten Termin oder Training. Er klingelt auch im Stumm- und Fokusmodus."
         # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
         NSCameraUsageDescription: "Die Kamera wird zum Scannen von Barcodes und für Fotos von Mahlzeiten oder Nährwerttabellen genutzt, die AyriAI auswertet. Fotos werden nicht gespeichert."
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."

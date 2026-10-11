@@ -106,6 +106,22 @@ final class CalendarService: ObservableObject {
         try? store.commit()
     }
 
+    /// Teil 22 · "Kopf leeren": Termin im Standardkalender anlegen (fragt beim ersten Mal nach dem Zugriff).
+    /// `false` ohne Zugriff – dann wird daraus eine Aufgabe.
+    func addEvent(title: String, start: Date, minutes: Int = 60) async -> Bool {
+        if access != .granted {
+            let granted = (try? await store.requestFullAccessToEvents()) ?? false
+            access = granted ? .granted : .denied
+        }
+        guard access == .granted, let target = store.defaultCalendarForNewEvents else { return false }
+        let event = EKEvent(eventStore: store)
+        event.calendar = target
+        event.title = title
+        event.startDate = start
+        event.endDate = start.addingTimeInterval(Double(max(15, minutes)) * 60)
+        return (try? store.save(event, span: .thisEvent)) != nil
+    }
+
     // MARK: Wochenplanung (Teil 10)
 
     /// Kennzeichnung der von AyriAI eingetragenen Termine (Notiz) – zählen beim Neuplanen nicht als belegt.

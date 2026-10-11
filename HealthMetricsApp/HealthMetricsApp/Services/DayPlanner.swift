@@ -187,6 +187,14 @@ enum DayPlanner {
                 cards.append(DayCard(id: "thought:\(key)|\(thought.id.uuidString)", title: thought.text, source: .brain))
             }
         }
+        // Teil 22: Aufgaben aus "Kopf leeren" (Tag abschließen), die bis heute dran sind.
+        for entry in DayPlanStore.shared.brainTasks(dueBy: today) {
+            let note = entry.item.flexible == true ? "diese Woche" : nil
+            cards.append(DayCard(
+                id: "brain:\(CheckInDay.key(entry.day))|\(entry.item.id.uuidString)",
+                title: entry.item.text, source: .brain, note: note
+            ))
+        }
         let linked = Set(state.top3.compactMap(\.reminderID))
         let snoozed = snoozedReminders(on: today)
         for item in reminders where !linked.contains(item.id) && !snoozed.contains(item.id) {

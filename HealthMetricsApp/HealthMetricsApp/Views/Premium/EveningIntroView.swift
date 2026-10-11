@@ -3,7 +3,7 @@ import SwiftUI
 /// Abend-Intro beim ersten Öffnen am Abend (Teil 8, `Abend-Intro.dc.html`): Nachthimmel mit sinkendem
 /// Sonnenuntergangs-Schein, die Aurora-Kugel (zugleich Ladeanzeige) verwandelt sich in den Mond, der zur
 /// Sichel wird; Sterne, Sternschnuppe, Begrüßung, Zeitleiste jetzt → Runterfahren → Bett → Wecker,
-/// Tagesbilanz und die Auswahl "Tag abschließen · 1 Min." (Tagesrückblick, Teil 17) oder "Später · zum
+/// Tagesbilanz und die Auswahl "Tag abschließen · 2 Min." (Tagesabschluss, Teil 17/22) oder "Später · zum
 /// Dashboard". Alle Zeiten 1:1 aus der Vorlage. Die Mond-Verwandlung (ab 1,0 s) startet erst, wenn
 /// `dataReady` – höchstens 8 s Wartezeit.
 struct EveningIntroView: View {
@@ -381,9 +381,9 @@ struct EveningIntroView: View {
         return VStack(spacing: 10) {
             RoutineChoiceCard(
                 kind: .evening,
-                subtitle: "4 kurze Fragen, dann Abendroutine",
+                subtitle: "5 kurze Schritte, dann Abendroutine",
                 sheen: reduceMotion ? nil : sheen.map { Self.ease.solve(min(1, $0)) },
-                title: "Tag abschließen · 1 Min.",
+                title: "Tag abschließen · 2 Min.",
                 icon: "moon",
                 action: { choose(.review) }
             )

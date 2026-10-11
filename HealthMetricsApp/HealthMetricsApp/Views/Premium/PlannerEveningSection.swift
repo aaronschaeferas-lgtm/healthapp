@@ -185,8 +185,14 @@ struct PlannerEveningSection: View {
         var pill: (text: String, color: Color)?
         switch step.auto {
         case .alarm:
-            title = "Wecker \(PremiumFormat.time(plan.wake)) stellen"
-            subtitle = "aus deinem Schlafbedarf"
+            // Teil 22: beim Tag abschließen gestellter Wecker.
+            if let wake = DayPlanStore.shared.plan(for: day).tomorrow, wake.alarmOn {
+                title = "Wecker \(PremiumFormat.time(wake.alarm)) gestellt"
+                subtitle = wake.reason ?? "beim Tag abschließen"
+            } else {
+                title = "Wecker \(PremiumFormat.time(plan.wake)) stellen"
+                subtitle = "aus deinem Schlafbedarf"
+            }
         case .pack:
             let items = tomorrow.extraEntries.map(\.item.label)
             subtitle = items.isEmpty ? "Immer-dabei-Liste reicht morgen" : items.joined(separator: ", ")
@@ -439,7 +445,7 @@ struct PlannerReviewCard: View {
                         Image(systemName: "moon").font(.system(size: 15, weight: .semibold))
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Geführt beantworten").font(AppPalette.font(15, .bold))
-                            Text("4 kurze Fragen · 1 Min.").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+                            Text("5 kurze Schritte · 2 Min.").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))

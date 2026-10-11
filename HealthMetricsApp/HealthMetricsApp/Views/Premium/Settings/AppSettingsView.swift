@@ -53,6 +53,7 @@ struct AppSettingsView: View {
     @AppStorage("hm.settings.keepScreenOn") private var keepScreenOn = true
     @AppStorage(AppSettings.autoMorningTourKey) private var autoMorningTour = true
     @AppStorage(AppSettings.autoEveningIntroKey) private var autoEveningIntro = true
+    @AppStorage(AppSettings.closeGratefulKey) private var closeGrateful = false
     @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
     @AppStorage(AppSettings.sleepSetKey) private var sleepSet = false
 
@@ -80,6 +81,7 @@ struct AppSettingsView: View {
                             dataSourceGroup
                             notificationsGroup
                             flowsGroup
+                            dayCloseGroup
                             trainingGroup
                             helpGroup
                         }
@@ -280,6 +282,13 @@ struct AppSettingsView: View {
             toggleRow("moon", AppPalette.accentBlue, "Abend-Intro automatisch", isOn: $autoEveningIntro)
             divider
             toggleRow("iphone", AppPalette.fillSuccess, "Bildschirm an beim Training", isOn: $keepScreenOn)
+        }
+    }
+
+    /// Teil 22: "Tag abschließen" – die Dankbarkeitsfrage ist optional.
+    private var dayCloseGroup: some View {
+        group("Tag abschließen", footnote: "An: Nach „Was lief gut?“ fragt der Abschluss zusätzlich nach Dankbarkeit (dann 6 Schritte).") {
+            toggleRow("heart", AppPalette.lilac, "„Wofür bist du dankbar?“", isOn: $closeGrateful)
         }
     }
 

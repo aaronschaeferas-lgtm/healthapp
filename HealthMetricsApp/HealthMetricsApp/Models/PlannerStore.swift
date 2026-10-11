@@ -284,6 +284,31 @@ final class PlannerStore: ObservableObject {
         update(next) { $0.top3.append(PlannerTask(title: task.title, fromYesterday: true)) }
     }
 
+    /// Teil 22 · "Tag abschließen": offene Top-3-Aufgabe auf einen anderen Tag legen – dort oben im Stapel von
+    /// "Tag planen" (hinter schon Übernommenem). Gibt den Platz am Zieltag zurück (1 …).
+    @discardableResult
+    func postponeTask(_ task: PlannerTask, from date: Date, to target: Date) -> Int {
+        update(date) { $0.top3.removeAll { $0.id == task.id } }
+        var position = 1
+        update(target) { state in
+            if let existing = state.top3.firstIndex(where: { $0.title == task.title && !$0.done }) {
+                position = existing + 1
+                return
+            }
+            let index = state.top3.prefix { $0.fromYesterday }.count
+            var moved = PlannerTask(title: task.title, fromYesterday: true)
+            moved.reminderID = task.reminderID
+            state.top3.insert(moved, at: index)
+            position = index + 1
+        }
+        return position
+    }
+
+    /// Teil 22 · "Streichen": Aufgabe entfällt.
+    func removeTask(_ id: UUID, on date: Date) {
+        update(date) { $0.top3.removeAll { $0.id == id } }
+    }
+
     // MARK: Journal
 
     /// Alle Tage mit Tagesrückblick (Stimmung oder Antworten), neueste zuerst.
