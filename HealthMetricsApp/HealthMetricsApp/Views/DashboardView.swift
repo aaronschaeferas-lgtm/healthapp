@@ -132,6 +132,8 @@ struct DashboardView: View {
     /// Erhöhen → Planer zurück auf den ersten Bereich (nach dem Anpassen).
     @State var plannerResetToken = 0
     @ObservedObject var dayPlans = DayPlanStore.shared
+    /// Teil 22: offener Ablauf "Tag planen".
+    @State var dayPlanModel: DayPlanFlowModel?
     @ObservedObject var notifications = NotificationRouter.shared
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
@@ -361,6 +363,7 @@ struct DashboardView: View {
                     routineDone: morningRoutineProgress.done,
                     routineTotal: morningRoutineProgress.total,
                     onOpenPlanner: { openPlanner() },
+                    onPlanDay: { openDayPlan() },
                     skipsQuestions: activePause.map { $0.effects.tour && $0.type != .weekend } ?? false,
                     onCloseStart: {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
@@ -382,6 +385,10 @@ struct DashboardView: View {
                 .transition(.opacity)
                 .zIndex(3.6)
             }
+
+            // Teil 22: "Tag planen" – über Heute und der ausklingenden Morgen-Tour.
+            dayPlanLayer
+                .zIndex(3.65)
 
             // Teil 17: Tagesrückblick als eigener Ablauf über allem (auch über dem ausklingenden Abend-Intro).
             if let reviewRequest {

@@ -125,11 +125,44 @@ struct RoutinesScreen: View {
             stepperRow(title: "Wegzeit zum ersten Termin", value: "\(planner.routines.commuteMinutes) Min.") { delta in
                 planner.routines.commuteMinutes = max(0, min(120, planner.routines.commuteMinutes + delta * 5))
             }
+            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+            commuteModeRow
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
         .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+    }
+
+    /// Teil 22: Verkehrsmittel für den Los-Check ("16 Min. mit dem Rad").
+    private var commuteModeRow: some View {
+        HStack(spacing: 12) {
+            Text("Unterwegs mit")
+                .font(AppPalette.font(15, .bold))
+                .foregroundStyle(AppPalette.textPrimary)
+            Spacer()
+            Menu {
+                ForEach(CommuteMode.allCases) { mode in
+                    Button {
+                        planner.routines.commuteMode = mode
+                    } label: {
+                        Label(mode.label, systemImage: mode.icon)
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    if let mode = planner.routines.commuteMode {
+                        Image(systemName: mode.icon).font(.system(size: 13, weight: .semibold))
+                    }
+                    Text(planner.routines.commuteMode?.label ?? "Wählen")
+                        .font(AppPalette.font(15, .bold))
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .bold))
+                }
+                .foregroundStyle(AppPalette.accentBlue)
+                .frame(minHeight: 44)
+            }
+        }
+        .frame(minHeight: 56)
     }
 
     private func stepperRow(title: String, value: String, change: @escaping (Int) -> Void) -> some View {

@@ -636,7 +636,8 @@ struct TourAnswerStep: View {
     /// Stand der Morgenroutine (Los-Check) für die Karte "Morgen vorbereiten".
     let routineDone: Int
     let routineTotal: Int
-    let onMorning: () -> Void
+    /// Teil 22: "Tag planen · 1 Min." ersetzt "Zum Dashboard".
+    let onPlanDay: () -> Void
     let onDashboard: () -> Void
     let onRegenerate: () -> Void
     /// Teil 17: zurück zur ersten Frage (Schlaf).
@@ -805,8 +806,8 @@ struct TourAnswerStep: View {
         }
     }
 
-    /// Ende der Tour – einheitlich mit dem Abend-Intro: Hauptkarte "Morgen vorbereiten" (Planer, Morgen)
-    /// und der Glas-Button "Zum Dashboard"; darunter klein "Neu generieren" bzw. "Erneut versuchen".
+    /// Ende der Tour (Teil 22): Hauptkarte "Tag planen · 1 Min.", darunter "Später · zum Dashboard" und klein
+    /// "Angaben ändern" bzw. "Neu generieren"/"Erneut versuchen".
     @ViewBuilder
     private var buttons: some View {
         switch state {
@@ -830,15 +831,24 @@ struct TourAnswerStep: View {
     }
 
     private func endChoices(extra: (title: String, action: () -> Void)?) -> some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 6) {
             RoutineChoiceCard(
                 kind: .morning,
-                subtitle: routineTotal > 0
-                    ? "Morgenroutine \(routineDone)/\(routineTotal) · Top 3 · Supplements"
-                    : "Top 3 · Supplements · Notiz für heute",
-                action: onMorning
+                subtitle: "Termine, Top 3, Tagesvorschlag",
+                title: "Tag planen · 1 Min.",
+                icon: "sun.max",
+                action: onPlanDay
             )
-            GlassDashboardButton(action: onDashboard)
+            .padding(.bottom, 4)
+            Button(action: onDashboard) {
+                Text("Später · zum Dashboard")
+                    .font(AppPalette.font(15, .semibold))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             HStack(spacing: 0) {
                 secondaryButton("Angaben ändern", action: onEditAnswers)
                 if let extra {

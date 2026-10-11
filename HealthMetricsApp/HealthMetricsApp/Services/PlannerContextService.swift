@@ -66,12 +66,44 @@ final class CalendarService: ObservableObject {
         guard let tomorrowStart = calendar.date(byAdding: .day, value: 1, to: start),
               let end = calendar.date(byAdding: .day, value: 2, to: start) else { return }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        // Teil 22: selbst eingetragene Fokuszeiten stehen schon als Blöcke im Planer.
         let events = store.events(matching: predicate)
-            .filter { $0.status != .canceled }
+            .filter { $0.status != .canceled && !($0.notes ?? "").hasPrefix(Self.focusMarker) }
             .map { Self.makeEvent($0, trainingNames: trainingNames) }
             .sorted { $0.start < $1.start }
         today = events.filter { $0.start < tomorrowStart && $0.end > start }
         tomorrow = events.filter { $0.start >= tomorrowStart || ($0.isAllDay && $0.end > tomorrowStart) }
+    }
+
+    // MARK: Fokuszeiten (Teil 22)
+
+    /// Kennzeichnung der von "Tag planen" eingetragenen Fokuszeiten (Notiz).
+    static let focusMarker = "Fokuszeit von AyriAI"
+
+    /// Trägt die angenommenen Fokuszeiten des Tages in den Standardkalender ein (vorher eingetragene des
+    /// Tages werden ersetzt). Nur mit Einstellung "Fokuszeiten in den Kalender eintragen".
+    func writeFocusBlocks(_ blocks: [DayBlock], day: Date) async {
+        if access != .granted {
+            let granted = (try? await store.requestFullAccessToEvents()) ?? false
+            access = granted ? .granted : .denied
+        }
+        guard access == .granted, let target = store.defaultCalendarForNewEvents else { return }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
+        let existing = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
+            .filter { ($0.notes ?? "").hasPrefix(Self.focusMarker) }
+        for event in existing { try? store.remove(event, span: .thisEvent, commit: false) }
+        for block in blocks {
+            let event = EKEvent(eventStore: store)
+            event.calendar = target
+            event.title = block.title
+            event.startDate = block.start
+            event.endDate = block.end
+            event.notes = Self.focusMarker
+            try? store.save(event, span: .thisEvent, commit: false)
+        }
+        try? store.commit()
     }
 
     // MARK: Wochenplanung (Teil 10)

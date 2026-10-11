@@ -44,6 +44,8 @@ struct AppSettingsView: View {
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
     @AppStorage(AppSettings.sleepNeedMinutesKey) private var sleepNeedMinutes = AppSettings.defaultSleepNeedMinutes
     @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
+    /// Teil 22: angenommene Fokuszeiten aus "Tag planen" in den Kalender eintragen.
+    @AppStorage(AppSettings.focusToCalendarKey) private var focusToCalendar = false
     @AppStorage(AppSettings.weekPlanReminderKey) private var weekPlanReminder = true
     @AppStorage(Feedback.soundsKey) private var soundsOn = true
     @AppStorage(Feedback.hapticsKey) private var hapticsOn = true
@@ -207,6 +209,8 @@ struct AppSettingsView: View {
             row("calendar", AppPalette.age, "Kalender verbinden", calendarStatus) { connectCalendar() }
             divider
             toggleRow("lock", AppPalette.lilac, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
+            divider
+            toggleRow("calendar.badge.plus", AppPalette.accentCoral, "Fokuszeiten in den Kalender eintragen", isOn: $focusToCalendar)
             if !apiKeySettings.hasGeminiKey {
                 divider
                 row("sparkle", AppPalette.lilac, "AyriAI-Schlüssel", "hinterlegen") { editor = .aiKey }

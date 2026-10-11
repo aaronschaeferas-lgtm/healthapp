@@ -186,6 +186,8 @@ extension DashboardView {
         launchToken += 1
         screen = nil
         plannerSheetOpen = false
+        dayPlanModel?.saveDraft()
+        dayPlanModel = nil
         homeRevealed = false
         dataLoaded = false
         startupDone = false

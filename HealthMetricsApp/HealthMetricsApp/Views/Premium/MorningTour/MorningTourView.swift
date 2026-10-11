@@ -26,6 +26,8 @@ struct MorningTourView: View {
     var routineTotal = 0
     /// "Morgen vorbereiten" gewählt → Planer im Morgenmodus öffnen.
     var onOpenPlanner: () -> Void = {}
+    /// Teil 22: "Tag planen · 1 Min." am Ende der Tour.
+    var onPlanDay: () -> Void = {}
     /// Teil 19: Urlaub → kurze Tour ohne die Fragen (Seiten 2–4).
     var skipsQuestions = false
     /// Schließen beginnt (Startseite darf sich aufbauen).
@@ -204,7 +206,7 @@ struct MorningTourView: View {
                 t: t, now: now, paused: isPaused, state: ai, keyPoints: data.keyPoints,
                 answers: answers.hasAnswers ? answers : nil,
                 routineDone: routineDone, routineTotal: routineTotal,
-                onMorning: { close(completed: true, toPlanner: true) },
+                onPlanDay: { close(completed: true, toPlanDay: true) },
                 onDashboard: { close(completed: true) },
                 onRegenerate: { startGeneration() },
                 onEditAnswers: { goTo(2) }
@@ -465,11 +467,12 @@ struct MorningTourView: View {
         }
     }
 
-    private func close(completed: Bool, toPlanner: Bool = false) {
+    private func close(completed: Bool, toPlanner: Bool = false, toPlanDay: Bool = false) {
         guard closingAt == nil else { return }
         aiTask?.cancel()
         closingAt = Date()
         if toPlanner { onOpenPlanner() }
+        if toPlanDay { onPlanDay() }
         onCloseStart()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { onFinished(completed) }
     }

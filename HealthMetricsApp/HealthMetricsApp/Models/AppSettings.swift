@@ -17,6 +17,8 @@ enum AppSettings {
     static let birthDateKey = "hm.birthDate"
     // Mitteilungen
     static let weekPlanReminderKey = "hm.settings.notifyWeekPlan"
+    /// Teil 22: Angenommene Fokuszeiten aus "Tag planen" in den Kalender eintragen (Standard aus).
+    static let focusToCalendarKey = "hm.settings.focusToCalendar"
     // Abläufe: automatisch zeigen (Standard an)
     static let autoMorningTourKey = "hm.settings.autoMorningTour"
     static let autoEveningIntroKey = "hm.settings.autoEveningIntro"

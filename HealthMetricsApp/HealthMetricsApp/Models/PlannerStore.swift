@@ -4,6 +4,40 @@ import Foundation
 // Supplements, Notiz, Tagesrückblick, Kopf leeren) und die frei bearbeitbaren Routinen & Listen.
 // Alles bleibt lokal auf dem Gerät (UserDefaults).
 
+/// Teil 22: Verkehrsmittel zum Termin.
+enum CommuteMode: String, Codable, CaseIterable, Identifiable {
+    case walk, bike, car, transit
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .walk: return "Zu Fuß"
+        case .bike: return "Rad"
+        case .car: return "Auto"
+        case .transit: return "Bus & Bahn"
+        }
+    }
+
+    /// "16 Min. mit dem Rad".
+    var phrase: String {
+        switch self {
+        case .walk: return "zu Fuß"
+        case .bike: return "mit dem Rad"
+        case .car: return "mit dem Auto"
+        case .transit: return "mit Bus & Bahn"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .walk: return "figure.walk"
+        case .bike: return "bicycle"
+        case .car: return "car"
+        case .transit: return "tram"
+        }
+    }
+}
+
 /// Eine Aufgabe der "Top 3 für heute".
 struct PlannerTask: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -13,6 +47,9 @@ struct PlannerTask: Codable, Identifiable, Equatable {
     var fromYesterday = false
     /// Zeitpunkt des Abhakens (Teil 13: "erledigt 09:40" in der Tag-Phase).
     var doneAt: Date?
+    /// Teil 22: aus einer überfälligen Erinnerung (Erinnerungen-App) übernommen – erledigt wird sie dort
+    /// beim nächsten "Tag planen" abgehakt.
+    var reminderID: String?
 }
 
 /// Ein Gedanke aus "Kopf leeren".
@@ -116,6 +153,8 @@ struct PlannerRoutines: Codable, Equatable {
     var departureMinutes = 7 * 60 + 45
     /// Wegzeit zum ersten Termin außer Haus.
     var commuteMinutes = 30
+    /// Teil 22: Verkehrsmittel für den Los-Check ("16 Min. mit dem Rad"); `nil` = nicht festgelegt.
+    var commuteMode: CommuteMode?
     var always: [PackItem]
     var rules: [PackItem]
     var evening: [EveningStep]

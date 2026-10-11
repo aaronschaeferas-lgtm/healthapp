@@ -36,8 +36,7 @@ extension DashboardView {
         case .sheet:
             openPlanner()
         case .planDay:
-            // Der geführte Ablauf "Tag planen" folgt in Etappe 2 – bis dahin der Planer.
-            openPlanner()
+            openDayPlan()
         case .closeDay:
             startEveningIntro()
         case .pause:
@@ -92,6 +91,8 @@ extension DashboardView {
                 detent: $plannerSheetDetent,
                 now: now,
                 phase: plannerPhase,
+                // Tag schon geplant → "Neu planen" startet "Tag planen" ab Schritt 2.
+                onReplan: dayPlans.plan(for: now).planned ? { openDayPlan(step: 2) } : nil,
                 onClose: closePlannerSheet
             ) {
                 PlannerView(
@@ -118,6 +119,56 @@ extension DashboardView {
             }
             .transition(.move(edge: .bottom))
             .allowsHitTesting(screen == nil && !layoutEditing)
+        }
+    }
+
+    // MARK: - Tag planen
+
+    /// Öffnet "Tag planen" (Leiste, Ende der Morgen-Tour, "Neu planen" ab Schritt 2). Nach "Später" geht es am
+    /// gemerkten Schritt weiter.
+    func openDayPlan(step: Int? = nil) {
+        closePlannerSheet()
+        if screen != nil { close() }
+        if tab != .today { selectTab(.today) }
+        guard dayPlanModel == nil else { return }
+        let calendar = Calendar.current
+        let night = dataStore.today.flatMap { calendar.isDateInToday($0.date) ? $0 : nil }
+        let recovery = dataStore.todayRecovery.flatMap { calendar.isDateInToday($0.date) ? $0.recoveryScore : nil }
+        let scores = [night?.sleepPerformanceScore, recovery].compactMap { $0 }
+        let plannedWake = calendar.date(byAdding: .day, value: -1, to: sleepPlan.wake) ?? sleepPlan.wake
+        let inputs = DayPlanFlowModel.Inputs(
+            now: now,
+            wake: night?.wakeTime ?? plannedWake,
+            bed: sleepPlan.bedtime,
+            recovery: recovery,
+            asleep: night?.timeAsleep,
+            dayForm: scores.isEmpty ? nil : Int((scores.reduce(0, +) / Double(scores.count)).rounded()),
+            weather: weatherService.today
+        )
+        let model = DayPlanFlowModel(
+            inputs: inputs, planner: plannerStore, calendar: calendarService,
+            trainingNames: trainingStore.templates.map(\.name), startStep: step
+        )
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.45)) { dayPlanModel = model }
+    }
+
+    func closeDayPlan() {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.4)) { dayPlanModel = nil }
+        homeResetToken += 1
+    }
+
+    @ViewBuilder
+    var dayPlanLayer: some View {
+        if let dayPlanModel {
+            DayPlanFlowView(
+                model: dayPlanModel,
+                onLater: closeDayPlan,
+                onFinish: {
+                    Feedback.play(.success)
+                    closeDayPlan()
+                }
+            )
+            .transition(.opacity)
         }
     }
 }

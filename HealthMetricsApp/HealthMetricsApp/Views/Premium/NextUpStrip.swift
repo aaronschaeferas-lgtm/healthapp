@@ -133,7 +133,7 @@ struct NextUpState: Equatable {
             parts.append(weatherText(weather))
         }
         return NextUpState(
-            kind: .losCheck, action: .sheet, icon: "figure.walk",
+            kind: .losCheck, action: .sheet, icon: context.routines.commuteMode?.icon ?? "figure.walk",
             title: remaining >= 60 ? "Los in \(PremiumFormat.longDuration(remaining))" : "Los jetzt",
             subtitle: parts.joined(separator: " · "),
             trailingTime: PremiumFormat.time(next.leave)

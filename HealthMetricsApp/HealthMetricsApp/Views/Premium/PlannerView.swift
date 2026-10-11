@@ -324,6 +324,8 @@ private struct PlannerMorningSection: View {
     @FocusState private var taskFieldFocused: Bool
     /// Teil 15: eigene Reihenfolge der Bereiche je Phase.
     @ObservedObject private var layouts = LayoutStore.shared
+    /// Teil 22: angenommene Blöcke aus "Tag planen" (Zeitleiste, Uhrzeiten der Top 3).
+    @ObservedObject private var dayPlans = DayPlanStore.shared
     private var layoutPage: LayoutPage { mode == .day ? .planDay : .planMorning }
 
     private var state: PlannerDayState { planner.today }
@@ -552,6 +554,13 @@ private struct PlannerMorningSection: View {
                 ? event.start.addingTimeInterval(-Double(planner.routines.commuteMinutes) * 60) : nil
             return TimelineEntry(id: event.id, start: event.start, end: event.end, title: event.title, subtitle: subtitle,
                                  color: PlannerDayContext.color(for: event), leaveAt: leaveAt)
+        }
+        // Teil 22: angenommene Vorschläge (Fokuszeit, Essen, Routinen) aus "Tag planen".
+        for block in dayPlans.plan(for: Date()).blocks ?? [] where block.accepted {
+            entries.append(TimelineEntry(
+                id: "block-" + block.id.uuidString, start: block.start, end: block.end,
+                title: block.title, subtitle: nil, color: DayPlanTimelineStep.style(block).color
+            ))
         }
         let plan = sleepPlan
         if Calendar.current.isDateInToday(plan.bedtime) || plan.bedtime > Date() {
@@ -874,7 +883,10 @@ private struct PlannerMorningSection: View {
         var parts: [String] = []
         if event.kind == .meeting {
             let leave = event.start.addingTimeInterval(-Double(planner.routines.commuteMinutes) * 60)
-            if leave > now { parts.append("Los \(PremiumFormat.time(leave))") }
+            if leave > now {
+                parts.append("Los \(PremiumFormat.time(leave))")
+                if let mode = planner.routines.commuteMode { parts.append(mode.label) }
+            }
         }
         if let today = weather.today { parts.append(NextUpState.weatherText(today)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -965,10 +977,13 @@ private struct PlannerMorningSection: View {
     }
 
     private func taskSubtitle(_ task: PlannerTask) -> String? {
+        // Teil 22: geplante Uhrzeit aus "Tag planen".
+        let planned = dayPlans.plan(for: Date()).block(forTask: task.id).map { "geplant \(PremiumFormat.time($0.start))" }
         if mode == .day {
             if task.done { return task.doneAt.map { "erledigt \(PremiumFormat.time($0))" } ?? "erledigt" }
-            return "noch offen"
+            return planned ?? "noch offen"
         }
+        if let planned { return planned }
         return task.fromYesterday ? "aus gestern Abend übernommen" : nil
     }
 
