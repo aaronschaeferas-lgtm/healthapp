@@ -6,8 +6,9 @@ import SwiftUI
 // MARK: - Bereiche & Navigationsleiste
 
 enum RootTab: String, CaseIterable, Identifiable {
-    /// Teil 21: vier Tabs – AyriAge ist jetzt ein Bereich auf "Heute" (gespeichertes "age" → Heute).
-    case today, training, nutrition, plan
+    /// Teil 21: AyriAge ist ein Bereich auf "Heute" (gespeichertes "age" → Heute). Teil 22: drei Tabs – der
+    /// Planer begleitet als Leiste "Als Nächstes" und Sheet auf Heute (gespeichertes "plan" → Heute).
+    case today, training, nutrition
     var id: String { rawValue }
 
     var title: String {
@@ -15,7 +16,6 @@ enum RootTab: String, CaseIterable, Identifiable {
         case .today: return "Heute"
         case .training: return "Training"
         case .nutrition: return "Ernährung"
-        case .plan: return "Planer"
         }
     }
 
@@ -24,17 +24,15 @@ enum RootTab: String, CaseIterable, Identifiable {
         case .today: return "smallcircle.filled.circle"
         case .training: return "dumbbell"
         case .nutrition: return "fork.knife"
-        case .plan: return "checklist"
         }
     }
 
-    /// Farbe des aktiven Icons: Heute `ink`, Training `mint`, Ernährung `peach`, Planer `sky`.
+    /// Farbe des aktiven Icons: Heute `ink`, Training `mint`, Ernährung `peach`.
     var accent: Color {
         switch self {
         case .today: return AppPalette.textPrimary
         case .training: return AppPalette.fillSuccess
         case .nutrition: return NutritionPalette.accent
-        case .plan: return AppPalette.accentBlue
         }
     }
 
@@ -43,12 +41,11 @@ enum RootTab: String, CaseIterable, Identifiable {
         case .today: return nil
         case .training: return .tabTraining
         case .nutrition: return .tabFood
-        case .plan: return .tabPlan
         }
     }
 }
 
-/// Schwebende Leiste unten (350 × 64, Radius 32): die helle Fläche gleitet zum aktiven Tab (350 ms),
+/// Schwebende Leiste unten (300 × 64, Radius 32): die helle Fläche gleitet zum aktiven Tab (350 ms),
 /// roter Punkt als Hinweis (Training: erkannte Einheit wartet).
 struct RootTabBar: View {
     let selection: RootTab
@@ -103,7 +100,7 @@ struct RootTabBar: View {
             }
         }
         .padding(6)
-        .frame(width: 350, height: 64)
+        .frame(width: 300, height: 64)
         // Feste, fast deckende Fläche statt Milchglas: das Material lag zu 78 % unter dieser Farbe, musste
         // aber bei jedem Scroll-Bild live neu weichgezeichnet werden.
         .background(Capsule().fill(Color(red: 20 / 255, green: 20 / 255, blue: 27 / 255).opacity(0.95)))

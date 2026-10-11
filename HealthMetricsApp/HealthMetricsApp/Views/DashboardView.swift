@@ -126,6 +126,12 @@ struct DashboardView: View {
     @ObservedObject var weekPlans = WeekPlanStore.shared
     /// Teil 20: Ziele (Bereich "Mein Ziel", Ziel-Detail).
     @ObservedObject var goalStore = GoalStore.shared
+    /// Teil 22: Planer als Sheet über Heute (statt eigenem Tab) und der Tagesplan ("Tag planen").
+    @State var plannerSheetOpen = false
+    @State var plannerSheetDetent: PlannerSheetDetent = .large
+    /// Erhöhen → Planer zurück auf den ersten Bereich (nach dem Anpassen).
+    @State var plannerResetToken = 0
+    @ObservedObject var dayPlans = DayPlanStore.shared
     @ObservedObject var notifications = NotificationRouter.shared
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
@@ -253,18 +259,22 @@ struct DashboardView: View {
                     .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
                     // Teil 17: "Geführt beantworten" (Planer) und "Kurz nachtragen" (Nacht).
                     .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
+                    // Teil 22: Hinter dem Planer-Sheet tritt Heute zurück (93 %, runde Ecken, abgedunkelt).
+                    .clipShape(plannerRecedeClip)
+                    .scaleEffect(plannerSheetOpen && !reduceMotion ? 0.93 : 1, anchor: .top)
+                    .offset(y: plannerSheetOpen && !reduceMotion ? 6 : 0)
                     // Im Bearbeiten-Modus tritt die Seite zurück (88 %, unscharf, abgedunkelt).
                     .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
                     .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
                     .overlay {
-                        Color.black.opacity(layoutEditing ? 0.55 : 0)
+                        Color.black.opacity(layoutEditing || plannerSheetOpen ? 0.55 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }
                     .opacity(screen == nil ? 1 : rootRecede.opacity)
-                    .allowsHitTesting(screen == nil && !layoutEditing)
-                    // Verdeckt (Unterseite, Bearbeiten, Einstellungen) → Dauer-Animationen anhalten.
-                    .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings)
+                    .allowsHitTesting(screen == nil && !layoutEditing && !plannerSheetOpen)
+                    // Verdeckt (Unterseite, Bearbeiten, Einstellungen, Planer) → Dauer-Animationen anhalten.
+                    .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings && !plannerSheetOpen)
             }
 
             VStack {
@@ -276,13 +286,17 @@ struct DashboardView: View {
                     onSelect: selectTab
                 )
                     .padding(.bottom, 10)
-                    .offset(y: screen == nil && !layoutEditing ? 0 : 140)
-                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !layoutEditing)
+                    .offset(y: screen == nil && !layoutEditing && !plannerSheetOpen ? 0 : 140)
+                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !layoutEditing && !plannerSheetOpen)
             }
             .ignoresSafeArea(.keyboard)
             .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
             .animation(PremiumMotion.ease(0.8).delay(0.3), value: homeRevealed)
             .zIndex(1)
+
+            // Teil 22: Planer als Sheet – über Heute und Tab-Leiste, unter Unterseiten, Wochenplanung und Toasts.
+            plannerSheetLayer
+                .zIndex(1.5)
 
             if let screen {
                 premiumScreen(screen)
@@ -346,10 +360,7 @@ struct DashboardView: View {
                     generate: generateAyriBriefing,
                     routineDone: morningRoutineProgress.done,
                     routineTotal: morningRoutineProgress.total,
-                    onOpenPlanner: {
-                        visitedTabs.insert(.plan)
-                        tabRaw = RootTab.plan.rawValue
-                    },
+                    onOpenPlanner: { openPlanner() },
                     skipsQuestions: activePause.map { $0.effects.tour && $0.type != .weekend } ?? false,
                     onCloseStart: {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
@@ -541,13 +552,8 @@ struct DashboardView: View {
             }
             startedHidden = false
             backgroundedAt = nil
-            // Planer: Termine/Wetter können sich seit dem letzten Öffnen geändert haben.
-            if visitedTabs.contains(.plan) {
-                Task {
-                    await calendarService.refresh(trainingNames: trainingStore.templates.map(\.name))
-                    await weatherService.refresh()
-                }
-            }
+            // Leiste "Als Nächstes" und Planer: Termine/Wetter können sich geändert haben (ohne Nachfrage).
+            Task { await refreshDayContext() }
         }
     }
 
@@ -577,25 +583,6 @@ struct DashboardView: View {
                 nutritionTab
                     .modifier(RootVisibility(isActive: tab == .nutrition))
             }
-            if visitedTabs.contains(.plan) {
-                PlannerView(
-                    planner: plannerStore,
-                    calendar: calendarService,
-                    weather: weatherService,
-                    dataStore: dataStore,
-                    preferences: preferences,
-                    trainingNames: trainingStore.templates.map(\.name),
-                    scrollToTopToken: scrollTokens[.plan] ?? 0,
-                    onToast: { toast.show($0) },
-                    onOpen: openScreen,
-                    onToggleReminder: setReminder,
-                    onRefresh: pullRefresh,
-                    onOpenSleepSettings: { openSettings(.sleep) },
-                    onPlanWeek: openWeekPlan,
-                    weekPlanSubtitle: weekPlanSubtitle
-                )
-                .modifier(RootVisibility(isActive: tab == .plan))
-            }
         }
         // Erster Start: nach der Start-Animation das Onboarding (danach nie wieder automatisch).
         .onChange(of: launch) { _, mode in
@@ -612,7 +599,23 @@ struct DashboardView: View {
             guard let target else { return }
             notifications.pendingTab = nil
             if screen != nil { close() }
+            closePlannerSheet()
             selectTab(target)
+        }
+        // Teil 22: Planer-Mitteilungen (Los-Check, Routinen, Rückblick) → Heute mit Planer-Sheet.
+        .onReceive(notifications.$pendingPlanner) { pending in
+            guard pending else { return }
+            notifications.pendingPlanner = false
+            openPlanner()
+        }
+        // Sonntags-Erinnerung "Nächste Woche planen" → Heute, Wochenplanung.
+        .onReceive(notifications.$pendingWeekPlan) { pending in
+            guard pending else { return }
+            notifications.pendingWeekPlan = false
+            if screen != nil { close() }
+            closePlannerSheet()
+            if tab != .today { selectTab(.today) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
         }
         // Teil 20: Anpassungsvorschlag → Tab Training → Ziel-Detail.
         .onReceive(notifications.$pendingGoalID) { id in

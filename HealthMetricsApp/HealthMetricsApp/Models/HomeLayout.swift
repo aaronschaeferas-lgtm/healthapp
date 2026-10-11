@@ -115,10 +115,12 @@ enum LayoutPage: String, CaseIterable, Identifiable {
                 LayoutSection("notiz", "Notiz", "Gedanken für heute", "square.and.pencil", coral, .note),
             ]
         case .planDay:
+            // Teil 22: Reihenfolge im Sheet – Als Nächstes, Top 3, Zeitleiste, Aktionen.
             return [
-                LayoutSection("jetzt", "Jetzt", "Als Nächstes & Top-3-Fortschritt", "scope", green, .ring),
-                LayoutSection("heute", "Heute", "Zeitleiste mit Jetzt-Linie", "calendar", green, .timeline),
+                LayoutSection("jetzt", "Als Nächstes", "Termin, Los-Zeit, Wetter", "scope", green, .ring),
                 LayoutSection("top3", "Top 3", "Deine drei Aufgaben", "checklist", green, .checklist),
+                LayoutSection("heute", "Heute", "Zeitleiste mit Jetzt-Linie", "calendar", green, .timeline),
+                LayoutSection("aktionen", "Aktionen", "Kopf leeren, Woche planen, Routinen, Abschließen", "square.grid.2x2", green, .dots),
                 LayoutSection("koerper", "Körper", "Supplements (falls eingetragen)", "pills", green, .dots),
                 LayoutSection("notiz", "Notiz", "Heute Morgen & Notiz", "square.and.pencil", green, .note),
                 LayoutSection("ausblick", "Ausblick", "Abendroutine & Bettzeit", "moon", green, .moon),
@@ -162,6 +164,7 @@ final class LayoutStore: ObservableObject {
         for page in LayoutPage.allCases {
             orders[page] = Self.load(page)
         }
+        insertPlannerActionsIfNeeded()
     }
 
     func order(_ page: LayoutPage) -> [String] { orders[page] ?? page.defaultOrder }
@@ -182,6 +185,18 @@ final class LayoutStore: ObservableObject {
         let index = current.firstIndex(of: HomeSectionID.tagesform.rawValue).map { $0 + 1 } ?? 0
         current.insert(HomeSectionID.ziel.rawValue, at: index)
         save(.home, current)
+    }
+
+    /// Teil 22: "Aktionen" einmalig hinter "Heute" in eine gespeicherte Reihenfolge der Tag-Phase einfügen.
+    private func insertPlannerActionsIfNeeded() {
+        let flag = "hm.layout.planDayActionsInserted"
+        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        UserDefaults.standard.set(true, forKey: flag)
+        var current = order(.planDay)
+        guard !current.contains("aktionen") else { return }
+        let index = current.firstIndex(of: "heute").map { $0 + 1 } ?? current.count
+        current.insert("aktionen", at: index)
+        save(.planDay, current)
     }
 
     func save(_ page: LayoutPage, _ newOrder: [String]) {

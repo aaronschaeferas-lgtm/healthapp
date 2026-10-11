@@ -5,6 +5,8 @@ extension DashboardView {
     /// Teil 21: Wechsel mit gleitender Markierung (350 ms), Inhalt blendet mit leichtem Zoom über, Haptik
     /// `selection`. Erneutes Tippen auf den aktiven Tab → nach oben bzw. erster Bereich im Fokus.
     func selectTab(_ target: RootTab) {
+        // Teil 22: Das Planer-Sheet gehört zu Heute.
+        if target != .today { closePlannerSheet() }
         if target == tab {
             scrollTokens[target, default: 0] += 1
             return
@@ -24,13 +26,6 @@ extension DashboardView {
         selectTab(.nutrition)
     }
 
-    /// In den Planer wechseln (z.B. von der Abend-Karte oder nach dem Check-in) – er zeigt immer die Phase,
-    /// die zur Uhrzeit passt (Teil 13).
-    func openPlanner() {
-        if screen != nil { close() }
-        selectTab(.plan)
-    }
-
     var eveningRoutineProgress: (done: Int, total: Int) {
         let state = plannerStore.state(for: plannerPhase.logicalDay)
         let steps = plannerStore.routines.evening
@@ -48,6 +43,11 @@ extension DashboardView {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
                 .fadeUp(0)
+
+            // Teil 22: Leiste "Als Nächstes" – fest unter der Begrüßung, die Bereiche rücken darunter.
+            nextUpStrip
+                .padding(.bottom, 10)
+                .fadeUp(1)
 
             FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail, onRefresh: pullRefresh)
                 .modifier(LayoutEditPress(page: .home))
@@ -349,24 +349,31 @@ extension DashboardView {
         switch page {
         case .home: homeResetToken += 1
         case .age: ageResetToken += 1
-        case .planMorning, .planDay, .planEvening: scrollTokens[.plan, default: 0] += 1
+        case .planMorning, .planDay, .planEvening: plannerResetToken += 1
         }
     }
 
     /// Einstellungen → "Startseite/AyriAge/Planer anpassen": zur Seite wechseln, dann bearbeiten. AyriAge ist
-    /// seit Teil 21 eine Unterseite von "Heute".
+    /// seit Teil 21 eine Unterseite von "Heute", der Planer seit Teil 22 ein Sheet über Heute.
     func customizeFromSettings(_ page: LayoutPage) {
         closeSettings()
         if screen != nil, !(page == .age && screen == .age) { close() }
-        let target: RootTab = switch page {
-        case .home, .age: .today
-        case .planMorning, .planDay, .planEvening: .plan
+        if tab != .today { selectTab(.today) }
+        var delay = 0.45
+        switch page {
+        case .home:
+            closePlannerSheet()
+        case .age:
+            closePlannerSheet()
+            if screen != .age {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openScreen(.age) }
+            }
+            delay = 0.85
+        case .planMorning, .planDay, .planEvening:
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { openPlanner() }
+            delay = 0.95
         }
-        if tab != target { selectTab(target) }
-        if page == .age, screen != .age {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openScreen(.age) }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (page == .age ? 0.85 : 0.45)) { openLayoutEditor(page) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { openLayoutEditor(page) }
     }
 
     var header: some View {
@@ -411,9 +418,11 @@ extension DashboardView {
         pullRefreshing = true
         await viewModel.refresh()
         await rescheduleReminderIfNeeded()
-        if tab == .plan {
+        if plannerSheetOpen {
             await calendarService.refresh(trainingNames: trainingStore.templates.map(\.name))
             await weatherService.refresh()
+        } else {
+            await refreshDayContext()
         }
         pullRefreshing = false
     }
@@ -431,7 +440,7 @@ extension DashboardView {
         screenFromTrailing = false
         let frames = CardFrames.shared
         // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
-        let prefix = tab.rawValue + "/"
+        let prefix = (plannerSheetOpen ? "plan" : tab.rawValue) + "/"
         let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
         screenSource = source
 

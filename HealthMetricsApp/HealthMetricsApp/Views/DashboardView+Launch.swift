@@ -185,6 +185,7 @@ extension DashboardView {
     func beginLaunch(_ mode: Launch) {
         launchToken += 1
         screen = nil
+        plannerSheetOpen = false
         homeRevealed = false
         dataLoaded = false
         startupDone = false

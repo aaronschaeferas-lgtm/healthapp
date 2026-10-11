@@ -122,6 +122,10 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
     @Published var pendingDetectedID: String?
     /// Teil 20: Ziel, dessen Detail im Tab Training geöffnet werden soll (Anpassungsvorschlag).
     @Published var pendingGoalID: UUID?
+    /// Teil 22: Planer-Mitteilung (Los-Check, Abendroutine, Tagesrückblick) → Heute mit Planer-Sheet.
+    @Published var pendingPlanner = false
+    /// Teil 22: "Nächste Woche planen" → Heute mit Wochenplanung.
+    @Published var pendingWeekPlan = false
     /// Schlüssel in `userInfo` für den Ziel-Tab (Rohwert von `RootTab`).
     static let tabKey = "hm.tab"
 
@@ -154,6 +158,15 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
         }
         // Teil 21: Mitteilungen mit Ziel-Tab (z. B. Intervallfasten → Ernährung).
         let requestID = response.notification.request.identifier
+        // Teil 22: Der Planer ist kein Tab mehr – seine Mitteilungen öffnen Heute mit dem Sheet.
+        if requestID.hasPrefix("hm.plan.") || requestID == "hm.windDownReminder" {
+            await MainActor.run { self.pendingPlanner = true }
+            return
+        }
+        if requestID.hasPrefix("hm.weekprompt.") {
+            await MainActor.run { self.pendingWeekPlan = true }
+            return
+        }
         let tabRaw = userInfo[Self.tabKey] as? String ?? (requestID.hasPrefix("hm.fasting.") ? RootTab.nutrition.rawValue : nil)
         if let tab = tabRaw.flatMap(RootTab.init(rawValue:)) {
             await MainActor.run { self.pendingTab = tab }

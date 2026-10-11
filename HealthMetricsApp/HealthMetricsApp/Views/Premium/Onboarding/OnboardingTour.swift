@@ -5,7 +5,7 @@ import SwiftUI
 /// Elemente, die die App-Tour (Teil 11) hervorhebt. Sie werden über `.tourTarget(_:)` markiert und per
 /// Anker vermessen – keine festen Koordinaten, passt sich jeder Bildschirmgröße an.
 enum TourTarget: String, CaseIterable {
-    case tagesformHead, tagesformGauges, briefingRow, homeRail, ageSection, tabTraining, tabFood, tabPlan, settingsButton
+    case tagesformHead, tagesformGauges, briefingRow, homeRail, ageSection, tabTraining, tabFood, nextStrip, settingsButton
 }
 
 struct TourTargetKey: PreferenceKey {
@@ -54,9 +54,10 @@ struct TourStation {
         TourStation(target: .tabFood, title: "Ernährung",
                     text: "Essen erfassen, scannen oder fotografieren – mit Zielen, Trends und Intervallfasten.",
                     accent: NutritionPalette.accent, radius: 26),
-        TourStation(target: .tabPlan, title: "Planer",
-                    text: "Morgens der Los-Check, abends Routine und Journal. Sonntags plant AyriAI deine Woche.",
-                    accent: AppPalette.accentBlue, radius: 26),
+        // Teil 22: Der Planer ist kein Tab mehr – die Station zeigt auf die Leiste "Als Nächstes" auf Heute.
+        TourStation(target: .nextStrip, title: "Planer",
+                    text: "Hier siehst du, was als Nächstes ansteht – antippen öffnet deinen Tag.",
+                    accent: AppPalette.accentBlue, radius: 28),
         TourStation(target: .settingsButton, title: "Einstellungen",
                     text: "Ziele, Weckzeit, Kalender und Mitteilungen. Diese Tour findest du hier unter „Hilfe“.",
                     accent: AppPalette.textPrimary, radius: 26),
@@ -168,15 +169,10 @@ private struct OnboardingWelcome: View {
                     .padding(.top, 34)
                     .padding(.horizontal, 32)
 
-                    VStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            pill(.today)
-                            pill(.training)
-                        }
-                        HStack(spacing: 8) {
-                            pill(.nutrition)
-                            pill(.plan)
-                        }
+                    HStack(spacing: 8) {
+                        pill(.today)
+                        pill(.training)
+                        pill(.nutrition)
                     }
                     .padding(.top, 26)
                     .tourIn(t, 0.7)

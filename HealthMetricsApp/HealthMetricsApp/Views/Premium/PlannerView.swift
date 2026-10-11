@@ -23,6 +23,10 @@ struct PlannerView: View {
     /// Sonntagabend: Karte "Woche planen" (Teil 10), solange noch kein Plan übernommen wurde.
     var onPlanWeek: (() -> Void)? = nil
     var weekPlanSubtitle: String = ""
+    /// Teil 22: Im Sheet zeichnet das Sheet den Kopf ("Dein Tag", Phasen-Pille, X).
+    var showsHeader = true
+    /// Teil 22: Aktion "Abschließen" der Tag-Phase (Abend-Intro bzw. Tagesrückblick).
+    var onCloseDay: (() -> Void)? = nil
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -46,10 +50,12 @@ struct PlannerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
-                .fadeUp(0)
+            if showsHeader {
+                header
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+                    .fadeUp(0)
+            }
             // Je Phase ein eigener Stapel – beim Wechsel beginnt der neue oben.
             ZStack {
                 phaseContent(shown)
@@ -98,7 +104,8 @@ struct PlannerView: View {
             PlannerMorningSection(
                 planner: planner, calendar: calendar, weather: weather, dataStore: dataStore,
                 preferences: preferences, onToast: onToast, onOpen: onOpen,
-                resetToken: scrollToTopToken, mode: info.phase == .day ? .day : .morning, phaseInfo: info
+                resetToken: scrollToTopToken, mode: info.phase == .day ? .day : .morning, phaseInfo: info,
+                onPlanWeek: onPlanWeek, onCloseDay: onCloseDay
             )
         case .evening:
             PlannerEveningSection(
@@ -303,8 +310,12 @@ private struct PlannerMorningSection: View {
     enum Mode { case morning, day }
     var mode: Mode = .morning
     var phaseInfo: PlannerPhaseInfo? = nil
+    /// Teil 22: Aktionen der Tag-Phase.
+    var onPlanWeek: (() -> Void)? = nil
+    var onCloseDay: (() -> Void)? = nil
 
     @State private var showingLosCheck = false
+    @State private var showingBrainDump = false
     @State private var confirmingGo = false
     @State private var addingTask = false
     @State private var newTaskTitle = ""
@@ -335,8 +346,15 @@ private struct PlannerMorningSection: View {
         // Teil 15: Langes Drücken → Bereiche dieser Phase anpassen.
         .modifier(LayoutEditPress(page: layoutPage))
         .sheet(isPresented: $showingLosCheck) { losCheckSheet }
+        // Teil 22: "Kopf leeren" aus den Aktionen der Tag-Phase.
+        .sheet(isPresented: $showingBrainDump) {
+            BrainDumpQuickSheet(planner: planner, onToast: onToast)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
         // Offenes Blatt → Phasenwechsel wartet (Teil 13).
-        .preference(key: PlannerBusyKey.self, value: showingLosCheck)
+        .preference(key: PlannerBusyKey.self, value: showingLosCheck || showingBrainDump)
         .alert("Noch \(openCount) \(openCount == 1 ? "Ding" : "Dinge") offen – trotzdem los?", isPresented: $confirmingGo) {
             Button("Trotzdem los") { depart() }
             Button("Abbrechen", role: .cancel) {}
@@ -519,6 +537,8 @@ private struct PlannerMorningSection: View {
         let title: String
         let subtitle: String?
         let color: Color
+        /// Teil 22: Los-Zeit bei Terminen mit Ort (rot, solange sie bevorsteht).
+        var leaveAt: Date? = nil
     }
 
     private func timelineEntries(_ context: PlannerDayContext) -> [TimelineEntry] {
@@ -528,7 +548,10 @@ private struct PlannerMorningSection: View {
                Calendar.current.isDateInToday(dataStore.recoveryHistory.last?.date ?? .distantPast) {
                 subtitle = "Erholung heute \(Int(recovery.rounded())) %"
             }
-            return TimelineEntry(id: event.id, start: event.start, end: event.end, title: event.title, subtitle: subtitle, color: PlannerDayContext.color(for: event))
+            let leaveAt = event.kind == .meeting
+                ? event.start.addingTimeInterval(-Double(planner.routines.commuteMinutes) * 60) : nil
+            return TimelineEntry(id: event.id, start: event.start, end: event.end, title: event.title, subtitle: subtitle,
+                                 color: PlannerDayContext.color(for: event), leaveAt: leaveAt)
         }
         let plan = sleepPlan
         if Calendar.current.isDateInToday(plan.bedtime) || plan.bedtime > Date() {
@@ -594,7 +617,7 @@ private struct PlannerMorningSection: View {
         VStack(spacing: 10) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if index == nowIndex { nowLine(now) }
-                timelineRow(entry, isPast: (entry.end ?? entry.start) < now, compactPast: mode == .day)
+                timelineRow(entry, isPast: (entry.end ?? entry.start) < now, compactPast: mode == .day, now: now)
             }
             if nowIndex == entries.count { nowLine(now) }
         }
@@ -612,7 +635,7 @@ private struct PlannerMorningSection: View {
     }
 
     /// `compactPast` (Tag-Phase): Vergangenes mit 42 % Deckkraft, ohne Untertitel und mit Häkchen statt Endzeit.
-    private func timelineRow(_ entry: TimelineEntry, isPast: Bool, compactPast: Bool = false) -> some View {
+    private func timelineRow(_ entry: TimelineEntry, isPast: Bool, compactPast: Bool = false, now: Date = Date()) -> some View {
         let compact = isPast && compactPast
         return HStack(alignment: .top, spacing: 10) {
             Text(PremiumFormat.time(entry.start))
@@ -639,6 +662,11 @@ private struct PlannerMorningSection: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(AppPalette.textMuted)
+                } else if let leave = entry.leaveAt, leave > now {
+                    Text("Los \(PremiumFormat.time(leave))")
+                        .font(AppPalette.font(12, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(AppPalette.accentRed)
                 } else if let end = entry.end {
                     Text(PremiumFormat.time(end))
                         .font(AppPalette.font(12.5))
@@ -748,10 +776,20 @@ private struct PlannerMorningSection: View {
     /// Tag-Phase: Als Nächstes, Zeitleiste mit Jetzt-Linie, Top 3, Körper, Notiz (+ offener Los-Check), Ausblick.
     private func daySections(context: PlannerDayContext) -> [FocusSection] {
         let color = AppPalette.fillSuccess
+        // Teil 22: Als Nächstes, Top 3, Zeitleiste, Aktionen – danach wie bisher Körper, Notiz, Ausblick.
         var list: [FocusSection] = [
-            FocusSection("Jetzt", color: color, standalone: true) { dayHeroCard(context).fadeUp(1) }.keyed("jetzt"),
-            FocusSection("Heute", color: color) { timelineCard(context).fadeUp(2) }.keyed("heute"),
-            FocusSection("Top 3", color: color) { top3Section.fadeUp(3) }.keyed("top3"),
+            FocusSection("Als Nächstes", color: color, standalone: true) { dayHeroCard(context).fadeUp(1) }.keyed("jetzt"),
+            FocusSection("Top 3", color: color) { top3Section.fadeUp(2) }.keyed("top3"),
+            FocusSection("Heute", color: color) { timelineCard(context).fadeUp(3) }.keyed("heute"),
+            FocusSection("Aktionen", color: color) {
+                PlannerActionsRow(
+                    onBrainDump: { showingBrainDump = true },
+                    onPlanWeek: onPlanWeek,
+                    onRoutines: { onOpen(.routines) },
+                    onCloseDay: onCloseDay
+                )
+                .fadeUp(4)
+            }.keyed("aktionen"),
         ]
         if !planner.routines.supplements.isEmpty {
             list.append(FocusSection("Körper", color: color) { bodyCard.fadeUp(4) }.keyed("koerper"))
@@ -775,46 +813,71 @@ private struct PlannerMorningSection: View {
         context.timedEvents.filter { $0.end > now }.min { $0.start < $1.start }
     }
 
+    /// Teil 22 · "Als Nächstes": Termin, Los-Zeit (Termine mit Ort) und Wetter – Kalender-Blau mit Verlauf.
     private func dayHeroCard(_ context: PlannerDayContext) -> some View {
-        let tasks = state.top3
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 18) {
-                ProgressRing(done: tasks.filter(\.done).count, total: tasks.count, color: AppPalette.fillSuccess, caption: "Top 3")
-                TimelineView(.everyMinute) { timeline in
-                    VStack(alignment: .leading, spacing: 4) {
-                        PremiumLabel(text: "Als Nächstes", color: AppPalette.fillSuccess, size: 11)
-                        if let next = nextEvent(context, now: timeline.date) {
-                            Text("\(PlannerDayContext.shortTitle(next.title)) \(PremiumFormat.time(next.start))")
-                                .font(AppPalette.font(20, .semibold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(next.start <= timeline.date ? "läuft gerade" : PlannerCountdown.text(to: next.start, now: timeline.date))
-                                .font(AppPalette.font(14.5, .bold))
-                                .foregroundStyle(AppPalette.fillSuccess)
-                        } else {
-                            Text("Nichts mehr geplant")
-                                .font(AppPalette.font(20, .semibold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                            Text("Bett um \(PremiumFormat.time(sleepPlan.bedtime))")
-                                .font(AppPalette.font(14.5, .bold))
-                                .foregroundStyle(AppPalette.fillSuccess)
+        let sky = AppPalette.accentBlue
+        return TimelineView(.everyMinute) { timeline in
+            let now = timeline.date
+            let next = nextEvent(context, now: now)
+            HStack(spacing: 12) {
+                Image(systemName: next?.kind == .training ? "dumbbell" : (next == nil ? "moon" : "calendar"))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(sky)
+                    .frame(width: 42, height: 42)
+                    .background(sky.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(sky.opacity(0.2), lineWidth: 1))
+                VStack(alignment: .leading, spacing: 2) {
+                    if let next {
+                        Text((next.start <= now
+                              ? "Jetzt · bis \(PremiumFormat.time(next.end))"
+                              : "Als Nächstes · \(PlannerCountdown.text(to: next.start, now: now))").uppercased())
+                            .font(AppPalette.font(11, .bold))
+                            .tracking(0.9)
+                            .foregroundStyle(sky)
+                        Text("\(PremiumFormat.time(next.start)) \(next.title)")
+                            .font(AppPalette.font(16, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let detail = heroDetail(next, context: context, now: now) {
+                            Text(detail)
+                                .font(AppPalette.font(12))
+                                .foregroundStyle(AppPalette.textSecondary)
+                                .lineLimit(1)
                         }
+                    } else {
+                        Text("ALS NÄCHSTES")
+                            .font(AppPalette.font(11, .bold))
+                            .tracking(0.9)
+                            .foregroundStyle(sky)
+                        Text("Nichts mehr geplant")
+                            .font(AppPalette.font(16, .bold))
+                            .foregroundStyle(AppPalette.textPrimary)
+                        Text("Bett um \(PremiumFormat.time(sleepPlan.bedtime))")
+                            .font(AppPalette.font(12))
+                            .foregroundStyle(AppPalette.textSecondary)
                     }
                 }
                 Spacer(minLength: 0)
             }
-            FlowLayout(spacing: 8, lineSpacing: 8) {
-                if let today = weather.today {
-                    chip(icon: today.symbol, color: AppPalette.accentBlue, text: today.rainFrom.map { "Regen ab \(Calendar.current.component(.hour, from: $0)) Uhr" } ?? "\(today.temperature)° · \(today.summary)")
-                }
-            }
+            .padding(14)
+            .background(
+                LinearGradient(colors: [sky.opacity(0.14), Color.white.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(sky.opacity(0.22), lineWidth: 1))
         }
-        .padding(22)
-        .background(
-            LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.12), AppPalette.accentBlue.opacity(0.04), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.18), lineWidth: 1))
+    }
+
+    /// "Los 13:50 · 14° trocken" (Los-Zeit nur bei Terminen mit Ort, die noch bevorstehen).
+    private func heroDetail(_ event: PlannerEvent, context: PlannerDayContext, now: Date) -> String? {
+        var parts: [String] = []
+        if event.kind == .meeting {
+            let leave = event.start.addingTimeInterval(-Double(planner.routines.commuteMinutes) * 60)
+            if leave > now { parts.append("Los \(PremiumFormat.time(leave))") }
+        }
+        if let today = weather.today { parts.append(NextUpState.weatherText(today)) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// "Los-Check nachholen" (Tag-Phase), solange "Los" noch nicht gedrückt wurde – danach verschwindet die Zeile.

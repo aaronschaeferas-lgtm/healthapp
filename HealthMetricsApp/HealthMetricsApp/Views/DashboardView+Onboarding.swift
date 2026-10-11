@@ -60,10 +60,12 @@ extension DashboardView {
 
     /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform (wo auch immer
     /// sie in der eigenen Reihenfolge steht), Station 4 zeigt kurz das Prinzip der Leiste (springt zum
-    /// nächsten Bereich und zurück), Station 5 den AyriAge-Bereich; danach die Tabs.
+    /// nächsten Bereich und zurück), Station 5 den AyriAge-Bereich; danach die Tabs und (Teil 22) die Leiste
+    /// "Als Nächstes".
     func goToStation(_ index: Int) {
         if tab != .today { tabRaw = RootTab.today.rawValue }
         if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
+        closePlannerSheet()
         if layoutEditing { withAnimation(.easeOut(duration: 0.2)) { editingLayout = nil } }
         let order = layouts.homeOrder
         let home = order.firstIndex(of: .tagesform) ?? 0
