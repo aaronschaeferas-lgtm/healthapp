@@ -774,6 +774,7 @@ private struct TrainingLifecycle: ViewModifier {
                 // Teil 18: Daten für die Live-Erkennung (auch bei Ortsereignissen im Hintergrund).
                 let store = self.store
                 let dataStore = self.dataStore
+                let model = self.viewModel
                 LiveTrainingDetection.shared.contextProvider = {
                     TrainingDetector.Context(
                         sessions: store.history,
@@ -784,8 +785,8 @@ private struct TrainingLifecycle: ViewModifier {
                 }
                 LiveTrainingDetection.shared.setActive(true)
                 // Teil 14b: Puls für nachgetragene Trainings (Google Health, sonst Apple Health).
-                ActiveWorkoutController.shared.heartRateLookup = { [weak viewModel] start, end in
-                    await viewModel?.heartRateSamples(from: start, to: end) ?? (samples: [], fromGoogle: false)
+                ActiveWorkoutController.shared.heartRateLookup = { [weak model] start, end in
+                    await model?.heartRateSamples(from: start, to: end) ?? (samples: [], fromGoogle: false)
                 }
                 TrainingWindowPresenter.shared.install(store: store, goalsStore: goalsStore)
                 ActiveWorkoutController.shared.restore()
