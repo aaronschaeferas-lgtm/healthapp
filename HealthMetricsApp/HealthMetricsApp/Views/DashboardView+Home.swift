@@ -70,7 +70,6 @@ extension DashboardView {
             Feedback.play(.success)
         }
         .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
-        .animation(.easeInOut(duration: 0.4), value: showsMorningBox)
         .animation(.easeInOut(duration: 0.5), value: activePause?.type)
     }
 
@@ -287,19 +286,6 @@ extension DashboardView {
                 done: eveningRoutineProgress.done,
                 total: eveningRoutineProgress.total,
                 time: sleepPlan.bedtime,
-                now: now,
-                action: { openPlanner() }
-            )
-            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
-        }
-
-        if showsMorningBox {
-            let morning = morningRoutineProgress
-            RoutineBox(
-                kind: .morning,
-                done: morning.done,
-                total: morning.total,
-                time: morning.departure,
                 now: now,
                 action: { openPlanner() }
             )

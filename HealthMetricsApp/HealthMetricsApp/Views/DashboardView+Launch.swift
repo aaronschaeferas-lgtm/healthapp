@@ -188,14 +188,6 @@ extension DashboardView {
         return (done, entries.count, context.departure, state.departedAt != nil)
     }
 
-    /// Morgenroutine-Kasten: 04:00–13:59, solange der Los-Check offen ist und "Los" noch nicht gedrückt wurde.
-    var showsMorningBox: Bool {
-        let hour = Calendar.current.component(.hour, from: now)
-        guard hour >= 4, hour < 14 else { return false }
-        let progress = morningRoutineProgress
-        return progress.total > 0 && progress.done < progress.total && !progress.departed
-    }
-
     /// Splash bzw. Tour neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).
     func beginLaunch(_ mode: Launch) {
         launchToken += 1

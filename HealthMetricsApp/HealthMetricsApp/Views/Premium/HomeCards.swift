@@ -3,10 +3,10 @@ import SwiftUI
 // Zusätzliche Karten der Startseite aus dem Premium-Update: Abendroutine-Kasten (Teil 8), Check-in-Banner
 // (Abschnitt 4, Punkt 2), der Hinweis auf den Wochenrückblick (5.3) und die Tour-Zeile (Teil 7).
 
-/// Routine-Kasten über der Tagesform – abends die Abendroutine (Teil 8), morgens die Morgenroutine
-/// (Los-Check des Planers): Fortschrittsring mit Symbol, "Abendroutine 0/6" bzw. "Morgenroutine 2/8",
-/// Bett- bzw. Abfahrtszeit mit Countdown und die Pille "Starten ›"/"Weiter ›". Tippen öffnet den Planer
-/// im passenden Modus. Abends meldet das Mond-Symbol seine Position (`EveningMoonAnchorKey`) – dorthin
+/// Routine-Kasten über der Tagesform – abends die Abendroutine (Teil 8): Fortschrittsring mit Symbol,
+/// "Abendroutine 0/6", Bettzeit mit Countdown und die Pille "Starten ›"/"Weiter ›". Tippen öffnet den Planer
+/// im passenden Modus. Morgens steht der Los-Check seit Teil 22 nur noch in der Leiste "Als Nächstes" (die Art
+/// `.morning` nutzt weiter die Routine-Karte der Morgen-Tour). Abends meldet das Mond-Symbol seine Position (`EveningMoonAnchorKey`) – dorthin
 /// gleitet der Mond des Abend-Intros bei "Zum Dashboard".
 struct RoutineBox: View {
     enum Kind {
