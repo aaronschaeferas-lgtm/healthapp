@@ -75,16 +75,18 @@ final class WeekPlanFlowModel: ObservableObject {
         }
     }
 
-    /// AyriAI mit 20-s-Grenze; bei fehlendem Schlüssel, Fehler oder Zeitüberschreitung der Fallback.
+    /// AyriAI mit 20-s-Grenze (mit Claude als Ersatz 50 s); bei fehlendem Schlüssel, Fehler oder
+    /// Zeitüberschreitung der Fallback.
     private func makePlan(wish: WeekPlanWish?) async -> WeekPlan {
         let input = self.input
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return WeekPlanner.fallback(input, wish: wish) }
+        guard APIKeySettingsStore.hasAnyKey else { return WeekPlanner.fallback(input, wish: wish) }
+        let limit: UInt64 = APIKeySettingsStore.currentClaudeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 20 : 50
         do {
             return try await withThrowingTaskGroup(of: WeekPlan.self) { group in
                 group.addTask { try await WeekPlanner.requestPlan(input, wish: wish, apiKey: key) }
                 group.addTask {
-                    try await Task.sleep(nanoseconds: 20_000_000_000)
+                    try await Task.sleep(nanoseconds: limit * 1_000_000_000)
                     throw CancellationError()
                 }
                 guard let first = try await group.next() else { throw CancellationError() }

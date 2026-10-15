@@ -60,7 +60,7 @@ struct AppSettingsView: View {
     @State private var editor: Editor?
 
     enum Editor: String, Identifiable {
-        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, tips, about, detection, goals
+        case profile, workouts, weight, steps, calories, wake, sleepNeed, aiKey, claudeKey, tips, about, detection, goals
         var id: String { rawValue }
     }
 
@@ -207,16 +207,16 @@ struct AppSettingsView: View {
     }
 
     private var calendarGroup: some View {
-        group("Kalender & AyriAI", footnote: "Aus: AyriAI sieht nur, wann du belegt bist – nicht, was du vorhast.") {
+        group("Kalender & AyriAI", footnote: "Termintitel aus: AyriAI sieht nur, wann du belegt bist – nicht, was du vorhast. AyriAI nutzt Gemini; antwortet Gemini nicht, springt Claude ein (falls hinterlegt).") {
             row("calendar", AppPalette.age, "Kalender verbinden", calendarStatus) { connectCalendar() }
             divider
             toggleRow("lock", AppPalette.lilac, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
             divider
             toggleRow("calendar.badge.plus", AppPalette.accentCoral, "Fokuszeiten in den Kalender eintragen", isOn: $focusToCalendar)
-            if !apiKeySettings.hasGeminiKey {
-                divider
-                row("sparkle", AppPalette.lilac, "AyriAI-Schlüssel", "hinterlegen") { editor = .aiKey }
-            }
+            divider
+            row("sparkle", AppPalette.lilac, "Gemini-Schlüssel", apiKeySettings.hasGeminiKey ? "hinterlegt" : "hinterlegen") { editor = .aiKey }
+            divider
+            row("sparkles", AppPalette.accentCoral, "Claude-Schlüssel (Ersatz)", apiKeySettings.hasClaudeKey ? "hinterlegt" : "optional") { editor = .claudeKey }
         }
     }
 
@@ -498,7 +498,10 @@ struct AppSettingsView: View {
             }
             .presentationDetents([.height(320)])
         case .aiKey:
-            SettingsAIKeyEditor(settings: apiKeySettings)
+            SettingsAIKeyEditor(settings: apiKeySettings, provider: .gemini)
+                .presentationDetents([.medium])
+        case .claudeKey:
+            SettingsAIKeyEditor(settings: apiKeySettings, provider: .claude)
                 .presentationDetents([.medium])
         case .tips:
             SettingsTipsView()
@@ -702,24 +705,54 @@ private struct SettingsProfileEditor: View {
     }
 }
 
-/// Gemini-Schlüssel einmalig hinterlegen (danach verschwindet die Zeile).
+/// Schlüssel für Gemini (Standard) bzw. Claude (Ersatz) hinterlegen, ändern oder entfernen. Beide bleiben nur
+/// im Schlüsselbund dieses Geräts.
 private struct SettingsAIKeyEditor: View {
+    enum Provider {
+        case gemini, claude
+
+        var title: String { self == .gemini ? "Gemini-Schlüssel" : "Claude-Schlüssel" }
+        var placeholder: String { self == .gemini ? "Gemini-API-Schlüssel" : "Claude-API-Schlüssel (sk-ant-…)" }
+        var explanation: String {
+            switch self {
+            case .gemini:
+                return "AyriAI nutzt standardmäßig Gemini – für Briefing, Morgen-Tour, Wochenplanung und mehr. Den Schlüssel gibt es kostenlos in Google AI Studio (aistudio.google.com)."
+            case .claude:
+                return "Optionaler Ersatz: Antwortet Gemini nicht (Überlastung, Fehler, Zeitüberschreitung), versucht AyriAI es automatisch über Claude. Ohne Gemini-Schlüssel läuft alles über Claude. Den Schlüssel gibt es unter console.anthropic.com – Claude wird nach Verbrauch abgerechnet."
+            }
+        }
+    }
+
     @ObservedObject var settings: APIKeySettingsStore
+    let provider: Provider
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
 
+    private var stored: String {
+        provider == .gemini ? settings.geminiApiKey : settings.claudeApiKey
+    }
+
+    private var trimmedDraft: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("AyriAI-Schlüssel")
+            Text(provider.title)
                 .font(AppPalette.font(17, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
-            Text("Für Briefing, Morgen-Tour und Wochenplanung wird ein kostenloser Gemini-Schlüssel aus Google AI Studio (aistudio.google.com) benötigt. Er bleibt nur im Schlüsselbund dieses Geräts.")
+            Text(provider.explanation)
                 .font(AppPalette.font(13))
                 .foregroundStyle(AppPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            SecureField("Gemini-API-Schlüssel", text: $draft)
+            if !stored.isEmpty {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 12, weight: .bold))
+                    Text("Hinterlegt · endet auf \(String(stored.suffix(4)))").font(AppPalette.font(12.5, .bold))
+                }
+                .foregroundStyle(AppPalette.fillSuccess)
+            }
+            SecureField(stored.isEmpty ? provider.placeholder : "Neuer Schlüssel", text: $draft)
                 .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textPrimary)
                 .textInputAutocapitalization(.never)
@@ -727,16 +760,37 @@ private struct SettingsAIKeyEditor: View {
                 .padding(.horizontal, 14)
                 .frame(height: 48)
                 .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            WeekPlanPrimaryButton(title: "Schlüssel speichern", icon: "checkmark") {
-                settings.geminiApiKey = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            WeekPlanPrimaryButton(title: stored.isEmpty ? "Schlüssel speichern" : "Schlüssel ersetzen", icon: "checkmark") {
+                save(trimmedDraft)
                 dismiss()
             }
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
+            .disabled(trimmedDraft.isEmpty)
+            .opacity(trimmedDraft.isEmpty ? 0.5 : 1)
+            if !stored.isEmpty {
+                Button(role: .destructive) {
+                    save("")
+                    dismiss()
+                } label: {
+                    Text("Schlüssel entfernen")
+                        .font(AppPalette.font(14.5, .bold))
+                        .foregroundStyle(AppPalette.accentRed)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
         .background(AppPalette.surface.ignoresSafeArea())
+    }
+
+    private func save(_ value: String) {
+        switch provider {
+        case .gemini: settings.geminiApiKey = value
+        case .claude: settings.claudeApiKey = value
+        }
     }
 }
 

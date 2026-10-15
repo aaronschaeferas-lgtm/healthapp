@@ -146,9 +146,9 @@ struct TrainingLogView: View {
         hint = nil
         let templates = store.templates
         Task { @MainActor in
-            let key = KeychainStore.get(forKey: "geminiApiKey") ?? ""
+            let key = APIKeySettingsStore.currentKey
             var result: TrainingLogDraft?
-            if !key.trimmingCharacters(in: .whitespaces).isEmpty {
+            if APIKeySettingsStore.hasAnyKey {
                 if let raw = try? await FitnessBriefingService.generateJSON(
                     prompt: TrainingLogParser.prompt(text: input, now: Date(), templates: templates), apiKey: key,
                     maxOutputTokens: 800, thinkingBudget: 0, timeout: 20, retryOnTimeout: false

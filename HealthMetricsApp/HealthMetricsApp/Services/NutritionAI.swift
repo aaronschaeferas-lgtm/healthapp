@@ -153,7 +153,7 @@ enum NutritionAI {
 
     private static func request(_ prompt: String, image: Data?) async throws -> String {
         let key = APIKeySettingsStore.currentKey
-        guard !key.trimmed.isEmpty else { throw Failure.missingKey }
+        guard APIKeySettingsStore.hasAnyKey else { throw Failure.missingKey }
         do {
             return try await FitnessBriefingService.generateJSON(
                 prompt: prompt, apiKey: key, maxOutputTokens: 2000, thinkingBudget: 0,

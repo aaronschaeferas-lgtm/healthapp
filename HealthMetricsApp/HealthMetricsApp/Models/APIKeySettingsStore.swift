@@ -1,34 +1,56 @@
 import Foundation
 
-/// Hält den API-Schlüssel für die KI-Funktion der App im Schlüsselbund statt in UserDefaults (siehe
+/// Hält die API-Schlüssel für die KI-Funktionen der App im Schlüsselbund statt in UserDefaults (siehe
 /// `KeychainStore`), nie im Code oder in Git:
-/// - `geminiApiKey` (Google AI Studio): Fitness-Briefing (Gemini, siehe `FitnessBriefingService`) –
+/// - `geminiApiKey` (Google AI Studio): Standard für alle KI-Funktionen (Gemini, siehe `FitnessBriefingService`) –
 ///   kostenlos unter aistudio.google.com erstellbar.
-/// Wird einmalig in den Einstellungen eingegeben; danach blendet `AppSettingsView` den Bereich aus.
+/// - `claudeApiKey` (Anthropic, console.anthropic.com): optionaler Ersatz – liefert Gemini keine Antwort
+///   (Überlastung, Fehler, Zeitüberschreitung), versucht die App es automatisch über Claude (`ClaudeService`).
+///   Ist nur dieser Schlüssel hinterlegt, läuft alles direkt über Claude.
+/// Beide lassen sich in den Einstellungen (Kalender & AyriAI) jederzeit ändern oder entfernen.
 @MainActor
 final class APIKeySettingsStore: ObservableObject {
     @Published var geminiApiKey: String {
-        didSet {
-            if geminiApiKey.isEmpty {
-                KeychainStore.delete(forKey: Self.geminiKey)
-            } else {
-                KeychainStore.set(geminiApiKey, forKey: Self.geminiKey)
-            }
-        }
+        didSet { Self.store(geminiApiKey, forKey: Self.geminiKey) }
+    }
+
+    @Published var claudeApiKey: String {
+        didSet { Self.store(claudeApiKey, forKey: Self.claudeKey) }
     }
 
     private static let geminiKey = "geminiApiKey"
+    private static let claudeKey = "claudeApiKey"
     /// Früher für den (entfernten) Kassenzettel-Scan gespeicherter Anthropic-Schlüssel – wird beim Start
     /// aus dem Schlüsselbund entfernt.
     private static let legacyAnthropicKey = "anthropicApiKey"
 
     init() {
         self.geminiApiKey = KeychainStore.get(forKey: Self.geminiKey) ?? ""
+        self.claudeApiKey = KeychainStore.get(forKey: Self.claudeKey) ?? ""
         KeychainStore.delete(forKey: Self.legacyAnthropicKey)
     }
 
-    /// Aktueller Schlüssel direkt aus dem Schlüsselbund (für Dienste ohne Zugriff auf den Store, Teil 16).
+    private static func store(_ value: String, forKey key: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            KeychainStore.delete(forKey: key)
+        } else {
+            KeychainStore.set(trimmed, forKey: key)
+        }
+    }
+
+    /// Aktueller Gemini-Schlüssel direkt aus dem Schlüsselbund (für Dienste ohne Zugriff auf den Store, Teil 16).
     nonisolated static var currentKey: String { KeychainStore.get(forKey: "geminiApiKey") ?? "" }
 
+    /// Aktueller Claude-Schlüssel (Ersatz) direkt aus dem Schlüsselbund.
+    nonisolated static var currentClaudeKey: String { KeychainStore.get(forKey: "claudeApiKey") ?? "" }
+
+    /// Mindestens ein Schlüssel hinterlegt – AyriAI ist nutzbar.
+    nonisolated static var hasAnyKey: Bool {
+        !currentKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !currentClaudeKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var hasGeminiKey: Bool { !geminiApiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var hasClaudeKey: Bool { !claudeApiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }

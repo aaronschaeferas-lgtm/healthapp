@@ -10,7 +10,7 @@ enum FitnessBriefingError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return "Kein Gemini-API-Schlüssel hinterlegt. Bitte über das Zahnrad-Symbol eintragen (kostenlos über aistudio.google.com)."
+            return "Kein KI-Schlüssel hinterlegt. Bitte in den Einstellungen (Kalender & AyriAI) einen Gemini- oder Claude-Schlüssel eintragen."
         case .noData:
             return "Noch nicht genug Gesundheitsdaten für ein Briefing."
         case .network(let error):
@@ -26,6 +26,8 @@ enum FitnessBriefingError: LocalizedError {
 /// Erstellt ein kurzes, persönliches "Fitness-Briefing" per Gemini (Google AI Studio, kostenlose
 /// Generative-Language-API, reiner Text ohne Bild) aus den zuletzt berechneten Schlaf-/Erholungs-/
 /// Belastungswerten. Kein offizielles Google-Swift-SDK eingebunden, daher ein direkter HTTP-Aufruf.
+/// Liefert Gemini keine Antwort, übernimmt Claude (`ClaudeService`), sofern ein Claude-Schlüssel hinterlegt ist
+/// – siehe `withClaudeFallback`; ohne Gemini-Schlüssel läuft alles direkt über Claude.
 ///
 /// Passt sich der Tageszeit an: Abends interessiert eher der bisherige HEUTIGE Tag (Empfehlung für den
 /// Feierabend/die kommende Nacht), morgens/tagsüber eher der letzte VOLLSTÄNDIGE Tag von gestern
@@ -49,8 +51,6 @@ enum FitnessBriefingService {
         checkIn: String? = nil,
         nutrition: String? = nil
     ) async throws -> String {
-        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
         guard sleep != nil || recovery != nil || reviewStrain != nil else { throw FitnessBriefingError.noData }
 
         var summary = dataSummary(
@@ -100,6 +100,17 @@ enum FitnessBriefingService {
             """
         }
 
+        return try await withClaudeFallback(
+            geminiKey: apiKey,
+            gemini: { key, quick in try await geminiBriefing(prompt: prompt, apiKey: key, quickRetry: quick) },
+            claude: { key in
+                let reply = try await ClaudeService.complete(prompt: prompt, apiKey: key, json: false, effort: .low, timeout: 45)
+                return reply.truncated ? completeSentences(reply.text) : reply.text
+            }
+        )
+    }
+
+    private static func geminiBriefing(prompt: String, apiKey: String, quickRetry: Bool) async throws -> String {
         let requestBody: [String: Any] = [
             "contents": [
                 ["parts": [["text": prompt]]]
@@ -120,10 +131,10 @@ enum FitnessBriefingService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         // Header statt "?key=..." in der URL, damit der Schlüssel nicht in Proxy-/Server-Zugriffslogs
         // landet, die typischerweise die Anfrage-URL, aber nicht den Body/Header mitloggen.
-        request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
+        request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
 
-        let data = try await performRequestWithRetry(request)
+        let data = try await performRequestWithRetry(request, attempts: quickRetry ? 2 : maxAttempts)
 
         guard
             let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -159,9 +170,27 @@ enum FitnessBriefingService {
         thinkingBudget: Int = 512, timeout: TimeInterval = 20, retryOnTimeout: Bool = true,
         imageJPEG: Data? = nil
     ) async throws -> String {
-        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
+        try await withClaudeFallback(
+            geminiKey: apiKey,
+            gemini: { key, quick in
+                try await geminiJSON(
+                    prompt: prompt, apiKey: key, maxOutputTokens: maxOutputTokens, thinkingBudget: thinkingBudget,
+                    timeout: timeout, retryOnTimeout: retryOnTimeout && !quick, quickRetry: quick, imageJPEG: imageJPEG
+                )
+            },
+            claude: { key in
+                try await ClaudeService.complete(
+                    prompt: prompt, apiKey: key, json: true, effort: thinkingBudget > 0 ? .medium : .low,
+                    timeout: max(timeout * 2, 45), imageJPEG: imageJPEG
+                ).text
+            }
+        )
+    }
 
+    private static func geminiJSON(
+        prompt: String, apiKey: String, maxOutputTokens: Int, thinkingBudget: Int, timeout: TimeInterval,
+        retryOnTimeout: Bool, quickRetry: Bool, imageJPEG: Data?
+    ) async throws -> String {
         var parts: [[String: Any]] = []
         if let imageJPEG {
             parts.append(["inline_data": ["mime_type": "image/jpeg", "data": imageJPEG.base64EncodedString()]])
@@ -183,10 +212,10 @@ enum FitnessBriefingService {
         request.httpMethod = "POST"
         request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
+        request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
 
-        let data = try await performRequestWithRetry(request, retryOnTimeout: retryOnTimeout)
+        let data = try await performRequestWithRetry(request, retryOnTimeout: retryOnTimeout, attempts: quickRetry ? 2 : maxAttempts)
         guard
             let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
             let candidates = json["candidates"] as? [[String: Any]],
@@ -202,8 +231,11 @@ enum FitnessBriefingService {
 
     /// Ruft die Gemini-API auf und wiederholt bei 503 ("Model overloaded", im Test tatsächlich
     /// aufgetreten) bzw. 429 (Rate-Limit) mit exponentiellem Backoff – gleiches Muster wie
-    /// `GoogleHealthService.performRequestWithRetry`. Alle anderen Fehler werfen sofort.
-    private static func performRequestWithRetry(_ request: URLRequest, retryOnTimeout: Bool = true) async throws -> Data {
+    /// `GoogleHealthService.performRequestWithRetry`. Alle anderen Fehler werfen sofort. Mit Claude als Ersatz
+    /// nur zwei Versuche (`attempts`), damit es schneller dort weitergeht.
+    private static func performRequestWithRetry(
+        _ request: URLRequest, retryOnTimeout: Bool = true, attempts maxAttempts: Int
+    ) async throws -> Data {
         var lastError: Error = FitnessBriefingError.network(URLError(.badServerResponse))
 
         for attempt in 1...maxAttempts {
@@ -252,10 +284,26 @@ enum FitnessBriefingService {
         prompt: String, apiKey: String, model requested: String = liteModel, maxOutputTokens: Int = 2500,
         timeout: TimeInterval = 60, onPartial: @escaping @MainActor (String) -> Void
     ) async throws -> String {
+        try await withClaudeFallback(
+            geminiKey: apiKey,
+            gemini: { key, quick in
+                try await geminiStream(
+                    prompt: prompt, apiKey: key, model: requested, maxOutputTokens: maxOutputTokens,
+                    timeout: timeout, quickRetry: quick, onPartial: onPartial
+                )
+            },
+            claude: { key in
+                try await ClaudeService.stream(prompt: prompt, apiKey: key, json: true, effort: .low, timeout: timeout, onPartial: onPartial)
+            }
+        )
+    }
+
+    private static func geminiStream(
+        prompt: String, apiKey: String, model requested: String, maxOutputTokens: Int,
+        timeout: TimeInterval, quickRetry: Bool, onPartial: @escaping @MainActor (String) -> Void
+    ) async throws -> String {
         let rejected = await MainActor.run { liteRejected }
         let model = requested == liteModel && rejected ? fallbackModel : requested
-        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedKey.isEmpty else { throw FitnessBriefingError.missingAPIKey }
         guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):streamGenerateContent?alt=sse") else {
             throw FitnessBriefingError.empty
         }
@@ -271,10 +319,10 @@ enum FitnessBriefingService {
         request.httpMethod = "POST"
         request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(trimmedKey, forHTTPHeaderField: "x-goog-api-key")
+        request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
         request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
 
-        let attempts = 2
+        let attempts = quickRetry ? 1 : 2
         for attempt in 1...attempts {
             do {
                 let (bytes, response) = try await URLSession.shared.bytes(for: request)
@@ -287,8 +335,9 @@ enum FitnessBriefingService {
                     let message = extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
                     if http.statusCode == 400 || http.statusCode == 404, model != fallbackModel {
                         await MainActor.run { liteRejected = true }
-                        return try await streamJSON(prompt: prompt, apiKey: apiKey, model: fallbackModel,
-                                                    maxOutputTokens: maxOutputTokens, timeout: timeout, onPartial: onPartial)
+                        return try await geminiStream(prompt: prompt, apiKey: apiKey, model: fallbackModel,
+                                                      maxOutputTokens: maxOutputTokens, timeout: timeout,
+                                                      quickRetry: quickRetry, onPartial: onPartial)
                     }
                     if http.statusCode == 503 || http.statusCode == 429, attempt < attempts {
                         try await Task.sleep(nanoseconds: 1_000_000_000)
@@ -325,6 +374,61 @@ enum FitnessBriefingService {
             }
         }
         throw FitnessBriefingError.empty
+    }
+
+    // MARK: Ersatz über Claude
+
+    /// Gemini zuerst; liefert es keine Antwort (Überlastung, Rate-Limit, Fehler, Zeitüberschreitung, leere
+    /// Antwort), wiederholt Claude dieselbe Anfrage – sofern ein Claude-Schlüssel hinterlegt ist. Ohne
+    /// Gemini-Schlüssel direkt Claude. Kein Wechsel ohne Netz oder bei Abbruch. `quick` an Gemini: Claude steht
+    /// bereit, also weniger eigene Wiederholungen.
+    private static func withClaudeFallback(
+        geminiKey: String,
+        gemini: (String, Bool) async throws -> String,
+        claude: (String) async throws -> String
+    ) async throws -> String {
+        let geminiTrimmed = geminiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let claudeTrimmed = APIKeySettingsStore.currentClaudeKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !geminiTrimmed.isEmpty else {
+            guard !claudeTrimmed.isEmpty else { throw FitnessBriefingError.missingAPIKey }
+            return try await claude(claudeTrimmed)
+        }
+        do {
+            return try await gemini(geminiTrimmed, !claudeTrimmed.isEmpty)
+        } catch {
+            guard !claudeTrimmed.isEmpty, shouldFallBack(error) else { throw error }
+            do {
+                return try await claude(claudeTrimmed)
+            } catch let claudeError {
+                if claudeError is CancellationError { throw claudeError }
+                throw FitnessBriefingError.apiError("Gemini: \(shortDescription(error)) · Claude: \(shortDescription(claudeError))")
+            }
+        }
+    }
+
+    /// Ohne Netz, bei Abbruch oder fehlenden Daten hilft auch Claude nicht.
+    private static func shouldFallBack(_ error: Error) -> Bool {
+        if error is CancellationError || Task.isCancelled { return false }
+        guard let briefingError = error as? FitnessBriefingError else { return true }
+        switch briefingError {
+        case .noData:
+            return false
+        case .network(let underlying):
+            guard let urlError = underlying as? URLError else { return true }
+            return ![URLError.Code.cancelled, .notConnectedToInternet, .dataNotAllowed].contains(urlError.code)
+        default:
+            return true
+        }
+    }
+
+    private static func shortDescription(_ error: Error) -> String {
+        guard let briefingError = error as? FitnessBriefingError else { return error.localizedDescription }
+        switch briefingError {
+        case .apiError(let message): return message
+        case .network(let underlying): return underlying.localizedDescription
+        case .empty: return "keine Antwort"
+        default: return briefingError.errorDescription ?? briefingError.localizedDescription
+        }
     }
 
     /// Schneidet einen abgebrochenen Text nach dem letzten vollständigen Satz ab (sofern dabei nicht mehr als

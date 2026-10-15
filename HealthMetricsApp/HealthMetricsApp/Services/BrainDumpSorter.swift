@@ -9,7 +9,7 @@ enum BrainDumpSorter {
         let quick = local(text, day: day)
         guard !quick.isEmpty else { return [] }
         let key = APIKeySettingsStore.currentKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return quick }
+        guard APIKeySettingsStore.hasAnyKey else { return quick }
         do {
             let answer = try await FitnessBriefingService.generateJSON(
                 prompt: prompt(text, day: day), apiKey: key, maxOutputTokens: 1500,

@@ -289,7 +289,7 @@ final class AskAyriModel: ObservableObject {
             var hint: String?
             var draft: TrainingLogDraft?
             let now = Date()
-            if !key.trimmingCharacters(in: .whitespaces).isEmpty {
+            if APIKeySettingsStore.hasAnyKey {
                 let prompt = base.map { TrainingLogParser.correctionPrompt(draft: $0, text: text, now: now, templates: templates) }
                     ?? TrainingLogParser.prompt(text: text, now: now, templates: templates)
                 if let raw = try? await FitnessBriefingService.generateJSON(

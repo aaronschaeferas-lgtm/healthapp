@@ -1190,8 +1190,8 @@ final class ActiveWorkoutController: ObservableObject {
 
     /// AyriAI-Einordnung (2–3 Sätze, JSON `{text}`) – ohne Schlüssel/Netz der Regeltext.
     static func assessment(for stats: WorkoutSummaryStats) async -> String {
-        let key = KeychainStore.get(forKey: "geminiApiKey") ?? ""
-        guard !key.trimmingCharacters(in: .whitespaces).isEmpty else { return stats.ruleText }
+        let key = APIKeySettingsStore.currentKey
+        guard APIKeySettingsStore.hasAnyKey else { return stats.ruleText }
         do {
             let raw = try await FitnessBriefingService.generateJSON(
                 prompt: stats.aiPrompt, apiKey: key, maxOutputTokens: 400, thinkingBudget: 0, timeout: 15, retryOnTimeout: false

@@ -19,7 +19,7 @@ enum GoalPlanner {
 
     static func makePlan(_ input: Input) async -> GoalPlan {
         let key = APIKeySettingsStore.currentKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !key.isEmpty,
+        if APIKeySettingsStore.hasAnyKey,
            let text = try? await FitnessBriefingService.generateJSON(
                prompt: prompt(input), apiKey: key, maxOutputTokens: 8000, thinkingBudget: 1024,
                timeout: 30, retryOnTimeout: false
