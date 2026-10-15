@@ -67,6 +67,16 @@ struct CardioGoal: Codable, Equatable {
     var laps: Int = 40
 }
 
+/// Steigerungen nach einer lockeren Strecke ("mit 4 Steigerungen"): Anzahl × Dauer, dazwischen locker.
+struct CardioStrides: Codable, Equatable {
+    var count = 4
+    var seconds = 20
+    var easySeconds = 60
+
+    /// "4 × 20 s Steigerungen".
+    var text: String { "\(count) × \(seconds) s Steigerungen" }
+}
+
 /// Sprachansagen während Cardio.
 enum AnnouncementInterval: String, Codable, CaseIterable, Identifiable {
     case off, everyKm, every5Min
@@ -97,6 +107,8 @@ struct CardioPrefs: Codable, Equatable {
     var targetPace: Int?
     /// Teil 20 · Event-Tag: Pace-Vorgabe je km (s/km) für die Kilometer-Ansagen.
     var pacePlan: [Int]?
+    /// Steigerungen nach der lockeren Strecke (Ziel-Einheit "mit 4 Steigerungen").
+    var strides: CardioStrides?
 
     static func key(_ type: WorkoutType) -> String { "hm.cardioPrefs.\(type.rawValue)" }
 

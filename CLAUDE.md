@@ -71,18 +71,14 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 - Fragen in Morgen-Tour, Tag abschließen und Check-in springen nicht mehr automatisch weiter („Weiter“-Taste).
 - Morgenroutine-Kasten auf Heute entfernt (Los-Check nur noch in der Leiste).
 - Claude als automatischer Ersatz für Gemini inkl. Workspace-ID.
+- Plan-Begriffe erklärt und Steigerungen begleitet: `Services/Training/PlanTerms.swift` (Glossar + Erkennung
+  „mit 4 Steigerungen“ → `CardioPrefs.strides`, Standard 4 × 20 s / 60 s locker), ⓘ-Knopf
+  `Views/Training/PlanTermInfoButton.swift` (Ziel-Plan, „Heute laut Plan“, Cardio-Setup). Live: nach der
+  lockeren Strecke Ansage, 15 s Vorlauf, dann Timer „Steigerung 2/4“ / „Locker“ (`ActiveWorkout.stridesFrom`),
+  Zonen-Hinweis ab dann stumm.
 
 ## Offen / nächste Schritte
 
-1. **Vorschlag wartet auf Zustimmung – „Laufen mit Steigerungen“ transparent machen:** Plan-Einheiten wie
-   „Locker 5 km · Zone 2 · mit 4 Steigerungen“ werden nur als Text gezeigt; der Begriff wird nicht erklärt, der
-   Start-Hinweis im Cardio-Setup (`CardioSetupView.goalBanner`) lässt die Steigerungen weg, und live
-   (`GoalProgress.cardioPreset`, Fall `easy`/`long` → nur Distanz + Zonen-Hinweis) gibt es keine Begleitung.
-   Geplant: (a) ⓘ-Erklärungen zu Plan-Begriffen (Steigerungen, Zone 2, Tempolauf, Trabpause, Testlauf),
-   (b) Start-Hinweis vollständig, (c) live nach der lockeren Strecke Ansage + Mini-Timer
-   („Steigerung 2/4 · 0:14“, danach „Locker · 0:45“), Zonen-Hinweis währenddessen stumm; Anzahl/Dauer aus dem
-   Text, sonst 4 × 20 s mit 60 s locker.
-2. Teil 19 Etappe 2: Krank-Modus + „Willkommen zurück“.
-3. Teil 19 Etappe 3: Trends, AyriAge, AyriAI, Kalender-Vorschlag.
-4. Früher angeboten, nicht beauftragt: GoalPlanner-Schwächen (Deload-Reset, Easy-Pace), nachgetragene Läufe für
-   die Ziel-Prognose, Garmin-Connect-IQ-Anbindung (Fenix 5 Plus), Tabs unter dem Splash vorbauen.
+- Derzeit nichts beauftragt. Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag sowie
+  GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung und Tabs unter dem Splash sind **verworfen** –
+  nicht wieder anbieten.

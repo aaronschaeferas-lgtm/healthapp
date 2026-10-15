@@ -99,6 +99,8 @@ final class ActiveWorkoutController: ObservableObject {
     private var outOfZoneSince: Date?
     private var zoneWarned = false
     private var lastInterval: TrainingMath.IntervalState?
+    /// Zuletzt angesagter Abschnitt der Steigerungen.
+    private var lastStrideKey: String?
     private var repStartMeters: Double = 0
     private var repStartAt: Date?
     private var lastFiveMinBlock = 0
@@ -406,6 +408,7 @@ final class ActiveWorkoutController: ObservableObject {
         lastActivityAt = new.startedAt
         lastFiveMinBlock = 0
         lastInterval = nil
+        lastStrideKey = nil
         repStartMeters = 0
         repStartAt = nil
         repFeedback = nil
@@ -666,11 +669,13 @@ final class ActiveWorkoutController: ObservableObject {
                 }
             }
 
-            // Zonen-Hinweis: Zielzone (sonst Zone 2–4) länger als 20 s verlassen → Haptik; in Intervall-Pausen nicht.
+            // Zonen-Hinweis: Zielzone (sonst Zone 2–4) länger als 20 s verlassen → Haptik; in Intervall-Pausen
+            // und ab den Steigerungen nicht.
             if prefs.zoneHint, !current.isPaused, let bpm {
                 let zone = (TrainingMath.zoneIndex(bpm: Double(bpm), maxHeartRate: maxHeartRate) ?? -1) + 1
                 var inRange = prefs.hintZones.contains(zone)
                 if prefs.goal.kind == .intervals, let state = lastInterval, !state.isWork { inRange = true }
+                if current.stridesFrom != nil { inRange = true }
                 if inRange {
                     outOfZoneSince = nil
                     zoneWarned = false
@@ -718,6 +723,27 @@ final class ActiveWorkoutController: ObservableObject {
                 lastInterval = state
             }
 
+            // Steigerungen: nach der lockeren Strecke Ansage, dann Steigerung und locker im Wechsel.
+            if let strides = prefs.strides, prefs.goal.kind == .distance {
+                let active = current.activeTime(at: now)
+                if current.stridesFrom == nil, current.distanceKm >= prefs.goal.distanceKm {
+                    current.stridesFrom = active + PlanTerms.strideLeadIn
+                    changed = true
+                    Feedback.play(.pr)
+                    if prefs.announcements != .off {
+                        announcer.speak("Lockere Strecke geschafft. Jetzt \(strides.count) Steigerungen über je \(strides.seconds) Sekunden: "
+                                        + "zügig, aber locker, kein Sprint. Die erste in \(Int(PlanTerms.strideLeadIn)) Sekunden.")
+                    }
+                }
+                if let from = current.stridesFrom {
+                    let phase = PlanTerms.stridePhase(elapsed: active - from, plan: strides)
+                    if let lastKey = lastStrideKey, lastKey != phase.key {
+                        announceStride(phase, plan: strides, speak: prefs.announcements != .off)
+                    }
+                    lastStrideKey = phase.key
+                }
+            }
+
             // Ansage alle 5 Min.
             if prefs.announcements == .every5Min {
                 let block = Int(current.activeTime(at: now) / 300)
@@ -735,6 +761,23 @@ final class ActiveWorkoutController: ObservableObject {
         if changed { workout = current }
         if now.timeIntervalSince(lastPersist) >= 5 { persist() }
         updateLiveActivity(now: now)
+    }
+
+    /// Neuer Abschnitt der Steigerungen → Haptik und (falls an) kurze Ansage.
+    private func announceStride(_ phase: PlanTerms.StridePhase, plan: CardioStrides, speak: Bool) {
+        switch phase {
+        case .stride(let number, _):
+            Feedback.play(.tick)
+            if speak { announcer.speak(number == 1 ? "Steigerung 1. Zügig, nicht sprinten." : "Steigerung \(number) von \(plan.count).") }
+        case .easy:
+            Feedback.play(.soft)
+            if speak { announcer.speak("Locker.") }
+        case .done:
+            Feedback.play(.pr)
+            if speak { announcer.speak("Steigerungen geschafft. Locker auslaufen.") }
+        case .leadIn:
+            break
+        }
     }
 
     /// Pace und Ø Puls der gerade beendeten Wiederholung gegen die Vorgabe (± 3 % "passt").
@@ -763,6 +806,8 @@ final class ActiveWorkoutController: ObservableObject {
         }
         guard reached else { return }
         goalReached = true
+        // Mit Steigerungen übernimmt deren Ansage ("Lockere Strecke geschafft …").
+        if goal.kind == .distance, current.prefs?.strides != nil { return }
         Feedback.play(.pr)
         if current.prefs?.announcements != .off { announcer.speak("Ziel erreicht.") }
     }
@@ -1224,6 +1269,13 @@ final class ActiveWorkoutController: ObservableObject {
                 let exercise = current.exercises[current.currentExercise]
                 let number = (current.currentSetIndex ?? exercise.sets.count - 1) + 1
                 state.detail = "\(exercise.name) · Satz \(number) von \(exercise.sets.count)"
+            }
+        } else if let strides = current.prefs?.strides, let from = current.stridesFrom {
+            switch PlanTerms.stridePhase(elapsed: current.activeTime(at: now) - from, plan: strides) {
+            case .leadIn: state.detail = "Gleich: \(strides.count) Steigerungen"
+            case .stride(let number, _): state.detail = "Steigerung \(number)/\(strides.count) · zügig"
+            case .easy(let next, _): state.detail = "Locker · gleich Steigerung \(next)/\(strides.count)"
+            case .done: state.detail = "\(TrainingMath.decimal(current.distanceKm, 2)) km · Steigerungen geschafft"
             }
         } else if let goal = current.prefs?.goal, goal.kind == .intervals {
             let interval = TrainingMath.intervalState(activeSeconds: current.activeTime(at: now), work: goal.workSeconds, rest: goal.restSeconds, rounds: goal.rounds)

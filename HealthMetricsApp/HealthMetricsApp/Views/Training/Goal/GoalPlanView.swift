@@ -639,6 +639,7 @@ struct GoalPlanView: View {
                         .lineLimit(2)
                 }
             }
+            PlanTermInfoButton(text: "\(session.title) · \(session.detail)", size: 14)
             Spacer(minLength: 6)
             if status == .done {
                 Label("erledigt", systemImage: "checkmark")

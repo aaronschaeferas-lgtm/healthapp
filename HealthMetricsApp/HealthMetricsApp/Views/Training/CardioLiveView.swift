@@ -292,9 +292,16 @@ private struct CardioBoardPage: View {
 
     // MARK: Hauptwert
 
-    private enum Hero { case distance, time, zone, intervals, laps }
+    private enum Hero { case distance, time, zone, intervals, laps, strides }
+
+    /// Abschnitt der Steigerungen (erst nach der lockeren Strecke).
+    private var stridePhase: PlanTerms.StridePhase? {
+        guard let strides = workout.prefs?.strides, let from = workout.stridesFrom else { return nil }
+        return PlanTerms.stridePhase(elapsed: active - from, plan: strides)
+    }
 
     private var heroKind: Hero {
+        if let stridePhase, stridePhase != .done { return .strides }
         switch goal?.kind {
         case .time: return .time
         case .zone: return .zone
@@ -313,6 +320,11 @@ private struct CardioBoardPage: View {
             heroValue(label: "Distanz", value: TrainingMath.decimal(workout.distanceKm, 2), unit: "km",
                       target: goal?.kind == .distance ? "Ziel \(TrainingMath.decimal(goal?.distanceKm ?? 0, 1))" : nil,
                       progress: goal?.kind == .distance ? workout.distanceKm / max(goal?.distanceKm ?? 1, 0.1) : nil)
+            if let strides = workout.prefs?.strides, goal?.kind == .distance {
+                stridesNote(strides, done: stridePhase == .done)
+            }
+        case .strides:
+            stridesHero
         case .time:
             let target = goal?.kind == .time ? Double((goal?.minutes ?? 0) * 60) : nil
             heroValue(label: "Zeit", value: TrainingMath.clock(active), unit: nil,
@@ -421,6 +433,84 @@ private struct CardioBoardPage: View {
                 repFeedbackLine(target: target)
             }
         }
+    }
+
+    /// Steigerungen live: "Steigerung 2/4 · 0:14", danach "Locker · 0:45"; davor der Vorlauf.
+    private var stridesHero: some View {
+        let strides = workout.prefs?.strides ?? CardioStrides()
+        let phase = stridePhase ?? .leadIn(remaining: 0)
+        let easyColor = AppPalette.accentBlue
+        let label: String
+        let hint: String
+        let remaining: Int
+        let phaseColor: Color
+        // Fertige Steigerungen (für die Fortschrittsleiste) und die gerade laufende.
+        let finished: Int
+        var current: Int?
+        switch phase {
+        case .leadIn(let rest):
+            label = "Gleich: Steigerung 1/\(strides.count)"
+            hint = "Locker weiterlaufen – gleich zügig beschleunigen."
+            remaining = rest
+            phaseColor = easyColor
+            finished = 0
+        case .stride(let number, let rest):
+            label = "Steigerung \(number)/\(strides.count)"
+            hint = "Zügig, ca. 85–90 % – aufrecht, kurze schnelle Schritte, kein Sprint."
+            remaining = rest
+            phaseColor = color
+            finished = number - 1
+            current = number
+        case .easy(let next, let rest):
+            label = "Locker · dann \(next)/\(strides.count)"
+            hint = "Ganz locker traben, Arme ausschütteln."
+            remaining = rest
+            phaseColor = easyColor
+            finished = next - 1
+        case .done:
+            label = "Steigerungen geschafft"
+            hint = "Locker auslaufen."
+            remaining = 0
+            phaseColor = color
+            finished = strides.count
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                PremiumLabel(text: label, color: phaseColor, size: 14)
+                Spacer()
+                Text("\(TrainingMath.decimal(workout.distanceKm, 2)) km")
+                    .font(AppPalette.font(17, .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(AppPalette.textSecondary)
+            }
+            Text(TrainingMath.clock(Double(remaining)))
+                .font(AppPalette.font(96, .ultraLight))
+                .monospacedDigit()
+                .foregroundStyle(phaseColor)
+                .rollingNumber(remaining)
+            HStack(spacing: 4) {
+                ForEach(0..<strides.count, id: \.self) { index in
+                    Capsule()
+                        .fill(index < finished ? color : (index + 1 == current ? phaseColor.opacity(0.6) : Color.white.opacity(0.08)))
+                        .frame(height: 8)
+                }
+            }
+            Text(hint)
+                .font(AppPalette.font(15, .semibold))
+                .foregroundStyle(AppPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Unter der Distanz: "Danach 4 × 20 s Steigerungen" bzw. erledigt.
+    private func stridesNote(_ strides: CardioStrides, done: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: done ? "checkmark.circle.fill" : "bolt.horizontal")
+                .font(.system(size: 14, weight: .bold))
+            Text(done ? "\(strides.text) geschafft" : "Danach \(strides.text)")
+        }
+        .font(AppPalette.font(15, .bold))
+        .foregroundStyle(done ? AppPalette.fillSuccess : AppPalette.textSecondary)
     }
 
     /// "Runde 3 · 5:12 /km · passt" (Vorgabe 5:15).

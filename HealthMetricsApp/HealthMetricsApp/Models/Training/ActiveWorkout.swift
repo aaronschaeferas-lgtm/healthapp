@@ -93,6 +93,8 @@ struct ActiveWorkout: Codable, Equatable {
     /// Pace (s/km) und Ø Puls je Intervall-Wiederholung.
     var intervalPaces: [Double]?
     var intervalBPM: [Int]?
+    /// Aktive Sekunden, ab denen die erste Steigerung läuft (gesetzt, sobald die lockere Strecke geschafft ist).
+    var stridesFrom: Double?
 
     var isStrength: Bool { type.isStrength }
     var isPaused: Bool { pauses.last.map { $0.end == nil } ?? false }

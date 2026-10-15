@@ -422,7 +422,7 @@ struct TrainingTabView: View {
         }
     }
 
-    private func titleRow(icon: String, color: Color, title: String, subtitle: String) -> some View {
+    private func titleRow(icon: String, color: Color, title: String, subtitle: String, info: String? = nil) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 21, weight: .semibold))
@@ -441,6 +441,10 @@ struct TrainingTabView: View {
                     .font(AppPalette.font(13))
                     .foregroundStyle(AppPalette.textSecondary)
                     .lineLimit(2)
+            }
+            if let info {
+                Spacer(minLength: 0)
+                PlanTermInfoButton(text: info)
             }
         }
     }
@@ -464,7 +468,8 @@ struct TrainingTabView: View {
         return VStack(alignment: .leading, spacing: 16) {
             cardHead("Heute laut Plan")
             titleRow(icon: GoalPlanSession.icon(kind: link.kind), color: GoalPlanSession.color(kind: link.kind),
-                     title: "\(session.template) · \(session.startText)", subtitle: parts.joined(separator: " · "))
+                     title: "\(session.template) · \(session.startText)", subtitle: parts.joined(separator: " · "),
+                     info: "\(session.template) · \(link.detail)")
             if let recoveryToday, recoveryToday < 50, GoalSchedule.canSwap(session) {
                 swapBanner(session, recovery: recoveryToday)
             }

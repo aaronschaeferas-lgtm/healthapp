@@ -78,8 +78,8 @@ enum GoalProgress {
         let link: WeekPlan.GoalLink
     }
 
-    /// Cardio-Setup aus einer Ziel-Einheit: lockere/lange Läufe und Tests mit Distanz, Intervalle und Tempo
-    /// als Intervall-Timer mit Pace-Vorgabe; Zonen-Hinweis an.
+    /// Cardio-Setup aus einer Ziel-Einheit: lockere/lange Läufe und Tests mit Distanz (lockere ggf. mit
+    /// Steigerungen danach), Intervalle und Tempo als Intervall-Timer mit Pace-Vorgabe; Zonen-Hinweis an.
     static func cardioPreset(for session: WeekPlan.Session, goal: TrainingGoal) -> Preset? {
         guard let link = session.goal, goal.kind == .run else { return nil }
         let goalPace = (goal.targetSeconds ?? 3300) / max(goal.distanceKm ?? 10, 1)
@@ -88,6 +88,7 @@ enum GoalProgress {
         prefs.zoneHint = true
         if prefs.announcements == .off { prefs.announcements = .everyKm }
         prefs.targetPace = nil
+        prefs.strides = nil
         switch link.kind {
         case "interval", "tempo":
             let workPace = detailPace ?? goalPace * (link.kind == "tempo" ? 1 : 0.96)
@@ -108,6 +109,8 @@ enum GoalProgress {
         default:
             prefs.goal.kind = .distance
             prefs.goal.distanceKm = link.km ?? 5
+            // "mit 4 Steigerungen": nach der Strecke Ansage + Timer in Cardio-Live.
+            prefs.strides = PlanTerms.stridePlan(in: "\(session.template) · \(link.detail)")
         }
         return Preset(type: .laufen, prefs: prefs, title: session.template, link: link)
     }

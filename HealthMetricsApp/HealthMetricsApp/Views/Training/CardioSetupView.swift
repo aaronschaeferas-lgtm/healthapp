@@ -87,6 +87,7 @@ struct CardioSetupView: View {
         var parts = [preset.prefs.goalText]
         if let pace = preset.prefs.targetPace { parts.append("Pace \(TrainingMath.pace(Double(pace))) /km") }
         if preset.link.kind == "easy" || preset.link.kind == "long" { parts.append("Zone 2") }
+        if let strides = preset.prefs.strides { parts.append("danach \(strides.text) (je \(strides.easySeconds) s locker)") }
         if preset.prefs.pacePlan != nil { parts.append("Pace-Plan mit Ansage je km") }
         return HStack(spacing: 12) {
             Image(systemName: "flag")
@@ -103,9 +104,11 @@ struct CardioSetupView: View {
                 Text(parts.joined(separator: " · "))
                     .font(AppPalette.font(12.5))
                     .foregroundStyle(AppPalette.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
+            PlanTermInfoButton(text: "\(preset.title) · \(preset.link.detail)")
         }
         .padding(12)
         .background(peach.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
