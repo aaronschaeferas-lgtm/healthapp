@@ -162,12 +162,13 @@ struct StrengthLiveView: View {
                     PremiumLabel(text: "Jetzt · Übung \(exerciseIndex + 1) von \(workout.exercises.count)", color: AppPalette.fillSuccess, size: 11)
                     Spacer()
                     Text("Satz \(setIndex + 1) von \(exercise.sets.count)")
-                        .font(AppPalette.font(14, .bold))
+                        .font(AppPalette.number(16, .bold))
                         .foregroundStyle(AppPalette.textSecondary)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(exercise.name)
-                        .font(AppPalette.font(28, .bold))
+                        .font(AppPalette.headline(22, .bold))
+                        .pulseHeadline(22)
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -199,55 +200,58 @@ struct StrengthLiveView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "checkmark").font(.system(size: 17, weight: .heavy))
-                        Text("Satz fertig").font(AppPalette.font(19, .bold))
+                        Text("Satz fertig")
+                            .font(AppPalette.headline(16, .bold))
+                            .pulseHeadline(16)
                     }
-                    .foregroundStyle(AppPalette.bgApp)
+                    .foregroundStyle(AppPalette.onAccent)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .background(AppPalette.fillSuccess, in: Capsule())
                 }
                 .buttonStyle(PlayfulPressStyle(scale: 0.97))
             }
             .padding(20)
-            .background(
-                AppPalette.surface,
-                in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-            )
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.3), lineWidth: 1))
+            // Pulse: aktueller Satz auf Surface 2 mit Teal-Rand.
+            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.5), lineWidth: 1))
             .id(cardKey)
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)))
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 PremiumLabel(text: "Jetzt", color: AppPalette.fillSuccess, size: 11)
                 Text(workout.exercises.isEmpty ? "Füge deine erste Übung hinzu." : "Alle Sätze erledigt.")
-                    .font(AppPalette.font(24, .bold))
+                    .font(AppPalette.font(22, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 HStack(spacing: 10) {
                     Button { showingPicker = true } label: {
                         Label("Übung", systemImage: "plus")
-                            .font(AppPalette.font(16, .bold))
-                            .foregroundStyle(AppPalette.bgApp)
+                            .font(AppPalette.headline(14, .bold))
+                            .pulseHeadline(14)
+                            .foregroundStyle(AppPalette.onAccent)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                            .background(AppPalette.fillSuccess, in: Capsule())
                     }
                     .buttonStyle(PlayfulPressStyle())
                     if !workout.exercises.isEmpty {
                         Button { controller.finish() } label: {
                             Text("Beenden")
-                                .font(AppPalette.font(16, .bold))
+                                .font(AppPalette.headline(14, .bold))
+                                .pulseHeadline(14)
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
-                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(PlayfulPressStyle())
                     }
                 }
             }
             .padding(20)
-            .background(AppPalette.fillSuccess.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.25), lineWidth: 1))
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
         }
     }
 
@@ -260,7 +264,8 @@ struct StrengthLiveView: View {
                     Text(value)
                         .font(AppPalette.font(34, .medium))
                         .monospacedDigit()
-                        .foregroundStyle(glow ? AppPalette.gold : AppPalette.textPrimary)
+                        // Pulse: Rekord = positiv = Teal.
+                        .foregroundStyle(glow ? AppPalette.fillSuccess : AppPalette.textPrimary)
                         .rollingNumber(value)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -430,8 +435,8 @@ struct StrengthLiveView: View {
                     Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(AppPalette.textMuted)
                 }
                 .padding(16)
-                .background(AppPalette.fillSuccess.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
+                .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
         } else {
@@ -622,20 +627,22 @@ struct StrengthLiveView: View {
                 .frame(width: 58, height: 58)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Pause")
-                        .font(AppPalette.font(17, .bold))
+                        .font(AppPalette.headline(14, .bold))
+                        .pulseHeadline(14)
                         .foregroundStyle(AppPalette.textPrimary)
                     restHeartText(peak: workout.lastSetPeak, bpm: bpm)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Button("+30 s") { controller.addRest(30) }
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.accentBlue)
+                    .font(AppPalette.number(16, .bold))
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .padding(.horizontal, 14)
                     .frame(height: 44)
-                    .background(AppPalette.accentBlue.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().strokeBorder(AppPalette.fillSuccess.opacity(0.5), lineWidth: 1))
                 Button("Skip") { controller.skipRest() }
-                    .font(AppPalette.font(15, .bold))
+                    .font(AppPalette.headline(12, .bold))
+                    .pulseHeadline(12)
                     .foregroundStyle(AppPalette.textSecondary)
                     .padding(.horizontal, 14)
                     .frame(height: 44)

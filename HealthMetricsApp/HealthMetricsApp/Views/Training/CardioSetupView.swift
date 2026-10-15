@@ -450,10 +450,9 @@ struct CardioSetupView: View {
             } label: {
                 Image(systemName: "play.fill")
                     .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .foregroundStyle(AppPalette.onAccent)
                     .frame(width: 92, height: 92)
-                    .background(color, in: Circle())
-                    .background(Circle().fill(color.opacity(0.18)).frame(width: 112, height: 112))
+                    .background(AppPalette.fillSuccess, in: Circle())
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.94))
             .accessibilityLabel("\(type.label) starten")

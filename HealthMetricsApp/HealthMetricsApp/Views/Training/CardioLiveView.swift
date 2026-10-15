@@ -69,15 +69,16 @@ struct CardioLiveView: View {
             HStack(spacing: 8) {
                 Circle().fill(color).frame(width: 9, height: 9)
                 Text([workout.title, workout.modeLabel].compactMap { $0 }.joined(separator: " · "))
-                    .font(AppPalette.font(15.5, .bold))
+                    .font(AppPalette.headline(13, .bold))
+                    .pulseHeadline(13)
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 14)
             .frame(height: 40)
-            .background(color.opacity(0.1), in: Capsule())
-            .overlay(Capsule().strokeBorder(color.opacity(0.35), lineWidth: 1))
+            .background(AppPalette.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(AppPalette.border, lineWidth: 1))
             Spacer(minLength: 4)
             HStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { index in
@@ -116,8 +117,7 @@ struct CardioLiveView: View {
     // MARK: Steuerung
 
     private func controls(_ workout: ActiveWorkout) -> some View {
-        let color = workout.type.color
-        return HStack(spacing: 30) {
+        HStack(spacing: 30) {
             if workout.type == .schwimmen {
                 roundButton(icon: "plus", label: "Bahn") { controller.addPoolLap() }
             } else {
@@ -126,11 +126,12 @@ struct CardioLiveView: View {
             Button {
                 if workout.isPaused { controller.resume() } else { controller.pause() }
             } label: {
+                // Pulse: Interaktion in Teal, Symbol schwarz.
                 Image(systemName: workout.isPaused ? "play.fill" : "pause.fill")
                     .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .foregroundStyle(AppPalette.onAccent)
                     .frame(width: 80, height: 80)
-                    .background(color, in: Circle())
+                    .background(AppPalette.fillSuccess, in: Circle())
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.93))
             .accessibilityLabel(workout.isPaused ? "Fortsetzen" : "Pause")
@@ -143,12 +144,14 @@ struct CardioLiveView: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: icon).font(.system(size: 17, weight: .semibold))
-                Text(label).font(AppPalette.font(12, .bold))
+                Text(label)
+                    .font(AppPalette.headline(9, .bold))
+                    .pulseHeadline(9)
             }
             .foregroundStyle(AppPalette.textSecondary)
             .frame(width: 58, height: 58)
-            .background(Color.white.opacity(0.06), in: Circle())
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            .background(AppPalette.surface, in: Circle())
+            .overlay(Circle().strokeBorder(AppPalette.border, lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -164,11 +167,12 @@ struct CardioLiveView: View {
             Color.black.opacity(0.72).ignoresSafeArea()
             VStack(spacing: 26) {
                 Text(workout.isAutoPaused ? "Auto-Pause" : "Pausiert")
-                    .font(AppPalette.font(34, .bold))
+                    .font(AppPalette.headline(28, .bold))
+                    .pulseHeadline(28)
                     .foregroundStyle(AppPalette.textPrimary)
                 TimelineView(.periodic(from: workout.startedAt, by: 1)) { context in
                     Text(TrainingMath.clock(workout.activeTime(at: context.date)))
-                        .font(AppPalette.font(22, .medium))
+                        .font(AppPalette.number(32, .bold))
                         .monospacedDigit()
                         .foregroundStyle(AppPalette.textSecondary)
                 }
@@ -177,16 +181,22 @@ struct CardioLiveView: View {
                         VStack(spacing: 8) {
                             Image(systemName: "play.fill")
                                 .font(.system(size: 28, weight: .bold))
-                                .foregroundStyle(AppPalette.bgApp)
+                                .foregroundStyle(AppPalette.onAccent)
                                 .frame(width: 80, height: 80)
-                                .background(workout.type.color, in: Circle())
-                            Text("Fortsetzen").font(AppPalette.font(14, .bold)).foregroundStyle(AppPalette.textPrimary)
+                                .background(AppPalette.fillSuccess, in: Circle())
+                            Text("Fortsetzen")
+                                .font(AppPalette.headline(12, .bold))
+                                .pulseHeadline(12)
+                                .foregroundStyle(AppPalette.textPrimary)
                         }
                     }
                     .buttonStyle(PlayfulPressStyle())
                     VStack(spacing: 8) {
                         HoldToEndButton(size: 80) { controller.finish() }
-                        Text("Beenden").font(AppPalette.font(14, .bold)).foregroundStyle(AppPalette.textPrimary)
+                        Text("Beenden")
+                            .font(AppPalette.headline(12, .bold))
+                            .pulseHeadline(12)
+                            .foregroundStyle(AppPalette.textPrimary)
                     }
                 }
             }
@@ -201,14 +211,14 @@ struct CardioLiveView: View {
         return HStack(spacing: 10) {
             Image(systemName: "flag.fill").foregroundStyle(workout.type.color)
             Text(text)
-                .font(AppPalette.font(18, .bold))
+                .font(AppPalette.number(20, .bold))
                 .monospacedDigit()
                 .foregroundStyle(AppPalette.textPrimary)
         }
         .padding(.horizontal, 22)
         .frame(height: 58)
         .background(AppPalette.surfaceAlt, in: Capsule())
-        .overlay(Capsule().strokeBorder(workout.type.color.opacity(0.4), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(AppPalette.border, lineWidth: 1))
         .padding(.top, 8)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
@@ -247,7 +257,8 @@ struct LockedOverlay: View {
                     withAnimation(pressing ? .linear(duration: 1) : .easeOut(duration: 0.2)) { progress = pressing ? 1 : 0 }
                 }
                 Text("Gesperrt · zum Entsperren halten")
-                    .font(AppPalette.font(14, .bold))
+                    .font(AppPalette.headline(12, .bold))
+                    .pulseHeadline(12)
                     .foregroundStyle(AppPalette.textSecondary)
                     .padding(.top, 10)
                     .padding(.bottom, 40)
@@ -349,8 +360,8 @@ private struct CardioBoardPage: View {
                     .minimumScaleFactor(0.5)
                 if let unit {
                     Text(unit)
-                        .font(AppPalette.font(26, .bold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(AppPalette.number(26, .semibold))
+                        .foregroundStyle(Color.white.opacity(0.56))
                 }
                 Spacer(minLength: 0)
                 if let target {
@@ -388,7 +399,7 @@ private struct CardioBoardPage: View {
                     .monospacedDigit()
                     .foregroundStyle(inBand ? TrainingStyle.zoneColors[zone - 1] : AppPalette.textPrimary)
                     .rollingNumber(bpm)
-                Text("bpm").font(AppPalette.font(26, .bold)).foregroundStyle(AppPalette.textSecondary)
+                Text("bpm").font(AppPalette.number(26, .semibold)).foregroundStyle(Color.white.opacity(0.56))
                 Spacer(minLength: 0)
                 Text("\(lower)–\(upper)")
                     .font(AppPalette.font(15, .bold))

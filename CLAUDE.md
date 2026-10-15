@@ -97,6 +97,7 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Hilfsskript `scripts/pulse_restyle.py <dateien>`: Radien aufs Raster, weiße Hauptknöpfe → Teal-Pille,
   Verlaufskarten → Surface, keine Schatten, keine negative Laufweite unter großen Zahlen – danach von Hand
   Überschriften (Versalien) und Anordnung.
-  Nächste: Etappe 4 (Cardio-Live, Kraft-Live, Studio-Insel). Noch auf `FocusStackView`: Planer, AyriAge.
+  Erledigt: Etappe 4 (Cardio-Live, Kraft-Live, Studio-Insel, Start-/Pause-Knöpfe in Teal).
+  Nächste: Etappe 5 (Ernährung). Noch auf `FocusStackView`: Planer, AyriAge.
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

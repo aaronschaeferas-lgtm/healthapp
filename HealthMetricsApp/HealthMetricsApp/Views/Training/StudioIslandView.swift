@@ -75,8 +75,9 @@ struct StudioIslandView: View {
                 HStack(spacing: 10) {
                     Button(action: onStart) {
                         Label(prompt.templateName.map { "\($0) starten" } ?? "Kraft starten", systemImage: "play.fill")
-                            .font(AppPalette.font(16.5, .heavy))
-                            .foregroundStyle(AppPalette.bgApp)
+                            .font(AppPalette.headline(14, .bold))
+                            .pulseHeadline(14)
+                            .foregroundStyle(AppPalette.onAccent)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity)
@@ -86,11 +87,13 @@ struct StudioIslandView: View {
                     .buttonStyle(PlayfulPressStyle())
                     Button(action: onOther) {
                         Text("Andere")
-                            .font(AppPalette.font(16, .bold))
+                            .font(AppPalette.headline(14, .bold))
+                            .pulseHeadline(14)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 22)
                             .frame(height: 52)
-                            .background(Color.white.opacity(0.12), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
