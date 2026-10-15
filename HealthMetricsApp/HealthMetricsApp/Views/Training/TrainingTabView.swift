@@ -102,11 +102,11 @@ struct TrainingTabView: View {
             ScreenGlow(colors: (Self.green.opacity(0.16), AppPalette.accentCoral.opacity(0.08)))
             VStack(spacing: 0) {
                 header
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                     .padding(.bottom, 10)
-                FocusStackView(resetToken: scrollToTopToken) {
-                    let color = Self.green
-                    FocusSection("Heute", color: color) {
+                // Pulse: durchgehende Scroll-Seite; die Karten bringen ihren eigenen Kopf mit.
+                PulseSectionScroll(sections: [
+                    FocusSection("Heute", color: Self.green) {
                         VStack(alignment: .leading, spacing: 12) {
                             goalRows
                             todayCard
@@ -114,16 +114,16 @@ struct TrainingTabView: View {
                                 detectedRow(candidate, more: detection.openCandidates.count - 1)
                             }
                         }
-                    }
-                    FocusSection("Woche", color: color) { weekCard }
-                    FocusSection("Vorlagen", color: color) { templatesSection }
-                    FocusSection("Zuletzt", color: color) {
+                    },
+                    FocusSection("Woche", color: Self.green) { weekCard },
+                    FocusSection("Vorlagen", color: Self.green) { templatesSection },
+                    FocusSection("Zuletzt", color: Self.green) {
                         VStack(alignment: .leading, spacing: 14) {
                             recentSection
                             developmentRow
                         }
-                    }
-                }
+                    },
+                ], resetToken: scrollToTopToken, showsLabels: false)
             }
             .scaleEffect(revealing ? 0.93 : 1)
             .opacity(revealing ? 0.5 : 1)
@@ -219,8 +219,8 @@ struct TrainingTabView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Text("Training")
-                    .font(AppPalette.font(30, .bold))
-                    .tracking(-0.75)
+                    .font(AppPalette.headline(32, .bold))
+                    .pulseHeadline(32)
                     .foregroundStyle(AppPalette.textPrimary)
             }
             Spacer()
@@ -257,7 +257,7 @@ struct TrainingTabView: View {
 
     private func goalRow(_ goal: TrainingGoal) -> some View {
         let peach = AppPalette.accentCoral
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         return Button {
             Feedback.play(.press)
             viewingGoal = goal
@@ -267,8 +267,8 @@ struct TrainingTabView: View {
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(peach)
                     .frame(width: 46, height: 46)
-                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
+                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(goal.title)
                         .font(AppPalette.font(16, .bold))
@@ -284,7 +284,7 @@ struct TrainingTabView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     PremiumLabel(text: GoalText.forecastLabel(goal.kind), size: 9.5)
                     Text(goal.prediction.map(goal.formatted) ?? "–")
-                        .font(AppPalette.font(22, .bold))
+                        .font(AppPalette.number(24, .bold))
                         .monospacedDigit()
                         .foregroundStyle(peach)
                         .lineLimit(1)
@@ -293,11 +293,8 @@ struct TrainingTabView: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 76)
-            .background(
-                LinearGradient(colors: [peach.opacity(0.12), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: shape
-            )
-            .overlay(shape.strokeBorder(peach.opacity(0.28), lineWidth: 1))
+            .background(AppPalette.surface, in: shape)
+            .overlay(shape.strokeBorder(AppPalette.line, lineWidth: 1))
             .contentShape(shape)
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -314,7 +311,7 @@ struct TrainingTabView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(AppPalette.accentCoral)
                     .frame(width: 46, height: 46)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ziel setzen")
                         .font(AppPalette.font(16, .bold))
@@ -332,7 +329,7 @@ struct TrainingTabView: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 76)
             .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             )
             .contentShape(Rectangle())
@@ -403,11 +400,8 @@ struct TrainingTabView: View {
             }
         }
         .padding(20)
-        .background(
-            LinearGradient(colors: [Self.green.opacity(0.14), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: shape
-        )
-        .overlay(shape.strokeBorder(Self.green.opacity(0.24), lineWidth: 1))
+        .background(AppPalette.surface, in: shape)
+        .overlay(shape.strokeBorder(AppPalette.line, lineWidth: 1))
     }
 
     private func cardHead(_ label: String) -> some View {
@@ -428,12 +422,11 @@ struct TrainingTabView: View {
                 .font(.system(size: 21, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 50, height: 50)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(color.opacity(0.2), lineWidth: 1))
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.2), lineWidth: 1))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(AppPalette.font(22, .bold))
-                    .tracking(-0.4)
+                    .font(AppPalette.font(20, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -507,8 +500,8 @@ struct TrainingTabView: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(AppPalette.lilac.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.18), lineWidth: 1))
+        .background(AppPalette.lilac.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.18), lineWidth: 1))
     }
 
     private static func startTitle(_ kind: String) -> String {
@@ -532,7 +525,7 @@ struct TrainingTabView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(session.type.color)
                     .frame(width: 34, height: 34)
-                    .background(session.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(session.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Danach · \(session.template)")
                         .font(AppPalette.font(14, .bold))
@@ -551,7 +544,7 @@ struct TrainingTabView: View {
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 52)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -594,12 +587,13 @@ struct TrainingTabView: View {
                      subtitle: "Heute kein Training geplant – gute Besserung.")
             Button { training.open() } label: {
                 Text("Trotzdem trainieren")
-                    .font(AppPalette.font(14.5, .bold))
+                    .font(AppPalette.headline(13, .bold))
+                    .pulseHeadline(13)
                     .foregroundStyle(AppPalette.textPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
+                    .contentShape(Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
         }
@@ -617,13 +611,16 @@ struct TrainingTabView: View {
             Button { training.open() } label: {
                 TimelineView(.periodic(from: running.startedAt, by: 1)) { context in
                     Text("Training fortsetzen · \(TrainingMath.clock(running.activeTime(at: context.date)))")
-                        .font(AppPalette.font(15.5, .heavy))
+                        .font(AppPalette.headline(14, .bold))
+                        .pulseHeadline(14)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(AppPalette.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
         }
@@ -638,12 +635,13 @@ struct TrainingTabView: View {
                 training.open()
             } label: {
                 Text("Anderes")
-                    .font(AppPalette.font(14.5, .bold))
+                    .font(AppPalette.headline(13, .bold))
+                    .pulseHeadline(13)
                     .foregroundStyle(AppPalette.textPrimary)
                     .padding(.horizontal, 16)
                     .frame(height: 54)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
+                    .contentShape(Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
         }
@@ -657,14 +655,15 @@ struct TrainingTabView: View {
             HStack(spacing: 8) {
                 Image(systemName: "play.fill").font(.system(size: 13, weight: .bold))
                 Text(title)
-                    .font(AppPalette.font(15.5, .heavy))
+                    .font(AppPalette.headline(14, .bold))
+                    .pulseHeadline(14)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(AppPalette.bgApp)
+            .foregroundStyle(AppPalette.onAccent)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -695,8 +694,8 @@ struct TrainingTabView: View {
             .padding(.leading, 16)
             .padding(.trailing, 14)
             .frame(minHeight: 60)
-            .background(Self.green.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
+            .background(Self.green.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -764,7 +763,7 @@ struct TrainingTabView: View {
     }
 
     private func templateTile(_ template: WorkoutTemplate) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         return Button {
             guard !editingTemplates else { return }
             start(template)
@@ -775,7 +774,7 @@ struct TrainingTabView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(template.type.color)
                         .frame(width: 34, height: 34)
-                        .background(template.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .background(template.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     Spacer()
                     Image(systemName: "play.fill")
                         .font(.system(size: 10, weight: .bold))
@@ -832,7 +831,7 @@ struct TrainingTabView: View {
             .foregroundStyle(AppPalette.textSecondary)
             .frame(width: 140, height: 112)
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             )
             .contentShape(Rectangle())
@@ -868,7 +867,7 @@ struct TrainingTabView: View {
                     .foregroundStyle(AppPalette.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
@@ -883,8 +882,8 @@ struct TrainingTabView: View {
                     }
                 }
                 .padding(.horizontal, 4)
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
             }
         }
     }
@@ -899,7 +898,7 @@ struct TrainingTabView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Self.green)
                     .frame(width: 40, height: 40)
-                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Trainingsentwicklung")
                         .font(AppPalette.font(15, .bold))
@@ -923,8 +922,8 @@ struct TrainingTabView: View {
                     .foregroundStyle(AppPalette.textMuted)
             }
             .padding(14)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -997,9 +996,8 @@ private struct GoalRowHalo: View {
     @State private var faded = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 24, style: .continuous)
+        RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
             .strokeBorder(AppPalette.accentCoral.opacity(faded ? 0 : 0.9), lineWidth: 2)
-            .shadow(color: AppPalette.accentCoral.opacity(faded ? 0 : 0.6), radius: faded ? 24 : 6)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 1.6)) { faded = true }

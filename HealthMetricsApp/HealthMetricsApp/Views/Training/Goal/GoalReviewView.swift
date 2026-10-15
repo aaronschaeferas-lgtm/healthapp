@@ -68,8 +68,8 @@ struct GoalReviewView: View {
         VStack(spacing: 8) {
             PremiumLabel(text: "Für dein Ziel", color: Self.peach)
             Text(review.title)
-                .font(AppPalette.font(30, .bold))
-                .tracking(-0.75)
+                .font(AppPalette.headline(28, .bold))
+                .pulseHeadline(28)
                 .foregroundStyle(AppPalette.textPrimary)
                 .multilineTextAlignment(.center)
             Text(review.subtitle)
@@ -212,8 +212,8 @@ struct GoalReviewView: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(AppPalette.lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.18), lineWidth: 1))
+        .background(AppPalette.lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.18), lineWidth: 1))
     }
 
     private var continueButton: some View {
@@ -226,7 +226,7 @@ struct GoalReviewView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle())
         .padding(.horizontal, 16)

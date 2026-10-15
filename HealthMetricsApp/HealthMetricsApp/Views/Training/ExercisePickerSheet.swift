@@ -30,8 +30,8 @@ struct ExercisePickerSheet: View {
                             .foregroundStyle(AppPalette.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
 
                         Button {
                             let trimmed = customName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -44,7 +44,7 @@ struct ExercisePickerSheet: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
-                                .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                         }
                         .buttonStyle(PlayfulPressStyle())
                         .disabled(customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -75,8 +75,8 @@ struct ExercisePickerSheet: View {
                                             }
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 12)
-                                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+                                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
                                         }
                                         .buttonStyle(PlayfulPressStyle())
                                     }

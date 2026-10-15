@@ -90,7 +90,7 @@ struct TrainingDevelopmentView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
 
-                FocusStackView(sections: sections, bottomReserve: 20)
+                PulseSectionScroll(sections: sections, bottomReserve: 32, showsLabels: false)
             }
             .scaleEffect(detailExercise == nil && !showingStrength ? 1 : 0.96)
             .opacity(detailExercise == nil && !showingStrength ? 1 : 0.6)
@@ -471,7 +471,7 @@ struct TrainingDevelopmentView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppPalette.fillSuccess)
                     .frame(width: 44, height: 44)
-                    .background(AppPalette.fillSuccess.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(AppPalette.fillSuccess.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Kraft · Fortschritt pro Übung")
                         .font(AppPalette.font(16, .bold))
@@ -609,7 +609,7 @@ struct TrainingDevelopmentView: View {
             PremiumLabel(text: label, size: 9.5)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(value)
-                    .font(AppPalette.font(26, .light))
+                    .font(AppPalette.number(26, .bold))
                     .foregroundStyle(color)
                 if let suffix {
                     Text(suffix)
@@ -688,7 +688,6 @@ struct TrainingDevelopmentView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(metric.format(last, bodyweight: progress.isBodyweight))
                     .font(AppPalette.font(56, .ultraLight))
-                    .tracking(-2.5)
                     .foregroundStyle(AppPalette.textPrimary)
                     .contentTransition(.numericText())
                 Text(metric.unit(bodyweight: progress.isBodyweight))
@@ -765,8 +764,8 @@ struct TrainingDevelopmentView: View {
                     Spacer(minLength: 0)
                 }
                 .padding(16)
-                .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
+                .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
             }
         }
         .playfulCard()
@@ -966,8 +965,7 @@ private struct TrendTile: View {
             PremiumLabel(text: label, size: 9.5)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(AppPalette.font(28, .light))
-                    .tracking(-0.8)
+                    .font(AppPalette.number(28, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .monospacedDigit()
                 if let unit {

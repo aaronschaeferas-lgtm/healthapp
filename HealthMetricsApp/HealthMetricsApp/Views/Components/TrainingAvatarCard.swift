@@ -75,8 +75,7 @@ struct TrainingAvatarCard: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .shadow(color: AppPalette.fillSuccess.opacity(0.35), radius: 16, y: 8)
+                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
         }
@@ -116,11 +115,10 @@ struct TrainingAvatarCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     AnimatedNumber(value: Double(doneCount))
                         .font(AppPalette.font(56, .ultraLight))
-                        .tracking(-2.8)
                         .foregroundStyle(AppPalette.textPrimary)
                     if !goalHidden {
                         Text("/\(goal)")
-                            .font(AppPalette.font(26, .light))
+                            .font(AppPalette.number(26, .semibold))
                             .foregroundStyle(AppPalette.textMuted)
                     }
                 }
@@ -153,7 +151,7 @@ struct TrainingAvatarCard: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.06))
+                RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).fill(Color.white.opacity(0.06))
                 Image(systemName: "dumbbell.fill")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(AppPalette.textSecondary)
@@ -172,7 +170,7 @@ struct TrainingAvatarCard: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22)
         .padding(.horizontal, 18)
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(Color.white.opacity(0.14)))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(Color.white.opacity(0.14)))
     }
 
     /// Die Einheiten dieser Woche als gruppierte Liste (Antippen öffnet direkt die Detailseite).
@@ -187,8 +185,8 @@ struct TrainingAvatarCard: View {
                     .cardSource("workout-\(row.id)", in: zoom)
             }
         }
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 }
 
@@ -218,8 +216,8 @@ private struct WorkoutMiniRow: View {
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(entry.type.color)
                     .frame(width: 40, height: 40)
-                    .background(entry.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(entry.type.color.opacity(0.2), lineWidth: 1))
+                    .background(entry.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(entry.type.color.opacity(0.2), lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
@@ -313,7 +311,7 @@ struct TrainingWeekStrip: View {
 
     @ViewBuilder
     private func dayTile(_ day: DayState) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
         if let type = day.type {
             Image(systemName: type.systemImage)
                 .font(.system(size: 15, weight: .semibold))
@@ -321,7 +319,6 @@ struct TrainingWeekStrip: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(type.color.opacity(0.14), in: shape)
                 .overlay(shape.strokeBorder(type.color.opacity(0.4), lineWidth: 1))
-                .shadow(color: type.color.opacity(0.14), radius: 7)
         } else if let planned = day.planned, day.isFuture || day.isToday {
             // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe; Ziel-Einheiten in Pfirsich mit Punkt.
             let goalKind = day.plannedGoalKind

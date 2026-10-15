@@ -144,12 +144,10 @@ struct GoalPlanView: View {
                 .foregroundStyle(Self.peach)
                 .frame(width: 64, height: 64)
                 .background(Self.peach.opacity(0.16), in: Circle())
-                .shadow(color: Self.peach.opacity(0.35), radius: 20)
                 .scaleEffect(appeared || reduceMotion ? 1 : 0.6)
                 .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.55).delay(0.1), value: appeared)
             Text("\(remainingWeeks) Woche\(remainingWeeks == 1 ? "" : "n") bis zum \(goal.eventName)")
-                .font(AppPalette.font(26, .bold))
-                .tracking(-0.65)
+                .font(AppPalette.font(24, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 6)
@@ -356,7 +354,7 @@ struct GoalPlanView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
-                    .background(Self.peach, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Self.peach, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
         }
@@ -418,8 +416,8 @@ struct GoalPlanView: View {
             }
         }
         .padding(16)
-        .background(lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(lilac.opacity(0.2), lineWidth: 1))
+        .background(lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(lilac.opacity(0.2), lineWidth: 1))
         .disabled(adjusting)
     }
 
@@ -452,8 +450,8 @@ struct GoalPlanView: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 46)
-                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -625,8 +623,8 @@ struct GoalPlanView: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(session.color)
                 .frame(width: 36, height: 36)
-                .background(session.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(session.color.opacity(0.2), lineWidth: 1))
+                .background(session.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(session.color.opacity(0.2), lineWidth: 1))
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(session.dayName) · \(session.title)")
                     .font(AppPalette.font(14.5, .bold))
@@ -734,8 +732,8 @@ struct GoalPlanView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(lilac.opacity(0.18), lineWidth: 1))
+        .background(lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(lilac.opacity(0.18), lineWidth: 1))
     }
 
     // MARK: Aktionen
@@ -766,7 +764,6 @@ struct GoalPlanView: View {
                 .frame(maxWidth: morphed ? 56 : .infinity)
                 .frame(height: 56)
                 .background(Self.peach, in: RoundedRectangle(cornerRadius: morphed ? 28 : 18, style: .continuous))
-                .shadow(color: Self.peach.opacity(adoptPhase >= .saved ? 0.45 : 0), radius: 22)
                 .scaleEffect(pressing ? 0.96 : 1)
             }
             .buttonStyle(.plain)
@@ -829,8 +826,8 @@ struct GoalPlanView: View {
                 .foregroundStyle(AppPalette.accentRed)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
-                .background(AppPalette.accentRed.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.accentRed.opacity(0.18), lineWidth: 1))
+                .background(AppPalette.accentRed.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentRed.opacity(0.18), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
         .padding(.top, 4)

@@ -84,7 +84,7 @@ struct GoalAdoptStage: View {
     }
 
     private func dayCell(_ day: Int) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
         let session = flying.first { $0.weekday == day && landed.contains($0.id) }
         let strength = goal.kind == .run && strengthDays.contains(day)
         return VStack(spacing: 6) {
@@ -168,7 +168,6 @@ struct GoalAdoptStage: View {
                                            center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30),
                             in: Circle()
                         )
-                        .shadow(color: AppPalette.gold.opacity(0.55), radius: 12)
                         .scaleEffect(flagShown ? 1 : 0.2)
                         .opacity(flagShown ? 1 : 0)
                 }
@@ -260,8 +259,8 @@ struct GoalAdoptStage: View {
     private var closing: some View {
         VStack(spacing: 8) {
             Text("Plan steht.")
-                .font(AppPalette.font(30, .bold))
-                .tracking(-0.75)
+                .font(AppPalette.headline(28, .bold))
+                .pulseHeadline(28)
                 .foregroundStyle(AppPalette.textPrimary)
             Text(summary)
                 .font(AppPalette.font(14.5))
@@ -404,9 +403,8 @@ private struct FlyingTile: View, Animatable {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: from.width, height: from.height)
-            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 1))
-            .shadow(color: .black.opacity(0.4), radius: 10, y: 6)
+            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 1))
             .scaleEffect(1 - 0.22 * p)
             .rotationEffect(.degrees(-6 * Double(sin(.pi * p))))
             .position(x: x, y: y)
@@ -421,7 +419,6 @@ private struct LandingFlash<S: InsettableShape>: View {
     var body: some View {
         shape
             .strokeBorder(AppPalette.accentCoral.opacity(faded ? 0 : 0.9), lineWidth: faded ? 1 : 2)
-            .shadow(color: AppPalette.accentCoral.opacity(faded ? 0 : 0.6), radius: faded ? 14 : 4)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 0.7)) { faded = true }

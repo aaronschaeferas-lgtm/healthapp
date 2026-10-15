@@ -131,7 +131,6 @@ struct CardioLiveView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(width: 80, height: 80)
                     .background(color, in: Circle())
-                    .shadow(color: color.opacity(0.45), radius: 18)
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.93))
             .accessibilityLabel(workout.isPaused ? "Fortsetzen" : "Pause")
@@ -210,7 +209,6 @@ struct CardioLiveView: View {
         .frame(height: 58)
         .background(AppPalette.surfaceAlt, in: Capsule())
         .overlay(Capsule().strokeBorder(workout.type.color.opacity(0.4), lineWidth: 1))
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
         .padding(.top, 8)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
@@ -366,7 +364,7 @@ private struct CardioBoardPage: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.07))
                         Capsule()
-                            .fill(LinearGradient(colors: [color.opacity(0.45), color], startPoint: .leading, endPoint: .trailing))
+                            .fill(color)
                             .frame(width: proxy.size.width * CGFloat(min(max(progress, 0), 1)))
                             .animation(.premium(0.8), value: progress)
                     }
@@ -548,8 +546,8 @@ private struct CardioBoardPage: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 26)
-            .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
+            .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
@@ -656,8 +654,8 @@ private struct CardioBoardPage: View {
             }
             .padding(.horizontal, 18)
             .frame(minHeight: 62)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         )
     }
 }
@@ -707,8 +705,8 @@ private struct CardioHeartCard: View {
                 .frame(height: 70)
         }
         .padding(20)
-        .background(AppPalette.accentRed.opacity(0.05), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(AppPalette.accentRed.opacity(0.18), lineWidth: 1))
+        .background(AppPalette.accentRed.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous).strokeBorder(AppPalette.accentRed.opacity(0.18), lineWidth: 1))
     }
 }
 
@@ -764,14 +762,14 @@ private struct CardioHeartPage: View {
                     }
                 }
                 .padding(18)
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 VStack(alignment: .leading, spacing: 12) {
                     PremiumLabel(text: "Pulsverlauf", color: AppPalette.textMuted, size: 12)
                     HeartRateLine(points: workout.heartRate, now: now)
                         .frame(height: 130)
                 }
                 .padding(18)
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .padding(.horizontal, 16)
             .padding(.top, 18)
@@ -804,8 +802,8 @@ private struct CardioMapPage: View {
                             .padding(14)
                     }
                     .frame(height: 340)
-                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 } else {
                     Text(workout.mode == .treadmill ? "Laufband – Distanz und Kadenz kommen als Schätzung aus dem Schrittzähler." : "Drinnen gibt es keine Route.")
                         .font(AppPalette.font(15))
@@ -846,7 +844,7 @@ private struct CardioMapPage: View {
                 }
             }
             .padding(18)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         } else if workout.type.measuresDistance {
             Text("Splits erscheinen nach dem ersten \(workout.type == .rad ? "5-km-Abschnitt" : "Kilometer").")
                 .font(AppPalette.font(14))

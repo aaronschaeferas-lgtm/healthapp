@@ -71,7 +71,7 @@ struct VitalDetailView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
-                FocusStackView(bottomReserve: 20) {
+                PulseSectionScroll(bottomReserve: 32, showsLabels: false) {
                     let color = AppPalette.accentBlue
                     FocusSection("Letzte Nacht", color: color) {
                         VStack(alignment: .leading, spacing: 14) {

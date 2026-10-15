@@ -116,7 +116,7 @@ struct TrainingDetectionSettingsView: View {
                 .font(.system(size: 19, weight: .semibold))
                 .foregroundStyle(Self.green)
                 .frame(width: 48, height: 48)
-                .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("Automatisch erkennen")
                     .font(AppPalette.font(17, .bold))
@@ -314,8 +314,8 @@ struct TrainingDetectionSettingsView: View {
 
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) { content() }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
     }
 
     private var divider: some View {
@@ -415,7 +415,7 @@ struct PlaceEditView: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .padding(.horizontal, 14)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                     HStack(spacing: 6) {
                         ForEach(TrainingPlace.Kind.allCases, id: \.self) { option in
@@ -441,7 +441,7 @@ struct PlaceEditView: View {
                         }
                         .id("\(coordinate.latitude),\(coordinate.longitude),\(Int(radius))")
                         .frame(height: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                         .allowsHitTesting(false)
                     }
 
@@ -454,7 +454,7 @@ struct PlaceEditView: View {
                         Slider(value: $radius, in: 50...300, step: 10).tint(Self.green)
                     }
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                     Button(action: useCurrentLocation) {
                         HStack(spacing: 10) {
@@ -465,7 +465,7 @@ struct PlaceEditView: View {
                         .foregroundStyle(Self.green)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 50)
-                        .background(Self.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(Self.green.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle(scale: 0.98))
                     if let note {
@@ -483,7 +483,7 @@ struct PlaceEditView: View {
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 48)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                         ForEach(Array(results.enumerated()), id: \.offset) { _, item in
                             Button {
                                 coordinate = item.placemark.coordinate

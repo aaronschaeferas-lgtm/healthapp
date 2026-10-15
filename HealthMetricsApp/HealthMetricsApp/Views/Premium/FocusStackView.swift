@@ -836,3 +836,11 @@ struct PulseSectionScroll: View {
         }
     }
 }
+
+extension PulseSectionScroll {
+    /// Bereiche wie bei `FocusStackView` aufschreiben (inklusive `if` und Schleifen).
+    init(resetToken: Int = 0, bottomReserve: CGFloat = 104, showsLabels: Bool = true,
+         @FocusSectionsBuilder content: () -> [FocusSection]) {
+        self.init(sections: content(), resetToken: resetToken, bottomReserve: bottomReserve, showsLabels: showsLabels)
+    }
+}

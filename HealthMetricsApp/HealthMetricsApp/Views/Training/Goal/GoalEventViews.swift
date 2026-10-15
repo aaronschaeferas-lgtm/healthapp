@@ -64,13 +64,13 @@ struct GoalEventCard: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(Self.peach, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Self.peach, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
         }
         .padding(20)
         .background(
-            LinearGradient(colors: [Self.peach.opacity(0.13), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: shape
         )
         .background(AppPalette.bgApp.opacity(0.55), in: shape)
@@ -119,7 +119,7 @@ struct GoalEventCard: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
             }
         }
@@ -150,7 +150,7 @@ struct GoalEventCard: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
             }
         }
@@ -209,7 +209,7 @@ struct GoalResultCard: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
             .padding(.top, 4)
@@ -255,7 +255,6 @@ struct GoalResultCard: View {
                                center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 60),
                 in: Circle()
             )
-            .shadow(color: medal.opacity(glowing ? 0.6 : 0.3), radius: glowing ? 34 : 18)
             .scaleEffect(popped ? 1 : 0.4)
             .opacity(popped ? 1 : 0)
     }

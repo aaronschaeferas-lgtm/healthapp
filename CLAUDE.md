@@ -93,7 +93,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Tagesform anpassbar (Stift-Knopf → Blatt): Layout `TagesformVariant` (Standard B „Zahl + Liste“, dazu A Ringe,
   C Balken, Bögen), Hauptwert und drei Listenwerte `TagesMetric` (UserDefaults `hm.tagesform.*`); Briefing-Zeile
   aus der Tagesform entfernt (Tour-Station ebenfalls).
-  Nächste: Etappe 3 (Training-Tab, Ziel-Seiten, Setup, Zusammenfassung). Die übrigen `FocusStackView`-Seiten
-  (Training-Tab, Planer, AyriAge, Detailansichten) je Etappe auf `PulseSectionScroll` umstellen.
+  Erledigt: Etappe 3 (Training-Tab, Ziel-Seiten, Setup, Zusammenfassung, Workouts/Entwicklung).
+  Hilfsskript `scripts/pulse_restyle.py <dateien>`: Radien aufs Raster, weiße Hauptknöpfe → Teal-Pille,
+  Verlaufskarten → Surface, keine Schatten, keine negative Laufweite unter großen Zahlen – danach von Hand
+  Überschriften (Versalien) und Anordnung.
+  Nächste: Etappe 4 (Cardio-Live, Kraft-Live, Studio-Insel). Noch auf `FocusStackView`: Planer, AyriAge.
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

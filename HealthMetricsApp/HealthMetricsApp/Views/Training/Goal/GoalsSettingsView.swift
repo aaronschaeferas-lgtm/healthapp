@@ -54,7 +54,7 @@ struct GoalsSettingsView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Self.peach, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Self.peach, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle())
 
@@ -84,8 +84,8 @@ struct GoalsSettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         }
     }
 
@@ -165,6 +165,6 @@ struct GoalsSettingsView: View {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: 36, height: 36)
-            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
     }
 }

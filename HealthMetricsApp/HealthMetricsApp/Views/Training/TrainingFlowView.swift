@@ -148,7 +148,8 @@ struct TrainingPickerView: View {
                         .font(AppPalette.font(15, .semibold))
                         .foregroundStyle(AppPalette.textSecondary)
                     Text("Training starten")
-                        .font(AppPalette.font(30, .bold))
+                        .font(AppPalette.headline(26, .bold))
+                        .pulseHeadline(26)
                         .foregroundStyle(AppPalette.textPrimary)
                 }
             }
@@ -232,8 +233,8 @@ struct TrainingPickerView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(color)
                     .frame(width: 64, height: 64)
-                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: 1))
+                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(session.template)
                         .font(AppPalette.font(28, .bold))
@@ -270,13 +271,13 @@ struct TrainingPickerView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
         }
         .padding(22)
         .background(
-            LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.12), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.28), lineWidth: 1))
@@ -310,8 +311,8 @@ struct TrainingPickerView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(AppPalette.fillSuccess)
                         .frame(width: 46, height: 46)
-                        .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.25), lineWidth: 1))
+                        .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.25), lineWidth: 1))
                     Spacer()
                     Image(systemName: "play.fill")
                         .font(.system(size: 11, weight: .bold))
@@ -336,8 +337,8 @@ struct TrainingPickerView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -349,7 +350,7 @@ struct TrainingPickerView: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(AppPalette.textSecondary)
                     .frame(width: 46, height: 46)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 Spacer(minLength: 18)
                 Text("Frei")
                     .font(AppPalette.font(20, .bold))
@@ -362,7 +363,7 @@ struct TrainingPickerView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -380,8 +381,8 @@ struct TrainingPickerView: View {
                                 .font(.system(size: 17, weight: .semibold))
                                 .foregroundStyle(type.color)
                                 .frame(width: 50, height: 50)
-                                .background(type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(type.color.opacity(0.25), lineWidth: 1))
+                                .background(type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(type.color.opacity(0.25), lineWidth: 1))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(type.label)
                                     .font(AppPalette.font(17, .bold))
@@ -398,8 +399,8 @@ struct TrainingPickerView: View {
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, minHeight: 80)
-                        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
@@ -473,8 +474,8 @@ struct TrainingPickerView: View {
                 .accessibilityLabel("\(title) direkt starten")
             }
             .padding(16)
-            .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+            .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
         }
     }
 
@@ -489,7 +490,7 @@ struct TrainingPickerView: View {
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(AppPalette.lilac)
                         .frame(width: 50, height: 50)
-                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Training nachtragen")
                             .font(AppPalette.font(17, .bold))
@@ -506,8 +507,8 @@ struct TrainingPickerView: View {
                         .foregroundStyle(AppPalette.textMuted)
                 }
                 .padding(16)
-                .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.22), lineWidth: 1))
+                .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.22), lineWidth: 1))
             }
             .buttonStyle(PlayfulPressStyle())
         }
@@ -577,7 +578,7 @@ struct TemplateManagerSheet: View {
                             .accessibilityLabel("\(template.name) löschen")
                         }
                         .padding(14)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                     }
                 }
             }
@@ -589,7 +590,7 @@ struct TemplateManagerSheet: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
         }

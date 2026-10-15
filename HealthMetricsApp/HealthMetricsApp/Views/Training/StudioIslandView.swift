@@ -101,7 +101,6 @@ struct StudioIslandView: View {
         .frame(width: expanded ? nil : 126, height: expanded ? nil : 37)
         .frame(maxWidth: expanded ? .infinity : nil)
         .background(Color.black, in: RoundedRectangle(cornerRadius: expanded ? 40 : 19, style: .continuous))
-        .shadow(color: .black.opacity(expanded ? 0.5 : 0), radius: 30, y: 12)
         .gesture(
             DragGesture(minimumDistance: 10)
                 .onEnded { value in

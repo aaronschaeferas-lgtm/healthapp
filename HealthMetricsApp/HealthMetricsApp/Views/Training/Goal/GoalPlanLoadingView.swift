@@ -427,7 +427,7 @@ struct GoalPlanLoadingView: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle())
         .opacity(showsButton ? 1 : 0)

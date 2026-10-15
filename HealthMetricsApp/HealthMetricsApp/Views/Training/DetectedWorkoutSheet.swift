@@ -102,8 +102,8 @@ struct DetectedWorkoutSheet: View {
                         .foregroundStyle(selected ? Self.green : AppPalette.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 70)
-                        .background(selected ? Self.green.opacity(0.12) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .background(selected ? Self.green.opacity(0.12) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                             .strokeBorder(selected ? Self.green.opacity(0.7) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
                     }
                     .buttonStyle(PlayfulPressStyle())
@@ -148,15 +148,14 @@ struct DetectedWorkoutSheet: View {
                     Rectangle().fill(Color.black.opacity(0.55))
                         .frame(width: width * (1 - endFraction))
                         .offset(x: width * endFraction)
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                         .strokeBorder(Self.green, lineWidth: 2.5)
                         .frame(width: max(24, width * (endFraction - startFraction)), height: height)
                         .offset(x: width * startFraction)
-                        .shadow(color: Self.green.opacity(0.35), radius: 8)
                     handle(width: width, height: height, isStart: true)
                     handle(width: width, height: height, isStart: false)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 .coordinateSpace(name: "trim")
             }
             .frame(height: 170)
@@ -263,8 +262,8 @@ struct DetectedWorkoutSheet: View {
                     dataRow("waveform.path.ecg", AppPalette.textSecondary, "Distanz & GPS", "keine Distanz – im Abschluss eintragbar", ok: nil)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         }
     }
 
@@ -308,7 +307,7 @@ struct DetectedWorkoutSheet: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Self.green)
                     .frame(width: 44, height: 44)
-                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vorlage „\(template.name)“ übernehmen")
                         .font(AppPalette.font(16, .bold))
@@ -324,8 +323,8 @@ struct DetectedWorkoutSheet: View {
                     .tint(Self.green)
             }
             .padding(16)
-            .background(Self.green.opacity(0.05), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
+            .background(Self.green.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
             if !useTemplate {
                 Text("Ohne Vorlage zählt die Einheit fürs Wochenziel, aber nicht für den Kraftverlauf.")
                     .font(AppPalette.font(12.5))
@@ -344,7 +343,7 @@ struct DetectedWorkoutSheet: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             Text("Danach wie gewohnt: Intensität, Notiz, Wochenziel")

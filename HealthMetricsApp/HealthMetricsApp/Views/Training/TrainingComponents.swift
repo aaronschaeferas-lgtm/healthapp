@@ -39,7 +39,6 @@ struct HeartBeatIcon: View {
         Image(systemName: "heart.fill")
             .font(.system(size: size, weight: .semibold))
             .foregroundStyle(color)
-            .shadow(color: color.opacity(0.45), radius: 8)
     }
 
     /// `beat`: 0 % → 1, 18 % → 1,22, 40 % → 1, danach Ruhe.
@@ -76,7 +75,6 @@ struct ZoneBar: View {
                     Capsule()
                         .fill(Color.white)
                         .frame(width: 5, height: height + 12)
-                        .shadow(color: .white.opacity(0.6), radius: 6)
                         .offset(x: max(0, min(proxy.size.width - 5, proxy.size.width * position - 2.5)))
                         .animation(.premium(0.9), value: bpm)
                 }
@@ -272,8 +270,8 @@ struct TrainingStatTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 }
 
@@ -410,7 +408,7 @@ struct HeartRateConnectSheet: View {
                     HeartBeatIcon(bpm: monitor.currentBPM(now: context.date), size: 30)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(monitor.currentBPM(now: context.date).map { "\($0) bpm" } ?? "–")
-                            .font(AppPalette.font(28, .medium))
+                            .font(AppPalette.number(28, .bold))
                             .monospacedDigit()
                             .foregroundStyle(AppPalette.textPrimary)
                         Text(statusText)

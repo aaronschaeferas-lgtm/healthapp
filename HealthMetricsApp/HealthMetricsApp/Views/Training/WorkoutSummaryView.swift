@@ -127,8 +127,8 @@ struct WorkoutSummaryView: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.2), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.2), lineWidth: 1))
     }
 
     // MARK: Kopf
@@ -149,13 +149,13 @@ struct WorkoutSummaryView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(width: 96, height: 96)
                 .background(color, in: Circle())
-                .shadow(color: color.opacity(0.5), radius: 24)
                 .scaleEffect(orbShown ? 1 : 0.4)
                 .opacity(orbShown ? 1 : 0)
             PremiumLabel(text: headline, color: color, size: 12)
                 .padding(.top, 6)
             Text(TrainingMath.summaryTitle(type: workout.type, strong: strong, zoneDurations: stats.zoneDurations))
-                .font(AppPalette.font(32, .bold))
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .foregroundStyle(AppPalette.textPrimary)
             Text(subtitle.joined(separator: " · "))
                 .font(AppPalette.font(16))
@@ -200,8 +200,8 @@ struct WorkoutSummaryView: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private var routeDone: Bool { reduceMotion || routeFinished }
@@ -270,8 +270,8 @@ struct WorkoutSummaryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             }
         }
     }
@@ -315,8 +315,8 @@ struct WorkoutSummaryView: View {
             }
         }
         .padding(20)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     // MARK: Splits
@@ -367,8 +367,8 @@ struct WorkoutSummaryView: View {
             }
         }
         .padding(20)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func roundsCard(_ stats: WorkoutSummaryStats) -> some View {
@@ -394,7 +394,7 @@ struct WorkoutSummaryView: View {
             }
         }
         .padding(20)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     // MARK: Kraft
@@ -415,7 +415,7 @@ struct WorkoutSummaryView: View {
                 .foregroundStyle(AppPalette.textMuted)
         }
         .padding(20)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     private func exerciseList(_ workout: ActiveWorkout, stats: WorkoutSummaryStats) -> some View {
@@ -451,7 +451,7 @@ struct WorkoutSummaryView: View {
             }
         }
         .padding(20)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     // MARK: Korrekturen
@@ -482,7 +482,7 @@ struct WorkoutSummaryView: View {
                 }
             }
             .padding(18)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         } else if workout.type == .schwimmen {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
@@ -495,7 +495,7 @@ struct WorkoutSummaryView: View {
                     .labelsHidden()
             }
             .padding(18)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
     }
 
@@ -510,7 +510,7 @@ struct WorkoutSummaryView: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 50)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
     }
 
     // MARK: AyriAI
@@ -541,8 +541,8 @@ struct WorkoutSummaryView: View {
             Spacer(minLength: 0)
         }
         .padding(18)
-        .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.2), lineWidth: 1))
+        .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.2), lineWidth: 1))
         .animation(.premium(0.4), value: assessment)
     }
 
@@ -568,7 +568,7 @@ struct WorkoutSummaryView: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 44)
                             .background(value <= workout.rpe ? (value >= 8 ? AppPalette.accentCoral : AppPalette.fillSuccess) : Color.white.opacity(0.05),
-                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
@@ -591,8 +591,8 @@ struct WorkoutSummaryView: View {
                 .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(16)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         }
     }
 
@@ -621,7 +621,7 @@ struct WorkoutSummaryView: View {
                 .tint(AppPalette.fillSuccess)
         }
         .padding(18)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     private var actions: some View {
@@ -634,7 +634,7 @@ struct WorkoutSummaryView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
             Button("Training verwerfen") { confirmDiscard = true }

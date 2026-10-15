@@ -204,14 +204,13 @@ struct StrengthLiveView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: AppPalette.fillSuccess.opacity(0.35), radius: 16, y: 6)
+                    .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle(scale: 0.97))
             }
             .padding(20)
             .background(
-                LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.13), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                AppPalette.surface,
                 in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
             )
             .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.3), lineWidth: 1))
@@ -230,7 +229,7 @@ struct StrengthLiveView: View {
                             .foregroundStyle(AppPalette.bgApp)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                     if !workout.exercises.isEmpty {
@@ -240,7 +239,7 @@ struct StrengthLiveView: View {
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
-                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                         }
                         .buttonStyle(PlayfulPressStyle())
                     }
@@ -262,7 +261,6 @@ struct StrengthLiveView: View {
                         .font(AppPalette.font(34, .medium))
                         .monospacedDigit()
                         .foregroundStyle(glow ? AppPalette.gold : AppPalette.textPrimary)
-                        .shadow(color: glow ? AppPalette.gold.opacity(0.8) : .clear, radius: 12)
                         .rollingNumber(value)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -278,8 +276,8 @@ struct StrengthLiveView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func setNumber(exercise: Int, set: Int, weight: Bool, value: Double) {
@@ -357,8 +355,8 @@ struct StrengthLiveView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         .onTapGesture { if bpm == nil { showingHeartRate = true } }
     }
 
@@ -432,8 +430,8 @@ struct StrengthLiveView: View {
                     Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(AppPalette.textMuted)
                 }
                 .padding(16)
-                .background(AppPalette.fillSuccess.opacity(0.05), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
+                .background(AppPalette.fillSuccess.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
         } else {
@@ -450,8 +448,8 @@ struct StrengthLiveView: View {
                     Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(AppPalette.textMuted)
                 }
                 .padding(16)
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
             .contextMenu { reorderMenu(exercise, index: index, count: workout.exercises.count) }
@@ -552,7 +550,6 @@ struct StrengthLiveView: View {
                             }
                         }
                         .frame(width: 40, height: 40)
-                        .shadow(color: set.isDone ? AppPalette.fillSuccess.opacity(0.4) : .clear, radius: 8)
                     }
                     .buttonStyle(PlayfulPressStyle())
                     .frame(width: 44)
@@ -572,8 +569,8 @@ struct StrengthLiveView: View {
             .buttonStyle(PlayfulPressStyle())
         }
         .padding(18)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(isCurrent ? AppPalette.fillSuccess.opacity(0.35) : Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(isCurrent ? AppPalette.fillSuccess.opacity(0.35) : Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func setField(exercise: Int, set: Int, weight: Bool, placeholder: String, done: Bool) -> some View {
@@ -598,8 +595,8 @@ struct StrengthLiveView: View {
             .foregroundStyle(AppPalette.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 46)
-            .background(done ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(done ? AppPalette.fillSuccess.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1))
+            .background(done ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(done ? AppPalette.fillSuccess.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1))
     }
 
     // MARK: Pausen-Leiste
@@ -645,9 +642,8 @@ struct StrengthLiveView: View {
                     .background(Color.white.opacity(0.07), in: Capsule())
             }
             .padding(12)
-            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-            .shadow(color: .black.opacity(0.5), radius: 20, y: 6)
+            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         }
     }
 
@@ -681,8 +677,8 @@ struct StrengthLiveView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 64)
-        .background(AppPalette.fillSuccess.opacity(0.16), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.5), lineWidth: 1))
+        .background(AppPalette.fillSuccess.opacity(0.16), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.5), lineWidth: 1))
         .scaleEffect(restEndedPulse ? 1 : 0.96)
         .phaseAnimator([1.0, 1.04, 1.0], trigger: restEndedPulse) { content, scale in
             content.scaleEffect(scale)
@@ -702,8 +698,8 @@ private struct RepeatStepButton: View {
             .font(.system(size: 17, weight: .bold))
             .foregroundStyle(AppPalette.textPrimary)
             .frame(width: 46, height: 46)
-            .background(Color.white.opacity(pressed ? 0.14 : 0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .background(Color.white.opacity(pressed ? 0.14 : 0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
             .scaleEffect(pressed ? 0.94 : 1)
             .contentShape(Rectangle())
             .gesture(

@@ -425,8 +425,8 @@ struct GoalFormView: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Neues Ziel")
-                .font(AppPalette.font(32, .bold))
-                .tracking(-0.8)
+                .font(AppPalette.headline(28, .bold))
+                .pulseHeadline(28)
                 .foregroundStyle(AppPalette.textPrimary)
             Text("Ein Ziel mit Datum – AyriAI plant jede Woche darauf hin.")
                 .font(AppPalette.font(15))
@@ -445,7 +445,7 @@ struct GoalFormView: View {
 
     private func kindTile(_ kind: GoalKind) -> some View {
         let selected = draft.kind == kind
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         return Button { select(kind) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: kind.icon)
@@ -631,8 +631,8 @@ struct GoalFormView: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(height: 48)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
             bigStepper(
                 label: "Ziel",
                 value: GoalFormat.number(draft.customValue),
@@ -722,7 +722,7 @@ struct GoalFormView: View {
                 .foregroundStyle(selected ? AppPalette.bgApp : AppPalette.textSecondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
-                .background(selected ? Self.peach : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(selected ? Self.peach : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle())
@@ -773,7 +773,7 @@ struct GoalFormView: View {
         }
         .padding(18)
         .background(
-            LinearGradient(colors: [lilac.opacity(0.10), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: shape
         )
         .overlay(shape.strokeBorder(lilac.opacity(0.22), lineWidth: 1))
@@ -910,7 +910,7 @@ struct GoalFormView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(!draft.isValid)
@@ -938,7 +938,7 @@ struct GoalFormView: View {
                 .padding(.horizontal, 10)
                 .frame(minWidth: 44)
                 .frame(height: 40)
-                .background(selected ? Self.peach : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(selected ? Self.peach : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle())
@@ -1033,8 +1033,8 @@ private struct GoalDateSheet: View {
                         .submitLabel(.done)
                         .padding(.horizontal, 14)
                         .frame(height: 48)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
                 }
                 Toggle(isOn: $draft.addToCalendar) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -1056,7 +1056,7 @@ private struct GoalDateSheet: View {
                         .foregroundStyle(AppPalette.bgApp)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(AppPalette.fillSuccess, in: Capsule())
                 }
                 .buttonStyle(PlayfulPressStyle())
             }

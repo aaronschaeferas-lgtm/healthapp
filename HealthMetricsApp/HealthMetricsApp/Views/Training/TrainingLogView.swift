@@ -67,7 +67,8 @@ struct TrainingLogView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Training nachtragen")
-                    .font(AppPalette.font(30, .bold))
+                    .font(AppPalette.headline(24, .bold))
+                    .pulseHeadline(24)
                     .foregroundStyle(AppPalette.textPrimary)
                 Text("Erzähl AyriAI, was du wann gemacht hast – den Puls holt die App aus Google Health.")
                     .font(AppPalette.font(14.5))
@@ -133,8 +134,8 @@ struct TrainingLogView: View {
             }
         }
         .padding(18)
-        .background(AppPalette.lilac.opacity(0.07), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.25), lineWidth: 1))
+        .background(AppPalette.lilac.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.25), lineWidth: 1))
     }
 
     private func recognize() {
@@ -236,11 +237,11 @@ struct TrainingLogView: View {
                 .font(AppPalette.font(15))
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(14)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
         .padding(18)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -309,11 +310,11 @@ struct TrainingLogView: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 40)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                 }
                 .padding(12)
-                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
         }
     }
@@ -336,7 +337,7 @@ struct TrainingLogView: View {
         .buttonStyle(PlayfulPressStyle())
         .padding(.horizontal, 6)
         .frame(height: 40)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
     }
 
     private func applyTemplate(_ template: WorkoutTemplate) {
@@ -371,7 +372,7 @@ struct TrainingLogView: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 36)
                             .background(value <= (draft.rpe ?? 0) ? (value >= 8 ? AppPalette.accentCoral : AppPalette.fillSuccess) : Color.white.opacity(0.05),
-                                        in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                        in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
@@ -432,8 +433,8 @@ struct TrainingLogView: View {
             }
         }
         .padding(18)
-        .background(AppPalette.accentRed.opacity(0.05), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(AppPalette.accentRed.opacity(0.16), lineWidth: 1))
+        .background(AppPalette.accentRed.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentRed.opacity(0.16), lineWidth: 1))
     }
 
     // MARK: Sichern
@@ -450,7 +451,7 @@ struct TrainingLogView: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
-            .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle())
         .disabled(!draft.isValid || loadingHeartRate)

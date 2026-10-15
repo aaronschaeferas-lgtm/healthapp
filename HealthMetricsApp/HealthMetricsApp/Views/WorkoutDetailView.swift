@@ -386,7 +386,7 @@ struct WorkoutDetailView: View {
                 header
                     .padding(.horizontal, 14)
                     .padding(.top, 22)
-                FocusStackView(bottomReserve: 20) {
+                PulseSectionScroll(bottomReserve: 32, showsLabels: false) {
                     let color = sectionColor
                     FocusSection("Überblick", color: color) { heroCard }
                     if hasHeartRate {
@@ -519,7 +519,6 @@ struct WorkoutDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(hero.value)
                     .font(AppPalette.font(52, .heavy))
-                    .tracking(-1.5)
                     .foregroundStyle(Tone.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -809,8 +808,8 @@ struct WorkoutDetailView: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(selected ? color : Color.white.opacity(0.1), lineWidth: 1))
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(selected ? color : Color.white.opacity(0.1), lineWidth: 1))
     }
 
     // Kleine Hilfsfunktionen für `exerciseCard` – als ein einziger verschachtelter Ausdruck war die Karte
@@ -1120,7 +1119,7 @@ struct WorkoutDetailView: View {
                         .foregroundStyle(AppPalette.accentRed)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .background(AppPalette.accentRed.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(AppPalette.accentRed.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle())
             }

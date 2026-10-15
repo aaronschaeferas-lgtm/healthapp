@@ -42,7 +42,7 @@ struct GoalHomeCard: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     PremiumLabel(text: GoalText.forecastLabel(goal.kind), size: 9.5)
                     Text(goal.prediction.map(goal.formatted) ?? "–")
-                        .font(AppPalette.font(32, .light))
+                        .font(AppPalette.number(32, .bold))
                         .monospacedDigit()
                         .foregroundStyle(Self.peach)
                         .lineLimit(1)
@@ -56,7 +56,7 @@ struct GoalHomeCard: View {
         }
         .padding(20)
         .background(
-            LinearGradient(colors: [Self.peach.opacity(0.10), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: shape
         )
         .background(AppPalette.bgApp.opacity(0.55), in: shape)
@@ -351,8 +351,8 @@ struct GoalSessionRow: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(GoalText.dayLabel(session.date)) · \(session.template)")
                     .font(AppPalette.font(16, .bold))
@@ -381,7 +381,7 @@ struct GoalSessionRow: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     private var subtitle: String {

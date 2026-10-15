@@ -70,7 +70,10 @@ struct CardioSetupView: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(color)
             Text(type.label)
-                .font(AppPalette.font(30, .bold))
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(AppPalette.textPrimary)
             Spacer()
             HeartRatePill(monitor: controller.heartRate) {
@@ -94,7 +97,7 @@ struct CardioSetupView: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(peach)
                 .frame(width: 40, height: 40)
-                .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ziel-Einheit · \(preset.title)")
                     .font(AppPalette.font(15, .bold))
@@ -111,8 +114,8 @@ struct CardioSetupView: View {
             PlanTermInfoButton(text: "\(preset.title) · \(preset.link.detail)")
         }
         .padding(12)
-        .background(peach.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
+        .background(peach.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
     }
 
     private var modePicker: some View {
@@ -174,9 +177,9 @@ struct CardioSetupView: View {
             .padding(14)
         }
         .frame(height: 150)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     private var nameField: some View {
@@ -185,7 +188,7 @@ struct CardioSetupView: View {
             .foregroundStyle(AppPalette.textPrimary)
             .padding(.horizontal, 16)
             .frame(height: 52)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     private var poolPicker: some View {
@@ -304,7 +307,7 @@ struct CardioSetupView: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 50)
                             .background(prefs.goal.zone == zone ? TrainingStyle.zoneColors[zone - 1] : TrainingStyle.zoneColors[zone - 1].opacity(0.12),
-                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
@@ -317,8 +320,8 @@ struct CardioSetupView: View {
                 .foregroundStyle(AppPalette.textSecondary)
         }
         .padding(16)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func stepperCard(value: String, unit: String, caption: String?, change: @escaping (Int) -> Void) -> some View {
@@ -347,8 +350,8 @@ struct CardioSetupView: View {
             roundStepButton("plus") { change(1) }
         }
         .padding(16)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func roundStepButton(_ icon: String, action: @escaping () -> Void) -> some View {
@@ -403,8 +406,8 @@ struct CardioSetupView: View {
                 }
             }
         }
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         .onAppear {
             if !announcementOptions.contains(prefs.announcements) { prefs.announcements = .off }
         }
@@ -451,7 +454,6 @@ struct CardioSetupView: View {
                     .frame(width: 92, height: 92)
                     .background(color, in: Circle())
                     .background(Circle().fill(color.opacity(0.18)).frame(width: 112, height: 112))
-                    .shadow(color: color.opacity(0.45), radius: 22)
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.94))
             .accessibilityLabel("\(type.label) starten")
@@ -531,7 +533,6 @@ struct CountdownView: View {
                         .trim(from: 0, to: ring)
                         .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .shadow(color: color.opacity(0.6), radius: 10)
                     Text("\(number)")
                         .font(AppPalette.font(132, .ultraLight))
                         .monospacedDigit()

@@ -23,9 +23,9 @@ struct DetectedWorkoutStack: View {
             ZStack(alignment: .top) {
                 if candidates.count > 1 {
                     // Angedeutete Karten dahinter.
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                         .fill(Color.white.opacity(0.03))
-                        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.12), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.12), lineWidth: 1))
                         .padding(.horizontal, 14)
                         .offset(y: 10)
                 }
@@ -163,7 +163,7 @@ struct DetectedWorkoutCard: View {
                         .foregroundStyle(AppPalette.bgApp)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle())
                 Button(action: onReject) {
@@ -172,17 +172,17 @@ struct DetectedWorkoutCard: View {
                         .foregroundStyle(AppPalette.textSecondary)
                         .padding(.horizontal, 18)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle())
             }
         }
         .padding(20)
         .background(
-            LinearGradient(colors: [Self.green.opacity(0.07), Color.white.opacity(0.02)], startPoint: .top, endPoint: .bottom),
-            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+            AppPalette.surface,
+            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Self.green.opacity(0.28), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.green.opacity(0.28), lineWidth: 1))
         .onAppear {
             guard !drawn else { return }
             if reduceMotion { drawn = true } else { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4).delay(0.2)) { drawn = true } }

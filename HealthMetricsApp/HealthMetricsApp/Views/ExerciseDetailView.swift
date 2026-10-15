@@ -94,10 +94,9 @@ struct ExerciseDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 AnimatedNumber(value: bodyweight ? last : StrengthMath.roundToHalf(last), decimals: bodyweight || last == last.rounded() ? 0 : 1)
                     .font(AppPalette.font(64, .ultraLight))
-                    .tracking(-3)
                     .foregroundStyle(AppPalette.textPrimary)
                 Text(bodyweight ? "Wdh." : "kg")
-                    .font(AppPalette.font(20, .light))
+                    .font(AppPalette.number(20, .semibold))
                     .foregroundStyle(AppPalette.textSecondary)
                 Spacer(minLength: 6)
                 if recent.count >= 2 {
@@ -203,7 +202,7 @@ struct ExerciseDetailView: View {
                 .foregroundStyle(done ? AppPalette.textPrimary : AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
-                .background(done ? Color.white.opacity(0.08) : AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(done ? Color.white.opacity(0.08) : AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(done)
@@ -213,7 +212,7 @@ struct ExerciseDetailView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            LinearGradient(colors: [AppPalette.age.opacity(0.12), AppPalette.age.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.age.opacity(0.25), lineWidth: 1))
@@ -252,8 +251,8 @@ struct ExerciseDetailView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(isUsual ? AppPalette.fillSuccess.opacity(0.07) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(isUsual ? AppPalette.fillSuccess.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
+                    .background(isUsual ? AppPalette.fillSuccess.opacity(0.07) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(isUsual ? AppPalette.fillSuccess.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
                 }
             }
             Text("Markiert: dein üblicher Bereich (\(progress.usualReps) Wdh.)")
@@ -348,7 +347,7 @@ struct ExerciseDetailView: View {
                                     .foregroundStyle(AppPalette.textPrimary)
                                     .padding(.horizontal, 10)
                                     .frame(height: 32)
-                                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                             }
                         }
                     }

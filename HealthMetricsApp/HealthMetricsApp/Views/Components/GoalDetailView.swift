@@ -107,7 +107,7 @@ struct GoalDetailView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
-                FocusStackView(bottomReserve: 20) {
+                PulseSectionScroll(bottomReserve: 32, showsLabels: false) {
                     let color = accent.bright
                     switch accent {
                     case .weight:
@@ -260,7 +260,7 @@ struct GoalDetailView: View {
                 .foregroundStyle(GoalCardPalette.background)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(accent.buttonGradient, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(accent.buttonGradient, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(isSavingWeight)
@@ -340,9 +340,9 @@ struct GoalDetailView: View {
     private var targetWeightCard: some View {
         HStack(spacing: 10) {
             ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                     .fill(accent.tint)
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
                 Image(systemName: "target")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(accent.bright)

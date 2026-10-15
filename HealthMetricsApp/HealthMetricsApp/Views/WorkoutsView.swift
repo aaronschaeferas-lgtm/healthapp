@@ -67,13 +67,14 @@ struct WorkoutsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     header
                     Text("Workouts")
-                        .font(AppPalette.font(32, .bold))
+                        .font(AppPalette.headline(28, .bold))
+                        .pulseHeadline(28)
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
 
-                FocusStackView(bottomReserve: 20) {
+                PulseSectionScroll(bottomReserve: 32, showsLabels: false) {
                     let color = AppPalette.fillSuccess
                     FocusSection("Woche", color: color) {
                         VStack(alignment: .leading, spacing: 20) {
@@ -135,7 +136,7 @@ struct WorkoutsView: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -211,7 +212,7 @@ struct WorkoutsView: View {
         Button { showingDevelopment = true } label: {
             HStack(spacing: 12) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppPalette.fillSuccess.opacity(0.14))
+                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).fill(AppPalette.fillSuccess.opacity(0.14))
                     Image(systemName: "chart.bar.fill").font(.system(size: 16)).foregroundStyle(AppPalette.fillSuccess)
                 }
                 .frame(width: 40, height: 40)
@@ -223,8 +224,8 @@ struct WorkoutsView: View {
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(AppPalette.textMuted)
             }
             .padding(14)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
         .cardSource("development", in: zoom)
@@ -249,7 +250,7 @@ struct WorkoutsView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 10) {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 11, style: .continuous).fill(template.type.color.opacity(0.14))
+                                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).fill(template.type.color.opacity(0.14))
                                     Image(systemName: template.type.systemImage).font(.system(size: 15)).foregroundStyle(template.type.color)
                                 }
                                 .frame(width: 36, height: 36)
@@ -263,8 +264,8 @@ struct WorkoutsView: View {
                             }
                             .padding(14)
                             .frame(width: 148, alignment: .leading)
-                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
                         }
                         .buttonStyle(PlayfulPressStyle())
                     }
@@ -276,7 +277,7 @@ struct WorkoutsView: View {
                         }
                         .foregroundStyle(AppPalette.textSecondary)
                         .frame(width: 148, height: 116)
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(Color.white.opacity(0.16)))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(Color.white.opacity(0.16)))
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
@@ -401,8 +402,8 @@ struct WorkoutsView: View {
                                 }
                             }
                             .padding(.horizontal, 4)
-                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
                         }
                     }
                 }
@@ -497,7 +498,7 @@ struct WorkoutHistoryRow: View {
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(entry.type.color.opacity(0.14))
+                RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).fill(entry.type.color.opacity(0.14))
                 Image(systemName: entry.type.systemImage).font(.system(size: 17, weight: .medium)).foregroundStyle(entry.type.color)
             }
             .frame(width: 44, height: 44)
@@ -558,7 +559,7 @@ struct NewTemplateSheet: View {
                 .font(AppPalette.body(15))
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 14).padding(.vertical, 12)
-                .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -586,7 +587,7 @@ struct NewTemplateSheet: View {
                         .scrollContentBackground(.hidden)
                         .frame(height: 120)
                         .padding(10)
-                        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
             }
 
@@ -602,7 +603,7 @@ struct NewTemplateSheet: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
         }
