@@ -166,6 +166,11 @@ enum ClaudeService {
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         request.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
+        // Schlüssel ohne festen Workspace brauchen die Workspace-ID (Einstellungen → Claude-Schlüssel).
+        let workspace = APIKeySettingsStore.currentClaudeWorkspace.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !workspace.isEmpty {
+            request.setValue(workspace, forHTTPHeaderField: "anthropic-workspace-id")
+        }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }
@@ -204,6 +209,9 @@ enum ClaudeService {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let error = object["error"] as? [String: Any],
               let message = error["message"] as? String else { return nil }
+        if message.contains("anthropic-workspace-id") {
+            return "Der Claude-Schlüssel gehört zu keinem Workspace. In den Einstellungen beim Claude-Schlüssel die Workspace-ID (wrkspc_…) ergänzen oder in der Console einen Schlüssel für einen Workspace anlegen."
+        }
         return message
     }
 

@@ -502,7 +502,7 @@ struct AppSettingsView: View {
                 .presentationDetents([.medium])
         case .claudeKey:
             SettingsAIKeyEditor(settings: apiKeySettings, provider: .claude)
-                .presentationDetents([.medium])
+                .presentationDetents([.large])
         case .tips:
             SettingsTipsView()
                 .presentationDetents([.large])
@@ -727,12 +727,20 @@ private struct SettingsAIKeyEditor: View {
     let provider: Provider
     @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
+    @State private var workspace = ""
+    @State private var loaded = false
 
     private var stored: String {
         provider == .gemini ? settings.geminiApiKey : settings.claudeApiKey
     }
 
     private var trimmedDraft: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedWorkspace: String { workspace.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Neuer Schlüssel oder (bei Claude) geänderte Workspace-ID.
+    private var canSave: Bool {
+        !trimmedDraft.isEmpty || (provider == .claude && trimmedWorkspace != settings.claudeWorkspaceID)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -760,12 +768,27 @@ private struct SettingsAIKeyEditor: View {
                 .padding(.horizontal, 14)
                 .frame(height: 48)
                 .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            WeekPlanPrimaryButton(title: stored.isEmpty ? "Schlüssel speichern" : "Schlüssel ersetzen", icon: "checkmark") {
-                save(trimmedDraft)
+            if provider == .claude {
+                TextField("Workspace-ID (optional, wrkspc_…)", text: $workspace)
+                    .font(AppPalette.font(15))
+                    .foregroundStyle(AppPalette.textPrimary)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 14)
+                    .frame(height: 48)
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Text("Nur nötig, wenn der Schlüssel keinem Workspace zugeordnet ist (Console → Settings → Workspaces).")
+                    .font(AppPalette.font(12))
+                    .foregroundStyle(AppPalette.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            WeekPlanPrimaryButton(title: trimmedDraft.isEmpty ? "Speichern" : (stored.isEmpty ? "Schlüssel speichern" : "Schlüssel ersetzen"), icon: "checkmark") {
+                if !trimmedDraft.isEmpty { save(trimmedDraft) }
+                if provider == .claude { settings.claudeWorkspaceID = trimmedWorkspace }
                 dismiss()
             }
-            .disabled(trimmedDraft.isEmpty)
-            .opacity(trimmedDraft.isEmpty ? 0.5 : 1)
+            .disabled(!canSave)
+            .opacity(canSave ? 1 : 0.5)
             if !stored.isEmpty {
                 Button(role: .destructive) {
                     save("")
@@ -784,6 +807,11 @@ private struct SettingsAIKeyEditor: View {
         }
         .padding(.horizontal, 24)
         .background(AppPalette.surface.ignoresSafeArea())
+        .onAppear {
+            guard !loaded else { return }
+            loaded = true
+            workspace = settings.claudeWorkspaceID
+        }
     }
 
     private func save(_ value: String) {

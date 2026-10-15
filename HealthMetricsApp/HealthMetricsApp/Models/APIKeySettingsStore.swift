@@ -18,8 +18,22 @@ final class APIKeySettingsStore: ObservableObject {
         didSet { Self.store(claudeApiKey, forKey: Self.claudeKey) }
     }
 
+    /// Workspace-ID (`wrkspc_…`) für Claude-Schlüssel, die keinem Workspace zugeordnet sind – wird dann als
+    /// Header `anthropic-workspace-id` mitgeschickt. Kein Geheimnis, daher in UserDefaults.
+    @Published var claudeWorkspaceID: String {
+        didSet {
+            let trimmed = claudeWorkspaceID.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                UserDefaults.standard.removeObject(forKey: Self.claudeWorkspaceKey)
+            } else {
+                UserDefaults.standard.set(trimmed, forKey: Self.claudeWorkspaceKey)
+            }
+        }
+    }
+
     private static let geminiKey = "geminiApiKey"
     private static let claudeKey = "claudeApiKey"
+    nonisolated private static let claudeWorkspaceKey = "hm.ai.claudeWorkspace"
     /// Früher für den (entfernten) Kassenzettel-Scan gespeicherter Anthropic-Schlüssel – wird beim Start
     /// aus dem Schlüsselbund entfernt.
     private static let legacyAnthropicKey = "anthropicApiKey"
@@ -27,6 +41,7 @@ final class APIKeySettingsStore: ObservableObject {
     init() {
         self.geminiApiKey = KeychainStore.get(forKey: Self.geminiKey) ?? ""
         self.claudeApiKey = KeychainStore.get(forKey: Self.claudeKey) ?? ""
+        self.claudeWorkspaceID = UserDefaults.standard.string(forKey: Self.claudeWorkspaceKey) ?? ""
         KeychainStore.delete(forKey: Self.legacyAnthropicKey)
     }
 
@@ -44,6 +59,9 @@ final class APIKeySettingsStore: ObservableObject {
 
     /// Aktueller Claude-Schlüssel (Ersatz) direkt aus dem Schlüsselbund.
     nonisolated static var currentClaudeKey: String { KeychainStore.get(forKey: "claudeApiKey") ?? "" }
+
+    /// Workspace-ID für Claude (leer = Schlüssel ist schon einem Workspace zugeordnet).
+    nonisolated static var currentClaudeWorkspace: String { UserDefaults.standard.string(forKey: claudeWorkspaceKey) ?? "" }
 
     /// Mindestens ein Schlüssel hinterlegt – AyriAI ist nutzbar.
     nonisolated static var hasAnyKey: Bool {
