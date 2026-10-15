@@ -201,8 +201,8 @@ struct PlannerView: View {
                 ZStack {
                 HStack(alignment: .center, spacing: 12) {
                     Text(shown.phase.title)
-                        .font(AppPalette.font(30, .bold))
-                        .tracking(-0.75)
+                        .font(AppPalette.headline(26, .bold))
+                        .pulseHeadline(26)
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -340,10 +340,13 @@ private struct PlannerMorningSection: View {
         let context = self.context
         let openCount = context.allEntries.filter { state.checks[$0.id.uuidString] != true }.count
         let color = AppPalette.accentCoral
-        FocusStackView(
+        // Pulse: durchgehende Scroll-Seite statt Fokus-Spur.
+        PulseSectionScroll(
             sections: (mode == .day ? daySections(context: context) : morningSections(context: context, openCount: openCount, color: color))
                 .arranged(by: layouts.order(layoutPage)),
-            resetToken: resetToken
+            resetToken: resetToken,
+            bottomReserve: 48,
+            showsLabels: false
         )
         // Teil 15: Langes Drücken → Bereiche dieser Phase anpassen.
         .modifier(LayoutEditPress(page: layoutPage))
@@ -443,7 +446,7 @@ private struct PlannerMorningSection: View {
         }
         .padding(22)
         .background(
-            LinearGradient(colors: [AppPalette.accentCoral.opacity(0.12), AppPalette.age.opacity(0.04), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentCoral.opacity(0.18), lineWidth: 1))
@@ -519,7 +522,7 @@ private struct PlannerMorningSection: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -684,7 +687,7 @@ private struct PlannerMorningSection: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(entry.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(entry.color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
         .opacity(isPast ? (compactPast ? 0.42 : 0.55) : 1)
     }
@@ -833,8 +836,8 @@ private struct PlannerMorningSection: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(sky)
                     .frame(width: 42, height: 42)
-                    .background(sky.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(sky.opacity(0.2), lineWidth: 1))
+                    .background(sky.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(sky.opacity(0.2), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     if let next {
                         Text((next.start <= now
@@ -871,10 +874,10 @@ private struct PlannerMorningSection: View {
             }
             .padding(14)
             .background(
-                LinearGradient(colors: [sky.opacity(0.14), Color.white.opacity(0.03)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                AppPalette.surface,
+                in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
             )
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(sky.opacity(0.22), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(sky.opacity(0.22), lineWidth: 1))
         }
     }
 
@@ -919,8 +922,8 @@ private struct PlannerMorningSection: View {
             }
             .padding(.horizontal, 18)
             .frame(minHeight: 64)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -936,7 +939,7 @@ private struct PlannerMorningSection: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(AppPalette.accentBlue)
                 .frame(width: 44, height: 44)
-                .background(AppPalette.accentBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(AppPalette.accentBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 PremiumLabel(text: "Ab \(PremiumFormat.time(start))", color: AppPalette.accentBlue, size: 10.5)
                 Text("Abendroutine & Rückblick")
@@ -950,7 +953,7 @@ private struct PlannerMorningSection: View {
         }
         .padding(18)
         .background(
-            LinearGradient(colors: [AppPalette.accentBlue.opacity(0.12), AppPalette.lilac.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            LinearGradient(colors: [AppPalette.accentBlue.opacity(0.12), AppPalette.accentBlue.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.18), lineWidth: 1))
@@ -1036,8 +1039,8 @@ private struct PlannerMorningSection: View {
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(done ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(done ? AppPalette.fillSuccess.opacity(0.4) : Color.white.opacity(0.08), lineWidth: 1))
+            .background(done ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(done ? AppPalette.fillSuccess.opacity(0.4) : Color.white.opacity(0.08), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }

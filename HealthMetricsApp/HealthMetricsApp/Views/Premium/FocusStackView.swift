@@ -801,9 +801,12 @@ struct PulseSectionScroll: View {
     var onRefresh: (() async -> Void)?
 
     private static let topID = "pulse-top"
+    /// Aktualisieren von außen gesetzt (z. B. Planer).
+    @Environment(\.focusRefresh) private var environmentRefresh
 
     var body: some View {
         let firstLabeled = sections.firstIndex { !$0.standalone }
+        let refresh = onRefresh ?? environmentRefresh
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
@@ -824,9 +827,7 @@ struct PulseSectionScroll: View {
                 .padding(.bottom, bottomReserve)
             }
             .scrollIndicators(.hidden)
-            .refreshable {
-                if let onRefresh { await onRefresh() }
-            }
+            .modifier(OptionalRefresh(action: refresh))
             .onChange(of: resetToken) { _, _ in
                 withAnimation(.premium(0.6)) { proxy.scrollTo(Self.topID, anchor: .top) }
             }
@@ -842,5 +843,18 @@ extension PulseSectionScroll {
     init(resetToken: Int = 0, bottomReserve: CGFloat = 104, showsLabels: Bool = true,
          @FocusSectionsBuilder content: () -> [FocusSection]) {
         self.init(sections: content(), resetToken: resetToken, bottomReserve: bottomReserve, showsLabels: showsLabels)
+    }
+}
+
+/// Zug nach unten nur, wenn es etwas zu aktualisieren gibt.
+private struct OptionalRefresh: ViewModifier {
+    let action: (() async -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.refreshable { await action() }
+        } else {
+            content
+        }
     }
 }

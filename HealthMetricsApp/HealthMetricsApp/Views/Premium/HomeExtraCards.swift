@@ -62,7 +62,6 @@ struct HomeAgeCard: View {
             HStack(alignment: .center, spacing: 16) {
                 Text(PremiumFormat.fix(result.bodyAge))
                     .font(AppPalette.font(64, .ultraLight))
-                    .tracking(-2)
                     .monospacedDigit()
                     .foregroundStyle(AppPalette.gold)
                     .lineLimit(1)
@@ -276,8 +275,8 @@ struct HomeDayCard: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             }
         }
         .playfulCard(padding: 22)

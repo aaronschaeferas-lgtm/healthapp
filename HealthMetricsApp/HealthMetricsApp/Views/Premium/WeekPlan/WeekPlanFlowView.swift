@@ -136,7 +136,7 @@ struct WeekPlanPrimaryButton: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
         .disabled(busy)
@@ -188,8 +188,8 @@ struct WeekPlanAnalysisStep: View {
                         orb(t)
                         VStack(spacing: 6) {
                             Text("Ich plane deine Woche.")
-                                .font(AppPalette.font(26, .semibold))
-                                .tracking(-0.78)
+                                .font(AppPalette.headline(24, .bold))
+                                .pulseHeadline(24)
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .tourIn(t, 0.4)
                             Text("KW \(model.weekNumber) · \(model.rangeText)")
@@ -330,8 +330,8 @@ struct WeekPlanDoneStep: View {
                         .frame(maxWidth: .infinity)
                     VStack(spacing: 8) {
                         Text("Deine Woche steht.")
-                            .font(AppPalette.font(30, .semibold))
-                            .tracking(-0.9)
+                            .font(AppPalette.headline(26, .bold))
+                            .pulseHeadline(26)
                             .foregroundStyle(AppPalette.textPrimary)
                             .tourIn(t, 2.7)
                         Text(summary)
@@ -413,7 +413,6 @@ struct WeekPlanDoneStep: View {
                 if let session {
                     Circle()
                         .fill(session.type.color)
-                        .shadow(color: session.type.color, radius: 8)
                     Image(systemName: session.icon)
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(AppPalette.bgApp)

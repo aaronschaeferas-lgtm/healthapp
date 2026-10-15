@@ -130,8 +130,8 @@ struct RoutinesScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 
     /// Teil 22: Verkehrsmittel für den Los-Check ("16 Min. mit dem Rad").

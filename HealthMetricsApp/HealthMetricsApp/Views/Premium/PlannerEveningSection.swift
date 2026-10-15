@@ -39,7 +39,8 @@ struct PlannerEveningSection: View {
         let plan = self.plan
         let tomorrow = tomorrowContext
         let color = AppPalette.accentBlue
-        FocusStackView(sections: sections(plan: plan, tomorrow: tomorrow, color: color).arranged(by: layouts.order(.planEvening)), resetToken: resetToken)
+        PulseSectionScroll(sections: sections(plan: plan, tomorrow: tomorrow, color: color).arranged(by: layouts.order(.planEvening)),
+                           resetToken: resetToken, bottomReserve: 48, showsLabels: false)
             // Teil 15: Langes Drücken → Bereiche des Abends anpassen.
             .modifier(LayoutEditPress(page: .planEvening))
     }
@@ -154,7 +155,7 @@ struct PlannerEveningSection: View {
         }
         .padding(22)
         .background(
-            LinearGradient(colors: [AppPalette.accentBlue.opacity(0.13), AppPalette.lilac.opacity(0.05), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.18), lineWidth: 1))
@@ -200,7 +201,7 @@ struct PlannerEveningSection: View {
                 pill = ("\(PlannerDayContext.shortTitle(training.title)) \(PremiumFormat.time(training.start))", AppPalette.accentCoral)
             }
         case .windDown:
-            pill = ("ab \(PremiumFormat.time(plan.windDown))", AppPalette.lilac)
+            pill = ("ab \(PremiumFormat.time(plan.windDown))", AppPalette.accentBlue)
         case nil:
             break
         }
@@ -242,14 +243,14 @@ struct PlannerEveningSection: View {
                     .foregroundStyle(AppPalette.fillSuccess)
                     .padding(.horizontal, 14)
                     .frame(height: 36)
-                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
                 .frame(minHeight: 56)
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                 .contextMenu {
                     if !state.closed {
                         Button(role: .destructive) {
@@ -267,7 +268,7 @@ struct PlannerEveningSection: View {
                 .onSubmit(addThought)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 56)
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             }
         }
         .playfulCard()
@@ -335,7 +336,7 @@ struct PlannerEveningSection: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(AppPalette.font(15.5, .bold))
@@ -362,8 +363,7 @@ struct PlannerEveningSection: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppPalette.accentBlue, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: AppPalette.accentBlue.opacity(0.3), radius: 16, y: 8)
+            .background(AppPalette.accentBlue, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle())
         .confirmationDialog("Tag abschließen?", isPresented: $confirmingClose, titleVisibility: .visible) {
@@ -436,7 +436,7 @@ struct PlannerReviewCard: View {
                     Image(systemName: "sparkle").font(.system(size: 11, weight: .bold))
                     Text(sourceHint).font(AppPalette.font(12.5, .bold))
                 }
-                .foregroundStyle(AppPalette.lilac)
+                .foregroundStyle(AppPalette.accentBlue)
                 .padding(.top, -8)
             } else if !state.hasJournalContent, let guidedReview {
                 // Noch nichts beantwortet: den Ablauf aus dem Abend-Intro anbieten.
@@ -453,8 +453,8 @@ struct PlannerReviewCard: View {
                     .foregroundStyle(AppPalette.accentBlue)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 56)
-                    .background(AppPalette.accentBlue.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.25), lineWidth: 1))
+                    .background(AppPalette.accentBlue.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.25), lineWidth: 1))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -499,7 +499,6 @@ struct PlannerReviewCard: View {
                 Circle()
                     .fill(isSelected ? AppPalette.age : Color.white.opacity(0.25))
                     .frame(width: dot, height: dot)
-                    .shadow(color: AppPalette.age.opacity(isSelected ? 0.6 : 0), radius: 8)
                     .frame(height: 30)
                 Text(Self.moodWords[mood - 1])
                     .font(AppPalette.font(11.5, .bold))
@@ -509,8 +508,8 @@ struct PlannerReviewCard: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 76)
-            .background(isSelected ? AppPalette.age.opacity(0.14) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(isSelected ? AppPalette.age.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1))
+            .background(isSelected ? AppPalette.age.opacity(0.14) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(isSelected ? AppPalette.age.opacity(0.55) : Color.white.opacity(0.06), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
         .appHaptic(.selection, trigger: isSelected)

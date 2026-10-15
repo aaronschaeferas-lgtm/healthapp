@@ -30,8 +30,8 @@ struct WeekPlanPlanStep: View {
         let base = animateAll ? 0.0 : -10.0
         return VStack(alignment: .leading, spacing: 0) {
             Text(plan.headline)
-                .font(AppPalette.font(26, .semibold))
-                .tracking(-0.78)
+                .font(AppPalette.headline(24, .bold))
+                .pulseHeadline(24)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .tourIn(t, base + 0.1)
@@ -236,7 +236,6 @@ private struct WeekPlanTimeline: View {
         return RoundedRectangle(cornerRadius: 4)
             .fill(session.type.color)
             .frame(width: w, height: 14)
-            .shadow(color: session.type.color.opacity(glow), radius: 10)
             .scaleEffect(0.4 + 0.6 * e)
             .offset(x: x, y: -26 * (1 - e))
             .blur(radius: blur)
@@ -256,8 +255,8 @@ struct WeekPlanWhyStep: View {
                 if let plan = model.plan {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("So ist deine Woche aufgebaut.")
-                            .font(AppPalette.font(26, .semibold))
-                            .tracking(-0.78)
+                            .font(AppPalette.headline(24, .bold))
+                            .pulseHeadline(24)
                             .foregroundStyle(AppPalette.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                             .tourIn(t, 0.1)
@@ -393,7 +392,7 @@ struct WeekPlanWhyStep: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(style.color)
                 .frame(width: 30, height: 30)
-                .background(style.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(style.color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             Text(rule)
                 .font(AppPalette.font(13.5))
                 .foregroundStyle(AppPalette.textPrimary)
@@ -428,8 +427,8 @@ struct WeekPlanAdjustStep: View {
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Passt alles?")
-                                .font(AppPalette.font(26, .semibold))
-                                .tracking(-0.78)
+                                .font(AppPalette.headline(24, .bold))
+                                .pulseHeadline(24)
                                 .foregroundStyle(AppPalette.textPrimary)
                             Text("Ziehen zum Tauschen – AyriAI prüft Abstände und Termine.")
                                 .font(AppPalette.font(13.5))
@@ -466,8 +465,8 @@ struct WeekPlanAdjustStep: View {
                 sessionRow(session)
             }
         }
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func sessionRow(_ session: WeekPlan.Session) -> some View {
@@ -477,8 +476,8 @@ struct WeekPlanAdjustStep: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(session.type.color)
                     .frame(width: 40, height: 40)
-                    .background(session.type.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(session.type.color.opacity(0.3), lineWidth: 1))
+                    .background(session.type.color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(session.type.color.opacity(0.3), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.template)
                         .font(AppPalette.font(15, .bold))
@@ -497,14 +496,14 @@ struct WeekPlanAdjustStep: View {
                         .foregroundStyle(AppPalette.accentCoral)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
-                        .background(AppPalette.accentCoral.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(AppPalette.accentCoral.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 } else {
                     Button("Ändern") { editing = session }
                         .font(AppPalette.font(13, .bold))
                         .foregroundStyle(AppPalette.textSecondary)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
-                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                         .buttonStyle(PlayfulPressStyle())
                     Image(systemName: "line.3.horizontal")
                         .font(.system(size: 13, weight: .semibold))
@@ -584,8 +583,8 @@ struct WeekPlanAdjustStep: View {
             Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
             toggleRow("Planer & Los-Check vorbereiten", "Sporttasche an Trainingstagen", isOn: $model.preparesPlanner)
         }
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func toggleRow(_ title: String, _ subtitle: String, isOn: Binding<Bool>) -> some View {
@@ -638,7 +637,8 @@ private struct WeekPlanSessionEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Einheit ändern")
-                    .font(AppPalette.font(22, .bold))
+                    .font(AppPalette.headline(20, .bold))
+                    .pulseHeadline(20)
                     .foregroundStyle(AppPalette.textPrimary)
 
                 section("Tag") {
@@ -654,7 +654,7 @@ private struct WeekPlanSessionEditor: View {
                                 }
                                 .foregroundStyle(selected ? AppPalette.bgApp : AppPalette.textPrimary)
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(selected ? AppPalette.textPrimary : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(selected ? AppPalette.textPrimary : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }

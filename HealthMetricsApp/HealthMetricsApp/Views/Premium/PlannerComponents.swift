@@ -174,7 +174,6 @@ struct CheckRow: View {
             Circle()
                 .fill(accent)
                 .opacity(isDone ? 1 : 0)
-                .shadow(color: accent.opacity(isDone ? 0.5 : 0), radius: 8)
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(AppPalette.bgApp)
@@ -212,8 +211,8 @@ struct GroupList<Content: View>: View {
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 }
 
@@ -274,11 +273,10 @@ struct ProgressRing: View {
                 .trim(from: 0, to: CGFloat(fraction))
                 .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(0.35), radius: 8)
                 .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.6), value: fraction)
             VStack(spacing: 0) {
                 Text("\(done)/\(total)")
-                    .font(AppPalette.font(24, .light))
+                    .font(AppPalette.number(26, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -348,8 +346,8 @@ struct RootHeader<Trailing: View>: View {
                     .font(AppPalette.font(13, .medium))
                     .foregroundStyle(AppPalette.textSecondary)
                 Text(title)
-                    .font(AppPalette.font(30, .bold))
-                    .tracking(-0.75)
+                    .font(AppPalette.headline(26, .bold))
+                    .pulseHeadline(26)
                     .foregroundStyle(AppPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -143,7 +143,7 @@ struct PlannerItemEditor: View {
                             .foregroundStyle(AppPalette.accentRed)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(AppPalette.accentRed.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(AppPalette.accentRed.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                         }
                         .buttonStyle(PlayfulPressStyle())
                     }
@@ -173,7 +173,7 @@ struct PlannerItemEditor: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(draft.name.trimmed.isEmpty ? namePlaceholder : draft.name)
                     .font(AppPalette.font(15.5, .bold))
@@ -209,8 +209,8 @@ struct PlannerItemEditor: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 16)
                 .frame(height: 50)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         }
     }
 
@@ -263,8 +263,8 @@ struct PlannerItemEditor: View {
                             .foregroundStyle(selected ? AppPalette.fillSuccess : AppPalette.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(selected ? AppPalette.fillSuccess.opacity(0.14) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(selected ? AppPalette.fillSuccess.opacity(0.5) : Color.white.opacity(0.06), lineWidth: 1))
+                            .background(selected ? AppPalette.fillSuccess.opacity(0.14) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(selected ? AppPalette.fillSuccess.opacity(0.5) : Color.white.opacity(0.06), lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(icon)

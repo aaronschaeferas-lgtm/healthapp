@@ -42,7 +42,7 @@ struct PlannerSheetLayer<Content: View>: View {
     }
 
     private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34, style: .continuous)
+        UnevenRoundedRectangle(topLeadingRadius: AppPalette.radiusSheet, topTrailingRadius: AppPalette.radiusSheet, style: .continuous)
     }
 
     private func card(height: CGFloat, medium: CGFloat) -> some View {
@@ -54,15 +54,10 @@ struct PlannerSheetLayer<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .frame(height: height, alignment: .top)
-        .background(
-            shape.fill(LinearGradient(
-                stops: [.init(color: Color(hex: "17171D"), location: 0), .init(color: Color(hex: "0E0E12"), location: 0.4)],
-                startPoint: .top, endPoint: .bottom
-            ))
-        )
-        .overlay(shape.stroke(Color.white.opacity(0.11), lineWidth: 1))
+        // Pulse: Sheet auf Surface 1 mit feiner Linie, Radius 24.
+        .background(shape.fill(AppPalette.surface))
+        .overlay(shape.stroke(AppPalette.border, lineWidth: 1))
         .clipShape(shape)
-        .shadow(color: .black.opacity(0.6), radius: 30, y: -16)
     }
 
     // MARK: Kopf
@@ -80,8 +75,8 @@ struct PlannerSheetLayer<Content: View>: View {
                         .foregroundStyle(AppPalette.textSecondary)
                         .lineLimit(1)
                     Text("Dein Tag")
-                        .font(AppPalette.font(24, .bold))
-                        .tracking(-0.5)
+                        .font(AppPalette.headline(22, .bold))
+                        .pulseHeadline(22)
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 Spacer(minLength: 6)
@@ -199,7 +194,7 @@ struct PlannerActionsRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            tile("brain", AppPalette.lilac, "Kopf leeren", onBrainDump)
+            tile("brain", AppPalette.fillSuccess, "Kopf leeren", onBrainDump)
             if let onPlanWeek {
                 tile("calendar", AppPalette.accentBlue, "Woche planen", onPlanWeek)
             }
@@ -228,9 +223,9 @@ struct PlannerActionsRow: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.96))
     }
@@ -253,12 +248,13 @@ struct BrainDumpQuickSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Kopf leeren")
-                    .font(AppPalette.font(22, .bold))
+                    .font(AppPalette.headline(20, .bold))
+                    .pulseHeadline(20)
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button("Fertig") { dismiss() }
                     .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .frame(minHeight: 44)
                     .buttonStyle(.plain)
             }
@@ -277,9 +273,9 @@ struct BrainDumpQuickSheet: View {
                 Button(action: add) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .foregroundStyle(AppPalette.onAccent)
                         .frame(width: 36, height: 36)
-                        .background(AppPalette.lilac, in: Circle())
+                        .background(AppPalette.fillSuccess, in: Circle())
                 }
                 .buttonStyle(PlayfulPressStyle())
                 .disabled(text.trimmed.isEmpty)
@@ -289,8 +285,8 @@ struct BrainDumpQuickSheet: View {
             .padding(.leading, 16)
             .padding(.trailing, 8)
             .padding(.vertical, 8)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
 
             ScrollView {
                 VStack(spacing: 8) {
@@ -323,7 +319,7 @@ struct BrainDumpQuickSheet: View {
             .foregroundStyle(AppPalette.fillSuccess)
             .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             .buttonStyle(.plain)
             Button {
                 planner.update { $0.thoughts.removeAll { $0.id == thought.id } }
@@ -340,8 +336,8 @@ struct BrainDumpQuickSheet: View {
         .padding(.leading, 16)
         .padding(.trailing, 6)
         .frame(minHeight: 54)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 
     private func add() {

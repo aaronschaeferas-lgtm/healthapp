@@ -118,8 +118,8 @@ struct JournalScreen: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 50)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
@@ -368,9 +368,9 @@ private struct MonthCalendarCard: View {
                 .foregroundStyle(hasEntry && (mood ?? 3) >= 3 ? AppPalette.bgApp : (isFuture ? AppPalette.textMuted : AppPalette.textPrimary))
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .background(hasEntry ? MoodStyle.color(mood ?? 3) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(hasEntry ? MoodStyle.color(mood ?? 3) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                         .strokeBorder(AppPalette.textPrimary, lineWidth: isToday ? 2 : 0)
                 )
         }
@@ -491,7 +491,7 @@ struct JournalEntryScreen: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
             .fadeUp(3)
@@ -512,7 +512,6 @@ struct JournalEntryScreen: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Circle().fill(MoodStyle.color(state.mood)).frame(width: 22, height: 22)
-                    .shadow(color: AppPalette.age.opacity(0.5), radius: 8)
                 VStack(alignment: .leading, spacing: 2) {
                     PremiumLabel(text: "Stimmung")
                     Text(MoodStyle.word(state.mood))
@@ -531,7 +530,7 @@ struct JournalEntryScreen: View {
                                 .foregroundStyle(state.mood == mood ? AppPalette.textPrimary : AppPalette.textSecondary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 40)
-                                .background(state.mood == mood ? AppPalette.age.opacity(0.18) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(state.mood == mood ? AppPalette.age.opacity(0.18) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }

@@ -69,7 +69,7 @@ struct PlannerDayContext {
                 return PackEntry(item: item, reason: ("Termin \(PremiumFormat.time(firstAway.start))", AppPalette.age))
             case .travel:
                 guard travel != nil else { return nil }
-                return PackEntry(item: item, reason: ("Reise", AppPalette.lilac))
+                return PackEntry(item: item, reason: ("Reise", AppPalette.textSecondary))
             }
         }
     }
@@ -81,7 +81,7 @@ struct PlannerDayContext {
         switch event.kind {
         case .training: return AppPalette.fillSuccess
         case .meeting: return AppPalette.age
-        case .travel: return AppPalette.lilac
+        case .travel: return AppPalette.textSecondary
         case .other: return Color.white.opacity(0.4)
         }
     }
@@ -106,9 +106,9 @@ struct DebouncedTextField: View {
             .lineLimit(2...8)
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: dashed ? [5, 4] : []))
             )
             .onAppear {

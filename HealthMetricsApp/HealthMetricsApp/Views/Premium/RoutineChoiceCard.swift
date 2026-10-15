@@ -41,7 +41,7 @@ struct RoutineChoiceCard: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 18)
             .background(LinearGradient(colors: [kind.accent.opacity(0.22), kind.secondary.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay {
                 if let sheen, sheen > 0, sheen < 1 {
                     GeometryReader { proxy in
@@ -52,12 +52,11 @@ struct RoutineChoiceCard: View {
                         ], startPoint: .leading, endPoint: .trailing)
                         .offset(x: proxy.size.width * CGFloat(-1 + 2 * sheen))
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                     .allowsHitTesting(false)
                 }
             }
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(kind.accent.opacity(0.35), lineWidth: 1))
-            .shadow(color: kind.accent.opacity(0.45), radius: 25, y: 20)
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(kind.accent.opacity(0.35), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
@@ -75,8 +74,8 @@ struct GlassDashboardButton: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }

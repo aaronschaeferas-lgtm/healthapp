@@ -28,7 +28,8 @@ struct PlannerNightSection: View {
                 NightMoon()
                     .padding(.bottom, 26)
                 Text("Zeit zu schlafen.")
-                    .font(AppPalette.font(24, .semibold))
+                    .font(AppPalette.headline(22, .bold))
+                    .pulseHeadline(22)
                     .foregroundStyle(AppPalette.textPrimary)
                 Text(sleepSentence(plan: plan, now: now))
                     .font(AppPalette.font(15))
@@ -41,7 +42,7 @@ struct PlannerNightSection: View {
 
                 HStack(spacing: 10) {
                     tile(PremiumFormat.time(plan.wake), "Wecker", color: AppPalette.textPrimary)
-                    tile(PremiumFormat.duration(max(0, plan.wake.timeIntervalSince(max(now, plan.bedtime)))) + " h", "Schlaf möglich", color: AppPalette.lilac)
+                    tile(PremiumFormat.duration(max(0, plan.wake.timeIntervalSince(max(now, plan.bedtime)))) + " h", "Schlaf möglich", color: AppPalette.accentBlue)
                     tile(PremiumFormat.duration(plan.need) + " h", "Bedarf", color: AppPalette.textSecondary)
                 }
                 .padding(.top, 22)
@@ -82,7 +83,7 @@ struct PlannerNightSection: View {
     private func tile(_ value: String, _ label: String, color: Color) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(AppPalette.font(22, .bold))
+                .font(AppPalette.number(24, .bold))
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -95,8 +96,8 @@ struct PlannerNightSection: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 
     // MARK: Offene Abendpunkte
@@ -114,7 +115,7 @@ struct PlannerNightSection: View {
                 .foregroundStyle(AppPalette.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
-                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         } else {
             VStack(spacing: 0) {
                 HStack(spacing: 14) {
@@ -149,7 +150,7 @@ struct PlannerNightSection: View {
                     HStack(spacing: 14) {
                         Image(systemName: "book.closed")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(AppPalette.lilac)
+                            .foregroundStyle(AppPalette.accentBlue)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Tagesrückblick")
@@ -163,18 +164,18 @@ struct PlannerNightSection: View {
                         // Teil 17: derselbe geführte Ablauf wie im Abend-Intro, gespeichert beim logischen Vortag.
                         Button("Kurz nachtragen") { guidedReview?(day, .night) }
                             .font(AppPalette.font(14, .bold))
-                            .foregroundStyle(AppPalette.lilac)
+                            .foregroundStyle(AppPalette.accentBlue)
                             .padding(.horizontal, 14)
                             .frame(height: 40)
-                            .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(AppPalette.accentBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                             .buttonStyle(PlayfulPressStyle())
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 64)
                 }
             }
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
         }
     }
 
@@ -228,7 +229,6 @@ private struct NightMoon: View {
                 center: UnitPoint(x: 0.38, y: 0.32), startRadius: 4, endRadius: 96
             ))
             .frame(width: 132, height: 132)
-            .shadow(color: AppPalette.lilac.opacity(0.45), radius: 40)
             .padding(60)
             .drawingGroup()
             .padding(-60)

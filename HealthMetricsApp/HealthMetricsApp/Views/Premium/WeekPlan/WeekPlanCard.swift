@@ -12,7 +12,7 @@ struct WeekPlanCard: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.decorativeMotion) private var decorativeMotion
 
-    private static let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    private static let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
 
     var body: some View {
         Button(action: action) {
