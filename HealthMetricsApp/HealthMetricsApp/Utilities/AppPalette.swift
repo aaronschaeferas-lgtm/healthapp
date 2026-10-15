@@ -117,6 +117,13 @@ enum AppPalette {
         return "Niedrig"
     }
 
+    // MARK: Schlafphasen (Pulse-Komponenten)
+
+    static let sleepAwake = Color(hex: "#E6EEF3")
+    static let sleepLight = Color(hex: "#4C6677")
+    static let sleepDeep = Color(hex: "#7BA1BB")
+    static let sleepREM = Color(hex: "#B5CCDB")
+
     /// Puls-Zonen 1–5: kalt = locker, warm = hart.
     static let zoneColors: [Color] = [Color.white.opacity(0.4), Color(hex: "#67AEE6"), Color(hex: "#0093E7"),
                                       Color(hex: "#FFDE00"), Color(hex: "#FF0026")]

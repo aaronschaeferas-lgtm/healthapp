@@ -40,8 +40,8 @@ extension DashboardView {
     var homeScroll: some View {
         VStack(spacing: 0) {
             header
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 14)
                 .fadeUp(0)
 
             // Teil 22: Leiste "Als Nächstes" – fest unter der Begrüßung, die Bereiche rücken darunter.
@@ -49,7 +49,8 @@ extension DashboardView {
                 .padding(.bottom, 10)
                 .fadeUp(1)
 
-            FocusStackView(sections: homeSections, resetToken: homeResetToken, jump: homeJump, railTourTarget: .homeRail, onRefresh: pullRefresh)
+            // Pulse: eine durchgehende Scroll-Seite statt der Fokus-Spur.
+            PulseSectionScroll(sections: homeSections, resetToken: homeResetToken, jump: homeJump, labelTourTarget: .homeRail, showsLabels: false, onRefresh: pullRefresh)
                 .modifier(LayoutEditPress(page: .home))
                 // Während des Bearbeitens (auch der Finger, der ihn gerade geöffnet hat) löst nichts aus.
                 .disabled(layoutEditing)
@@ -365,13 +366,15 @@ extension DashboardView {
     var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(dateText)
-                    .font(AppPalette.font(13, .medium))
-                    .foregroundStyle(AppPalette.textSecondary)
-                Text(greeting)
-                    .font(AppPalette.font(30, .bold))
-                    .tracking(-0.75)
+                Text("Heute")
+                    .font(AppPalette.headline(32, .bold))
+                    .pulseHeadline(32)
                     .foregroundStyle(AppPalette.textPrimary)
+                Text("\(dateText) · \(greeting)")
+                    .font(AppPalette.font(14, .semibold))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             // Langes Drücken auf die Begrüßung → Wochenrückblick, Morgen-Tour (jederzeit) und "Pause einlegen" (Teil 19).
             .contentShape(Rectangle())

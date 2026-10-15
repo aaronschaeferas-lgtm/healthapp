@@ -26,7 +26,7 @@ extension DashboardView {
         return NextUpStrip(state: state, pauseColor: activePause?.type.color ?? AppPalette.accentBlue) {
             handleNextUp(state.action)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
         .tourTarget(.nextStrip)
         .task { await refreshDayContext() }
     }

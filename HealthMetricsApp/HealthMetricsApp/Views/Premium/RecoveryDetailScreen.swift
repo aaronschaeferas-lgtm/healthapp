@@ -56,7 +56,7 @@ struct RecoveryDetailScreen: View {
         let value = range == .day ? recovery?.recoveryScore : weekValue
         return DetailHero(
             fraction: value.map { $0 / 100 },
-            color: AppPalette.fillSuccess,
+            color: AppPalette.recoveryBand(value),
             status: PremiumInsights.recoveryStatus(value),
             value: value,
             unit: "%",
@@ -254,9 +254,9 @@ struct RecoveryDetailScreen: View {
             CardHeader(title: "Letzte 30 Tage", trailing: average.map { "Ø \(Int($0.rounded())) %" })
             ColumnChart(columns: columns, maxValue: 100, height: 130, spacing: 4, cornerRadius: 3, staggerStep: 0.012)
             ChartLegend(items: [
-                ("67–100 %", AppPalette.fillSuccess),
-                ("34–66 %", AppPalette.gold),
-                ("0–33 %", AppPalette.accentRed),
+                ("67–100 %", AppPalette.recoveryHigh),
+                ("34–66 %", AppPalette.recoveryMedium),
+                ("0–33 %", AppPalette.recoveryLow),
             ])
         }
         .playfulCard()

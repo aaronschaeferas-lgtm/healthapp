@@ -178,8 +178,8 @@ struct NextUpStrip: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let peach = AppPalette.accentCoral
-    private static let sky = AppPalette.accentBlue
+    /// Pulse: Aufforderungen (Tag planen/abschließen) in Teal, Los-Check als einzige Warnung rot.
+    private static let action = AppPalette.fillSuccess
     private static let red = AppPalette.accentRed
 
     var body: some View {
@@ -207,10 +207,8 @@ struct NextUpStrip: View {
     private var accent: Color {
         switch state.kind {
         case .losCheck: return Self.red
-        case .planDay: return Self.peach
-        case .closeDay, .next: return Self.sky
-        case .afterClose: return AppPalette.lilac
-        case .nothing: return AppPalette.fillSuccess
+        case .planDay, .closeDay, .nothing: return Self.action
+        case .next, .afterClose: return AppPalette.textSecondary
         case .pause: return pauseColor
         }
     }
@@ -220,21 +218,21 @@ struct NextUpStrip: View {
             iconCircle
             VStack(alignment: .leading, spacing: 1) {
                 if let label = state.label {
-                    Text(label.uppercased())
-                        .font(AppPalette.font(11, .bold))
-                        .tracking(0.9)
+                    Text(label)
+                        .font(AppPalette.headline(11, .bold))
+                        .pulseHeadline(11, tracking: 0.15)
                         .foregroundStyle(accent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
                 Text(state.title)
-                    .font(AppPalette.font(state.label == nil ? 15 : 14.5, state.label == nil ? .heavy : .bold))
+                    .font(AppPalette.font(state.label == nil ? 15 : 14.5, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 if let subtitle = state.subtitle {
                     Text(subtitle)
-                        .font(AppPalette.font(11.5))
+                        .font(AppPalette.font(12, .semibold))
                         .foregroundStyle(AppPalette.textSecondary)
                         .lineLimit(1)
                 }
@@ -247,8 +245,7 @@ struct NextUpStrip: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background)
         .overlay(Capsule().strokeBorder(border, lineWidth: 1))
-        .modifier(StripShimmer(active: state.kind == .planDay || state.kind == .closeDay))
-        .shadow(color: state.kind == .planDay ? Self.peach.opacity(0.35) : .clear, radius: 17, y: 14)
+        // Pulse: ruhig – kein Glanz, kein Schatten.
     }
 
     private var iconCircle: some View {
@@ -274,8 +271,7 @@ struct NextUpStrip: View {
     private var trailing: some View {
         if let time = state.trailingTime {
             Text(time)
-                .font(AppPalette.font(20, .light))
-                .tracking(-0.4)
+                .font(AppPalette.number(22, .bold))
                 .monospacedDigit()
                 .foregroundStyle(Self.red)
         } else {
@@ -290,30 +286,17 @@ struct NextUpStrip: View {
         }
     }
 
-    @ViewBuilder
+    /// Surface 1 – fast deckend, die Leiste steht über scrollendem Inhalt.
     private var background: some View {
-        switch state.kind {
-        case .planDay:
-            Capsule().fill(LinearGradient(colors: [Self.peach.opacity(0.24), AppPalette.age.opacity(0.10)], startPoint: .leading, endPoint: .trailing))
-        case .losCheck:
-            Capsule().fill(LinearGradient(colors: [Self.red.opacity(0.20), Color.white.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
-        case .closeDay:
-            Capsule().fill(LinearGradient(colors: [Self.sky.opacity(0.20), AppPalette.lilac.opacity(0.14)], startPoint: .leading, endPoint: .trailing))
-        case .pause:
-            Capsule().fill(LinearGradient(colors: [pauseColor.opacity(0.16), Color.white.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
-        default:
-            // Fast deckend statt Milchglas – die Leiste steht über scrollendem Inhalt.
-            Capsule().fill(Color(red: 22 / 255, green: 22 / 255, blue: 29 / 255).opacity(0.94))
-        }
+        Capsule().fill(AppPalette.surface.opacity(0.97))
     }
 
     private var border: Color {
         switch state.kind {
-        case .planDay: return Self.peach.opacity(0.35)
-        case .losCheck: return Self.red.opacity(0.32)
-        case .closeDay: return Self.sky.opacity(0.32)
-        case .pause: return pauseColor.opacity(0.28)
-        default: return Color.white.opacity(0.09)
+        case .planDay, .closeDay: return Self.action.opacity(0.45)
+        case .losCheck: return Self.red.opacity(0.4)
+        case .pause: return pauseColor.opacity(0.3)
+        default: return AppPalette.border
         }
     }
 }
@@ -329,10 +312,10 @@ private struct TopRing: View {
             Circle().stroke(Color.white.opacity(0.12), lineWidth: 3)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(AppPalette.accentCoral, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(done)/\(total)")
-                .font(AppPalette.font(10, .heavy))
+                .font(AppPalette.number(11, .bold))
                 .monospacedDigit()
                 .foregroundStyle(AppPalette.textPrimary)
         }
@@ -358,36 +341,5 @@ private struct LosPulse: View {
                 guard decorativeMotion, !reduceMotion else { return }
                 withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { expanded = true }
             }
-    }
-}
-
-/// Glanz, der alle 3,2 s über "Tag planen" bzw. "Tag abschließen" streicht (Start nach 1 s).
-private struct StripShimmer: ViewModifier {
-    let active: Bool
-    @State private var position: CGFloat = -1
-    @Environment(\.decorativeMotion) private var decorativeMotion
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content.overlay {
-            if active && decorativeMotion && !reduceMotion {
-                GeometryReader { proxy in
-                    LinearGradient(colors: [.clear, Color.white.opacity(0.14), .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: proxy.size.width * 0.45)
-                        .offset(x: position * proxy.size.width)
-                }
-                .clipShape(Capsule())
-                .allowsHitTesting(false)
-                .task {
-                    try? await Task.sleep(for: .seconds(1))
-                    while !Task.isCancelled {
-                        position = -0.5
-                        try? await Task.sleep(for: .milliseconds(40))
-                        withAnimation(.easeInOut(duration: 1.9)) { position = 1.05 }
-                        try? await Task.sleep(for: .seconds(3.2))
-                    }
-                }
-            }
-        }
     }
 }

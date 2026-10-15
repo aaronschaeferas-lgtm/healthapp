@@ -444,7 +444,7 @@ struct LineAreaChart: View {
 
 // MARK: - Hypnogramm
 
-/// Schlafphasen als Blöcke auf vier Ebenen (Wach oben grau, REM lila, Leicht blau, Tief grün unten),
+/// Schlafphasen als Blöcke auf vier Ebenen (Pulse-Schlaftöne: Wach hell, REM, Leicht dunkel, Tief),
 /// Beschriftung links.
 struct HypnogramBlocks: View {
     let samples: [SleepStageSample]
@@ -452,10 +452,10 @@ struct HypnogramBlocks: View {
     let end: Date
 
     private static let lanes: [(label: String, color: Color)] = [
-        ("Wach", AppPalette.textMuted),
-        ("REM", AppPalette.lilac),
-        ("Leicht", AppPalette.accentBlue),
-        ("Tief", AppPalette.fillSuccess),
+        ("Wach", AppPalette.sleepAwake),
+        ("REM", AppPalette.sleepREM),
+        ("Leicht", AppPalette.sleepLight),
+        ("Tief", AppPalette.sleepDeep),
     ]
 
     private static func lane(for stage: SleepStage) -> Int? {

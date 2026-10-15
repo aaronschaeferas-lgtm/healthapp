@@ -96,13 +96,7 @@ struct StrainDetailScreen: View {
     // MARK: - Zonen
 
     private static func zoneColor(_ zone: HeartRateZone) -> Color {
-        switch zone {
-        case .zone5: return AppPalette.accentRed
-        case .zone4: return AppPalette.accentCoral
-        case .zone3: return AppPalette.gold
-        case .zone2: return AppPalette.fillSuccess
-        case .zone1: return AppPalette.accentBlue
-        }
+        AppPalette.zoneColors[max(0, min(4, zone.rawValue - 1))]
     }
 
     private var zonesCard: some View {
@@ -305,8 +299,8 @@ struct StrainDetailScreen: View {
         }
         return VStack(alignment: .leading, spacing: 16) {
             CardHeader(title: "Belastung vs. Erholung")
-            DualColumnChart(pairs: pairs, firstMax: 21, secondMax: 100, firstColor: AppPalette.accentCoral, secondColor: AppPalette.fillSuccess)
-            ChartLegend(items: [("Belastung", AppPalette.accentCoral), ("Erholung am Folgetag", AppPalette.fillSuccess)])
+            DualColumnChart(pairs: pairs, firstMax: 21, secondMax: 100, firstColor: AppPalette.accentCoral, secondColor: AppPalette.recoveryNeutral)
+            ChartLegend(items: [("Belastung", AppPalette.accentCoral), ("Erholung am Folgetag", AppPalette.recoveryNeutral)])
         }
         .playfulCard()
     }

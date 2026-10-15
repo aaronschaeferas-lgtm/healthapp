@@ -162,17 +162,18 @@ struct IconCircleButton: View {
 struct PremiumLabel: View {
     let text: String
     var color: Color = AppPalette.textSecondary
-    var size: CGFloat = 10.5
+    var size: CGFloat = 11
 
+    /// Pulse-Label (H4): Montserrat Bold, Versalien, +15 % Laufweite.
     var body: some View {
         Text(text.uppercased())
-            .font(AppPalette.font(size, .bold))
-            .tracking(size * 0.14)
+            .font(AppPalette.headline(size, .bold))
+            .tracking(size * 0.15)
             .foregroundStyle(color)
     }
 }
 
-/// Kartenkopf: Titel (17 pt fett) links, optional ein kleiner Zusatz rechts.
+/// Kartenkopf: Titel (16 pt, Versalien) links, optional ein kleiner Zusatz rechts.
 struct CardHeader: View {
     let title: String
     var trailing: String? = nil
@@ -181,8 +182,8 @@ struct CardHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(AppPalette.font(17, .bold))
-                .tracking(-0.17)
+                .font(AppPalette.headline(16, .bold))
+                .pulseHeadline(16)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
@@ -223,8 +224,9 @@ struct InsightBox: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
-        .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(color.opacity(0.18), lineWidth: 1))
+        // Pulse: Datenfarben nicht als Fläche – Surface 1, Farbe nur im Icon.
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
     }
 }
 
@@ -242,7 +244,7 @@ struct MetricTile: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(AppPalette.font(17, .bold))
+                .font(AppPalette.number(22, .bold))
                 .foregroundStyle(valueColor)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -286,7 +288,7 @@ enum DetailRange: String, CaseIterable, Identifiable {
     var label: String { self == .day ? "Tag" : "Woche" }
 }
 
-/// Umschalter "Tag | Woche" (Pille, Höhe 38).
+/// Umschalter "Tag | Woche" im Pulse-Stil: aktiv weiß mit schwarzer Schrift, Versalien.
 struct RangeToggle: View {
     @Binding var selection: DetailRange
 
@@ -294,16 +296,18 @@ struct RangeToggle: View {
         HStack(spacing: 2) {
             ForEach(DetailRange.allCases) { range in
                 Button {
+                    Feedback.play(.select)
                     withAnimation(.premium(0.35)) { selection = range }
                 } label: {
                     Text(range.label)
-                        .font(AppPalette.font(13, selection == range ? .bold : .semibold))
-                        .foregroundStyle(selection == range ? AppPalette.textPrimary : AppPalette.textSecondary)
+                        .font(AppPalette.headline(11, .bold))
+                        .pulseHeadline(11)
+                        .foregroundStyle(selection == range ? Color.black : Color.white.opacity(0.72))
                         .padding(.horizontal, 12)
-                        .frame(height: 30)
+                        .frame(height: 32)
                         .background {
                             if selection == range {
-                                Capsule().fill(Color.white.opacity(0.12))
+                                Capsule().fill(Color.white)
                             }
                         }
                         .contentShape(Capsule())
@@ -313,8 +317,8 @@ struct RangeToggle: View {
             }
         }
         .padding(4)
-        .background(Color.white.opacity(0.05), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: Capsule())
+        .overlay(Capsule().strokeBorder(AppPalette.line, lineWidth: 1))
     }
 }
 
@@ -367,9 +371,11 @@ struct DetailHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Text(title)
-                .font(AppPalette.font(17, .bold))
+                .font(AppPalette.headline(17, .bold))
+                .pulseHeadline(17)
                 .foregroundStyle(AppPalette.textPrimary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
     }
 }

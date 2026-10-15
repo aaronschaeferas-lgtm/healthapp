@@ -87,7 +87,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.
-  Alle [ENTSCHEIDUNG]-Vorschläge sind freigegeben. Erledigt: Etappe 0 (Konzept), Etappe 1 (Fundament).
-  Nächste: Etappe 2 (Heute + Detailseiten).
+  Alle [ENTSCHEIDUNG]-Vorschläge sind freigegeben. Erledigt: Etappe 0 (Konzept), 1 (Fundament),
+  2 (Heute + Detailseiten: `PulseSectionScroll` statt Fokus-Spur auf Heute und in `PremiumFocusScaffold`,
+  Erholungs-Ring als Held in `MetricSummaryCard`, Schlafphasen-Farben `AppPalette.sleep*`).
+  Nächste: Etappe 3 (Training-Tab, Ziel-Seiten, Setup, Zusammenfassung). Die übrigen `FocusStackView`-Seiten
+  (Training-Tab, Planer, AyriAge, Detailansichten) je Etappe auf `PulseSectionScroll` umstellen.
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

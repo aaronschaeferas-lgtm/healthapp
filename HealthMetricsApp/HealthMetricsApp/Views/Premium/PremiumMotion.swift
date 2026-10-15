@@ -222,7 +222,7 @@ struct ArcGauge: View {
             Circle()
                 .trim(from: 0, to: sweepFraction * drawn)
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .shadow(color: color.opacity(0.33), radius: glowRadius)
+                // Pulse: kein Schein – `glowRadius` bleibt nur für bestehende Aufrufe.
                 .opacity(drawn > 0.001 ? 1 : 0)
         }
         .padding(inset ?? (lineWidth / 2 + (band == nil ? 0 : 4)))

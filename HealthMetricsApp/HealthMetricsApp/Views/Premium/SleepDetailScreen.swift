@@ -137,9 +137,9 @@ struct SleepDetailScreen: View {
                 let total = max(sleep.timeAsleep + sleep.awakeDuration, 1)
                 let longest = max(sleep.deepDuration, sleep.remDuration, sleep.coreDuration, sleep.awakeDuration, 1)
                 VStack(spacing: 14) {
-                    stageRow("Tief", duration: sleep.deepDuration, total: total, longest: longest, color: AppPalette.fillSuccess, index: 0)
-                    stageRow("REM", duration: sleep.remDuration, total: total, longest: longest, color: AppPalette.lilac, index: 1)
-                    stageRow("Leicht", duration: sleep.coreDuration, total: total, longest: longest, color: AppPalette.accentBlue, index: 2)
+                    stageRow("Tief", duration: sleep.deepDuration, total: total, longest: longest, color: AppPalette.sleepDeep, index: 0)
+                    stageRow("REM", duration: sleep.remDuration, total: total, longest: longest, color: AppPalette.sleepREM, index: 1)
+                    stageRow("Leicht", duration: sleep.coreDuration, total: total, longest: longest, color: AppPalette.sleepLight, index: 2)
                     stageRow("Wach", duration: sleep.awakeDuration, total: total, longest: longest, color: AppPalette.textMuted, index: 3)
                 }
             } else {
@@ -184,7 +184,7 @@ struct SleepDetailScreen: View {
             CardHeader(title: "Dein Schlafbedarf heute Nacht")
             needRow("Grundbedarf", value: PremiumFormat.duration(plan.baseNeed) + " h", color: AppPalette.textPrimary)
             needRow(strainLabel, value: "+ " + PremiumFormat.duration(plan.strainExtra) + " h", color: AppPalette.accentCoral)
-            needRow("Schlafschuld (3 Nächte)", value: "+ " + PremiumFormat.duration(plan.debtExtra) + " h", color: AppPalette.gold)
+            needRow("Schlafschuld (3 Nächte)", value: "+ " + PremiumFormat.duration(plan.debtExtra) + " h", color: AppPalette.accentBlue)
             if plan.pauseExtra > 0 {
                 needRow("Krank · mehr Erholung", value: "+ " + PremiumFormat.duration(plan.pauseExtra) + " h", color: PauseType.sick.color)
             }
@@ -194,9 +194,10 @@ struct SleepDetailScreen: View {
                     .font(AppPalette.font(15, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
+                // Pulse: Schlafbedarf in Teal.
                 Text(PremiumFormat.duration(plan.need) + " h")
-                    .font(AppPalette.font(24, .bold))
-                    .foregroundStyle(AppPalette.accentBlue)
+                    .font(AppPalette.number(28, .bold))
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .monospacedDigit()
             }
             InsightBox(

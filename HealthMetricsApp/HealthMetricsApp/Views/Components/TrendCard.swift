@@ -55,8 +55,8 @@ struct TrendCard: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Ziele")
-                    .font(AppPalette.font(19, .bold))
-                    .tracking(-0.2)
+                    .font(AppPalette.headline(18, .bold))
+                    .pulseHeadline(18)
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 PremiumLabel(text: "Heute")

@@ -80,10 +80,11 @@ struct PremiumFocusScaffold<Header: View>: View {
             ScreenGlow(style: glow)
             VStack(spacing: 0) {
                 header()
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                     .padding(.top, 8)
                     .padding(.bottom, 10)
-                FocusStackView(sections: sections(), resetToken: resetToken, bottomReserve: 20)
+                // Pulse: durchgehende Scroll-Seite; die Karten bringen ihren eigenen Kopf mit.
+                PulseSectionScroll(sections: sections(), resetToken: resetToken, bottomReserve: 32, showsLabels: false)
             }
         }
         .simultaneousGesture(
@@ -779,5 +780,59 @@ extension EnvironmentValues {
     var focusRefresh: (() async -> Void)? {
         get { self[FocusRefreshKey.self] }
         set { self[FocusRefreshKey.self] = newValue }
+    }
+}
+
+// MARK: - Pulse: durchgehende Scroll-Seite
+
+/// Pulse-Umbau: Bereiche untereinander auf einer normal scrollenden Seite (statt Fokus-Spur). Jeder Bereich
+/// bekommt ein Versal-Label (außer `standalone`, z. B. der Tagesform-Held); Reihenfolge, Sprünge von außen
+/// (`jump`), "zurück nach oben" (`resetToken`) und Zug-nach-unten-Aktualisieren bleiben erhalten.
+struct PulseSectionScroll: View {
+    let sections: [FocusSection]
+    var resetToken: Int = 0
+    var jump = FocusJump()
+    /// Platz unten für die Navigationsleiste.
+    var bottomReserve: CGFloat = 104
+    /// Ziel der App-Tour für den ersten Bereich mit Titel.
+    var labelTourTarget: TourTarget?
+    /// Versal-Label über jedem Bereich (aus, wenn die Karten selbst einen Kopf haben).
+    var showsLabels = true
+    var onRefresh: (() async -> Void)?
+
+    private static let topID = "pulse-top"
+
+    var body: some View {
+        let firstLabeled = sections.firstIndex { !$0.standalone }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 36) {
+                    Color.clear.frame(height: 0).id(Self.topID)
+                    ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
+                        VStack(alignment: .leading, spacing: 14) {
+                            if showsLabels, !section.standalone {
+                                SectionLabel(text: section.title)
+                            }
+                            section.content
+                        }
+                        .tourTarget(index == firstLabeled ? labelTourTarget : nil)
+                        .id(index)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, bottomReserve)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable {
+                if let onRefresh { await onRefresh() }
+            }
+            .onChange(of: resetToken) { _, _ in
+                withAnimation(.premium(0.6)) { proxy.scrollTo(Self.topID, anchor: .top) }
+            }
+            .onChange(of: jump) { _, target in
+                withAnimation(.premium(0.6)) { proxy.scrollTo(target.index, anchor: .top) }
+            }
+        }
     }
 }

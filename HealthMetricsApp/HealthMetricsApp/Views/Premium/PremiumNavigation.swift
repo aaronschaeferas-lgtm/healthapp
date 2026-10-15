@@ -88,7 +88,7 @@ struct DetailHero: View {
     var body: some View {
         VStack(spacing: 16) {
             ZStack {
-                ArcGauge(fraction: fraction, color: color, lineWidth: 10, band: band, glowRadius: 14, inset: 13)
+                ArcGauge(fraction: fraction, color: color, lineWidth: 12, band: band, glowRadius: 0, inset: 13)
                     .frame(width: 224, height: 224)
                 VStack(spacing: 0) {
                     HStack(spacing: 7) {
@@ -101,15 +101,14 @@ struct DetailHero: View {
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         AnimatedNumber(value: value, decimals: decimals)
-                            .font(AppPalette.font(56, .ultraLight))
-                            .tracking(-2)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(AppPalette.number(64, .bold))
+                            .foregroundStyle(value == nil ? AppPalette.textMuted : color)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         if let unit, value != nil {
                             Text(unit)
-                                .font(AppPalette.font(21, .light))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(AppPalette.number(24, .semibold))
+                                .foregroundStyle(Color.white.opacity(0.56))
                         }
                     }
                 }
@@ -127,7 +126,7 @@ struct DetailHero: View {
             .frame(maxWidth: .infinity)
 
             Text(sentence)
-                .font(AppPalette.font(14))
+                .font(AppPalette.font(15, .semibold))
                 .foregroundStyle(AppPalette.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
@@ -170,9 +169,7 @@ enum PremiumInsights {
     }
 
     static func recoveryZoneColor(_ value: Double) -> Color {
-        if value >= 67 { return AppPalette.fillSuccess }
-        if value >= 34 { return AppPalette.gold }
-        return AppPalette.accentRed
+        AppPalette.recoveryBand(value)
     }
 
     static func strainStatus(_ value: Double?) -> String {

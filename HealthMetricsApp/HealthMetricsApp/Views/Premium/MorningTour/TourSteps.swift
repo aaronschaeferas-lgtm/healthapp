@@ -163,10 +163,10 @@ struct TourHypnogram: View {
             for (index, block) in blocks.enumerated() {
                 let lane: (y: CGFloat, color: Color, opacity: Double)
                 switch block.stage {
-                case .awake: lane = (2, AppPalette.textMuted, 0.55)
-                case .rem: lane = (26, AppPalette.lilac, 0.95)
-                case .deep: lane = (74, AppPalette.fillSuccess, 0.95)
-                default: lane = (50, AppPalette.accentBlue, 0.95)
+                case .awake: lane = (2, AppPalette.sleepAwake, 0.55)
+                case .rem: lane = (26, AppPalette.sleepREM, 0.95)
+                case .deep: lane = (74, AppPalette.sleepDeep, 0.95)
+                default: lane = (50, AppPalette.sleepLight, 0.95)
                 }
                 let x = size.width * CGFloat(block.from.timeIntervalSince(start) / total)
                 let width = max(3.8, size.width * CGFloat(block.to.timeIntervalSince(block.from) / total) - 1.5)

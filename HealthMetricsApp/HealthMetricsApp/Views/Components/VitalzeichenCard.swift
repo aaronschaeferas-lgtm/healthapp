@@ -106,8 +106,8 @@ struct VitalzeichenCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     PremiumLabel(text: "Letzte Nacht · Persönlicher Normalbereich")
                     Text("Vitalzeichen")
-                        .font(AppPalette.font(19, .bold))
-                        .tracking(-0.2)
+                        .font(AppPalette.headline(18, .bold))
+                        .pulseHeadline(18)
                         .foregroundStyle(AppPalette.textPrimary)
                 }
                 Spacer(minLength: 8)

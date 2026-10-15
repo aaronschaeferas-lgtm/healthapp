@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Hero-Karte "Tagesform" (Premium-Update, Variante B – Briefing 4.1): Tagesform-Wert + Headline, drei
-/// 270°-Gauges (Erholung, Schlaf, Belastung mit Zielbereich) samt Veränderung zu gestern, der Stress-Block
-/// (16 Balken seit 06:00) und darunter das aufklappbare Fitness-Briefing. Ersetzt den früheren
-/// konzentrischen Dreifach-Ring mit den aufklappbaren Detail-Panels – Details gibt es jetzt auf eigenen
-/// Unterseiten (`onOpen`).
+/// Hero "Tagesform" im Pulse-Stil: Die Zahl zuerst – großer Erholungs-Ring in der Bandfarbe (Hoch/Mittel/
+/// Niedrig) mit Veränderung zu gestern, darunter drei Kacheln (Belastung, Schlaf, HRV), der Stress-Block und
+/// das aufklappbare Fitness-Briefing. Steht frei auf dem Hintergrund (keine umschließende Karte); Details gibt
+/// es auf eigenen Unterseiten (`onOpen`).
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
     let recoveryMetrics: RecoveryMetrics?
@@ -48,18 +47,15 @@ struct MetricSummaryCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Nur "Tagesform" und der Wert, groß (ohne Satz darunter).
-            HStack(alignment: .center, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("Tagesform")
-                        .font(AppPalette.font(24, .bold))
-                        .tracking(-0.48)
-                        .foregroundStyle(AppPalette.fillSuccess)
-                    AnimatedNumber(value: dayForm.map(Double.init))
-                        .font(AppPalette.font(30, .semibold))
-                        .tracking(-0.6)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .center, spacing: 10) {
+                SectionLabel(text: "Tagesform")
+                if let dayForm {
+                    Text("\(dayForm)")
+                        .font(AppPalette.number(20, .bold))
+                        .monospacedDigit()
                         .foregroundStyle(AppPalette.textPrimary)
+                        .contentTransition(.numericText())
                 }
                 Spacer(minLength: 0)
                 InfoButton(info: .dayForm, values: dayFormInfoValues, size: 28)
@@ -69,17 +65,18 @@ struct MetricSummaryCard: View {
 
             if let pauseLine {
                 Text(pauseLine)
-                    .font(AppPalette.font(24, .bold))
-                    .tracking(-0.5)
+                    .font(AppPalette.font(18, .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
 
-            HStack(spacing: 8) {
-                recoveryGauge
-                sleepGauge
-                strainGauge
+            recoveryHero
+
+            HStack(spacing: 10) {
+                strainTile
+                sleepTile
+                hrvTile
             }
             .tourTarget(.tagesformGauges)
 
@@ -97,40 +94,72 @@ struct MetricSummaryCard: View {
                 store: briefingStore,
                 apiKeySettings: apiKeySettings
             )
+            .padding(16)
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
             .tourTarget(.briefingRow)
         }
-        .playfulCard()
     }
 
-    // MARK: - Gauges
+    // MARK: - Erholung (Held)
 
-    private var recoveryGauge: some View {
-        let value = recoveryMetrics?.recoveryScore
-        return GaugeTile(
-            heroID: "recovery", title: "Erholung", value: value, decimals: 0, unit: "%",
-            fraction: value.map { $0 / 100 }, color: AppPalette.fillSuccess,
-            delta: delta(value, yesterdayRecovery?.recoveryScore, decimals: 0)
-        ) { onOpen(.recovery) }
+    private var recoveryHero: some View {
+        let score = recoveryMetrics?.recoveryScore
+        let color = AppPalette.recoveryBand(score)
+        let change = delta(score, yesterdayRecovery?.recoveryScore, decimals: 0)
+        return Button { onOpen(.recovery) } label: {
+            VStack(spacing: 16) {
+                ScoreRing(progress: (score ?? 0) / 100,
+                          value: score.map { "\(Int($0.rounded()))%" } ?? "–",
+                          label: "Erholung", color: color, diameter: 220)
+                HStack(spacing: 10) {
+                    if score != nil {
+                        PulseChip(text: AppPalette.recoveryBandName(score), color: color)
+                    }
+                    if let change {
+                        Text("\(PremiumFormat.signed(change)) zu gestern")
+                            .font(AppPalette.font(14, .semibold))
+                            .foregroundStyle(AppPalette.textSecondary)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .cardFrame("today/screen-recovery")
+        }
+        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .accessibilityLabel("Erholung \(score.map { "\(Int($0.rounded())) Prozent, \(AppPalette.recoveryBandName($0))" } ?? "keine Daten") – Details öffnen")
     }
 
-    private var sleepGauge: some View {
+    // MARK: - Kacheln
+
+    private var strainTile: some View {
+        let value = strainMetrics?.strainScore
+        let target = PremiumInsights.strainTarget(forRecovery: recoveryMetrics?.recoveryScore)
+        return TodayMetricTile(
+            heroID: "strain", title: "Belastung", value: value, decimals: 1, unit: "/21",
+            fraction: value.map { $0 / 21 }, color: AppPalette.accentCoral,
+            band: (target.lowerBound / 21)...(target.upperBound / 21),
+            delta: delta(value, yesterdayStrain?.strainScore, decimals: 1)
+        ) { onOpen(.strain) }
+    }
+
+    private var sleepTile: some View {
         let value = sleepMetrics?.sleepPerformanceScore
-        return GaugeTile(
+        return TodayMetricTile(
             heroID: "sleep", title: "Schlaf", value: value, decimals: 0, unit: "%",
             fraction: value.map { $0 / 100 }, color: AppPalette.accentBlue,
             delta: delta(value, yesterdaySleep?.sleepPerformanceScore, decimals: 0)
         ) { onOpen(.sleep) }
     }
 
-    private var strainGauge: some View {
-        let value = strainMetrics?.strainScore
-        let target = PremiumInsights.strainTarget(forRecovery: recoveryMetrics?.recoveryScore)
-        return GaugeTile(
-            heroID: "strain", title: "Belastung", value: value, decimals: 1, unit: "von 21",
-            fraction: value.map { $0 / 21 }, color: AppPalette.accentCoral,
-            band: (target.lowerBound / 21)...(target.upperBound / 21),
-            delta: delta(value, yesterdayStrain?.strainScore, decimals: 1)
-        ) { onOpen(.strain) }
+    private var hrvTile: some View {
+        let value = recoveryMetrics?.heartRateVariability
+        return TodayMetricTile(
+            heroID: nil, title: "HRV", value: value, decimals: 0, unit: "ms",
+            fraction: nil, color: AppPalette.recoveryNeutral,
+            delta: delta(value, yesterdayRecovery?.heartRateVariability, decimals: 0)
+        ) { onOpen(.recovery) }
     }
 
     private func delta(_ today: Double?, _ yesterday: Double?, decimals: Int) -> Double? {
@@ -140,11 +169,11 @@ struct MetricSummaryCard: View {
     }
 }
 
-/// Eine der drei Gauge-Kacheln: 86-pt-Bogen (r 36, Strich 6), Wert in der Mitte, Name und Veränderung
-/// zu gestern darunter. Antippen öffnet die jeweilige Unterseite.
-private struct GaugeTile: View {
+/// Kennzahl-Kachel der Tagesform: Versal-Label, Zahl in Barlow (Datenfarbe), dünner Fortschrittsbalken
+/// (Belastung mit Zielbereich) und Veränderung zu gestern. Antippen öffnet die Unterseite.
+private struct TodayMetricTile: View {
     /// `PremiumScreen.id` der Zielseite – Schlüssel für den Karten-Rahmen ("Karte wird Seite", Teil 12).
-    let heroID: String
+    let heroID: String?
     let title: String
     let value: Double?
     let decimals: Int
@@ -157,39 +186,55 @@ private struct GaugeTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                ZStack {
-                    ArcGauge(fraction: fraction, color: color, lineWidth: 6, band: band, inset: 7)
-                        .frame(width: 86, height: 86)
-                    VStack(spacing: 0) {
-                        AnimatedNumber(value: value, decimals: decimals)
-                            .font(AppPalette.font(22, .medium))
-                            .tracking(-0.66)
-                            .foregroundStyle(AppPalette.textPrimary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        Text(unit)
-                            .font(AppPalette.font(10, .semibold))
-                            .foregroundStyle(AppPalette.textMuted)
-                    }
-                    .frame(width: 62)
+            VStack(alignment: .leading, spacing: 10) {
+                SectionLabel(text: title, size: 11)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(value.map { PremiumFormat.fix($0, decimals) } ?? "–")
+                        .font(AppPalette.number(28, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(value == nil ? AppPalette.textMuted : color)
+                        .contentTransition(.numericText())
+                    Text(unit)
+                        .font(AppPalette.number(13, .semibold))
+                        .foregroundStyle(Color.white.opacity(0.56))
                 }
-                Text(title)
-                    .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                progressBar
                 deltaLabel
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .cardFrame("today/screen-" + heroID)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .modifier(OptionalCardFrame(id: heroID.map { "today/screen-" + $0 }))
         }
         .buttonStyle(PlayfulPressStyle())
         .accessibilityLabel("\(title) \(value.map { PremiumFormat.fix($0, decimals) } ?? "keine Daten") – Details öffnen")
+    }
+
+    /// 4-pt-Balken; Belastung zeigt den Zielbereich als hellere Spur.
+    private var progressBar: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.08))
+                if let band {
+                    Capsule()
+                        .fill(color.opacity(0.3))
+                        .frame(width: proxy.size.width * CGFloat(band.upperBound - band.lowerBound))
+                        .offset(x: proxy.size.width * CGFloat(band.lowerBound))
+                }
+                if let fraction {
+                    Capsule()
+                        .fill(color)
+                        .frame(width: proxy.size.width * CGFloat(min(max(fraction, 0), 1)))
+                        .animation(.premium(0.8), value: fraction)
+                }
+            }
+        }
+        .frame(height: 4)
+        .opacity(fraction == nil && band == nil ? 0 : 1)
     }
 
     @ViewBuilder
@@ -198,17 +243,30 @@ private struct GaugeTile: View {
             HStack(spacing: 3) {
                 if delta != 0 {
                     Image(systemName: delta > 0 ? "arrow.up" : "arrow.down")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 9, weight: .bold))
                 }
                 Text(PremiumFormat.signed(delta, decimals: decimals))
-                    .font(AppPalette.font(11, .semibold))
+                    .font(AppPalette.number(12, .semibold))
                     .monospacedDigit()
             }
-            .foregroundStyle(color)
+            .foregroundStyle(AppPalette.textSecondary)
         } else {
             Text("–")
-                .font(AppPalette.font(11, .semibold))
+                .font(AppPalette.number(12, .semibold))
                 .foregroundStyle(AppPalette.textMuted)
+        }
+    }
+}
+
+/// `cardFrame` nur, wenn eine Zielseite existiert.
+private struct OptionalCardFrame: ViewModifier {
+    let id: String?
+
+    func body(content: Content) -> some View {
+        if let id {
+            content.cardFrame(id)
+        } else {
+            content
         }
     }
 }
@@ -291,8 +349,8 @@ struct StressSummaryBlock: View {
             }
         }
         .padding(16)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
         .animation(.easeOut(duration: 0.18), value: selected)
     }
 
@@ -307,13 +365,11 @@ struct StressSummaryBlock: View {
             Image(systemName: "waveform.path")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(AppPalette.lilac)
-            Text("Stress heute")
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+            SectionLabel(text: "Stress heute", color: AppPalette.textPrimary)
             Spacer()
             if let latest = day?.latest {
                 Text("\(PremiumFormat.fix(latest.value)) · \(StressLevel(value: latest.value).label)")
-                    .font(AppPalette.font(14.5, .bold))
+                    .font(AppPalette.number(16, .bold))
                     .foregroundStyle(AppPalette.lilac)
                     .monospacedDigit()
             } else {

@@ -887,13 +887,7 @@ struct TrainingDevelopmentView: View {
     }
 
     private static func zoneColor(_ zone: HeartRateZone) -> Color {
-        switch zone {
-        case .zone1: return Color(hex: "#8FA6F0")
-        case .zone2: return AppPalette.accentBlue
-        case .zone3: return AppPalette.fillSuccess
-        case .zone4: return AppPalette.accentCoral
-        case .zone5: return Color(hex: "#F59A8F")
-        }
+        AppPalette.zoneColors[max(0, min(4, zone.rawValue - 1))]
     }
 
     private var heartRateZonesCard: some View {
