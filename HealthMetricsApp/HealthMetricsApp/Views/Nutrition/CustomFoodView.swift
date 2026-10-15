@@ -49,7 +49,8 @@ struct CustomFoodView: View {
                                 PremiumLabel(text: barcode, size: 10.5)
                             }
                             Text("Produkt anlegen")
-                                .font(AppPalette.font(18, .bold))
+                                .font(AppPalette.headline(18, .bold))
+                                .pulseHeadline(18)
                                 .foregroundStyle(AppPalette.textPrimary)
                         }
                         Spacer()
@@ -114,7 +115,7 @@ struct CustomFoodView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(!canSave)
@@ -158,7 +159,7 @@ struct CustomFoodView: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 12)
                 .frame(height: 46)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
     }
 

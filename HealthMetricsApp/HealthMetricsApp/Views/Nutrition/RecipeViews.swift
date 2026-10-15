@@ -43,7 +43,7 @@ struct RecipeEditorView: View {
                             .foregroundStyle(AppPalette.textPrimary)
                             .padding(.horizontal, 14)
                             .frame(height: 52)
-                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                         Stepper(value: $servings, in: 1...20, step: 1) {
                             HStack(spacing: 6) {
                                 Text("Portionen")
@@ -90,8 +90,8 @@ struct RecipeEditorView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
 
                     if recipeID != nil {
                         Button { confirmDelete = true } label: {
@@ -114,7 +114,7 @@ struct RecipeEditorView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(!canSave)
@@ -160,7 +160,7 @@ struct RecipeEditorView: View {
                     .foregroundStyle(AppPalette.textSecondary)
                 Spacer()
                 Text("\(PremiumFormat.num(portion.kcal)) kcal")
-                    .font(AppPalette.font(24, .heavy))
+                    .font(AppPalette.number(26, .bold))
                     .foregroundStyle(NutritionPalette.accent)
                     .monospacedDigit()
                     .rollingNumber(Int(portion.kcal))
@@ -251,7 +251,8 @@ struct IngredientPickerView: View {
                     .foregroundStyle(AppPalette.textSecondary)
                     Spacer()
                     Text("Zutat")
-                        .font(AppPalette.font(17, .bold))
+                        .font(AppPalette.headline(17, .bold))
+                        .pulseHeadline(17)
                         .foregroundStyle(AppPalette.textPrimary)
                     Spacer()
                     Button {
@@ -303,7 +304,7 @@ struct IngredientPickerView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 50)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -383,11 +384,11 @@ struct IngredientPickerView: View {
                 TextField("", text: $amountText)
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
-                    .font(AppPalette.font(26, .heavy))
+                    .font(AppPalette.number(28, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .multilineTextAlignment(.center)
                     .frame(width: 120, height: 58)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(food.allUnits) { option in
@@ -422,7 +423,7 @@ struct IngredientPickerView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(amount <= 0)

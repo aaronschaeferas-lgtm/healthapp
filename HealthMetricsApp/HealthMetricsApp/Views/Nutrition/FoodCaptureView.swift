@@ -254,7 +254,7 @@ struct FoodCaptureView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.textSecondary)
                         .frame(width: 38, height: 38)
-                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
@@ -263,8 +263,8 @@ struct FoodCaptureView: View {
         .padding(.leading, 16)
         .padding(.trailing, 6)
         .frame(height: 54)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private var actionTiles: some View {
@@ -273,7 +273,7 @@ struct FoodCaptureView: View {
                 searchFocused = false
                 scanning = true
             }
-            actionTile(icon: "camera", title: "Foto", subtitle: "AyriAI erkennt", tint: AppPalette.lilac) {
+            actionTile(icon: "camera", title: "Foto", subtitle: "AyriAI erkennt", tint: AppPalette.fillSuccess) {
                 searchFocused = false
                 photoChoice = true
             }
@@ -303,8 +303,8 @@ struct FoodCaptureView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-            .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(tint.opacity(0.22), lineWidth: 1))
+            .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(tint.opacity(0.22), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.97))
@@ -318,7 +318,7 @@ struct FoodCaptureView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .padding(.top, 1)
                 (Text("Oder einfach beschreiben: ").foregroundColor(AppPalette.textSecondary)
                  + Text("„2 Eier, Toast mit Butter und ein Cappuccino“").italic().foregroundColor(AppPalette.textPrimary))
@@ -328,10 +328,10 @@ struct FoodCaptureView: View {
                 Spacer(minLength: 0)
             }
             .padding(16)
-            .background(AppPalette.lilac.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(AppPalette.lilac.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+                    .strokeBorder(AppPalette.fillSuccess.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
             )
             .contentShape(Rectangle())
         }
@@ -353,9 +353,9 @@ struct FoodCaptureView: View {
             HStack(spacing: 12) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .frame(width: 38, height: 38)
-                    .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Mit AyriAI erfassen")
                         .font(AppPalette.font(15.5, .bold))
@@ -370,8 +370,8 @@ struct FoodCaptureView: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 62)
-            .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.25), lineWidth: 1))
+            .background(AppPalette.fillSuccess.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.25), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -391,7 +391,7 @@ struct FoodCaptureView: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -448,8 +448,8 @@ struct FoodCaptureView: View {
                 .foregroundStyle(NutritionPalette.accent)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 54)
-                .background(NutritionPalette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.25), lineWidth: 1))
+                .background(NutritionPalette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.25), lineWidth: 1))
                 .contentShape(Rectangle())
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -476,8 +476,8 @@ struct FoodCaptureView: View {
                         savedMealRow(saved)
                     }
                 }
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             }
         }
     }
@@ -560,8 +560,8 @@ struct FoodCaptureView: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 62)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -648,8 +648,8 @@ struct FoodCaptureView: View {
                     row(food)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         }
     }
 
@@ -813,7 +813,7 @@ struct QuickAddView: View {
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(AppPalette.accentRed)
                             .frame(width: 58, height: 58)
-                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                     .accessibilityLabel("Löschen")
@@ -824,7 +824,7 @@ struct QuickAddView: View {
                         .foregroundStyle(AppPalette.bgApp)
                         .frame(maxWidth: .infinity)
                         .frame(height: 58)
-                        .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                 }
                 .buttonStyle(PlayfulPressStyle())
                 .disabled((value(kcal) ?? 0) <= 0)
@@ -858,7 +858,7 @@ struct QuickAddView: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .padding(.horizontal, 12)
                 .frame(height: 46)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
     }
 

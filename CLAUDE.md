@@ -98,6 +98,7 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Verlaufskarten → Surface, keine Schatten, keine negative Laufweite unter großen Zahlen – danach von Hand
   Überschriften (Versalien) und Anordnung.
   Erledigt: Etappe 4 (Cardio-Live, Kraft-Live, Studio-Insel, Start-/Pause-Knöpfe in Teal).
-  Nächste: Etappe 5 (Ernährung). Noch auf `FocusStackView`: Planer, AyriAge.
+  Erledigt: Etappe 5 (Ernährung: Surface-Karten, Teal-Erfassen-Leiste, KI/Fasten in Teal statt Lila).
+  Nächste: Etappe 6 (Planer-Sheet, Wochenplan). Noch auf `FocusStackView`: Planer, AyriAge.
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

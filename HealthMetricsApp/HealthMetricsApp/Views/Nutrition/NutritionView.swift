@@ -54,7 +54,7 @@ struct NutritionView: View {
             ScreenGlow(style: .strain)
             VStack(spacing: 0) {
                 header
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 20)
                     .padding(.top, 8)
                     .padding(.bottom, 4)
                 list
@@ -122,7 +122,8 @@ struct NutritionView: View {
                 VStack(spacing: 2) {
                     PremiumLabel(text: isToday ? "Kalorien" : "Zurück zu heute", color: isToday ? AppPalette.textSecondary : NutritionPalette.accent)
                     Text(isToday ? "Ernährung" : dayTitle)
-                        .font(AppPalette.font(19, .bold))
+                        .font(AppPalette.headline(20, .bold))
+                        .pulseHeadline(20)
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -238,7 +239,7 @@ struct NutritionView: View {
                 HStack {
                     sideStat(value: eaten, label: "Gegessen", color: AppPalette.textPrimary, alignment: .leading)
                     Spacer()
-                    sideStat(value: burned, label: "Verbraucht", color: AppPalette.accentBlue, alignment: .trailing)
+                    sideStat(value: burned, label: "Verbraucht", color: AppPalette.accentCoral, alignment: .trailing)
                 }
             }
             .frame(height: 196)
@@ -277,7 +278,7 @@ struct NutritionView: View {
     private func sideStat(value: Double?, label: String, color: Color, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             Text(value.map { PremiumFormat.num($0) } ?? "–")
-                .font(AppPalette.font(20, .heavy))
+                .font(AppPalette.number(22, .bold))
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .rollingNumber(Int((value ?? 0).rounded()))
@@ -359,7 +360,7 @@ struct NutritionView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "sparkles")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppPalette.lilac)
+                .foregroundStyle(AppPalette.fillSuccess)
                 .padding(.top, 2)
             Text(PremiumFormat.markdown(text))
                 .font(AppPalette.font(14.5))
@@ -367,7 +368,7 @@ struct NutritionView: View {
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .nutritionCard(padding: 18, tint: AppPalette.lilac)
+        .nutritionCard(padding: 18, tint: AppPalette.fillSuccess)
     }
 
     // MARK: Mahlzeiten
@@ -606,7 +607,7 @@ struct NutritionView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "sparkles")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppPalette.lilac)
+                .foregroundStyle(AppPalette.fillSuccess)
                 .padding(.top, 1)
             Text(PremiumFormat.markdown(text))
                 .font(AppPalette.font(13.5))
@@ -702,11 +703,12 @@ struct NutritionView: View {
                     Image(systemName: "plus")
                         .font(.system(size: 17, weight: .bold))
                     Text("Essen erfassen")
-                        .font(AppPalette.font(17, .heavy))
+                        .font(AppPalette.headline(14, .bold))
+                        .pulseHeadline(14)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.7)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(AppPalette.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
                 .background(NutritionPalette.accent, in: Capsule())
@@ -715,15 +717,14 @@ struct NutritionView: View {
             barButton("barcode", label: "Barcode scannen", tint: AppPalette.textPrimary) {
                 capture = CaptureRequest(meal: meal, start: .scan)
             }
-            barButton("camera", label: "Foto erkennen", tint: AppPalette.lilac) {
+            barButton("camera", label: "Foto erkennen", tint: AppPalette.textPrimary) {
                 capture = CaptureRequest(meal: meal, start: .photo)
             }
         }
         .padding(8)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-        .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
-        .padding(.horizontal, 16)
+        .background(AppPalette.surface.opacity(0.97), in: Capsule())
+        .overlay(Capsule().strokeBorder(AppPalette.border, lineWidth: 1))
+        .padding(.horizontal, 20)
         .padding(.bottom, 8 + bottomInset)
     }
 

@@ -61,7 +61,8 @@ struct NutritionGoalsView: View {
     private var header: some View {
         ZStack {
             Text("Ernährungsziele")
-                .font(AppPalette.font(19, .bold))
+                .font(AppPalette.headline(19, .bold))
+                .pulseHeadline(19)
                 .foregroundStyle(AppPalette.textPrimary)
             HStack {
                 NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
@@ -125,8 +126,8 @@ struct NutritionGoalsView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 64)
                         .background(selected ? NutritionPalette.accent.opacity(0.1) : Color.white.opacity(0.04),
-                                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                             .strokeBorder(selected ? NutritionPalette.accent.opacity(0.5) : Color.white.opacity(0.07), lineWidth: 1))
                     }
                     .buttonStyle(PlayfulPressStyle())
@@ -171,7 +172,8 @@ struct NutritionGoalsView: View {
     private func breakdownCard(_ plan: NutritionPlan) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("So entsteht dein Ziel")
-                .font(AppPalette.font(19, .bold))
+                .font(AppPalette.headline(19, .bold))
+                .pulseHeadline(19)
                 .foregroundStyle(AppPalette.textPrimary)
             breakdownRow("Grundumsatz", detail: "Mifflin-St Jeor", value: PremiumFormat.num(plan.bmr))
             breakdownRow(
@@ -258,7 +260,8 @@ struct NutritionGoalsView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Makros")
-                    .font(AppPalette.font(19, .bold))
+                    .font(AppPalette.headline(19, .bold))
+                    .pulseHeadline(19)
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Button(editingMacros ? "Fertig" : "Anpassen") {
@@ -351,7 +354,7 @@ struct NutritionGoalsView: View {
     private var automationCard: some View {
         VStack(spacing: 0) {
             toggleRow(
-                icon: "sparkles", tint: AppPalette.lilac, title: "Smarte Anpassung",
+                icon: "sparkles", tint: AppPalette.fillSuccess, title: "Smarte Anpassung",
                 text: "AyriAI vergleicht jeden Montag Gewichtstrend und Essen und passt deinen Verbrauch an.",
                 isOn: Binding(get: { goals.settings.smartAdjust }, set: { goals.settings.smartAdjust = $0 })
             )
@@ -380,8 +383,8 @@ struct NutritionGoalsView: View {
                 isOn: Binding(get: { goals.settings.creditTraining }, set: { goals.settings.creditTraining = $0 })
             )
         }
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
     }
 
     private var rowDivider: some View {
@@ -473,8 +476,8 @@ struct NutritionGoalsView: View {
                     .padding(.bottom, 12)
             }
         }
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
     }
 
     private func saveMeal(_ meal: MealConfig) {
@@ -543,7 +546,7 @@ private struct MealEditView: View {
                         .foregroundStyle(AppPalette.textPrimary)
                         .padding(.horizontal, 14)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                         ForEach(Self.icons, id: \.self) { symbol in
@@ -556,7 +559,7 @@ private struct MealEditView: View {
                                     .foregroundStyle(icon == symbol ? meal.color : AppPalette.textSecondary)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 48)
-                                    .background(Color.white.opacity(icon == symbol ? 0.12 : 0.04), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                    .background(Color.white.opacity(icon == symbol ? 0.12 : 0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }
@@ -578,7 +581,7 @@ private struct MealEditView: View {
                             .fixedSize()
                     }
                     .padding(16)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
 
                     if canDelete {
                         Button(role: .destructive, action: onDelete) {

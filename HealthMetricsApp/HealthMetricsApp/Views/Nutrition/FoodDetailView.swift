@@ -111,7 +111,7 @@ struct FoodDetailView: View {
                     }
                     VStack(spacing: 0) {
                         Text(NutritionFormat.kcal(n.kcal))
-                            .font(AppPalette.font(30, .light))
+                            .font(AppPalette.number(30, .bold))
                             .monospacedDigit()
                             .foregroundStyle(AppPalette.textPrimary)
                             .contentTransition(.numericText())
@@ -251,7 +251,7 @@ struct FoodDetailView: View {
                             .foregroundStyle(AppPalette.textPrimary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 40)
-                            .background(Color.white.opacity(amount == value ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(Color.white.opacity(amount == value ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                 }
@@ -440,7 +440,7 @@ struct FoodDetailView: View {
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(AppPalette.accentRed)
                             .frame(width: 58, height: 58)
-                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle())
                     .accessibilityLabel("Löschen")
@@ -471,8 +471,7 @@ struct FoodDetailView: View {
             .foregroundStyle(AppPalette.bgApp)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
-            .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: NutritionPalette.accent.opacity(0.35), radius: 18, y: 8)
+            .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle())
     }

@@ -159,7 +159,6 @@ struct BarcodeScanView: View {
         ZStack {
             ScanCorners()
                 .stroke(hit ? Self.green : Color.white, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .shadow(color: hit ? Self.green.opacity(0.6) : .black.opacity(0.3), radius: 10)
                 .frame(width: rect.width, height: rect.height)
                 .position(x: rect.midX, y: rect.midY)
             if !hit, camera.status == .running {
@@ -169,7 +168,6 @@ struct BarcodeScanView: View {
                 Text("Barcode in den Rahmen halten")
                     .font(AppPalette.font(15, .bold))
                     .foregroundStyle(.white.opacity(0.9))
-                    .shadow(color: .black.opacity(0.6), radius: 6)
                     .position(x: size.width / 2, y: base.maxY + 50)
             }
             if hit {
@@ -178,7 +176,6 @@ struct BarcodeScanView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(width: 34, height: 34)
                     .background(Self.green, in: Circle())
-                    .shadow(color: Self.green.opacity(0.7), radius: 12)
                     .position(x: rect.maxX, y: rect.minY)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
@@ -276,7 +273,7 @@ struct BarcodeScanView: View {
             }
         }
         .padding(22)
-        .background(Color(hex: "#121318"), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color(hex: "#121318"), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         .padding(.horizontal, 24)
         .padding(.bottom, 160)
     }
@@ -293,10 +290,11 @@ struct BarcodeScanView: View {
         case .reading:
             panelContainer {
                 HStack(spacing: 14) {
-                    ProgressView().tint(AppPalette.lilac)
+                    ProgressView().tint(AppPalette.fillSuccess)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("AyriAI liest die Tabelle …")
-                            .font(AppPalette.font(17, .bold))
+                            .font(AppPalette.headline(17, .bold))
+                            .pulseHeadline(17)
                             .foregroundStyle(AppPalette.textPrimary)
                         Text("Einen Moment – die Werte erscheinen gleich zum Prüfen.")
                             .font(AppPalette.font(13.5))
@@ -373,7 +371,7 @@ struct BarcodeScanView: View {
                     .frame(width: 56, height: 56)
                     .background(
                         LinearGradient(colors: [.white, Color(hex: "#C9CDD6")], startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                     )
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
@@ -421,14 +419,15 @@ struct BarcodeScanView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Produkt nicht gefunden")
-                    .font(AppPalette.font(19, .bold))
+                    .font(AppPalette.headline(19, .bold))
+                    .pulseHeadline(19)
                     .foregroundStyle(AppPalette.textPrimary)
                 Text("Barcode \(code) ist bei Open Food Facts noch nicht eingetragen.")
                     .font(AppPalette.font(13.5))
                     .foregroundStyle(AppPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            optionRow(icon: "camera.viewfinder", title: "Nährwerttabelle fotografieren", subtitle: "AyriAI liest die Werte aus", tint: AppPalette.lilac) {
+            optionRow(icon: "camera.viewfinder", title: "Nährwerttabelle fotografieren", subtitle: "AyriAI liest die Werte aus", tint: AppPalette.fillSuccess) {
                 camera.stop()
                 labelCode = code
             }
@@ -449,7 +448,7 @@ struct BarcodeScanView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: 42, height: 42)
-                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(AppPalette.font(15.5, .bold)).foregroundStyle(AppPalette.textPrimary)
                     Text(subtitle).font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary)
@@ -458,7 +457,7 @@ struct BarcodeScanView: View {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(AppPalette.textMuted)
             }
             .padding(12)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -481,7 +480,7 @@ struct BarcodeScanView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
     }
 
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -494,7 +493,7 @@ struct BarcodeScanView: View {
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -508,7 +507,7 @@ struct BarcodeScanView: View {
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 12)
                 .frame(height: 56)
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -604,7 +603,6 @@ private struct LaserLine: View {
         Capsule()
             .fill(NutritionPalette.accent)
             .frame(width: max(0, width), height: 2)
-            .shadow(color: NutritionPalette.accent.opacity(0.8), radius: 7)
             .offset(y: reduceMotion ? 0 : (down ? travel / 2 : -travel / 2))
             .onAppear {
                 guard !reduceMotion else { return }

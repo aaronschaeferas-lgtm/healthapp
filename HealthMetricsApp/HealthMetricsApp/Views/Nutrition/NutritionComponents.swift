@@ -57,13 +57,11 @@ struct NutritionRing: View {
                 .trim(from: 0, to: max(0.0001, main))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: color.opacity(0.45), radius: lineWidth * 0.6)
             if over > 0 {
                 Circle()
                     .trim(from: 0, to: over)
                     .stroke(NutritionPalette.over, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: NutritionPalette.over.opacity(0.5), radius: lineWidth * 0.6)
             }
         }
         .onAppear {
@@ -219,7 +217,7 @@ struct NutritionWeekStrip: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(isSelected ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(isSelected ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -228,7 +226,7 @@ struct NutritionWeekStrip: View {
     }
 }
 
-/// Glas-Karte der Ernährungsseiten.
+/// Karte der Ernährungsseiten (Pulse): Surface 1 mit feiner Linie; `tint` bleibt nur für bestehende Aufrufe.
 struct NutritionCardStyle: ViewModifier {
     var padding: CGFloat = 20
     var tint: Color? = nil
@@ -237,12 +235,8 @@ struct NutritionCardStyle: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                LinearGradient(colors: [Color.white.opacity(0.06), Color.white.opacity(0.022)], startPoint: .top, endPoint: .bottom),
-                in: RoundedRectangle(cornerRadius: 26, style: .continuous)
-            )
-            .background((tint ?? .clear).opacity(0.06), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder((tint ?? .white).opacity(tint == nil ? 0.075 : 0.25), lineWidth: 1))
+            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
     }
 }
 
@@ -265,8 +259,8 @@ struct NutritionHeaderButton: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.07), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .background(AppPalette.surface, in: Circle())
+                .overlay(Circle().strokeBorder(AppPalette.border, lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
         .accessibilityLabel(label)

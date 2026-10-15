@@ -84,7 +84,8 @@ struct NutritionTrendsView: View {
     private var header: some View {
         ZStack {
             Text("Ernährung · Trends")
-                .font(AppPalette.font(19, .bold))
+                .font(AppPalette.headline(19, .bold))
+                .pulseHeadline(19)
                 .foregroundStyle(AppPalette.textPrimary)
             HStack {
                 NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
@@ -123,7 +124,8 @@ struct NutritionTrendsView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Kalorien")
-                    .font(AppPalette.font(19, .bold))
+                    .font(AppPalette.headline(19, .bold))
+                    .pulseHeadline(19)
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 if let average {
@@ -261,7 +263,7 @@ struct NutritionTrendsView: View {
         VStack(alignment: .leading, spacing: 6) {
             PremiumLabel(text: title, size: 10)
             Text(value)
-                .font(AppPalette.font(24, .heavy))
+                .font(AppPalette.number(26, .bold))
                 .foregroundStyle(color)
                 .monospacedDigit()
             Text(caption)
@@ -283,7 +285,8 @@ struct NutritionTrendsView: View {
         let planned = Self.shares(protein: target.protein, carbs: target.carbs, fat: target.fat)
         return VStack(alignment: .leading, spacing: 14) {
             Text("Makro-Verteilung")
-                .font(AppPalette.font(19, .bold))
+                .font(AppPalette.headline(19, .bold))
+                .pulseHeadline(19)
                 .foregroundStyle(AppPalette.textPrimary)
             VStack(spacing: 6) {
                 shareBar(complete.isEmpty ? planned : actual, height: 10, opacity: complete.isEmpty ? 0.3 : 1)
@@ -344,12 +347,13 @@ struct NutritionTrendsView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Dein echter Verbrauch")
-                    .font(AppPalette.font(19, .bold))
+                    .font(AppPalette.headline(19, .bold))
+                    .pulseHeadline(19)
                     .foregroundStyle(AppPalette.textPrimary)
                 Spacer()
                 Label("AyriAI", systemImage: "sparkles")
                     .font(AppPalette.font(13.5, .bold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(value.map { PremiumFormat.num(($0 / 10).rounded() * 10) } ?? "–")
@@ -429,7 +433,6 @@ struct NutritionTrendsView: View {
                 }
                 .trim(from: 0, to: grown ? 1 : 0)
                 .stroke(NutritionPalette.protein, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                .shadow(color: NutritionPalette.protein.opacity(0.4), radius: 4)
             }
         }
         .accessibilityLabel("Trendgewicht der letzten vier Wochen")
@@ -450,7 +453,8 @@ struct NutritionTrendsView: View {
         let top = sums.values.sorted { $0.kcal > $1.kcal }.prefix(5)
         return VStack(alignment: .leading, spacing: 14) {
             Text("Größte Kalorienquellen")
-                .font(AppPalette.font(19, .bold))
+                .font(AppPalette.headline(19, .bold))
+                .pulseHeadline(19)
                 .foregroundStyle(AppPalette.textPrimary)
             if top.isEmpty {
                 Text("Noch keine Einträge in diesem Zeitraum.")

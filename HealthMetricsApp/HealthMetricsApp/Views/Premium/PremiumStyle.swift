@@ -149,8 +149,8 @@ struct IconCircleButton: View {
                 .foregroundStyle(AppPalette.textPrimary)
                 .rotationEffect(.degrees(rotation))
                 .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.06), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                .background(AppPalette.surface, in: Circle())
+                .overlay(Circle().strokeBorder(AppPalette.border, lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(PlayfulPressStyle())

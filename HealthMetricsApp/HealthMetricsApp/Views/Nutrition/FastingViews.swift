@@ -23,7 +23,7 @@ struct FastingCard: View {
             HStack(spacing: 14) {
                 Image(systemName: "timer")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Intervallfasten")
@@ -36,7 +36,7 @@ struct FastingCard: View {
                 Spacer(minLength: 8)
                 Text("Einrichten")
                     .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
             }
             .nutritionCard(padding: 18)
             .contentShape(Rectangle())
@@ -51,7 +51,7 @@ struct FastingCard: View {
         let inWindow = settings.isInWindow(now)
         let fraction = fastingSince != nil ? elapsed / goal : windowFraction(now)
         let reached = fastingSince != nil && elapsed >= goal
-        let color = fastingSince != nil ? (reached ? AppPalette.fillSuccess : AppPalette.lilac) : NutritionPalette.accent
+        let color = fastingSince != nil ? (reached ? AppPalette.fillSuccess : AppPalette.fillSuccess) : NutritionPalette.accent
         return HStack(spacing: 16) {
             ZStack {
                 Circle().stroke(Color.white.opacity(0.08), lineWidth: 7)
@@ -59,7 +59,6 @@ struct FastingCard: View {
                     .trim(from: 0, to: max(0.001, min(1, fraction)))
                     .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: color.opacity(0.5), radius: 5)
                 Image(systemName: fastingSince != nil ? (reached ? "checkmark" : "moon.zzz") : "fork.knife")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(color)
@@ -75,10 +74,10 @@ struct FastingCard: View {
                         .monospacedDigit()
                     Text(settings.planTitle)
                         .font(AppPalette.font(11.5, .bold))
-                        .foregroundStyle(AppPalette.lilac)
+                        .foregroundStyle(AppPalette.fillSuccess)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(AppPalette.lilac.opacity(0.12), in: Capsule())
+                        .background(AppPalette.fillSuccess.opacity(0.12), in: Capsule())
                 }
                 Text(subtitle(now: now, elapsed: elapsed, goal: goal, inWindow: inWindow))
                     .font(AppPalette.font(13))
@@ -151,7 +150,8 @@ struct FastingSetupView: View {
                             .foregroundStyle(AppPalette.textSecondary)
                         Spacer()
                         Text("Intervallfasten")
-                            .font(AppPalette.font(17, .bold))
+                            .font(AppPalette.headline(17, .bold))
+                            .pulseHeadline(17)
                             .foregroundStyle(AppPalette.textPrimary)
                         Spacer()
                         Button(fasting.settings.enabled ? "Sichern" : "Starten", action: save)
@@ -172,7 +172,7 @@ struct FastingSetupView: View {
                             .font(AppPalette.font(15, .bold))
                             .foregroundStyle(AppPalette.textPrimary)
                             .padding(14)
-                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
 
                     PremiumLabel(text: "Essensfenster").padding(.top, 4)
@@ -191,7 +191,7 @@ struct FastingSetupView: View {
                             .tint(NutritionPalette.accent)
                     }
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                     Toggle(isOn: $remind) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -205,7 +205,7 @@ struct FastingSetupView: View {
                     }
                     .tint(NutritionPalette.accent)
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                     Text("Intervallfasten ist kein Muss – es hilft manchen, das Essen zu strukturieren. Bei Diabetes, in der Schwangerschaft oder mit Essstörungen bitte vorher ärztlich abklären.")
                         .font(AppPalette.font(12.5))
@@ -248,16 +248,16 @@ struct FastingSetupView: View {
             VStack(spacing: 2) {
                 Text(title)
                     .font(AppPalette.font(17, .heavy))
-                    .foregroundStyle(selected ? AppPalette.lilac : AppPalette.textPrimary)
+                    .foregroundStyle(selected ? AppPalette.fillSuccess : AppPalette.textPrimary)
                 Text(subtitle)
                     .font(AppPalette.font(12))
                     .foregroundStyle(AppPalette.textSecondary)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 64)
-            .background(selected ? AppPalette.lilac.opacity(0.1) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(selected ? AppPalette.lilac.opacity(0.5) : Color.white.opacity(0.07), lineWidth: 1))
+            .background(selected ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+                .strokeBorder(selected ? AppPalette.fillSuccess.opacity(0.5) : Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle())
     }

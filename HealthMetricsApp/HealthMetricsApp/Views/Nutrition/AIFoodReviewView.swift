@@ -108,7 +108,7 @@ struct AIFoodReviewView: View {
                 .frame(minHeight: 44)
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .symbolEffect(.pulse, isActive: state == .loading || loadingMore)
                 Text("AyriAI erkennt")
                     .foregroundStyle(AppPalette.textPrimary)
@@ -146,20 +146,20 @@ struct AIFoodReviewView: View {
                 }
             }
             .frame(height: 330)
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         case .text(let text):
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "text.quote")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .padding(.top, 2)
                 Text("„\(text)“")
                     .font(AppPalette.font(16).italic())
                     .foregroundStyle(AppPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .nutritionCard(padding: 18, tint: AppPalette.lilac)
+            .nutritionCard(padding: 18, tint: AppPalette.fillSuccess)
         }
     }
 
@@ -251,7 +251,7 @@ struct AIFoodReviewView: View {
                 if loadingMore {
                     Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
                     HStack(spacing: 10) {
-                        ProgressView().tint(AppPalette.lilac)
+                        ProgressView().tint(AppPalette.fillSuccess)
                         Text("AyriAI ergänzt …").font(AppPalette.font(14)).foregroundStyle(AppPalette.textSecondary)
                         Spacer()
                     }
@@ -259,8 +259,8 @@ struct AIFoodReviewView: View {
                     .frame(height: 58)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
 
             let sum = totals
             HStack {
@@ -297,7 +297,7 @@ struct AIFoodReviewView: View {
                     .monospacedDigit()
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .accessibilityLabel("Menge von \(item.name) ändern")
@@ -328,7 +328,7 @@ struct AIFoodReviewView: View {
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .frame(width: 58, height: 58)
-                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .accessibilityLabel("Posten ergänzen")
@@ -341,7 +341,7 @@ struct AIFoodReviewView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .disabled(items.isEmpty)
@@ -477,7 +477,7 @@ private struct SkeletonRow: View {
     @State private var dim = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
+        RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
             .fill(Color.white.opacity(dim ? 0.03 : 0.07))
             .frame(height: 58)
             .onAppear {
