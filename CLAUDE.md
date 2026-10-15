@@ -79,6 +79,8 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 ## Offen / nächste Schritte
 
-- Derzeit nichts beauftragt. Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag sowie
-  GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung und Tabs unter dem Splash sind **verworfen** –
-  nicht wieder anbieten.
+- **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
+  (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.
+  Stand: Etappe 0 (Konzept) wartet auf Freigabe der [ENTSCHEIDUNG]-Punkte.
+- Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
+  GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.
