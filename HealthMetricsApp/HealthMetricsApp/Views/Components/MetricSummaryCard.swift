@@ -1,33 +1,112 @@
 import SwiftUI
 
-/// Entwürfe für den Tagesform-Bereich – Auswahl über den Umschalter oben in der Karte, bis entschieden ist.
+// MARK: - Einstellungen der Tagesform
+
+/// Layout des Tagesform-Bereichs (Anpassen über den Stift-Knopf).
 enum TagesformVariant: String, CaseIterable, Identifiable {
-    case a, b, c, original
+    case b, a, c, original
 
     var id: String { rawValue }
-    static let storageKey = "hm.design.tagesformVariant"
-
-    var label: String {
-        switch self {
-        case .a: return "A"
-        case .b: return "B"
-        case .c: return "C"
-        case .original: return "Original"
-        }
-    }
+    static let storageKey = "hm.tagesform.layout"
 
     var name: String {
         switch self {
-        case .a: return "Drei Ringe – Erholung in der Mitte"
-        case .b: return "Große Zahl + kompakte Liste"
-        case .c: return "Balken untereinander"
-        case .original: return "Bisheriges Layout mit drei Bögen"
+        case .a: return "Drei Ringe"
+        case .b: return "Zahl + Liste"
+        case .c: return "Balken"
+        case .original: return "Bögen"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .a: return "Hauptwert als großer Ring, zwei Werte daneben"
+        case .b: return "Hauptwert als große Zahl, drei Werte als Liste"
+        case .c: return "Alle Werte als Karten mit Balken untereinander"
+        case .original: return "Hauptwert und zwei Werte als Bögen in einer Karte"
         }
     }
 }
 
-/// Tagesform auf "Heute": Kopf (Tagesform-Wert + ⓘ), Erholung/Schlaf/Belastung in einem von vier Layouts
-/// (`TagesformVariant`), darunter Stress-Block und aufklappbares Fitness-Briefing. Details gibt es auf eigenen
+/// Werte, die die Tagesform zeigen kann.
+enum TagesMetric: String, CaseIterable, Identifiable {
+    case recovery, dayForm, sleep, strain, hrv, restingHR, stress, respiratory, spo2, sleepDuration
+
+    var id: String { rawValue }
+
+    static let mainKey = "hm.tagesform.main"
+    static let listKey = "hm.tagesform.list"
+    /// Als großer Hauptwert wählbar.
+    static let mainOptions: [TagesMetric] = [.recovery, .dayForm, .sleep, .strain]
+    static let defaultList: [TagesMetric] = [.sleep, .strain, .hrv]
+
+    var title: String {
+        switch self {
+        case .recovery: return "Erholung"
+        case .dayForm: return "Tagesform"
+        case .sleep: return "Schlaf"
+        case .strain: return "Belastung"
+        case .hrv: return "HRV"
+        case .restingHR: return "Ruhepuls"
+        case .stress: return "Stress"
+        case .respiratory: return "Atemfrequenz"
+        case .spo2: return "SpO₂"
+        case .sleepDuration: return "Schlafdauer"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .recovery: return "bolt.heart"
+        case .dayForm: return "scope"
+        case .sleep, .sleepDuration: return "moon"
+        case .strain: return "flame"
+        case .hrv: return "waveform.path.ecg"
+        case .restingHR: return "heart"
+        case .stress: return "waveform.path"
+        case .respiratory: return "wind"
+        case .spo2: return "drop"
+        }
+    }
+
+    /// Liste aus dem gespeicherten Text ("sleep,strain,hrv"), ohne Hauptwert und Doppelte.
+    static func list(from raw: String, main: TagesMetric) -> [TagesMetric] {
+        var result: [TagesMetric] = []
+        for part in raw.split(separator: ",") {
+            if let metric = TagesMetric(rawValue: String(part)), metric != main, !result.contains(metric) {
+                result.append(metric)
+            }
+        }
+        for fallback in defaultList + allCases where result.count < 3 {
+            if fallback != main, !result.contains(fallback) { result.append(fallback) }
+        }
+        return Array(result.prefix(3))
+    }
+}
+
+/// Aufbereiteter Wert für die Anzeige.
+private struct MetricShown {
+    let metric: TagesMetric
+    let value: Double?
+    let text: String
+    let unit: String
+    let fraction: Double?
+    var band: ClosedRange<Double>? = nil
+    let color: Color
+    let screen: PremiumScreen
+    /// Schlüssel für "Karte wird Seite" – nur Erholung, Schlaf und Belastung haben eine eigene Zielseite.
+    let heroID: String?
+    let delta: Double?
+    let decimals: Int
+
+    var title: String { metric.title }
+    var deltaText: String? { delta.map { PremiumFormat.signed($0, decimals: decimals) } }
+}
+
+// MARK: - Tagesform
+
+/// Tagesform auf "Heute": Kopf (Tagesform-Wert, ⓘ, Stift zum Anpassen), darunter Hauptwert und drei weitere
+/// Werte im gewählten Layout (Standard: große Zahl + Liste) und der Stress-Block. Details gibt es auf eigenen
 /// Unterseiten (`onOpen`).
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
@@ -38,7 +117,7 @@ struct MetricSummaryCard: View {
     let yesterdayStrain: StrainMetrics?
     let stressToday: StressDay?
 
-    // Für das eingebettete Fitness-Briefing.
+    // Früher für das eingebettete Fitness-Briefing – die Karte zeigt es nicht mehr.
     let briefingRecentRecovery: [RecoveryMetrics]
     let briefingRecentStrain: [StrainMetrics]
     let checkIn: CheckInEntry?
@@ -49,112 +128,134 @@ struct MetricSummaryCard: View {
     /// Teil 19: weiche Headline in der Pause ("Gut erholt – genieß den Tag.").
     var pauseLine: String? = nil
 
-    @AppStorage(TagesformVariant.storageKey) private var variantRaw = TagesformVariant.a.rawValue
-    private var variant: TagesformVariant { TagesformVariant(rawValue: variantRaw) ?? .a }
+    @AppStorage(TagesformVariant.storageKey) private var variantRaw = TagesformVariant.b.rawValue
+    @AppStorage(TagesMetric.mainKey) private var mainRaw = TagesMetric.recovery.rawValue
+    @AppStorage(TagesMetric.listKey) private var listRaw = "sleep,strain,hrv"
+    @State private var customizing = false
+
+    private var variant: TagesformVariant { TagesformVariant(rawValue: variantRaw) ?? .b }
+    private var mainMetric: TagesMetric {
+        let metric = TagesMetric(rawValue: mainRaw) ?? .recovery
+        return TagesMetric.mainOptions.contains(metric) ? metric : .recovery
+    }
+    private var listMetrics: [TagesMetric] { TagesMetric.list(from: listRaw, main: mainMetric) }
+
+    private var main: MetricShown { shown(mainMetric) }
+    private var list: [MetricShown] { listMetrics.map(shown) }
 
     // MARK: Werte
 
-    private var recoveryScore: Double? { recoveryMetrics?.recoveryScore }
-    private var sleepScore: Double? { sleepMetrics?.sleepPerformanceScore }
-    private var strainScore: Double? { strainMetrics?.strainScore }
-    private var hrv: Double? { recoveryMetrics?.heartRateVariability }
-    private var recoveryColor: Color { AppPalette.recoveryBand(recoveryScore) }
+    private func dayForm(_ sleep: SleepMetrics?, _ recovery: RecoveryMetrics?) -> Double? {
+        let values = [sleep?.sleepPerformanceScore, recovery?.recoveryScore].compactMap { $0 }
+        guard !values.isEmpty else { return nil }
+        return (values.reduce(0, +) / Double(values.count)).rounded()
+    }
+
     private var strainTarget: ClosedRange<Double> {
-        let target = PremiumInsights.strainTarget(forRecovery: recoveryScore)
+        let target = PremiumInsights.strainTarget(forRecovery: recoveryMetrics?.recoveryScore)
         return (target.lowerBound / 21)...(target.upperBound / 21)
     }
 
-    private var recoveryDelta: Double? { delta(recoveryScore, yesterdayRecovery?.recoveryScore, decimals: 0) }
-    private var sleepDelta: Double? { delta(sleepScore, yesterdaySleep?.sleepPerformanceScore, decimals: 0) }
-    private var strainDelta: Double? { delta(strainScore, yesterdayStrain?.strainScore, decimals: 1) }
-    private var hrvDelta: Double? { delta(hrv, yesterdayRecovery?.heartRateVariability, decimals: 0) }
-
-    private func text(_ value: Double?, _ decimals: Int) -> String {
-        value.map { PremiumFormat.fix($0, decimals) } ?? "–"
-    }
-
-    /// Mittelwert aus Schlaf und Erholung (fehlt einer, zählt nur der andere).
-    private var dayForm: Int? {
-        let values = [sleepScore, recoveryScore].compactMap { $0 }
-        guard !values.isEmpty else { return nil }
-        return Int((values.reduce(0, +) / Double(values.count)).rounded())
+    private func shown(_ metric: TagesMetric) -> MetricShown {
+        func fix(_ value: Double?, _ decimals: Int) -> String { value.map { PremiumFormat.fix($0, decimals) } ?? "–" }
+        switch metric {
+        case .recovery:
+            let value = recoveryMetrics?.recoveryScore
+            return MetricShown(metric: metric, value: value, text: fix(value, 0), unit: "%", fraction: value.map { $0 / 100 },
+                               color: AppPalette.recoveryBand(value), screen: .recovery, heroID: "recovery",
+                               delta: delta(value, yesterdayRecovery?.recoveryScore, decimals: 0), decimals: 0)
+        case .dayForm:
+            let value = dayForm(sleepMetrics, recoveryMetrics)
+            return MetricShown(metric: metric, value: value, text: fix(value, 0), unit: "", fraction: value.map { $0 / 100 },
+                               color: AppPalette.recoveryBand(value), screen: .recovery, heroID: nil,
+                               delta: delta(value, dayForm(yesterdaySleep, yesterdayRecovery), decimals: 0), decimals: 0)
+        case .sleep:
+            let value = sleepMetrics?.sleepPerformanceScore
+            return MetricShown(metric: metric, value: value, text: fix(value, 0), unit: "%", fraction: value.map { $0 / 100 },
+                               color: AppPalette.accentBlue, screen: .sleep, heroID: "sleep",
+                               delta: delta(value, yesterdaySleep?.sleepPerformanceScore, decimals: 0), decimals: 0)
+        case .strain:
+            let value = strainMetrics?.strainScore
+            return MetricShown(metric: metric, value: value, text: fix(value, 1), unit: "/21", fraction: value.map { $0 / 21 },
+                               band: strainTarget, color: AppPalette.accentCoral, screen: .strain, heroID: "strain",
+                               delta: delta(value, yesterdayStrain?.strainScore, decimals: 1), decimals: 1)
+        case .hrv:
+            let value = recoveryMetrics?.heartRateVariability
+            return MetricShown(metric: metric, value: value, text: fix(value, 0), unit: "ms", fraction: nil,
+                               color: AppPalette.recoveryNeutral, screen: .recovery, heroID: nil,
+                               delta: delta(value, yesterdayRecovery?.heartRateVariability, decimals: 0), decimals: 0)
+        case .restingHR:
+            let value = recoveryMetrics?.restingHeartRate
+            return MetricShown(metric: metric, value: value, text: fix(value, 0), unit: "bpm", fraction: nil,
+                               color: AppPalette.recoveryNeutral, screen: .recovery, heroID: nil,
+                               delta: delta(value, yesterdayRecovery?.restingHeartRate, decimals: 0), decimals: 0)
+        case .stress:
+            let value = stressToday?.latest?.value
+            return MetricShown(metric: metric, value: value, text: fix(value, 1), unit: "/3", fraction: value.map { $0 / 3 },
+                               color: AppPalette.lilac, screen: .stress, heroID: nil, delta: nil, decimals: 1)
+        case .respiratory:
+            let value = recoveryMetrics?.respiratoryRate
+            return MetricShown(metric: metric, value: value, text: fix(value, 1), unit: "/min", fraction: nil,
+                               color: AppPalette.recoveryNeutral, screen: .recovery, heroID: nil,
+                               delta: delta(value, yesterdayRecovery?.respiratoryRate, decimals: 1), decimals: 1)
+        case .spo2:
+            let value = recoveryMetrics?.bloodOxygen
+            return MetricShown(metric: metric, value: value, text: fix(value, 0), unit: "%", fraction: nil,
+                               color: AppPalette.recoveryNeutral, screen: .recovery, heroID: nil,
+                               delta: delta(value, yesterdayRecovery?.bloodOxygen, decimals: 0), decimals: 0)
+        case .sleepDuration:
+            let value = sleepMetrics.map { $0.timeAsleep / 3600 }
+            let text = sleepMetrics.map { PremiumFormat.duration($0.timeAsleep) } ?? "–"
+            let need = sleepMetrics.map { max($0.sleepNeed, 1) }
+            return MetricShown(metric: metric, value: value, text: text, unit: "h",
+                               fraction: sleepMetrics.flatMap { metrics in need.map { metrics.timeAsleep / $0 } },
+                               color: AppPalette.accentBlue, screen: .sleep, heroID: nil,
+                               delta: delta(value, yesterdaySleep.map { $0.timeAsleep / 3600 }, decimals: 1), decimals: 1)
+        }
     }
 
     /// Eigene Werte für das ⓘ der Tagesform.
     private var dayFormInfoValues: [InfoValue] {
         var values: [InfoValue] = []
-        if let recovery = recoveryScore {
+        if let recovery = recoveryMetrics?.recoveryScore {
             values.append(InfoValue(label: "Erholung", value: "\(Int(recovery.rounded())) %"))
         }
-        if let sleep = sleepScore {
+        if let sleep = sleepMetrics?.sleepPerformanceScore {
             values.append(InfoValue(label: "Schlafleistung", value: "\(Int(sleep.rounded())) %"))
         }
-        if let dayForm {
-            values.append(InfoValue(label: "Tagesform", value: "\(dayForm)"))
+        if let form = dayForm(sleepMetrics, recoveryMetrics) {
+            values.append(InfoValue(label: "Tagesform", value: "\(Int(form))"))
         }
         return values
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            variantPicker
+        Group {
             if variant == .original {
                 originalLayout
             } else {
-                header
-                if let pauseLine { pauseText(pauseLine) }
-                Group {
-                    switch variant {
-                    case .a: ringsLayout
-                    case .b: numberListLayout
-                    case .c: barsLayout
-                    case .original: EmptyView()
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    if let pauseLine { pauseText(pauseLine) }
+                    Group {
+                        switch variant {
+                        case .a: ringsLayout
+                        case .b: numberListLayout
+                        case .c: barsLayout
+                        case .original: EmptyView()
+                        }
                     }
+                    .tourTarget(.tagesformGauges)
+                    StressSummaryBlock(day: stressToday) { onOpen(.stress) }
+                        .cardFrame("today/screen-stress")
                 }
-                .tourTarget(.tagesformGauges)
-                StressSummaryBlock(day: stressToday) { onOpen(.stress) }
-                    .cardFrame("today/screen-stress")
-                briefingRow
-                    .padding(16)
-                    .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
-                    .tourTarget(.briefingRow)
             }
         }
         .animation(.premium(0.4), value: variantRaw)
-    }
-
-    // MARK: - Entwurf wählen
-
-    private var variantPicker: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                SectionLabel(text: "Entwurf", size: 11)
-                    .padding(.trailing, 4)
-                ForEach(TagesformVariant.allCases) { option in
-                    let active = option == variant
-                    Button {
-                        Feedback.play(.select)
-                        variantRaw = option.rawValue
-                    } label: {
-                        Text(option.label)
-                            .font(AppPalette.headline(11, .bold))
-                            .pulseHeadline(11)
-                            .foregroundStyle(active ? AppPalette.onAccent : AppPalette.textSecondary)
-                            .padding(.horizontal, 12)
-                            .frame(minWidth: 36, minHeight: 32)
-                            .background(Capsule().fill(active ? AppPalette.fillSuccess : Color.white.opacity(0.06)))
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Entwurf \(option.label): \(option.name)")
-                    .accessibilityAddTraits(active ? .isSelected : [])
-                }
-                Spacer(minLength: 0)
-            }
-            Text(variant.name)
-                .font(AppPalette.font(12, .semibold))
-                .foregroundStyle(AppPalette.textMuted)
+        .animation(.premium(0.4), value: mainRaw)
+        .animation(.premium(0.4), value: listRaw)
+        .sheet(isPresented: $customizing) {
+            TagesformCustomizeSheet(variantRaw: $variantRaw, mainRaw: $mainRaw, listRaw: $listRaw)
         }
     }
 
@@ -163,18 +264,37 @@ struct MetricSummaryCard: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             SectionLabel(text: "Tagesform")
-            if let dayForm {
-                Text("\(dayForm)")
+            if mainMetric != .dayForm, let form = dayForm(sleepMetrics, recoveryMetrics) {
+                Text("\(Int(form))")
                     .font(AppPalette.number(20, .bold))
                     .monospacedDigit()
                     .foregroundStyle(AppPalette.textPrimary)
                     .contentTransition(.numericText())
             }
             Spacer(minLength: 0)
+            headerButtons
+        }
+        .tourTarget(.tagesformHead)
+    }
+
+    /// ⓘ und Stift (Anpassen).
+    private var headerButtons: some View {
+        HStack(spacing: 2) {
+            Button {
+                Feedback.play(.select)
+                customizing = true
+            } label: {
+                Image(systemName: "pencil")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppPalette.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tagesform anpassen")
             InfoButton(info: .dayForm, values: dayFormInfoValues, size: 28)
                 .padding(.vertical, -8)
         }
-        .tourTarget(.tagesformHead)
     }
 
     private func pauseText(_ line: String) -> some View {
@@ -185,104 +305,85 @@ struct MetricSummaryCard: View {
             .transition(.opacity)
     }
 
-    private var briefingRow: some View {
-        FitnessBriefingRow(
-            sleep: sleepMetrics,
-            recovery: recoveryMetrics,
-            todayStrain: strainMetrics,
-            yesterdayStrain: yesterdayStrain,
-            recentRecovery: briefingRecentRecovery,
-            recentStrain: briefingRecentStrain,
-            checkIn: checkIn,
-            store: briefingStore,
-            apiKeySettings: apiKeySettings
-        )
-    }
-
-    private func deltaText(_ value: Double?, decimals: Int) -> some View {
-        Text(value.map { "\(PremiumFormat.signed($0, decimals: decimals)) zu gestern" } ?? "–")
-            .font(AppPalette.font(12, .semibold))
-            .foregroundStyle(AppPalette.textSecondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-    }
-
-    // MARK: - Entwurf A: drei Ringe
+    // MARK: - A: drei Ringe
 
     private var ringsLayout: some View {
-        VStack(spacing: 16) {
+        let side = Array(list.prefix(2))
+        return VStack(spacing: 16) {
             HStack(alignment: .center, spacing: 6) {
-                ringButton(heroID: "sleep", screen: .sleep, progress: (sleepScore ?? 0) / 100, value: sleepScore.map { "\(Int($0.rounded()))%" } ?? "–",
-                           label: "Schlaf", color: AppPalette.accentBlue, diameter: 92, delta: sleepDelta, decimals: 0)
-                ringButton(heroID: "recovery", screen: .recovery, progress: (recoveryScore ?? 0) / 100, value: recoveryScore.map { "\(Int($0.rounded()))%" } ?? "–",
-                           label: "Erholung", color: recoveryColor, diameter: 124, delta: recoveryDelta, decimals: 0)
-                ringButton(heroID: "strain", screen: .strain, progress: (strainScore ?? 0) / 21, value: text(strainScore, 1),
-                           label: "Belastung", color: AppPalette.accentCoral, diameter: 92, delta: strainDelta, decimals: 1)
+                if let left = side.first { ringButton(left, diameter: 92) }
+                ringButton(main, diameter: 124)
+                if side.count > 1 { ringButton(side[1], diameter: 92) }
             }
             .frame(maxWidth: .infinity)
-            if recoveryScore != nil {
-                PulseChip(text: "Erholung \(AppPalette.recoveryBandName(recoveryScore))", color: recoveryColor)
+            if mainMetric == .recovery, main.value != nil {
+                PulseChip(text: "Erholung \(AppPalette.recoveryBandName(main.value))", color: main.color)
             }
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func ringButton(heroID: String, screen: PremiumScreen, progress: Double, value: String, label: String,
-                            color: Color, diameter: CGFloat, delta: Double?, decimals: Int) -> some View {
-        Button { onOpen(screen) } label: {
+    private func ringButton(_ item: MetricShown, diameter: CGFloat) -> some View {
+        Button { onOpen(item.screen) } label: {
             VStack(spacing: 10) {
-                ScoreRing(progress: progress, value: value, label: label, color: color, diameter: diameter)
-                Text(delta.map { PremiumFormat.signed($0, decimals: decimals) } ?? "–")
+                ScoreRing(progress: item.fraction ?? 0, value: item.text + (item.unit == "%" ? "%" : ""),
+                          label: item.title, color: item.color, diameter: diameter)
+                Text(item.deltaText ?? "–")
                     .font(AppPalette.number(13, .semibold))
                     .foregroundStyle(AppPalette.textSecondary)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            .cardFrame("today/screen-" + heroID)
+            .modifier(OptionalCardFrame(id: item.heroID.map { "today/screen-" + $0 }))
         }
         .buttonStyle(PlayfulPressStyle())
-        .accessibilityLabel("\(label) \(value) – Details öffnen")
+        .accessibilityLabel("\(item.title) \(item.text) \(item.unit) – Details öffnen")
     }
 
-    // MARK: - Entwurf B: große Zahl + kompakte Liste
+    // MARK: - B: große Zahl + kompakte Liste
 
     private var numberListLayout: some View {
         HStack(alignment: .center, spacing: 16) {
-            Button { onOpen(.recovery) } label: {
+            Button { onOpen(main.screen) } label: {
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionLabel(text: "Erholung", size: 11)
+                    SectionLabel(text: main.title, size: 11)
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(recoveryScore.map { "\(Int($0.rounded()))" } ?? "–")
+                        Text(main.text)
                             .font(AppPalette.number(88, .bold))
                             .monospacedDigit()
-                            .foregroundStyle(recoveryScore == nil ? AppPalette.textMuted : recoveryColor)
+                            .foregroundStyle(main.value == nil ? AppPalette.textMuted : main.color)
                             .contentTransition(.numericText())
-                        Text("%")
-                            .font(AppPalette.number(28, .semibold))
-                            .foregroundStyle(Color.white.opacity(0.56))
+                        if !main.unit.isEmpty {
+                            Text(main.unit)
+                                .font(AppPalette.number(28, .semibold))
+                                .foregroundStyle(Color.white.opacity(0.56))
+                        }
                     }
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    if recoveryScore != nil {
-                        PulseChip(text: AppPalette.recoveryBandName(recoveryScore), color: recoveryColor)
+                    .minimumScaleFactor(0.5)
+                    if mainMetric == .recovery || mainMetric == .dayForm, main.value != nil {
+                        PulseChip(text: AppPalette.recoveryBandName(main.value), color: main.color)
                     }
-                    deltaText(recoveryDelta, decimals: 0)
+                    Text(main.deltaText.map { "\($0) zu gestern" } ?? "–")
+                        .font(AppPalette.font(12, .semibold))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                .cardFrame("today/screen-recovery")
+                .modifier(OptionalCardFrame(id: main.heroID.map { "today/screen-" + $0 }))
             }
             .buttonStyle(PlayfulPressStyle(scale: 0.98))
 
             VStack(spacing: 0) {
-                compactRow(heroID: "sleep", screen: .sleep, title: "Schlaf", value: text(sleepScore, 0), unit: "%",
-                           fraction: sleepScore.map { $0 / 100 }, band: nil, color: AppPalette.accentBlue)
-                Rectangle().fill(AppPalette.line).frame(height: 1)
-                compactRow(heroID: "strain", screen: .strain, title: "Belastung", value: text(strainScore, 1), unit: "/21",
-                           fraction: strainScore.map { $0 / 21 }, band: strainTarget, color: AppPalette.accentCoral)
-                Rectangle().fill(AppPalette.line).frame(height: 1)
-                compactRow(heroID: nil, screen: .recovery, title: "HRV", value: text(hrv, 0), unit: "ms",
-                           fraction: nil, band: nil, color: AppPalette.recoveryNeutral)
+                let rows = list
+                ForEach(rows.indices, id: \.self) { index in
+                    if index > 0 {
+                        Rectangle().fill(AppPalette.line).frame(height: 1)
+                    }
+                    compactRow(rows[index])
+                }
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
@@ -291,87 +392,80 @@ struct MetricSummaryCard: View {
         }
     }
 
-    private func compactRow(heroID: String?, screen: PremiumScreen, title: String, value: String, unit: String,
-                            fraction: Double?, band: ClosedRange<Double>?, color: Color) -> some View {
-        Button { onOpen(screen) } label: {
+    private func compactRow(_ item: MetricShown) -> some View {
+        Button { onOpen(item.screen) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    SectionLabel(text: title, size: 10)
+                    SectionLabel(text: item.title, size: 10)
                     Spacer(minLength: 4)
-                    Text(value)
+                    Text(item.text)
                         .font(AppPalette.number(20, .bold))
                         .monospacedDigit()
-                        .foregroundStyle(value == "–" ? AppPalette.textMuted : color)
-                    Text(unit)
+                        .foregroundStyle(item.value == nil ? AppPalette.textMuted : item.color)
+                    Text(item.unit)
                         .font(AppPalette.number(11, .semibold))
                         .foregroundStyle(Color.white.opacity(0.56))
                 }
-                if fraction != nil || band != nil {
-                    TagesformBar(fraction: fraction, band: band, color: color, height: 3)
+                if item.fraction != nil || item.band != nil {
+                    TagesformBar(fraction: item.fraction, band: item.band, color: item.color, height: 3)
                 }
             }
             .padding(.vertical, 12)
             .contentShape(Rectangle())
-            .modifier(OptionalCardFrame(id: heroID.map { "today/screen-" + $0 }))
+            .modifier(OptionalCardFrame(id: item.heroID.map { "today/screen-" + $0 }))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
-        .accessibilityLabel("\(title) \(value) \(unit) – Details öffnen")
+        .accessibilityLabel("\(item.title) \(item.text) \(item.unit) – Details öffnen")
     }
 
-    // MARK: - Entwurf C: Balken untereinander
+    // MARK: - C: Balken untereinander
 
     private var barsLayout: some View {
         VStack(spacing: 10) {
-            barRow(heroID: "recovery", screen: .recovery, title: "Erholung", value: recoveryScore.map { "\(Int($0.rounded()))" } ?? "–",
-                   unit: "%", color: recoveryColor, delta: recoveryDelta, decimals: 0) {
-                BandBar(score: recoveryScore)
-            }
-            barRow(heroID: "sleep", screen: .sleep, title: "Schlaf", value: text(sleepScore, 0),
-                   unit: "%", color: AppPalette.accentBlue, delta: sleepDelta, decimals: 0) {
-                TagesformBar(fraction: sleepScore.map { $0 / 100 }, band: nil, color: AppPalette.accentBlue, height: 8)
-            }
-            barRow(heroID: "strain", screen: .strain, title: "Belastung", value: text(strainScore, 1),
-                   unit: "von 21", color: AppPalette.accentCoral, delta: strainDelta, decimals: 1) {
-                TagesformBar(fraction: strainScore.map { $0 / 21 }, band: strainTarget, color: AppPalette.accentCoral, height: 8)
+            ForEach([main] + list, id: \.metric) { item in
+                barRow(item)
             }
         }
     }
 
-    private func barRow<Bar: View>(heroID: String, screen: PremiumScreen, title: String, value: String, unit: String,
-                                   color: Color, delta: Double?, decimals: Int, @ViewBuilder bar: () -> Bar) -> some View {
-        Button { onOpen(screen) } label: {
+    private func barRow(_ item: MetricShown) -> some View {
+        Button { onOpen(item.screen) } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    SectionLabel(text: title, size: 11)
+                    SectionLabel(text: item.title, size: 11)
                     Spacer(minLength: 8)
-                    Text(delta.map { "\(PremiumFormat.signed($0, decimals: decimals)) zu gestern" } ?? "")
+                    Text(item.deltaText.map { "\($0) zu gestern" } ?? "")
                         .font(AppPalette.font(12, .semibold))
                         .foregroundStyle(AppPalette.textSecondary)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(value)
-                        .font(AppPalette.number(44, .bold))
+                    Text(item.text)
+                        .font(AppPalette.number(item.metric == mainMetric ? 44 : 32, .bold))
                         .monospacedDigit()
-                        .foregroundStyle(value == "–" ? AppPalette.textMuted : color)
+                        .foregroundStyle(item.value == nil ? AppPalette.textMuted : item.color)
                         .contentTransition(.numericText())
-                    Text(unit)
+                    Text(item.unit)
                         .font(AppPalette.number(16, .semibold))
                         .foregroundStyle(Color.white.opacity(0.56))
                 }
-                bar()
+                if item.metric == .recovery || item.metric == .dayForm {
+                    BandBar(score: item.value)
+                } else if item.fraction != nil || item.band != nil {
+                    TagesformBar(fraction: item.fraction, band: item.band, color: item.color, height: 8)
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .cardFrame("today/screen-" + heroID)
+            .modifier(OptionalCardFrame(id: item.heroID.map { "today/screen-" + $0 }))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
-        .accessibilityLabel("\(title) \(value) \(unit) – Details öffnen")
+        .accessibilityLabel("\(item.title) \(item.text) \(item.unit) – Details öffnen")
     }
 
-    // MARK: - Original: Kopf + drei Bögen in einer Karte
+    // MARK: - Bögen: Kopf + drei Bögen in einer Karte (Original)
 
     private var originalLayout: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -380,35 +474,29 @@ struct MetricSummaryCard: View {
                     Text("Tagesform")
                         .font(AppPalette.font(24, .bold))
                         .foregroundStyle(AppPalette.fillSuccess)
-                    Text(dayForm.map { "\($0)" } ?? "–")
+                    Text(dayForm(sleepMetrics, recoveryMetrics).map { "\(Int($0))" } ?? "–")
                         .font(AppPalette.number(30, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .contentTransition(.numericText())
                 }
                 Spacer(minLength: 0)
-                InfoButton(info: .dayForm, values: dayFormInfoValues, size: 28)
-                    .padding(.vertical, -8)
+                headerButtons
             }
             .tourTarget(.tagesformHead)
 
             if let pauseLine { pauseText(pauseLine) }
 
             HStack(spacing: 8) {
-                OriginalGaugeTile(heroID: "recovery", title: "Erholung", value: recoveryScore, decimals: 0, unit: "%",
-                                  fraction: recoveryScore.map { $0 / 100 }, color: recoveryColor, delta: recoveryDelta) { onOpen(.recovery) }
-                OriginalGaugeTile(heroID: "sleep", title: "Schlaf", value: sleepScore, decimals: 0, unit: "%",
-                                  fraction: sleepScore.map { $0 / 100 }, color: AppPalette.accentBlue, delta: sleepDelta) { onOpen(.sleep) }
-                OriginalGaugeTile(heroID: "strain", title: "Belastung", value: strainScore, decimals: 1, unit: "von 21",
-                                  fraction: strainScore.map { $0 / 21 }, color: AppPalette.accentCoral, band: strainTarget,
-                                  delta: strainDelta) { onOpen(.strain) }
+                ForEach([main] + Array(list.prefix(2)), id: \.metric) { item in
+                    OriginalGaugeTile(heroID: item.heroID, title: item.title, value: item.value, text: item.text,
+                                      unit: item.unit.isEmpty ? " " : item.unit, fraction: item.fraction, color: item.color,
+                                      band: item.band, delta: item.deltaText) { onOpen(item.screen) }
+                }
             }
             .tourTarget(.tagesformGauges)
 
             StressSummaryBlock(day: stressToday) { onOpen(.stress) }
                 .cardFrame("today/screen-stress")
-
-            briefingRow
-                .tourTarget(.briefingRow)
         }
         .playfulCard()
     }
@@ -417,6 +505,161 @@ struct MetricSummaryCard: View {
         guard let today, let yesterday else { return nil }
         let factor = pow(10, Double(decimals))
         return ((today - yesterday) * factor).rounded() / factor
+    }
+}
+
+// MARK: - Anpassen
+
+/// Blatt hinter dem Stift: Layout, Hauptwert und die drei weiteren Werte.
+private struct TagesformCustomizeSheet: View {
+    @Binding var variantRaw: String
+    @Binding var mainRaw: String
+    @Binding var listRaw: String
+    @Environment(\.dismiss) private var dismiss
+
+    private var main: TagesMetric { TagesMetric(rawValue: mainRaw) ?? .recovery }
+    private var list: [TagesMetric] { TagesMetric.list(from: listRaw, main: main) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                HStack {
+                    Text("Tagesform anpassen")
+                        .font(AppPalette.headline(18, .bold))
+                        .pulseHeadline(18)
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer()
+                    Button("Fertig") { dismiss() }
+                        .buttonStyle(PulseButtonStyle(kind: .text, height: 44))
+                }
+
+                section("Layout") {
+                    VStack(spacing: 8) {
+                        ForEach(TagesformVariant.allCases) { option in
+                            choiceRow(title: option.name, detail: option.detail, selected: option.rawValue == variantRaw) {
+                                variantRaw = option.rawValue
+                            }
+                        }
+                    }
+                }
+
+                section("Hauptwert") {
+                    chips(TagesMetric.mainOptions, isSelected: { $0 == main }) { metric in
+                        mainRaw = metric.rawValue
+                        // Die Liste behält ihre Auswahl, nur ohne den neuen Hauptwert.
+                        listRaw = TagesMetric.list(from: listRaw, main: metric).map(\.rawValue).joined(separator: ",")
+                    }
+                }
+
+                section("Weitere Werte · \(list.count) von 3") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        chips(TagesMetric.allCases.filter { $0 != main }, isSelected: { list.contains($0) }) { metric in
+                            toggle(metric)
+                        }
+                        Text("Tippe einen gewählten Wert, um ihn abzuwählen, dann einen neuen. Die Reihenfolge folgt deiner Auswahl.")
+                            .font(AppPalette.font(12, .semibold))
+                            .foregroundStyle(AppPalette.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .scrollIndicators(.hidden)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(AppPalette.surface)
+        .presentationCornerRadius(AppPalette.radiusSheet)
+    }
+
+    /// Abwählen ist immer möglich (mind. ein Platz bleibt frei zum Neuwählen); Wählen nur bei freiem Platz,
+    /// sonst ersetzt der neue Wert den zuletzt gewählten.
+    private func toggle(_ metric: TagesMetric) {
+        Feedback.play(.select)
+        var current = rawList()
+        if let index = current.firstIndex(of: metric) {
+            current.remove(at: index)
+        } else if current.count < 3 {
+            current.append(metric)
+        } else {
+            current[current.count - 1] = metric
+        }
+        listRaw = current.map(\.rawValue).joined(separator: ",")
+    }
+
+    /// Gespeicherte Auswahl ohne Auffüllen (damit Abwählen sichtbar bleibt).
+    private func rawList() -> [TagesMetric] {
+        var result: [TagesMetric] = []
+        for part in listRaw.split(separator: ",") {
+            if let metric = TagesMetric(rawValue: String(part)), metric != main, !result.contains(metric) {
+                result.append(metric)
+            }
+        }
+        return Array(result.prefix(3))
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionLabel(text: title)
+            content()
+        }
+    }
+
+    private func choiceRow(title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            Feedback.play(.select)
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppPalette.font(15, .bold))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Text(detail)
+                        .font(AppPalette.font(12.5, .semibold))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(selected ? AppPalette.fillSuccess : AppPalette.textMuted)
+            }
+            .padding(14)
+            .background(selected ? AppPalette.surfaceAlt : Color.white.opacity(0.03),
+                        in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+                .strokeBorder(selected ? AppPalette.fillSuccess.opacity(0.5) : AppPalette.line, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func chips(_ metrics: [TagesMetric], isSelected: @escaping (TagesMetric) -> Bool,
+                       action: @escaping (TagesMetric) -> Void) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], alignment: .leading, spacing: 8) {
+            ForEach(metrics) { metric in
+                let selected = isSelected(metric)
+                Button { action(metric) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: metric.icon)
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(metric.title)
+                            .font(AppPalette.font(13, .bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(selected ? AppPalette.onAccent : AppPalette.textPrimary)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(Capsule().fill(selected ? AppPalette.fillSuccess : Color.white.opacity(0.06)))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
     }
 }
 
@@ -449,18 +692,18 @@ private struct TagesformBar: View {
     }
 }
 
-/// Bogen-Kachel des Original-Layouts: 86-pt-Bogen, Wert in der Mitte, Name und Veränderung darunter.
+/// Bogen-Kachel des Bögen-Layouts: 86-pt-Bogen, Wert in der Mitte, Name und Veränderung darunter.
 private struct OriginalGaugeTile: View {
     /// `PremiumScreen.id` der Zielseite – Schlüssel für den Karten-Rahmen ("Karte wird Seite", Teil 12).
-    let heroID: String
+    let heroID: String?
     let title: String
     let value: Double?
-    let decimals: Int
+    let text: String
     let unit: String
     let fraction: Double?
     let color: Color
     var band: ClosedRange<Double>? = nil
-    let delta: Double?
+    let delta: String?
     let action: () -> Void
 
     var body: some View {
@@ -470,11 +713,12 @@ private struct OriginalGaugeTile: View {
                     ArcGauge(fraction: fraction, color: color, lineWidth: 6, band: band, inset: 7)
                         .frame(width: 86, height: 86)
                     VStack(spacing: 0) {
-                        AnimatedNumber(value: value, decimals: decimals)
+                        Text(text)
                             .font(AppPalette.number(22, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .foregroundStyle(value == nil ? AppPalette.textMuted : AppPalette.textPrimary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.6)
+                            .contentTransition(.numericText())
                         Text(unit)
                             .font(AppPalette.font(10, .semibold))
                             .foregroundStyle(AppPalette.textMuted)
@@ -486,25 +730,18 @@ private struct OriginalGaugeTile: View {
                     .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Group {
-                    if let delta {
-                        Text(PremiumFormat.signed(delta, decimals: decimals))
-                            .foregroundStyle(color)
-                    } else {
-                        Text("–")
-                            .foregroundStyle(AppPalette.textMuted)
-                    }
-                }
-                .font(AppPalette.number(12, .semibold))
+                Text(delta ?? "–")
+                    .font(AppPalette.number(12, .semibold))
+                    .foregroundStyle(delta == nil ? AppPalette.textMuted : color)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .subTile(padding: 0, cornerRadius: AppPalette.radiusCard)
             .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .cardFrame("today/screen-" + heroID)
+            .modifier(OptionalCardFrame(id: heroID.map { "today/screen-" + $0 }))
         }
         .buttonStyle(PlayfulPressStyle())
-        .accessibilityLabel("\(title) \(value.map { PremiumFormat.fix($0, decimals) } ?? "keine Daten") – Details öffnen")
+        .accessibilityLabel("\(title) \(text) – Details öffnen")
     }
 }
 

@@ -34,14 +34,11 @@ struct TourStation {
 
     static let all: [TourStation] = [
         TourStation(target: .tagesformHead, title: "Deine Tagesform",
-                    text: "Erholung, Schlaf und Belastung auf einen Blick. Die Zahl oben fasst alles zusammen.",
+                    text: "Deine wichtigsten Werte auf einen Blick. Mit dem Stift wählst du Layout, Hauptwert und Liste.",
                     accent: AppPalette.fillSuccess, radius: 26),
         TourStation(target: .tagesformGauges, title: "Tippen für Details",
-                    text: "Jeder Bogen führt zu seiner Detailseite – mit Verlauf, Faktoren und Tipps.",
+                    text: "Jeder Wert führt zu seiner Detailseite – mit Verlauf, Faktoren und Tipps.",
                     accent: AppPalette.accentBlue, radius: 24),
-        TourStation(target: .briefingRow, title: "AyriAI, dein Coach",
-                    text: "Das Briefing fasst deinen Tag zusammen. Morgens führt dich AyriAI durch die wichtigsten Werte.",
-                    accent: AppPalette.lilac, radius: 18),
         TourStation(target: .homeRail, title: "Deine Bereiche",
                     text: "Darunter folgen deine Bereiche. Halte eine Karte gedrückt, um Reihenfolge und Auswahl der Startseite anzupassen.",
                     accent: AppPalette.age, radius: 16),

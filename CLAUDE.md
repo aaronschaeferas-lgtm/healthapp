@@ -90,6 +90,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Alle [ENTSCHEIDUNG]-Vorschläge sind freigegeben. Erledigt: Etappe 0 (Konzept), 1 (Fundament),
   2 (Heute + Detailseiten: `PulseSectionScroll` statt Fokus-Spur auf Heute und in `PremiumFocusScaffold`,
   Erholungs-Ring als Held in `MetricSummaryCard`, Schlafphasen-Farben `AppPalette.sleep*`).
+  Tagesform anpassbar (Stift-Knopf → Blatt): Layout `TagesformVariant` (Standard B „Zahl + Liste“, dazu A Ringe,
+  C Balken, Bögen), Hauptwert und drei Listenwerte `TagesMetric` (UserDefaults `hm.tagesform.*`); Briefing-Zeile
+  aus der Tagesform entfernt (Tour-Station ebenfalls).
   Nächste: Etappe 3 (Training-Tab, Ziel-Seiten, Setup, Zusammenfassung). Die übrigen `FocusStackView`-Seiten
   (Training-Tab, Planer, AyriAge, Detailansichten) je Etappe auf `PulseSectionScroll` umstellen.
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,

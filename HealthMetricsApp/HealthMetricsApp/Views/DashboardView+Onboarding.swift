@@ -58,10 +58,9 @@ extension DashboardView {
         withAnimation(.easeOut(duration: 0.35)) { onboarding = stage }
     }
 
-    /// Station öffnen: Startseite sichtbar, Stationen 1–3 setzen den Fokus auf die Tagesform (wo auch immer
-    /// sie in der eigenen Reihenfolge steht), Station 4 zeigt kurz das Prinzip der Leiste (springt zum
-    /// nächsten Bereich und zurück), Station 5 den AyriAge-Bereich; danach die Tabs und (Teil 22) die Leiste
-    /// "Als Nächstes".
+    /// Station öffnen: Startseite sichtbar, die Tagesform-Stationen scrollen zur Tagesform (wo auch immer sie in
+    /// der eigenen Reihenfolge steht), die Bereichs-Station springt kurz zum nächsten Bereich und zurück, die
+    /// AyriAge-Station zum AyriAge-Bereich; danach die Tabs und (Teil 22) die Leiste "Als Nächstes".
     func goToStation(_ index: Int) {
         if tab != .today { tabRaw = RootTab.today.rawValue }
         if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
@@ -69,7 +68,8 @@ extension DashboardView {
         if layoutEditing { withAnimation(.easeOut(duration: 0.2)) { editingLayout = nil } }
         let order = layouts.homeOrder
         let home = order.firstIndex(of: .tagesform) ?? 0
-        if index <= 2 {
+        let target = TourStation.all.indices.contains(index) ? TourStation.all[index].target : nil
+        if target == .tagesformHead || target == .tagesformGauges {
             if home == 0 { homeResetToken += 1 } else { homeJump.go(to: home) }
         }
         // Teil 21: Station 5 zeigt den AyriAge-Bereich der Startseite (falls eingeblendet).
@@ -78,13 +78,13 @@ extension DashboardView {
             if age == 0 { homeResetToken += 1 } else { homeJump.go(to: age) }
         }
         setOnboarding(.station(index))
-        guard index == 3, order.count > 1 else { return }
+        guard target == .homeRail, order.count > 1 else { return }
         let other = home + 1 < order.count ? home + 1 : home - 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            guard onboarding == .station(3) else { return }
+            guard onboarding == .station(index) else { return }
             homeJump.go(to: other)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
-                guard onboarding == .station(3) else { return }
+                guard onboarding == .station(index) else { return }
                 homeJump.go(to: home)
             }
         }
