@@ -100,17 +100,17 @@ targets:
         BGTaskSchedulerPermittedIdentifiers:
           - hm.trainingDetection.refresh
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
-        # Manrope (Premium-Update) – die Dateien liegen in HealthMetricsApp/Resources/Fonts und landen als
-        # Ressourcen im App-Bundle; ohne diese Liste kennt iOS die Schrift nicht und `Font.custom` fiele
-        # stillschweigend auf die Systemschrift zurück.
+        # Pulse-Schriften: Montserrat (Wörter) und Barlow (Zahlen) – die Dateien liegen in
+        # HealthMetricsApp/Resources/Fonts und landen als Ressourcen im App-Bundle; ohne diese Liste kennt iOS
+        # die Schrift nicht und `Font.custom` fiele stillschweigend auf die Systemschrift zurück.
         UIAppFonts:
-          - Manrope-ExtraLight.ttf
-          - Manrope-Light.ttf
-          - Manrope-Regular.ttf
-          - Manrope-Medium.ttf
-          - Manrope-SemiBold.ttf
-          - Manrope-Bold.ttf
-          - Manrope-ExtraBold.ttf
+          - Montserrat-Medium.ttf
+          - Montserrat-SemiBold.ttf
+          - Montserrat-Bold.ttf
+          - Montserrat-ExtraBold.ttf
+          - Barlow-Medium.ttf
+          - Barlow-SemiBold.ttf
+          - Barlow-Bold.ttf
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
         # Redirect-Ziel für den Google-OAuth-Login (Google Health API), siehe GoogleHealthAuthManager.

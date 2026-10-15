@@ -43,16 +43,8 @@ enum WorkoutType: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    /// Kraft grün, Schwimmen/Mobility blau, HIIT rot, Sonstiges grau, Laufen/Rad/Gehen orange (Teil 14).
-    var color: Color {
-        switch self {
-        case .kraft: return AppPalette.fillSuccess
-        case .yoga, .schwimmen: return AppPalette.accentBlue
-        case .hiit: return AppPalette.accentRed
-        case .sonst: return AppPalette.textSecondary
-        default: return AppPalette.accentCoral
-        }
-    }
+    /// Pulse: Training ist Belastung – alle Arten in Belastungsblau, Unterscheidung über Icon und Name.
+    var color: Color { AppPalette.accentCoral }
 
     /// Übungen/Sätze statt Distanz/Herzfrequenz.
     var isStrength: Bool { self == .kraft }

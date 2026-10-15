@@ -34,9 +34,8 @@ enum GoalKind: String, Codable, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .run: return AppPalette.accentCoral
-        case .strength: return AppPalette.fillSuccess
-        case .custom: return AppPalette.lilac
+        case .run, .strength: return AppPalette.accentCoral
+        case .custom: return AppPalette.textPrimary
         }
     }
 }
@@ -56,10 +55,10 @@ enum GoalPhase: String, Codable, CaseIterable {
 
     var color: Color {
         switch self {
-        case .build: return AppPalette.accentBlue
-        case .develop: return AppPalette.fillSuccess
+        case .build: return Color.white.opacity(0.4)
+        case .develop: return AppPalette.recoveryNeutral
         case .specific: return AppPalette.accentCoral
-        case .taper: return AppPalette.age
+        case .taper: return AppPalette.textPrimary
         }
     }
 
@@ -109,11 +108,9 @@ struct GoalPlanSession: Codable, Identifiable, Equatable {
 
     static func color(kind: String) -> Color {
         switch kind {
-        case "interval", "tempo": return AppPalette.fillSuccess
-        case "long": return AppPalette.accentCoral
-        case "test", "race": return AppPalette.gold
-        case "strength": return AppPalette.fillSuccess
-        default: return AppPalette.accentBlue
+        // Pulse: alles Training in Belastungsblau, Test und Wettkampf heben sich in Weiß ab.
+        case "test", "race": return AppPalette.textPrimary
+        default: return AppPalette.accentCoral
         }
     }
 

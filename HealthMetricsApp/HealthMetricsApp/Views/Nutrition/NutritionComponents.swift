@@ -3,13 +3,14 @@ import SwiftUI
 // Teil 16 · Bausteine der Ernährungsseiten: Farben, Ringe, Makro-Balken, Tagesleiste, Energie-Rechnung.
 
 enum NutritionPalette {
-    static let accent = AppPalette.accentCoral
-    static let protein = AppPalette.fillSuccess
-    static let carbs = AppPalette.age
-    static let fat = Color(hex: "#F59A8F")
+    // Pulse: Kalorien-Fortschritt Teal, Makros weiß in drei Deckkraft-Stufen (keine eigenen Datenfarben).
+    static let accent = AppPalette.fillSuccess
+    static let protein = Color.white
+    static let carbs = Color.white.opacity(0.7)
+    static let fat = Color.white.opacity(0.45)
     static let over = AppPalette.accentRed
-    /// Bernstein für Schätzungen von AyriAI.
-    static let estimate = Color(hex: "#F5C84C")
+    /// Schätzungen von AyriAI.
+    static let estimate = AppPalette.gold
 }
 
 /// Grundumsatz (Mifflin-St Jeor) und Verbrauch.

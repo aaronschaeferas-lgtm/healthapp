@@ -14,79 +14,112 @@ extension Color {
     }
 }
 
-/// Zentrale Design-Token-Sammlung – EIN einziges, festes dunkles Design. Seit dem Premium-Update
-/// (siehe `CLAUDE_CODE_BRIEFING.md` im Handoff-Paket) mit den dort festgelegten Tokens: fast schwarzer
-/// Grund (#08080B), leicht aufgehellte Glas-Karten statt Material-Blur, Manrope als Schrift, große
-/// Zahlen dünn statt fett und genau EINE Farbe pro Kennzahl (Erholung grün, Schlaf blau, Belastung
-/// coral, Stress lila).
+/// Zentrale Design-Token-Sammlung – EIN festes dunkles Design nach dem **Pulse Design System**
+/// (`design/PULSE_UMBAU.md`): dunkler Verlauf `#283339 → #101518`, Flächen `#182025`/`#222C32`, keine
+/// Schatten, Farbe = Bedeutung (Teal = Aktion/positiv, Erholung nur in drei Bändern, Belastung Blau, Schlaf
+/// Schlaf-Blau), Montserrat für Wörter und Barlow für Zahlen.
 ///
-/// Lebt bewusst hier (statt z.B. in `Models/`), weil diese Datei als einzige der Design-Tokens in BEIDE
-/// Xcode-Targets eingebunden ist (App + `HealthWidgets`, siehe project.yml) – die Live-Aktivitäten
-/// (laufen im `HealthWidgets`-Prozess) zeichnen sich ebenfalls mit diesen Farben. Die Manrope-Dateien
-/// liegen nur im App-Bundle; im Widget-Prozess fällt `Font.custom` automatisch auf die Systemschrift
-/// zurück (Widgets/Live Activity sind laut Briefing nicht Teil des Updates).
+/// Die Namen stammen noch aus dem Premium-Update (z. B. `accentCoral` = Belastung), damit alle Stellen die
+/// neuen Werte ohne Umbenennung übernehmen. Lebt bewusst hier, weil diese Datei als einzige der
+/// Design-Tokens in BEIDE Xcode-Targets eingebunden ist (App + `HealthWidgets`, siehe project.yml); im
+/// Widget-Prozess fällt `Font.custom` automatisch auf die Systemschrift zurück.
 enum AppPalette {
     // MARK: - Flächen
 
-    static let bgApp = Color(hex: "#08080B")
-    static let surface = Color(hex: "#14141C")
-    static let surfaceAlt = Color(hex: "#1C1C26")
-    static let surfaceAltHover = Color(hex: "#24242F")
-    static let tabTrackBg = Color(hex: "#16161F")
+    /// Unteres Ende des Hintergrund-Verlaufs (auch Grundfarbe, wo kein Verlauf möglich ist).
+    static let bgApp = Color(hex: "#101518")
+    /// Oberes Ende des Hintergrund-Verlaufs.
+    static let bgTop = Color(hex: "#283339")
+    /// Standard-Hintergrund jedes Screens: 180°, oben hell nach unten dunkel.
+    static var bgGradient: LinearGradient {
+        LinearGradient(colors: [bgTop, bgApp], startPoint: .top, endPoint: .bottom)
+    }
+    /// Surface 1: Karten, Listen.
+    static let surface = Color(hex: "#182025")
+    /// Surface 2: Inputs, gedrückte Zustände, innere Kacheln.
+    static let surfaceAlt = Color(hex: "#222C32")
+    static let surfaceAltHover = Color(hex: "#2A353C")
+    static let tabTrackBg = Color(hex: "#182025")
 
     // MARK: - Tinte & Text
 
-    /// Nur noch die Rolle "Umrandung/Flächen-Tönung" (ein dünner, halbtransparenter weißer Überzug) –
-    /// Text hat mit `textPrimary` eine eigene, unabhängige Farbe.
+    /// Rolle "Umrandung/Flächen-Tönung" (dünner, halbtransparenter weißer Überzug).
     static let ink = Color.white.opacity(0.14)
-    static let textPrimary = Color(hex: "#F4F4F6")
-    /// Sekundärtext, Labels.
-    static let textSecondary = Color(hex: "#A9A9B6")
-    /// Achsen, Einheiten – bewusst nicht dunkler (Kontrast ≥ 4.5:1 auf dem App-Hintergrund).
-    static let textMuted = Color(hex: "#8A8A98")
+    static let textPrimary = Color.white
+    /// Sekundärtext, Labels (64 %).
+    static let textSecondary = Color.white.opacity(0.64)
+    /// Tertiär: Achsen, Einheiten (50 %).
+    static let textMuted = Color.white.opacity(0.5)
 
     /// Weiche Umrandung für sekundäre/inaktive Elemente (Inputs, inaktive Chips).
     static let border = Color.white.opacity(0.10)
     static let borderAccent = border
     /// Farbe für gestrichelte Trennlinien innerhalb von Listen.
     static let dashedDivider = Color.white.opacity(0.08)
-    /// Kartenrand (`--line`) und leichte Flächen-Tönung (`--fill`) aus dem Premium-Briefing.
-    static let line = Color.white.opacity(0.075)
-    static let fill = Color.white.opacity(0.06)
+    /// Feine 1-px-Linie (Karten, Trenner) und leichte Flächen-Tönung.
+    static let line = Color.white.opacity(0.08)
+    static let fill = Color.white.opacity(0.05)
 
-    // MARK: - Funktional & Akzent
-    // Die drei Haupt-Akzentfarben (Grün/Blau/Orange) jeweils als hell/dunkel-Paar. Seit dem Premium-Update
-    // sind Balken einfarbig (kein Verlauf mehr) – die dunklen Töne bleiben für bestehende Stellen erhalten.
+    // MARK: - Funktional & Akzent (Pulse: Farbe = Bedeutung)
 
     static let fillControl = Color.white.opacity(0.08)
 
-    /// Erholung, positiv, Primär-CTA.
-    static let fillSuccess = Color(hex: "#5CF0C0")
-    static let fillSuccessDark = Color(hex: "#1F9C74")
+    /// Teal: Calls to Action, Highlights, positive Bewertungen, Schlafbedarf. Text darauf schwarz.
+    static let fillSuccess = Color(hex: "#00F19F")
+    static let fillSuccessDark = Color(hex: "#00B377")
+    /// Schrift auf Teal.
+    static let onAccent = Color.black
 
-    /// Schlaf, "über Normal (gut)".
-    static let accentBlue = Color(hex: "#8FD4FF")
-    static let accentBlueDark = Color(hex: "#4A87C4")
+    /// Schlaf.
+    static let accentBlue = Color(hex: "#7BA1BB")
+    static let accentBlueDark = Color(hex: "#56798F")
 
-    /// Belastung.
-    static let accentCoral = Color(hex: "#FDB27E")
-    static let accentCoralDark = Color(hex: "#D9702E")
+    /// Belastung, Aktivität, Training.
+    static let accentCoral = Color(hex: "#0093E7")
+    static let accentCoralDark = Color(hex: "#006BAA")
 
-    /// Warnung, Zone 5, "über Normal (schlecht)" – eigenständig von `accentCoral`/`danger`.
-    static let accentRed = Color(hex: "#FF7A7A")
-    static let accentRedDark = Color(hex: "#D64545")
+    /// Erholung niedrig, Warnung, Fehler, Zone 5 – sparsam.
+    static let accentRed = Color(hex: "#FF0026")
+    static let accentRedDark = Color(hex: "#C4001D")
 
-    /// Stress (neu mit dem Premium-Update), außerdem REM-Schlaf.
-    static let lilac = Color(hex: "#B79CF0")
+    /// Stress und REM-Schlaf (einzige Zusatz-Datenfarbe außerhalb von Pulse).
+    static let lilac = Color(hex: "#A58BD9")
 
-    /// Körperalter (Champagner, Teil 3).
-    static let age = Color(hex: "#F2D492")
+    /// "Mittel" (bis zum AyriAge-Umbau auch AyriAge).
+    static let age = Color(hex: "#FFDE00")
 
-    /// Neutral-negativ, mittlere Zone.
-    static let gold = Color(hex: "#E8B84B")
-    static let yellow = Color(hex: "#F5C84C")
-    /// Früher ein eigenes Violett – jetzt identisch mit `lilac`, damit REM/Stress überall gleich aussehen.
+    /// Erholung mittel, neutral-negativ.
+    static let gold = Color(hex: "#FFDE00")
+    static let yellow = Color(hex: "#FFDE00")
     static var purple: Color { lilac }
+
+    // MARK: Erholung – nur diese drei Bänder
+
+    static let recoveryHigh = Color(hex: "#16EC06")
+    static let recoveryMedium = Color(hex: "#FFDE00")
+    static let recoveryLow = Color(hex: "#FF0026")
+    /// Erholungsdaten ohne Bewertung (z. B. HRV-Verlauf).
+    static let recoveryNeutral = Color(hex: "#67AEE6")
+
+    /// Bandfarbe zum Erholungswert (0–100): ab 67 hoch, ab 34 mittel, sonst niedrig.
+    static func recoveryBand(_ score: Double?) -> Color {
+        guard let score else { return recoveryNeutral }
+        if score >= 67 { return recoveryHigh }
+        if score >= 34 { return recoveryMedium }
+        return recoveryLow
+    }
+
+    /// "Hoch", "Mittel", "Niedrig".
+    static func recoveryBandName(_ score: Double?) -> String {
+        guard let score else { return "Offen" }
+        if score >= 67 { return "Hoch" }
+        if score >= 34 { return "Mittel" }
+        return "Niedrig"
+    }
+
+    /// Puls-Zonen 1–5: kalt = locker, warm = hart.
+    static let zoneColors: [Color] = [Color.white.opacity(0.4), Color(hex: "#67AEE6"), Color(hex: "#0093E7"),
+                                      Color(hex: "#FFDE00"), Color(hex: "#FF0026")]
 
     static var danger: Color { accentCoral }
     static var blue: Color { accentBlue }
@@ -129,11 +162,14 @@ enum AppPalette {
 
     // MARK: - Form
 
-    static let radiusCard: CGFloat = 28
-    static let radiusInner: CGFloat = 20
-    /// Innere Kacheln/Zeilen (`.subTile()`).
-    static let radiusSub: CGFloat = 18
-    static let radiusItem: CGFloat = 16
+    /// Karten.
+    static let radiusCard: CGFloat = 16
+    static let radiusInner: CGFloat = 16
+    /// Innere Kacheln/Zeilen (`.subTile()`), Inputs.
+    static let radiusSub: CGFloat = 8
+    static let radiusItem: CGFloat = 8
+    /// Sheets, Modals.
+    static let radiusSheet: CGFloat = 24
     static let radiusPill: CGFloat = 999
 
     static let borderWidthCard: CGFloat = 1
@@ -141,12 +177,23 @@ enum AppPalette {
     static let borderWidthThin: CGFloat = 0.75
 
     // MARK: - Typografie
-    // Manrope (Resources/Fonts, per UIAppFonts registriert) in sieben festen Schnitten. `fixedSize`,
-    // damit sich die Größen wie bisher mit `.system(size:)` NICHT mit der dynamischen Schriftgröße
-    // verändern (das Layout ist auf feste Größen ausgelegt).
+    // Montserrat (Wörter) und Barlow (Zahlen) aus Resources/Fonts, per UIAppFonts registriert. `fixedSize`,
+    // damit sich die Größen NICHT mit der dynamischen Schriftgröße verändern (Layout mit festen Größen).
 
+    /// Wörter in Montserrat. Übergang: Größen ab 34 pt sind fast immer große Zahlen und gehen an Barlow.
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .custom(manropeName(for: weight), fixedSize: size)
+        if size >= 34 { return number(size, .bold) }
+        return .custom(montserratName(for: weight), fixedSize: size)
+    }
+
+    /// Zahlen in Barlow (Score 96 · 56 · 32 · 20, jeweils Bold).
+    static func number(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        .custom(barlowName(for: weight), fixedSize: size)
+    }
+
+    /// Überschrift in Montserrat (Versalien und +10 % Laufweite über `.pulseHeadline(size)`).
+    static func headline(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        .custom(montserratName(for: weight), fixedSize: size)
     }
 
     static func display(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
@@ -156,23 +203,27 @@ enum AppPalette {
         font(size, weight)
     }
 
-    /// `.heavy`/`.black` werden bewusst eine Stufe leichter abgebildet: große Zahlen dünn statt fett.
-    private static func manropeName(for weight: Font.Weight) -> String {
+    /// Pulse nutzt Montserrat 500–800: dünne Schnitte werden zu Medium.
+    private static func montserratName(for weight: Font.Weight) -> String {
         switch weight {
-        case .ultraLight, .thin: return "Manrope-ExtraLight"
-        case .light: return "Manrope-Light"
-        case .medium: return "Manrope-Medium"
-        case .semibold: return "Manrope-SemiBold"
-        case .bold, .heavy: return "Manrope-Bold"
-        case .black: return "Manrope-ExtraBold"
-        default: return "Manrope-Regular"
+        case .semibold: return "Montserrat-SemiBold"
+        case .bold: return "Montserrat-Bold"
+        case .heavy, .black: return "Montserrat-ExtraBold"
+        default: return "Montserrat-Medium"
+        }
+    }
+
+    private static func barlowName(for weight: Font.Weight) -> String {
+        switch weight {
+        case .semibold: return "Barlow-SemiBold"
+        case .bold, .heavy, .black: return "Barlow-Bold"
+        default: return "Barlow-Medium"
         }
     }
 }
 
-/// Der zentrale Karten-Baustein (`.card` aus dem Briefing): Radius 28, leicht aufgehellte Fläche
-/// (Verlauf weiß 6 % → 2,2 %), 1-pt-Rand mit etwas hellerer Oberkante (statt der früheren harten,
-/// hellen Kante) und ein weicher, nach unten versetzter Schatten.
+/// Der zentrale Karten-Baustein: Surface 1, Radius 16, feine 1-px-Linie – keine Schatten (Pulse: Tiefe nur
+/// über hellere Flächen und Linie). `shadowOffset` bleibt nur für bestehende Aufrufe.
 struct PlayfulCardStyle: ViewModifier {
     var padding: CGFloat = 20
     var cornerRadius: CGFloat = AppPalette.radiusCard
@@ -182,32 +233,12 @@ struct PlayfulCardStyle: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .padding(padding)
-            .background {
-                shape
-                    .fill(AppPalette.bgApp.opacity(0.55))
-                    .overlay(
-                        shape.fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.06), Color.white.opacity(0.022)],
-                                startPoint: .top, endPoint: .bottom
-                            )
-                        )
-                    )
-                    .shadow(color: .black.opacity(0.55), radius: 20, x: 0, y: 18)
-            }
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.14), AppPalette.line, AppPalette.line],
-                        startPoint: .top, endPoint: .bottom
-                    ),
-                    lineWidth: AppPalette.borderWidthCard
-                )
-            )
+            .background(AppPalette.surface, in: shape)
+            .overlay(shape.strokeBorder(AppPalette.line, lineWidth: AppPalette.borderWidthCard))
     }
 }
 
-/// Innere Kachel/Zeile (`.sub` aus dem Briefing): Radius 18, weiß 3,5 %, Rand weiß 6 %.
+/// Innere Kachel/Zeile: weiß 4 % mit 1-px-Linie, Radius 8.
 struct SubTileStyle: ViewModifier {
     var padding: CGFloat = 14
     var cornerRadius: CGFloat = AppPalette.radiusSub
@@ -216,8 +247,20 @@ struct SubTileStyle: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .padding(padding)
-            .background(Color.white.opacity(0.035), in: shape)
-            .overlay(shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: shape)
+            .overlay(shape.strokeBorder(AppPalette.line, lineWidth: 1))
+    }
+}
+
+/// Pulse-Überschrift: Versalien mit Laufweite (+10 %, Labels +15 %).
+struct PulseHeadlineStyle: ViewModifier {
+    let size: CGFloat
+    var tracking: CGFloat = 0.1
+
+    func body(content: Content) -> some View {
+        content
+            .textCase(.uppercase)
+            .tracking(size * tracking)
     }
 }
 
@@ -228,6 +271,11 @@ extension View {
 
     func subTile(padding: CGFloat = 14, cornerRadius: CGFloat = AppPalette.radiusSub) -> some View {
         modifier(SubTileStyle(padding: padding, cornerRadius: cornerRadius))
+    }
+
+    /// Versalien + Laufweite für Überschriften (`size` = Schriftgröße, `tracking` 0,1 bzw. 0,15 für Labels).
+    func pulseHeadline(_ size: CGFloat, tracking: CGFloat = 0.1) -> some View {
+        modifier(PulseHeadlineStyle(size: size, tracking: tracking))
     }
 }
 

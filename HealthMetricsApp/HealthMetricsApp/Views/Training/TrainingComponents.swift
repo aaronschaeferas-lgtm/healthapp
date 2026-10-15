@@ -4,7 +4,7 @@ import UIKit
 /// Gemeinsame Bausteine der Trainingsansichten (Teil 14).
 enum TrainingStyle {
     /// Zonenfarben und -namen wie in der Workout-Detailansicht (50/60/70/80/90 % der Max-HF).
-    static let zoneColors: [Color] = ["#8FA6F0", "#8FD4FF", "#5CF0C0", "#FDB27E", "#F59A8F"].map { Color(hex: $0) }
+    static let zoneColors: [Color] = AppPalette.zoneColors
     static let zoneNames = ["Regeneration", "Grundlage", "Aerob", "Schwelle", "Maximal"]
 
     static func zoneColor(_ index: Int?) -> Color {

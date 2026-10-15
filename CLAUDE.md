@@ -54,6 +54,12 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 - Wochenplanung: `Models/WeekPlan.swift`, `Services/WeekPlanner.swift`, `Views/Premium/WeekPlan/*`.
 - Ernährung (Teil 16): `Services/NutritionAI.swift`, `Models/Nutrition/*`.
 - Einstellungen: `Views/Premium/Settings/AppSettingsView.swift`, Werte in `Models/AppSettings.swift`.
+- **Design (Pulse):** Tokens in `Utilities/AppPalette.swift` (alte Namen, neue Werte: `fillSuccess` = Teal/Aktion,
+  `accentCoral` = Belastungsblau, `accentBlue` = Schlaf, `recoveryBand(score)` für Erholung, `zoneColors`),
+  Schrift `AppPalette.font` (Montserrat; ab 34 pt automatisch Barlow), `AppPalette.number` (Barlow),
+  `.pulseHeadline(size)` (Versalien + Laufweite). Bausteine `Views/Components/Pulse/PulseComponents.swift`
+  (`PulseButtonStyle`, `SectionLabel`, `PulseHeader`, `PulseNumber`, `ScoreRing`, `PulseChip`, `PulseSegment`,
+  `StatTile`, `PulseListRow`, `BandBar`, `DataSourceLine`). Hintergrund `ScreenGlow` = Pulse-Verlauf.
 
 ## KI (AyriAI)
 
@@ -81,6 +87,7 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.
-  Stand: Etappe 0 (Konzept) wartet auf Freigabe der [ENTSCHEIDUNG]-Punkte.
+  Alle [ENTSCHEIDUNG]-Vorschläge sind freigegeben. Erledigt: Etappe 0 (Konzept), Etappe 1 (Fundament).
+  Nächste: Etappe 2 (Heute + Detailseiten).
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

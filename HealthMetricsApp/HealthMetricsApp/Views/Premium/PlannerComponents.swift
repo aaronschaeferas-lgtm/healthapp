@@ -27,14 +27,8 @@ enum RootTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Farbe des aktiven Icons: Heute `ink`, Training `mint`, Ernährung `peach`.
-    var accent: Color {
-        switch self {
-        case .today: return AppPalette.textPrimary
-        case .training: return AppPalette.fillSuccess
-        case .nutrition: return NutritionPalette.accent
-        }
-    }
+    /// Farbe des aktiven Tabs: Pulse – Interaktion immer Teal.
+    var accent: Color { AppPalette.fillSuccess }
 
     var tourTarget: TourTarget? {
         switch self {
@@ -45,7 +39,7 @@ enum RootTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// Schwebende Leiste unten (300 × 64, Radius 32): die helle Fläche gleitet zum aktiven Tab (350 ms),
+/// Schwebende Leiste unten (300 × 64, Pill): aktiver Tab in Teal mit Versal-Label, eine leichte Fläche gleitet mit (350 ms),
 /// roter Punkt als Hinweis (Training: erkannte Einheit wartet).
 struct RootTabBar: View {
     let selection: RootTab
@@ -77,8 +71,9 @@ struct RootTabBar: View {
                                 }
                             }
                         Text(tab.title)
-                            .font(AppPalette.font(10.5, isActive ? .bold : .semibold))
-                            .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textMuted)
+                            .font(AppPalette.headline(10, .bold))
+                            .pulseHeadline(10)
+                            .foregroundStyle(isActive ? tab.accent : AppPalette.textMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                     }
@@ -87,7 +82,7 @@ struct RootTabBar: View {
                     .background {
                         if isActive {
                             Capsule()
-                                .fill(Color.white.opacity(0.1))
+                                .fill(Color.white.opacity(0.06))
                                 .matchedGeometryEffect(id: "tab", in: highlight)
                         }
                     }
@@ -103,9 +98,9 @@ struct RootTabBar: View {
         .frame(width: 300, height: 64)
         // Feste, fast deckende Fläche statt Milchglas: das Material lag zu 78 % unter dieser Farbe, musste
         // aber bei jedem Scroll-Bild live neu weichgezeichnet werden.
-        .background(Capsule().fill(Color(red: 20 / 255, green: 20 / 255, blue: 27 / 255).opacity(0.95)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-        .shadow(color: .black.opacity(0.7), radius: 24, y: 16)
+        // Pulse: Surface 1 mit feiner Linie, keine Schatten.
+        .background(Capsule().fill(AppPalette.surface.opacity(0.97)))
+        .overlay(Capsule().strokeBorder(AppPalette.border, lineWidth: 1))
         // Mit "Bewegung reduzieren" springt die Markierung ohne Gleiten.
         .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.35), value: selection)
         .animation(.easeOut(duration: 0.25), value: badges)
