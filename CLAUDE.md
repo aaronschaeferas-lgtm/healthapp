@@ -1,0 +1,88 @@
+# Vela Health – Arbeitsregeln und Übergabe
+
+SwiftUI-App „Vela Health“ (Bundle/Target heißt weiter `HealthMetricsApp`) im Ordner `HealthMetricsApp/`.
+Gesundheits- und Fitness-App im WHOOP-Stil mit Planer, Training, Ernährung und dem KI-Coach „AyriAI“.
+Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann loslegen.
+
+## Feste Regeln
+
+- **Antworten immer auf Deutsch**, kurz und klar.
+- **Immer die iOS-App bauen** (SwiftUI) – keine HTML-Prototypen.
+- **Nach jeder Aufgabe/Etappe committen und pushen** auf `claude/ios-health-whoop-metrics-flwyzp`
+  (`git push -u origin claude/ios-health-whoop-metrics-flwyzp`). **Keinen Pull Request** anlegen.
+- Commit-Nachrichten auf Deutsch, enden mit den Attributionszeilen aus dem System-Hinweis der Sitzung.
+- **Keine Modellbezeichnungen** (z. B. Claude-Modellnamen) in Code-Kommentaren oder Commits – Ausnahme: die
+  technische Modell-ID in `Services/ClaudeService.swift`.
+- **Hier gibt es keinen Compiler** – der Nutzer baut selbst in Xcode. Deshalb sorgfältig selbst prüfen und
+  Warnungen vermeiden. Vor jedem Commit: `python3 scripts/check_braces.py` (muss `ALL OK` melden).
+- Projekt wird mit **xcodegen** erzeugt (`HealthMetricsApp/project.yml`). Kommen Dateien dazu oder ändert sich
+  `project.yml`, den Nutzer erinnern: **`xcodegen generate`** ausführen. `Info.plist` ist generiert (nicht im Repo).
+- Neue Teile kommen meist als ZIP mit `CLAUDE_CODE_BRIEFING_TEILxx.md` + Design-Referenzen; große Teile in
+  Etappen umsetzen und nach jeder Etappe pushen.
+
+## Swift-Fallstricke (aus Erfahrung)
+
+- Swift 5, iOS 17 als Ziel, Xcode-26-SDK: Views sind MainActor; Stores sind `@MainActor`.
+- Kein `let x = x`/`guard let x = x`, wenn `x` eine lokale Variable im selben Scope ist (Fehler) – umbenennen.
+- Tupel immer mit Labels (`(start: a, end: b)`); keine Ternaries, die gelabelte Tupel liefern.
+- Neue `Codable`-Felder optional, damit gespeicherte Daten lesbar bleiben.
+- Memberwise-Inits folgen der Deklarationsreihenfolge.
+- Dateien mit `Timer.publish`/Combine-Typen in Properties brauchen `import Combine`.
+- `[weak x]` nicht in inneren Closures, wenn `x` außen schon stark gefangen ist – vorher `let model = x`.
+- APIs, die erst ab iOS 26.x existieren, mit `#if canImport(…)` + `if #available` absichern (siehe `WakeAlarm`).
+
+## Architektur – wo was liegt
+
+`HealthMetricsApp/HealthMetricsApp/`:
+- `Views/DashboardView.swift` (+ Extensions `+Home`, `+Launch`, `+Planner`, `+Onboarding`, `+WeekPlan`):
+  Wurzel mit eigenen ZStack-Ebenen. z-Reihenfolge: Root, Tab-Leiste 1, Planer-Sheet 1.5, Premium-Screens 2,
+  Layout-Edit 2.4, Wochenplan 2.5, Toast 3, Splash 3.5, Tour/Abend 3.6, Tag planen 3.65, Tag abschließen 3.7.
+- Tabs: **Heute · Training · Ernährung** (`RootTab`). Der Planer ist kein Tab mehr, sondern ein Sheet
+  (`Views/Premium/PlannerSheet.swift`, `PlannerView.swift`).
+- **Leiste „Als Nächstes“** auf Heute: `Views/Premium/NextUpStrip.swift` (Pause → Los-Check → Tag planen →
+  Tag abschließen/Nach Abschluss → nächster Termin → nichts mehr).
+- **Tag planen** (morgens, 4 Schritte): `Views/Premium/DayPlan/*`, Logik `Services/DayPlanner.swift`,
+  Daten `Models/DayPlan.swift` (`DayPlanStore`, UserDefaults `hm.days`).
+- **Tag abschließen** (abends, 5 Schritte, Dankbarkeit optional): `Views/Premium/DayReviewFlowView.swift` +
+  `Views/Premium/DayClose/*` (Top 3, Kopf leeren mit `Services/BrainDumpSorter.swift`, Morgen vorbereiten mit
+  Wecker `Services/WakeAlarm.swift` – AlarmKit ab iOS 26, sonst Mitteilung).
+- Planer-Daten: `Models/PlannerStore.swift` (Top 3, Routinen, Journal), Kalender/Wetter
+  `Services/PlannerContextService.swift`, Erinnerungen-App `Services/RemindersService.swift`.
+- Morgen-Tour: `Views/Premium/MorningTour/*`; Abend-Intro: `Views/Premium/EveningIntroView.swift`.
+- Training (Teil 14/18/20): `Services/Training/*` (u. a. `ActiveWorkoutController`, `GoalPlanner`,
+  `GoalProgress` – Cardio-Vorgaben aus Ziel-Einheiten), Views unter `Views/Training/*`.
+- Wochenplanung: `Models/WeekPlan.swift`, `Services/WeekPlanner.swift`, `Views/Premium/WeekPlan/*`.
+- Ernährung (Teil 16): `Services/NutritionAI.swift`, `Models/Nutrition/*`.
+- Einstellungen: `Views/Premium/Settings/AppSettingsView.swift`, Werte in `Models/AppSettings.swift`.
+
+## KI (AyriAI)
+
+- Alle KI-Aufrufe laufen über `Services/FitnessBriefingService.swift` (`generateBriefing`, `generateJSON`,
+  `streamJSON`). **Gemini ist Standard**; liefert es keine Antwort, übernimmt automatisch **Claude**
+  (`Services/ClaudeService.swift`, Messages-API per HTTP, `fallbacks: "default"`). Ohne Gemini-Schlüssel läuft
+  alles über Claude.
+- Schlüssel: `Models/APIKeySettingsStore.swift` (Schlüsselbund `geminiApiKey`, `claudeApiKey`; optionale
+  Claude-Workspace-ID in UserDefaults `hm.ai.claudeWorkspace` → Header `anthropic-workspace-id`).
+  Prüfen, ob KI nutzbar ist: `APIKeySettingsStore.hasAnyKey`.
+
+## Stand (zuletzt erledigt)
+
+- Teil 22 komplett (3 Tabs, Leiste, Planer-Sheet, Tag planen, Tag abschließen in 5 Schritten).
+- Fragen in Morgen-Tour, Tag abschließen und Check-in springen nicht mehr automatisch weiter („Weiter“-Taste).
+- Morgenroutine-Kasten auf Heute entfernt (Los-Check nur noch in der Leiste).
+- Claude als automatischer Ersatz für Gemini inkl. Workspace-ID.
+
+## Offen / nächste Schritte
+
+1. **Vorschlag wartet auf Zustimmung – „Laufen mit Steigerungen“ transparent machen:** Plan-Einheiten wie
+   „Locker 5 km · Zone 2 · mit 4 Steigerungen“ werden nur als Text gezeigt; der Begriff wird nicht erklärt, der
+   Start-Hinweis im Cardio-Setup (`CardioSetupView.goalBanner`) lässt die Steigerungen weg, und live
+   (`GoalProgress.cardioPreset`, Fall `easy`/`long` → nur Distanz + Zonen-Hinweis) gibt es keine Begleitung.
+   Geplant: (a) ⓘ-Erklärungen zu Plan-Begriffen (Steigerungen, Zone 2, Tempolauf, Trabpause, Testlauf),
+   (b) Start-Hinweis vollständig, (c) live nach der lockeren Strecke Ansage + Mini-Timer
+   („Steigerung 2/4 · 0:14“, danach „Locker · 0:45“), Zonen-Hinweis währenddessen stumm; Anzahl/Dauer aus dem
+   Text, sonst 4 × 20 s mit 60 s locker.
+2. Teil 19 Etappe 2: Krank-Modus + „Willkommen zurück“.
+3. Teil 19 Etappe 3: Trends, AyriAge, AyriAI, Kalender-Vorschlag.
+4. Früher angeboten, nicht beauftragt: GoalPlanner-Schwächen (Deload-Reset, Easy-Pace), nachgetragene Läufe für
+   die Ziel-Prognose, Garmin-Connect-IQ-Anbindung (Fenix 5 Plus), Tabs unter dem Splash vorbauen.
