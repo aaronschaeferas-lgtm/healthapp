@@ -129,8 +129,8 @@ struct DayPlanHeader: View {
             .foregroundStyle(DayPlanFlowView.peach)
             .dayAppear(0.1)
             Text(title)
-                .font(AppPalette.font(30, .semibold))
-                .tracking(-0.9)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .dayAppear(0.25)
@@ -159,7 +159,7 @@ struct DayPlanPeachButton: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(DayPlanFlowView.peach, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(DayPlanFlowView.peach, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }

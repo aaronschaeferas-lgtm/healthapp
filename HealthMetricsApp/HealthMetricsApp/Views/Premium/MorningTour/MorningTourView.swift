@@ -113,7 +113,7 @@ struct MorningTourView: View {
                     questionCard
                         // Tipps in Lücken der Karte nicht zur Tipp-Fläche dahinter durchlassen (kein
                         // versehentliches Weiter).
-                        .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                         .onTapGesture {}
                         .id("q\(step)")
                         .padding(.horizontal, 12)
@@ -260,7 +260,7 @@ struct MorningTourView: View {
                         .foregroundStyle(AppPalette.bgApp)
                         .padding(.horizontal, 18)
                         .frame(height: 40)
-                        .background(AppPalette.textPrimary, in: Capsule())
+                        .background(AppPalette.fillSuccess, in: Capsule())
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }

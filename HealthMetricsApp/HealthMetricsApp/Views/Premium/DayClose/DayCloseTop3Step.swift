@@ -12,8 +12,8 @@ struct DayCloseHeader: View {
         VStack(alignment: .leading, spacing: 0) {
             PremiumLabel(text: label, color: color, size: 11)
             Text(title)
-                .font(AppPalette.font(32, .bold))
-                .tracking(-0.9)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
@@ -155,9 +155,9 @@ struct DayCloseTop3Step: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(row.task.done ? 0.035 : 0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white.opacity(row.task.done ? 0.035 : 0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                 .strokeBorder(row.task.done ? AppPalette.fillSuccess.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1)
         )
     }
@@ -236,7 +236,7 @@ struct DayCloseTop3Step: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
     }
 
     private func hintCard(_ text: String) -> some View {
@@ -252,8 +252,8 @@ struct DayCloseTop3Step: View {
         .foregroundStyle(Self.gold)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.gold.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Self.gold.opacity(0.28), lineWidth: 1))
+        .background(Self.gold.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.gold.opacity(0.28), lineWidth: 1))
     }
 
     // MARK: Bilanz

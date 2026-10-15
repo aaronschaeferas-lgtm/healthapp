@@ -58,10 +58,9 @@ struct IntroQuestionCard<Extra: View>: View {
         .padding(.horizontal, 16)
         .padding(.top, 18)
         .padding(.bottom, 16)
-        .background(Color(hex: "14141E").opacity(0.82), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.white.opacity(0.11), lineWidth: 1))
-        .shadow(color: .black.opacity(0.7), radius: 30, y: 24)
+        .background(Color(hex: "14141E").opacity(0.82), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.11), lineWidth: 1))
         .animation(.easeOut(duration: 0.3), value: selection)
     }
 }
@@ -104,9 +103,9 @@ private struct IntroOption: View {
             .padding(.top, 12)
             .padding(.bottom, 10)
             .padding(.horizontal, 2)
-            .background(selected ? color.opacity(0.14) : Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? color.opacity(0.85) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(selected ? color.opacity(0.14) : Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(selected ? color.opacity(0.85) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             .keyframeAnimator(initialValue: 1.0, trigger: pickToken) { content, scale in
                 content.scaleEffect(still ? 1 : scale)
             } keyframes: { _ in
@@ -131,13 +130,11 @@ private struct IntroOption: View {
                 .foregroundStyle(selected ? AppPalette.bgApp : AppPalette.textSecondary)
                 .frame(width: 30, height: 30)
                 .background(selected ? color : Color.white.opacity(0.08), in: Circle())
-                .shadow(color: selected ? color.opacity(0.9) : .clear, radius: 8)
         case .dots:
             let size = CGFloat(10 + value * 4)
             Circle()
                 .fill(selected ? color : Color.white.opacity(0.22))
                 .frame(width: size, height: size)
-                .shadow(color: selected ? color.opacity(0.9) : .clear, radius: 8)
         }
     }
 }
@@ -231,8 +228,8 @@ struct IntroYesterdayQuestion: View {
                 VStack(alignment: .leading, spacing: 0) {
                     TourLabel(icon: "moon", text: "Gestern", color: color)
                     Text("Was trifft auf gestern zu?")
-                        .font(AppPalette.font(32, .bold))
-                        .tracking(-0.9)
+                        .font(AppPalette.headline(26, .bold))
+                        .pulseHeadline(26)
                         .foregroundStyle(AppPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 14)
@@ -312,8 +309,8 @@ struct IntroTextQuestion: View {
                 VStack(alignment: .leading, spacing: 0) {
                     PremiumLabel(text: label, color: labelColor, size: 11)
                     Text(title)
-                        .font(AppPalette.font(32, .bold))
-                        .tracking(-0.9)
+                        .font(AppPalette.headline(26, .bold))
+                        .pulseHeadline(26)
                         .foregroundStyle(AppPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 12)
@@ -339,9 +336,9 @@ struct IntroTextQuestion: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 6) {
                                 Image(systemName: "sparkle").font(.system(size: 10, weight: .bold))
-                                PremiumLabel(text: "Aus deinem Tag", color: AppPalette.lilac, size: 10.5)
+                                PremiumLabel(text: "Aus deinem Tag", color: AppPalette.fillSuccess, size: 10.5)
                             }
-                            .foregroundStyle(AppPalette.lilac)
+                            .foregroundStyle(AppPalette.fillSuccess)
                             FlowLayout(spacing: 8, lineSpacing: 8) {
                                 ForEach(suggestions, id: \.self) { suggestion in
                                     IntroChip(title: suggestion.label, color: AppPalette.fillSuccess, plus: true) { insert(suggestion.text) }
@@ -390,9 +387,9 @@ struct IntroTextQuestion: View {
                 } label: {
                     Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.lilac)
+                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.fillSuccess)
                         .frame(width: 46, height: 46)
-                        .background(AppPalette.lilac.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
+                        .background(AppPalette.fillSuccess.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
                         .scaleEffect(pulse ? 1.1 : 1)
                         .animation(pulse ? .easeInOut(duration: 0.7).repeatForever(autoreverses: true) : .default, value: pulse)
                 }
@@ -401,8 +398,8 @@ struct IntroTextQuestion: View {
                 .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
             }
         }
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
     }
@@ -438,7 +435,7 @@ struct IntroPrimaryButton: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(AppPalette.fillSuccess, in: Capsule())
         }
         .buttonStyle(PlayfulPressStyle())
     }
@@ -515,7 +512,7 @@ struct IntroStatTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 }

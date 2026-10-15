@@ -129,7 +129,7 @@ struct LayoutEditView: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .padding(.horizontal, 18)
                 .frame(height: 40)
-                .background(AppPalette.textPrimary, in: Capsule())
+                .background(AppPalette.fillSuccess, in: Capsule())
                 .frame(minHeight: 44)
                 .buttonStyle(PlayfulPressStyle())
         }

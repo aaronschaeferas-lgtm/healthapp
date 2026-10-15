@@ -76,8 +76,8 @@ struct DayCloseTomorrowStep: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         // Ein Vorhaben, eine Zeile: Zeilenumbruch schließt die Tastatur.
@@ -114,8 +114,8 @@ struct DayCloseTomorrowStep: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func losText(_ event: PlannerEvent) -> String? {
@@ -133,13 +133,13 @@ struct DayCloseTomorrowStep: View {
         let now = Date()
         if bed > now {
             return infoRow(
-                icon: "bed.double", color: AppPalette.lilac,
+                icon: "bed.double", color: AppPalette.fillSuccess,
                 title: "Ins Bett um \(PremiumFormat.time(bed))",
                 subtitle: "für \(PremiumFormat.longDuration(need)) Schlaf bis zum Wecker"
             )
         }
         return infoRow(
-            icon: "bed.double", color: AppPalette.lilac,
+            icon: "bed.double", color: AppPalette.fillSuccess,
             title: "Am besten gleich ins Bett",
             subtitle: "noch \(PremiumFormat.longDuration(max(0, alarm.timeIntervalSince(now)))) bis zum Wecker"
         )
@@ -207,8 +207,8 @@ struct DayCloseTomorrowStep: View {
             .tint(AppPalette.accentCoral)
         }
         .padding(16)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private var footnote: String {

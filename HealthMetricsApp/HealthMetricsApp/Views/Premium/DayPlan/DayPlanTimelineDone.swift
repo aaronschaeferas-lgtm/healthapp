@@ -110,7 +110,7 @@ struct DayPlanTimelineStep: View {
         }
         .frame(height: height)
         .background(color.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         .padding(.leading, Self.labelWidth + 8)
         .offset(y: top)
     }
@@ -176,12 +176,12 @@ struct DayPlanTimelineStep: View {
         .padding(.leading, 10)
         .padding(.trailing, 2)
         .frame(height: height)
-        .background(style.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(style.color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                 .strokeBorder(style.color.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
         )
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         .onTapGesture {
             Feedback.play(.press)
             editingID = block.id
@@ -197,7 +197,7 @@ struct DayPlanTimelineStep: View {
         case .meal: return (AppPalette.fillSuccess, "fork.knife")
         case .snack: return (AppPalette.accentRed, "fork.knife")
         case .routine:
-            if DayPlanner.clockHour(block.start) >= 15 { return (AppPalette.lilac, "moon") }
+            if DayPlanner.clockHour(block.start) >= 15 { return (AppPalette.fillSuccess, "moon") }
             return (AppPalette.textSecondary, "sun.max")
         case .training: return (AppPalette.fillSuccess, "dumbbell")
         case .event: return (AppPalette.accentBlue, "calendar")
@@ -334,7 +334,7 @@ struct DayPlanBlockEditor: View {
             .foregroundStyle(AppPalette.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.97))
     }
@@ -366,8 +366,8 @@ struct DayPlanDoneStep: View {
                         DayPlanLabel(text: "Tag planen · fertig", color: DayPlanFlowView.peach)
                             .dayAppear(0.6)
                         Text("Dein Tag steht.")
-                            .font(AppPalette.font(30, .semibold))
-                            .tracking(-0.9)
+                            .font(AppPalette.headline(26, .bold))
+                            .pulseHeadline(26)
                             .foregroundStyle(AppPalette.textPrimary)
                             .dayAppear(0.7)
                     }
@@ -429,7 +429,6 @@ struct DayPlanDoneStep: View {
                     colors: [Color(hex: "FFE3C4"), DayPlanFlowView.peach, Color(hex: "C9773F")],
                     center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 64
                 ))
-                .shadow(color: DayPlanFlowView.peach.opacity(0.55), radius: 25)
                 .overlay(
                     Image(systemName: "checkmark")
                         .font(.system(size: 30, weight: .bold))
@@ -497,8 +496,8 @@ struct DayPlanDoneStep: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Self.red)
                     .frame(width: 44, height: 44)
-                    .background(Self.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Self.red.opacity(0.2), lineWidth: 1))
+                    .background(Self.red.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Self.red.opacity(0.2), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Los um \(PremiumFormat.time(los.leaveAt))")
                         .font(AppPalette.font(18, .bold))
@@ -554,7 +553,7 @@ struct DayPlanDoneStep: View {
         }
         .padding(16)
         .background(
-            LinearGradient(colors: [Self.red.opacity(0.10), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))

@@ -76,8 +76,8 @@ struct CheckInFlowView: View {
         VStack(alignment: .leading, spacing: 0) {
             PremiumLabel(text: "Check-in · \(step + 1) von \(Self.steps)", color: AppPalette.fillSuccess, size: 11)
             Text(pageTitle)
-                .font(AppPalette.font(30, .bold))
-                .tracking(-0.9)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)

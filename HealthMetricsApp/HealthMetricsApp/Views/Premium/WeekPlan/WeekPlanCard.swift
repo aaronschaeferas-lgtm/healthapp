@@ -40,7 +40,7 @@ struct WeekPlanCard: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .padding(.horizontal, 13)
                 .frame(height: 36)
-                .background(AppPalette.textPrimary, in: Capsule())
+                .background(AppPalette.fillSuccess, in: Capsule())
             }
             .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14))
             .frame(minHeight: 76)

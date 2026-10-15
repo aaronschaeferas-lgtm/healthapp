@@ -152,7 +152,7 @@ struct DayReviewFlowView: View {
             )
         case .grateful:
             IntroTextQuestion(
-                label: label(.grateful), labelColor: AppPalette.lilac,
+                label: label(.grateful), labelColor: AppPalette.fillSuccess,
                 title: "Wofür bist du dankbar?", subtitle: "Etwas Kleines zählt genauso.",
                 text: $grateful,
                 onContinue: advance, onSkip: advance
@@ -185,7 +185,7 @@ struct DayReviewFlowView: View {
         case .mood, .tomorrow: return AppPalette.accentBlue
         case .top3: return AppPalette.gold
         case .good: return AppPalette.fillSuccess
-        case .grateful, .brain: return AppPalette.lilac
+        case .grateful, .brain: return AppPalette.fillSuccess
         }
     }
 
@@ -338,8 +338,8 @@ struct DayReviewFlowView: View {
             VStack(alignment: .leading, spacing: 0) {
                 PremiumLabel(text: label(.mood), color: AppPalette.accentBlue, size: 11)
                 Text("Wie war dein Tag?")
-                    .font(AppPalette.font(32, .bold))
-                    .tracking(-0.9)
+                    .font(AppPalette.headline(26, .bold))
+                    .pulseHeadline(26)
                     .foregroundStyle(AppPalette.textPrimary)
                     .padding(.top, 12)
                 Text("Dein Tag in Zahlen – und wie er sich angefühlt hat.")
@@ -413,8 +413,8 @@ struct DayReviewFlowView: View {
                 .padding(.top, 70)
                 .padding(.bottom, 40)
             Text("Tag abgeschlossen.")
-                .font(AppPalette.font(32, .bold))
-                .tracking(-0.9)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .foregroundStyle(AppPalette.textPrimary)
             Text(closingSentence)
                 .font(AppPalette.font(15.5))
@@ -507,7 +507,7 @@ struct DayReviewFlowView: View {
             chips.append((text: "Top 3: \(top3Done) von \(top3Total)", color: AppPalette.gold))
         }
         if let brainCount {
-            chips.append((text: brainCount > 0 ? "Kopf geleert: \(brainCount)" : "Kopf geleert", color: AppPalette.lilac))
+            chips.append((text: brainCount > 0 ? "Kopf geleert: \(brainCount)" : "Kopf geleert", color: AppPalette.fillSuccess))
         }
         if let plan = Self.firstPhrase(tomorrow, maxLength: 22) {
             chips.append((text: "Morgen: \(plan)", color: AppPalette.accentBlue))

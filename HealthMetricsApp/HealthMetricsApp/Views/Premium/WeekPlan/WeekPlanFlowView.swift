@@ -131,9 +131,13 @@ struct WeekPlanPrimaryButton: View {
                 } else if let icon {
                     Image(systemName: icon).font(.system(size: 15, weight: .bold))
                 }
-                Text(title).font(AppPalette.font(16, .heavy))
+                Text(title)
+                    .font(AppPalette.headline(14, .bold))
+                    .pulseHeadline(14)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(AppPalette.bgApp)
+            .foregroundStyle(AppPalette.onAccent)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
             .background(AppPalette.fillSuccess, in: Capsule())

@@ -22,7 +22,7 @@ struct DayCloseBrainStep: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     DayCloseHeader(
-                        label: label, color: AppPalette.lilac, title: "Kopf leeren",
+                        label: label, color: AppPalette.fillSuccess, title: "Kopf leeren",
                         subtitle: phase == .sorted
                             ? "So hat AyriAI sortiert. Antippen ändert die Zuordnung."
                             : "Was geht dir noch durch den Kopf? Alles raus – AyriAI sortiert es für dich."
@@ -102,7 +102,7 @@ struct DayCloseBrainStep: View {
     private var sortingCard: some View {
         HStack(spacing: 12) {
             ProgressView()
-                .tint(AppPalette.lilac)
+                .tint(AppPalette.fillSuccess)
             Text("AyriAI sortiert …")
                 .font(AppPalette.font(15, .bold))
                 .foregroundStyle(AppPalette.textSecondary)
@@ -110,8 +110,8 @@ struct DayCloseBrainStep: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
     }
 
     // MARK: Zeilen
@@ -160,9 +160,9 @@ struct DayCloseBrainStep: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Zuordnung ändern")
@@ -173,7 +173,7 @@ struct DayCloseBrainStep: View {
         case .task: return AppPalette.accentBlue
         case .event: return AppPalette.gold
         case .training: return AppPalette.fillSuccess
-        case .note: return AppPalette.lilac
+        case .note: return AppPalette.fillSuccess
         }
     }
 
@@ -311,9 +311,9 @@ struct DayCloseDictationField: View {
                 } label: {
                     Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.lilac)
+                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.fillSuccess)
                         .frame(width: 46, height: 46)
-                        .background(AppPalette.lilac.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
+                        .background(AppPalette.fillSuccess.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
                         .scaleEffect(pulse ? 1.1 : 1)
                         .animation(pulse ? .easeInOut(duration: 0.7).repeatForever(autoreverses: true) : .default, value: pulse)
                 }
@@ -322,8 +322,8 @@ struct DayCloseDictationField: View {
                 .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
             }
         }
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         .onChange(of: dictation.transcript) { _, value in

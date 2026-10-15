@@ -100,7 +100,8 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Erledigt: Etappe 4 (Cardio-Live, Kraft-Live, Studio-Insel, Start-/Pause-Knöpfe in Teal).
   Erledigt: Etappe 5 (Ernährung: Surface-Karten, Teal-Erfassen-Leiste, KI/Fasten in Teal statt Lila).
   Erledigt: Etappe 6 (Planer-Sheet auf Surface/Radius 24, Planer als `PulseSectionScroll`, Wochenplan).
-  Nächste: Etappe 7 (Tag planen, Tag abschließen, Morgen-Tour, Abend-Intro, Check-in). Noch auf
-  `FocusStackView`: AyriAge.
+  Erledigt: Etappe 7 (Abläufe: Titel in Versalien, Akzente Teal; Stimmung/Anspannung bleibt Lila).
+  Nächste: Etappe 8 (AyriAI-Chat und Orb → Teal-Ring, AyriAge, Einstellungen, Onboarding, Splash, Rest
+  inkl. `FocusStackView` in AyriAge und restliche Verläufe wie `WeekPlanCard`).
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

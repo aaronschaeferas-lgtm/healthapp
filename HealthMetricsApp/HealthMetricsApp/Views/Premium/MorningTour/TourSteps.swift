@@ -19,7 +19,6 @@ struct TourWelcomeStep: View {
                     .tourIn(t, 0.7)
                 Text(data.greeting)
                     .font(AppPalette.font(36, .semibold))
-                    .tracking(-1.08)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(AppPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -51,7 +50,6 @@ struct TourSleepStep: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(String(format: "%d:%02d", Int((Double(sleep.hours) * e).rounded()), Int((Double(sleep.minutes) * e).rounded())))
                         .font(AppPalette.font(104, .ultraLight))
-                        .tracking(-6.2)
                         .monospacedDigit()
                         .foregroundStyle(AppPalette.textPrimary)
                         .lineLimit(1)
@@ -66,8 +64,8 @@ struct TourSleepStep: View {
                 .tourIn(t, 0.35)
 
                 Text(sleep.headline)
-                    .font(AppPalette.font(22, .semibold))
-                    .tracking(-0.44)
+                    .font(AppPalette.headline(22, .bold))
+                    .pulseHeadline(22)
                     .lineSpacing(4)
                     .foregroundStyle(AppPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -113,8 +111,8 @@ struct TourSleepStep: View {
                         Spacer(minLength: 0)
                     }
                     .padding(14)
-                    .background(AppPalette.accentBlue.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.2), lineWidth: 1))
+                    .background(AppPalette.accentBlue.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.2), lineWidth: 1))
                     .padding(.top, 18)
                     .tourIn(t, 2.5)
                 }
@@ -205,15 +203,13 @@ struct TourRecoveryStep: View {
                         .trim(from: 0, to: max(0.001, 0.75 * recovery.score / 100 * e))
                         .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 12, lineCap: .round))
                         .rotationEffect(.degrees(135))
-                        .shadow(color: AppPalette.fillSuccess.opacity(0.6), radius: 12)
                     VStack(spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             Text("\(Int((recovery.score * e).rounded()))")
                                 .font(AppPalette.font(76, .ultraLight))
-                                .tracking(-3.8)
                                 .monospacedDigit()
                             Text("%")
-                                .font(AppPalette.font(28, .ultraLight))
+                                .font(AppPalette.number(28, .semibold))
                                 .foregroundStyle(AppPalette.textSecondary)
                         }
                         .foregroundStyle(AppPalette.textPrimary)
@@ -227,8 +223,8 @@ struct TourRecoveryStep: View {
                 .tourIn(t, 0.3)
 
                 Text(recovery.headline)
-                    .font(AppPalette.font(22, .semibold))
-                    .tracking(-0.44)
+                    .font(AppPalette.headline(22, .bold))
+                    .pulseHeadline(22)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(AppPalette.textPrimary)
                     .frame(maxWidth: .infinity)
@@ -290,15 +286,13 @@ struct TourRecoveryStep: View {
                         .trim(from: 0, to: max(0.001, 0.75 * recovery.score / 100 * e))
                         .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(135))
-                        .shadow(color: AppPalette.fillSuccess.opacity(0.6), radius: 10)
                     VStack(spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             Text("\(Int((recovery.score * e).rounded()))")
                                 .font(AppPalette.font(56, .ultraLight))
-                                .tracking(-2.6)
                                 .monospacedDigit()
                             Text("%")
-                                .font(AppPalette.font(22, .ultraLight))
+                                .font(AppPalette.number(22, .semibold))
                                 .foregroundStyle(AppPalette.textSecondary)
                         }
                         .foregroundStyle(AppPalette.textPrimary)
@@ -327,8 +321,8 @@ struct TourRecoveryStep: View {
             .padding(.top, 22)
 
             Text(recovery.headline)
-                .font(AppPalette.font(22, .semibold))
-                .tracking(-0.44)
+                .font(AppPalette.headline(22, .bold))
+                .pulseHeadline(22)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 26)
@@ -361,8 +355,8 @@ struct TourVitalsStep: View {
                         + Text(" Werten im Normalbereich.")
                 }
             }
-            .font(AppPalette.font(30, .semibold))
-            .tracking(-0.9)
+            .font(AppPalette.headline(26, .bold))
+            .pulseHeadline(26)
             .lineSpacing(2)
             .foregroundStyle(AppPalette.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
@@ -391,8 +385,8 @@ struct TourVitalsStep: View {
                     Spacer(minLength: 0)
                 }
                 .padding(14)
-                .background(Self.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))
+                .background(Self.red.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))
                 .padding(.top, 18)
                 .tourIn(t, 2.0)
             }
@@ -413,7 +407,7 @@ struct TourVitalsStep: View {
                 .minimumScaleFactor(0.7)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(vital.value)
-                    .font(AppPalette.font(22, .light))
+                    .font(AppPalette.number(24, .bold))
                     .tracking(-0.6)
                     .monospacedDigit()
                     .foregroundStyle(vital.isAbnormal ? Self.red : AppPalette.textPrimary)
@@ -429,9 +423,8 @@ struct TourVitalsStep: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
-        .shadow(color: vital.isAbnormal ? Self.red.opacity(0.4) : .clear, radius: 12)
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
     }
 
     private func fullTile(_ vital: MorningTourData.Vital) -> some View {
@@ -449,7 +442,7 @@ struct TourVitalsStep: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(vital.value)
-                    .font(AppPalette.font(26, .light))
+                    .font(AppPalette.number(28, .bold))
                     .tracking(-0.8)
                     .monospacedDigit()
                     .foregroundStyle(AppPalette.textPrimary)
@@ -462,9 +455,8 @@ struct TourVitalsStep: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
-        .shadow(color: vital.isAbnormal ? Self.red.opacity(0.5) : .clear, radius: 15)
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
     }
 }
 
@@ -479,8 +471,8 @@ struct TourDayStep: View {
             TourLabel(icon: "sun.max", text: "Dein Tag", color: AppPalette.accentCoral)
                 .tourIn(t, 0.2)
             Text(day.headline)
-                .font(AppPalette.font(30, .semibold))
-                .tracking(-0.9)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .lineSpacing(2)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -519,8 +511,8 @@ struct TourDayStep: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(18)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             .padding(.top, 26)
             .tourIn(t, 0.8)
 
@@ -531,8 +523,8 @@ struct TourDayStep: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(row.color)
                             .frame(width: 42, height: 42)
-                            .background(row.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(row.color.opacity(0.2), lineWidth: 1))
+                            .background(row.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(row.color.opacity(0.2), lineWidth: 1))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.title)
                                 .font(AppPalette.font(15, .bold))
@@ -571,8 +563,8 @@ struct TourAskStep: View {
                     AyriAIWordmark()
                         .tourIn(t, 0.5)
                     Text("Möchtest du eine Einschätzung für heute?")
-                        .font(AppPalette.font(28, .semibold))
-                        .tracking(-0.84)
+                        .font(AppPalette.headline(24, .bold))
+                        .pulseHeadline(24)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(AppPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -597,7 +589,7 @@ struct TourAskStep: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(AppPalette.fillSuccess, in: Capsule())
                 }
                 .buttonStyle(PlayfulPressStyle())
                 Button(action: onNo) {
@@ -770,7 +762,7 @@ struct TourAnswerStep: View {
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in
                     let isLast = index == paragraphs.count - 1
                     let caretOn = Int(rt.rounded(.down)) % 2 == 0
-                    (Text(paragraph) + (isLast ? Text(" ▍").foregroundColor(AppPalette.lilac.opacity(caretOn ? 1 : 0)) : Text("")))
+                    (Text(paragraph) + (isLast ? Text(" ▍").foregroundColor(AppPalette.fillSuccess.opacity(caretOn ? 1 : 0)) : Text("")))
                         .font(AppPalette.font(15.5))
                         .lineSpacing(5)
                         .foregroundStyle(AppPalette.textPrimary)
@@ -799,8 +791,8 @@ struct TourAnswerStep: View {
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
-                .background(point.color.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(point.color.opacity(0.18), lineWidth: 1))
+                .background(point.color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(point.color.opacity(0.18), lineWidth: 1))
                 .tourIn(t, base + 0.2 * Double(index))
             }
         }
@@ -909,8 +901,8 @@ struct TourMiniTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
     }
 }
 

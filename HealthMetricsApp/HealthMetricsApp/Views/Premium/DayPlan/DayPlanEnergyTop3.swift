@@ -100,7 +100,7 @@ struct DayPlanEnergyStep: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(connecting)
@@ -116,8 +116,8 @@ struct DayPlanEnergyStep: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 32, height: 32)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(color.opacity(0.2), lineWidth: 1))
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.2), lineWidth: 1))
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title)
                     .font(AppPalette.font(14, .bold))
@@ -153,7 +153,7 @@ struct DayPlanEnergyStep: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "sparkle")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(AppPalette.lilac)
+                .foregroundStyle(AppPalette.fillSuccess)
                 .padding(.top, 2)
             Text(model.insight)
                 .font(AppPalette.font(12.5))
@@ -164,8 +164,8 @@ struct DayPlanEnergyStep: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(AppPalette.lilac.opacity(0.10), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.22), lineWidth: 1))
+        .background(AppPalette.fillSuccess.opacity(0.10), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.22), lineWidth: 1))
     }
 }
 
@@ -194,7 +194,7 @@ enum DayPlanColors {
     static func source(_ source: DayCard.Source) -> Color {
         switch source {
         case .yesterday: return AppPalette.accentBlue
-        case .brain: return AppPalette.lilac
+        case .brain: return AppPalette.fillSuccess
         case .reminder: return AppPalette.textMuted
         case .own: return AppPalette.accentCoral
         }
@@ -240,7 +240,7 @@ struct EnergyChart: View {
             ZStack(alignment: .topLeading) {
                 if let high {
                     let start = x(Double(high.start), width)
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                         .fill(Self.peach.opacity(0.10))
                         .frame(width: max(0, x(Double(high.end), width) - start), height: height)
                         .offset(x: start)
@@ -426,8 +426,8 @@ struct DayPlanTop3Step: View {
             }
             Spacer(minLength: 8)
             Text(card.title)
-                .font(AppPalette.font(23, .bold))
-                .tracking(-0.46)
+                .font(AppPalette.headline(22, .bold))
+                .pulseHeadline(22)
                 .foregroundStyle(AppPalette.textPrimary)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
@@ -446,16 +446,15 @@ struct DayPlanTop3Step: View {
         .frame(height: 168)
         .background(
             LinearGradient(colors: [Color(hex: "1D1D25"), Color(hex: "131318")], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
         .overlay(alignment: .topTrailing) {
             if isTop { stamp("Top 3", color: AppPalette.fillSuccess, angle: -8).opacity(Double(max(0, drag.width / Self.threshold))) }
         }
         .overlay(alignment: .topLeading) {
             if isTop { stamp("Später", color: AppPalette.textSecondary, angle: 8).opacity(Double(max(0, -drag.width / Self.threshold))) }
         }
-        .shadow(color: .black.opacity(0.6), radius: 24, y: 18)
     }
 
     private func stamp(_ text: String, color: Color, angle: Double) -> some View {
@@ -465,7 +464,7 @@ struct DayPlanTop3Step: View {
             .foregroundStyle(color)
             .padding(.horizontal, 12)
             .frame(height: 32)
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(color, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color, lineWidth: 2))
             .rotationEffect(.degrees(angle))
             .padding(18)
             .allowsHitTesting(false)
@@ -554,8 +553,8 @@ struct DayPlanTop3Step: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 168)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 
     private func addOwn() {
@@ -603,9 +602,9 @@ struct DayPlanTop3Step: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 52)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(card == nil)
@@ -627,7 +626,7 @@ struct DayPlanTop3Step: View {
             let brain = model.count(.brain)
             let reminders = model.count(.reminder)
             if yesterday > 0 { chip("moon", AppPalette.accentBlue, "Gestern · \(yesterday)") }
-            if brain > 0 { chip("brain", AppPalette.lilac, "Kopf leeren · \(brain)") }
+            if brain > 0 { chip("brain", AppPalette.fillSuccess, "Kopf leeren · \(brain)") }
             if reminders > 0 { chip("alarm", AppPalette.age, "Erinnert · \(reminders)") }
             if model.reminderAccess == .unknown {
                 Button {

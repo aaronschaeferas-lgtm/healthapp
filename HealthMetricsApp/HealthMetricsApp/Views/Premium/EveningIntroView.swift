@@ -43,7 +43,7 @@ struct EveningIntroView: View {
     @State private var choice: Choice?
     @State private var choiceAt: Date?
 
-    private static let lilac = AppPalette.lilac
+    private static let lilac = AppPalette.fillSuccess
     private static let gold = Color(hex: "E8B84B")
 
     var body: some View {
@@ -138,7 +138,7 @@ struct EveningIntroView: View {
                 EllipticalGradient(stops: [
                     .init(color: AppPalette.accentCoral.opacity(0.55), location: 0),
                     .init(color: AppPalette.age.opacity(0.25), location: 0.35),
-                    .init(color: AppPalette.lilac.opacity(0.12), location: 0.6),
+                    .init(color: AppPalette.fillSuccess.opacity(0.12), location: 0.6),
                     .init(color: .clear, location: 0.75),
                 ], center: UnitPoint(x: 0.5, y: 0.3))
                 .frame(width: w, height: h)
@@ -262,8 +262,8 @@ struct EveningIntroView: View {
             PremiumLabel(text: content.dateText)
                 .tourIn(m, 1.6)
             Text(content.greeting)
-                .font(AppPalette.font(30, .semibold))
-                .tracking(-0.9)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(AppPalette.textPrimary)
@@ -315,7 +315,6 @@ struct EveningIntroView: View {
                             .fill(point.color)
                             .frame(width: 12, height: 12)
                             .overlay(Circle().strokeBorder(Color(hex: "0B0D1C"), lineWidth: 3).padding(-3))
-                            .shadow(color: point.color, radius: 5)
                             .scaleEffect(pop <= 0 ? 0.6 : 0.6 + 0.4 * Self.spring.solve(pop))
                             .opacity(pop <= 0 ? 0 : min(1, Self.spring.solve(pop) * 1.4))
                             .offset(x: width * point.x - 6)
@@ -368,8 +367,8 @@ struct EveningIntroView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func choices(_ m: Double, now: Date) -> some View {
@@ -425,7 +424,7 @@ struct MoonView: View {
         return ZStack {
             Circle()
                 .fill(RadialGradient(stops: [
-                    .init(color: AppPalette.lilac.opacity(0.30), location: 0.22),
+                    .init(color: AppPalette.fillSuccess.opacity(0.30), location: 0.22),
                     .init(color: AppPalette.accentBlue.opacity(0.12), location: 0.42),
                     .init(color: .clear, location: 0.66),
                 ], center: .center, startRadius: 0, endRadius: 212))
@@ -457,7 +456,6 @@ struct MoonView: View {
                 .compositingGroup()
                 .frame(width: size, height: size)
             }
-            .shadow(color: Color(red: 220 / 255, green: 215 / 255, blue: 1).opacity(0.35), radius: 20)
         }
         .frame(width: size, height: size)
     }
