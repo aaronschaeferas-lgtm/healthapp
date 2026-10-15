@@ -146,8 +146,8 @@ struct AppSettingsView: View {
                 chevron
             }
             .padding(16)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
@@ -344,8 +344,8 @@ struct AppSettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             if let footnote {
                 Text(footnote)
                     .font(AppPalette.font(12))
@@ -371,7 +371,7 @@ struct AppSettingsView: View {
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: 30, height: 30)
-            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
     }
 
     private func row(_ icon: String, _ color: Color, _ title: String, _ value: String?, action: @escaping () -> Void) -> some View {
@@ -700,7 +700,7 @@ private struct SettingsProfileEditor: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
         }
     }
 }
@@ -767,7 +767,7 @@ private struct SettingsAIKeyEditor: View {
                 .autocorrectionDisabled()
                 .padding(.horizontal, 14)
                 .frame(height: 48)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             if provider == .claude {
                 TextField("Workspace-ID (optional, wrkspc_…)", text: $workspace)
                     .font(AppPalette.font(15))
@@ -776,7 +776,7 @@ private struct SettingsAIKeyEditor: View {
                     .autocorrectionDisabled()
                     .padding(.horizontal, 14)
                     .frame(height: 48)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 Text("Nur nötig, wenn der Schlüssel keinem Workspace zugeordnet ist (Console → Settings → Workspaces).")
                     .font(AppPalette.font(12))
                     .foregroundStyle(AppPalette.textMuted)
@@ -862,7 +862,8 @@ private struct SettingsAboutView: View {
             AuroraOrb(size: 72)
                 .padding(.top, 32)
             Text("Vela Health")
-                .font(AppPalette.font(22, .bold))
+                .font(AppPalette.headline(22, .bold))
+                .pulseHeadline(22)
                 .foregroundStyle(AppPalette.textPrimary)
             Text("Version \(AppSettings.appVersion)")
                 .font(AppPalette.font(13))

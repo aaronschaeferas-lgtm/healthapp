@@ -117,8 +117,8 @@ struct PauseSheet: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(isEditing ? "\(request.editing?.title ?? type.title) bearbeiten" : (type == .weekend ? "Wochenend-Modus" : "Pause einlegen"))
-                .font(AppPalette.font(26, .bold))
-                .tracking(-0.5)
+                .font(AppPalette.headline(24, .bold))
+                .pulseHeadline(24)
                 .foregroundStyle(AppPalette.textPrimary)
             Text(introText)
                 .font(AppPalette.font(15))
@@ -150,13 +150,13 @@ struct PauseSheet: View {
 
     private func tile(_ item: PauseType) -> some View {
         let selected = item == type
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         return VStack(alignment: .leading, spacing: 2) {
             Image(systemName: item.icon)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(item.color)
                 .frame(width: 40, height: 40)
-                .background(item.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(item.color.opacity(0.16), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 .padding(.bottom, 12)
             Text(item.title)
                 .font(AppPalette.font(17, .bold))
@@ -205,7 +205,7 @@ struct PauseSheet: View {
                     .foregroundStyle(AppPalette.textPrimary)
                     .padding(.horizontal, 14)
                     .frame(height: 46)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             }
             dayStrip
             HStack {
@@ -359,7 +359,7 @@ struct PauseSheet: View {
                             .foregroundStyle(on ? AppPalette.bgApp : AppPalette.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 46)
-                            .background(on ? type.color : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(on ? type.color : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle(scale: 0.94))
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -402,8 +402,8 @@ struct PauseSheet: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func dateBinding(_ minutes: Binding<Int>) -> Binding<Date> {
@@ -449,8 +449,8 @@ struct PauseSheet: View {
                     effectToggle(row)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
         }
     }
 
@@ -507,8 +507,7 @@ struct PauseSheet: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(type.color, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .shadow(color: type.color.opacity(0.3), radius: 16, y: 8)
+                .background(type.color, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
 

@@ -690,7 +690,6 @@ struct FocusStackView: View {
                     Capsule()
                         .fill(isActive ? color : Color.white.opacity(0.28))
                         .frame(width: 4, height: isActive ? min(30, step - 6) : 10)
-                        .shadow(color: isActive ? color.opacity(0.8) : .clear, radius: 6)
                         .frame(width: 28, height: step)
                         .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5), value: isActive)
                 }
@@ -712,7 +711,7 @@ struct FocusStackView: View {
                         }
                     }
                     .padding(.horizontal, 12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     .offset(x: -44)
                     .transition(.opacity)
                 }

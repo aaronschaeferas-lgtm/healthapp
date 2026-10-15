@@ -18,7 +18,7 @@ struct AyriAgeRevealHero: View {
     /// Bereich existiert, auch ausgeblendet weiter).
     @State private var settled = false
 
-    private static let champagne = AppPalette.age
+    private static let champagne = AppPalette.textPrimary
     private static let cream = Color(hex: "FFF6DE")
     private static let numberSize: CGFloat = 104
 
@@ -142,8 +142,6 @@ struct AyriAgeRevealHero: View {
         .tracking(-6.2)
         .monospacedDigit()
         .foregroundStyle(Self.cream)
-        .shadow(color: Self.champagne.opacity(0.9 * glow.strong), radius: 40 * max(glow.strong, 0.01))
-        .shadow(color: Self.champagne.opacity(0.5 * glow.strong + 0.35 * glow.rest), radius: 30)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("AyriAge \(PremiumFormat.fix(bodyAge)) Jahre")
     }
@@ -195,7 +193,6 @@ struct AyriAgeRevealHero: View {
                     Circle()
                         .fill(Self.champagne)
                         .frame(width: 5, height: 5)
-                        .shadow(color: Self.champagne, radius: 5)
                         .scaleEffect(1 - 0.6 * e)
                         .offset(x: spec.dx * (1 - e), y: spec.dy * (1 - e))
                         .opacity(opacity)
@@ -277,7 +274,6 @@ struct AyriAgeRevealHero: View {
                         .fill(Self.champagne)
                         .frame(width: 18, height: 18)
                         .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
-                        .shadow(color: Self.champagne, radius: 9)
                         .offset(x: width * marker - 9)
                         .opacity(grow)
                 }

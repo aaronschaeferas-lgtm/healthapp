@@ -953,7 +953,7 @@ private struct PlannerMorningSection: View {
         }
         .padding(18)
         .background(
-            LinearGradient(colors: [AppPalette.accentBlue.opacity(0.12), AppPalette.accentBlue.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.18), lineWidth: 1))

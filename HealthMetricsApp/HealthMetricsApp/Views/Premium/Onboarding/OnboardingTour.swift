@@ -152,8 +152,8 @@ private struct OnboardingWelcome: View {
                         .tourPop(t, 0.1)
                     VStack(spacing: 12) {
                         Text("Willkommen bei\nVela Health")
-                            .font(AppPalette.font(32, .semibold))
-                            .tracking(-0.9)
+                            .font(AppPalette.headline(26, .bold))
+                            .pulseHeadline(26)
                             .foregroundStyle(AppPalette.textPrimary)
                             .tourIn(t, 0.35)
                         Text("In einer Minute zeige ich dir, wo du was findest – und wie dich AyriAI durch deinen Tag begleitet.")
@@ -184,8 +184,8 @@ private struct OnboardingWelcome: View {
                                 .foregroundStyle(AppPalette.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
-                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
                         }
                         .buttonStyle(PlayfulPressStyle(scale: 0.98))
                         Text("Jederzeit unter Einstellungen → Hilfe abrufbar.")
@@ -250,7 +250,6 @@ private struct OnboardingSpotlight: View {
                 if spot.width > 0 {
                     RoundedRectangle(cornerRadius: station.radius + 3, style: .continuous)
                         .strokeBorder(station.accent, lineWidth: 1.5)
-                        .shadow(color: station.accent.opacity(0.8), radius: 11)
                         .frame(width: spot.width + 6, height: spot.height + 6)
                         .position(x: spot.midX, y: spot.midY)
                     if !reduceMotion {
@@ -361,7 +360,7 @@ private struct OnboardingSpotlight: View {
                         .foregroundStyle(AppPalette.bgApp)
                         .padding(.horizontal, 18)
                         .frame(height: 40)
-                        .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .background(AppPalette.fillSuccess, in: Capsule())
                 }
                 .buttonStyle(PlayfulPressStyle())
             }
@@ -369,13 +368,12 @@ private struct OnboardingSpotlight: View {
         }
         .padding(18)
         .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                 .fill(.ultraThinMaterial)
                 .environment(\.colorScheme, .dark)
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(red: 24 / 255, green: 24 / 255, blue: 34 / 255).opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).fill(Color(red: 24 / 255, green: 24 / 255, blue: 34 / 255).opacity(0.92)))
         }
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-        .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         // Wischen links/rechts auf der Karte = vor/zurück.
         .gesture(
             DragGesture(minimumDistance: 24)
@@ -437,8 +435,8 @@ private struct OnboardingReady: View {
                         .tourPop(t, 0.1)
                     VStack(spacing: 10) {
                         Text("Du bist startklar.")
-                            .font(AppPalette.font(30, .semibold))
-                            .tracking(-0.9)
+                            .font(AppPalette.headline(26, .bold))
+                            .pulseHeadline(26)
                             .foregroundStyle(AppPalette.textPrimary)
                             .tourIn(t, 0.3)
                         Text("Drei Dinge, damit AyriAI dich richtig kennt:")
@@ -459,8 +457,8 @@ private struct OnboardingReady: View {
                         row(.calendar, icon: "calendar", color: AppPalette.age, title: "Kalender verbinden",
                             subtitle: "damit AyriAI um deine Termine plant", done: setup.calendar)
                     }
-                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
                     .tourIn(t, 0.6)
@@ -492,7 +490,7 @@ private struct OnboardingReady: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(color)
                     .frame(width: 36, height: 36)
-                    .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(AppPalette.font(15, .bold))

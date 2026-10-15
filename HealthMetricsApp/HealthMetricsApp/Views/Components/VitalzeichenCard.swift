@@ -270,7 +270,6 @@ private struct VitalTileView: View {
                             .strokeBorder(color, lineWidth: 3)
                             .background(Circle().fill(AppPalette.bgApp))
                             .frame(width: 14, height: 14)
-                            .shadow(color: color.opacity(0.53), radius: 5)
                             .offset(y: proxy.size.height * position(today) - 7)
                     }
                 }

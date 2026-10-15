@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Start-Animation bei jedem Kaltstart (Teil 7, `Start.dc.html`): dunkler Splash, mittig eine kleine
-/// Aurora-Kugel (80 pt), drei leuchtende Bögen kreisen um sie (grün r 62 / 28 % / 1,4 s · blau r 76 /
+/// Start-Animation bei jedem Kaltstart (Teil 7, `Start.dc.html`, Pulse: Verlauf und Wortmarke „VELA“): mittig
+/// das AyriAI-Zeichen (80 pt), drei leuchtende Bögen kreisen um sie (grün r 62 / 28 % / 1,4 s · blau r 76 /
 /// 22 % / 1,9 s rückwärts · coral r 90 / 18 % / 2,6 s), bis die Daten da sind. Dann schließen sich die
 /// Bögen zu Kreisen (0,55 s) und die Kugel federt (`ready`); 450 ms später fliegt alles nach oben, wird
 /// groß, unscharf und durchsichtig, der Splash blendet aus (`exit`). Die Zeitpunkte setzt `DashboardView`.
@@ -41,9 +41,11 @@ struct StartSplashView: View {
                 let backdrop = exitAt.map { 1 - Self.ease.solve(Self.progress(now.timeIntervalSince($0) - 0.05, duration: 0.7)) } ?? 1
 
                 ZStack {
-                    Color(hex: "060608")
+                    // Pulse: Hintergrund-Verlauf statt Schwarz.
+                    AppPalette.bgGradient
                         .opacity(backdrop)
 
+                    VStack(spacing: 30) {
                     ZStack {
                         ForEach(Self.arcs.indices, id: \.self) { index in
                             let arc = Self.arcs[index]
@@ -53,12 +55,18 @@ struct StartSplashView: View {
                                 .stroke(arc.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                                 .frame(width: arc.radius * 2, height: arc.radius * 2)
                                 .rotationEffect(.degrees(turns * 360 - 90))
-                                .shadow(color: arc.color, radius: 6)
                         }
                         AuroraOrb(size: 80)
                             .scaleEffect(orbPop(now))
                     }
                     .frame(width: 220, height: 220)
+                    // Wortmarke in Montserrat ExtraBold, Versalien mit weiter Laufweite.
+                    Text("Vela")
+                        .font(AppPalette.headline(34, .heavy))
+                        .textCase(.uppercase)
+                        .tracking(34 * 0.3)
+                        .foregroundStyle(AppPalette.textPrimary)
+                    }
                     .scaleEffect(1 + 1.8 * exit)
                     .blur(radius: 26 * exit)
                     .opacity(reduceMotion ? 1 - (exitAt == nil ? 0 : backdropFade(now)) : 1 - exit)

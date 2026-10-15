@@ -149,9 +149,8 @@ struct ChartTooltip: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-        .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         .fixedSize()
     }
 }

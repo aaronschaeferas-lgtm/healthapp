@@ -80,20 +80,12 @@ struct RoutineBox: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 72)
             .background {
-                // Leuchtkreis als Overlay: so bestimmt allein der Verlauf die Größe und die Füllung deckt
-                // sich exakt mit dem Rahmen (vorher blähte der 120-pt-Kreis den Hintergrund auf).
-                LinearGradient(colors: [kind.accent.opacity(0.14), kind.secondary.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
-                    .overlay(alignment: .topTrailing) {
-                        Circle()
-                            .fill(kind.secondary.opacity(0.28))
-                            .frame(width: 120, height: 120)
-                            .blur(radius: 36)
-                            .offset(x: 40, y: -50)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                // Pulse: flache Surface statt Verlauf mit Leuchtkreis.
+                AppPalette.surface
+                    .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(kind.accent.opacity(0.22), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(kind.accent.opacity(0.22), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
         .accessibilityLabel("\(kind.title) \(done) von \(total), \(kind.timeLabel) \(PremiumFormat.time(time))")
@@ -132,9 +124,9 @@ struct CheckInBanner: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 50)
-            .background(AppPalette.fillSuccess.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AppPalette.fillSuccess.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.2), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
         .accessibilityLabel("Check-in nachholen")
@@ -156,7 +148,7 @@ struct WeeklyReviewHintCard: View {
                     }
                 }
                 .frame(width: 44, height: 44)
-                .background(AppPalette.fillSuccess.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(AppPalette.fillSuccess.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 3) {
                     PremiumLabel(text: "Neu · KW \(weekNumber)", color: AppPalette.fillSuccess, size: 10)
@@ -175,9 +167,9 @@ struct WeeklyReviewHintCard: View {
                     .foregroundStyle(AppPalette.textMuted)
             }
             .padding(16)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
@@ -202,8 +194,8 @@ struct TourHintRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
         }
         .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }

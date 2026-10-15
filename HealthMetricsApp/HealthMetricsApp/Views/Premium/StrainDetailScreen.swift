@@ -186,7 +186,7 @@ struct StrainDetailScreen: View {
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(AppPalette.font(15.5, .bold))
@@ -241,7 +241,6 @@ struct StrainDetailScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     AnimatedNumber(value: ratio, decimals: 2)
                         .font(AppPalette.font(40, .light))
-                        .tracking(-1.2)
                         .foregroundStyle(AppPalette.textPrimary)
                     Text(status.label)
                         .font(AppPalette.font(15, .bold))

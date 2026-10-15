@@ -40,7 +40,7 @@ struct RoutineChoiceCard: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 18)
-            .background(LinearGradient(colors: [kind.accent.opacity(0.22), kind.secondary.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            .background(AppPalette.surface,
                         in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay {
                 if let sheen, sheen > 0, sheen < 1 {

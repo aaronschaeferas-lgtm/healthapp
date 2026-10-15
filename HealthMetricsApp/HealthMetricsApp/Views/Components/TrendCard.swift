@@ -129,7 +129,7 @@ private struct GoalRow: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(accent.bright)
                     .frame(width: 34, height: 34)
-                    .background(accent.bright.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(accent.bright.opacity(0.10), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
 
                 Text(accent.title)
                     .font(AppPalette.font(15, .semibold))

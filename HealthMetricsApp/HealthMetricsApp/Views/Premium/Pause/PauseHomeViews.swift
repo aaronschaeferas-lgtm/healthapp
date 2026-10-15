@@ -99,13 +99,13 @@ struct PauseBand: View {
     }
 
     private var full: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         return HStack(spacing: 14) {
             Image(systemName: pause.type.icon)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 46, height: 46)
-                .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(PauseText.bandTitle(pause, now: now))
                     .font(AppPalette.font(16.5, .bold))
@@ -129,7 +129,7 @@ struct PauseBand: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(LinearGradient(colors: [color.opacity(0.16), color.opacity(0.05)], startPoint: .leading, endPoint: .trailing), in: shape)
+        .background(AppPalette.surface, in: shape)
         .overlay(alignment: .bottomLeading) {
             if let progress {
                 GeometryReader { proxy in
@@ -301,7 +301,7 @@ struct PauseTodayCard: View {
         VStack(alignment: .leading, spacing: 4) {
             PremiumLabel(text: label)
             Text(value)
-                .font(AppPalette.font(22, .bold))
+                .font(AppPalette.number(24, .bold))
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -315,7 +315,7 @@ struct PauseTodayCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
         .padding(12)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 }

@@ -57,18 +57,20 @@ struct BodyAgeView: View {
             RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
                 InfoButton(info: .ayriAge, values: infoValues(result), size: 44, extra: infoExtra(result))
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
             .padding(.bottom, 10)
             .fadeUp(0)
             .opacity(showRest ? 1 : 0)
             .offset(y: showRest ? 0 : 14)
             .animation(PremiumMotion.ease(0.9), value: showRest)
 
-            FocusStackView(
+            // Pulse: durchgehende Scroll-Seite statt Fokus-Spur.
+            PulseSectionScroll(
                 sections: sections(values),
                 resetToken: scrollToTopToken,
                 // Als Unterseite ohne Tab-Leiste darunter.
-                bottomReserve: onClose == nil ? 82 : 20,
+                bottomReserve: onClose == nil ? 104 : 32,
+                showsLabels: false,
                 // Während der Enthüllung kein Aktualisieren.
                 onRefresh: showRest ? onRefresh : nil
             )
@@ -122,7 +124,7 @@ struct BodyAgeView: View {
     /// Während der Enthüllung nur der Kopfbereich, danach Tempo, Verlauf, die drei Gruppen, Hebel,
     /// Simulator und das Geburtsdatum als eigene Bereiche.
     private func sections(_ values: AgeValues) -> [FocusSection] {
-        let color = AppPalette.age
+        let color = AppPalette.textPrimary
         guard let result = values.result else {
             return [
                 FocusSection("AyriAge", color: color) {
@@ -150,15 +152,15 @@ struct BodyAgeView: View {
         VStack(spacing: 16) {
             Image(systemName: "hourglass")
                 .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(AppPalette.age)
+                .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 72, height: 72)
-                .background(AppPalette.age.opacity(0.1), in: Circle())
+                .background(AppPalette.textPrimary.opacity(0.1), in: Circle())
             if hasBirthDate {
                 Text("Dein AyriAge berechnen wir, sobald 4 Wochen Daten vorliegen")
                     .font(AppPalette.font(17, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
                     .multilineTextAlignment(.center)
-                SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.age, height: 5)
+                SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.textPrimary, height: 5)
                 Text("\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
                     .font(AppPalette.font(13))
                     .foregroundStyle(AppPalette.textSecondary)
@@ -172,7 +174,7 @@ struct BodyAgeView: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .padding(.horizontal, 20)
                     .frame(height: 48)
-                    .background(AppPalette.age, in: Capsule())
+                    .background(AppPalette.fillSuccess, in: Capsule())
             }
         }
         .frame(maxWidth: .infinity)
@@ -285,7 +287,7 @@ private struct BirthDateRow: View {
                     Spacer()
                     Text(birthDate.map { BodyAgeView.birthFormatter.string(from: $0) } ?? "eintragen")
                         .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.age)
+                        .foregroundStyle(AppPalette.textPrimary)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(AppPalette.textMuted)
@@ -296,8 +298,8 @@ private struct BirthDateRow: View {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
         .sheet(isPresented: $showingPicker) {
             BirthDateSheet(initial: birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()) { date in
                 storedBirthDate = date.timeIntervalSince1970
@@ -336,7 +338,7 @@ private struct BirthDateSheet: View {
                     .foregroundStyle(AppPalette.bgApp)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(AppPalette.textPrimary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(AppPalette.fillSuccess, in: Capsule())
             }
             .buttonStyle(PlayfulPressStyle())
             .padding(.horizontal, 20)
@@ -371,7 +373,7 @@ private struct BodyAgeContent {
     }
 
     func sections(showRest: Bool) -> [FocusSection] {
-        let color = AppPalette.age
+        let color = AppPalette.textPrimary
         // Zahl und Alterungstempo bilden einen gemeinsamen Bereich (Tempo erst nach der Enthüllung).
         var list = [FocusSection("AyriAge", color: color, standalone: true) {
             VStack(spacing: 16) {
@@ -415,8 +417,7 @@ private struct BodyAgeContent {
         VStack(spacing: 14) {
             AnimatedNumber(value: result.bodyAge, decimals: 1)
                 .font(AppPalette.font(96, .ultraLight))
-                .tracking(-5.5)
-                .foregroundStyle(LinearGradient(colors: [Color(hex: "#FFF6DE"), AppPalette.age], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(AppPalette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             differencePill
@@ -462,7 +463,7 @@ private struct BodyAgeContent {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 16) {
                 ZStack {
-                    ArcGauge(fraction: now.map { $0 / 2 }, color: AppPalette.age, lineWidth: 8, inset: 8)
+                    ArcGauge(fraction: now.map { $0 / 2 }, color: AppPalette.textPrimary, lineWidth: 8, inset: 8)
                         .frame(width: 112, height: 112)
                     Text(now.map { PremiumFormat.fix($0) + "×" } ?? "–")
                         .font(AppPalette.font(28, .light))
@@ -563,7 +564,7 @@ private struct BodyAgeContent {
         let text = leverText(factor)
         let isSet = preferences.activeWeekFocus() == text.focus
         return VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Dein größter Hebel · letzte 4 Wochen", color: AppPalette.age, size: 11)
+            PremiumLabel(text: "Dein größter Hebel · letzte 4 Wochen", color: AppPalette.textPrimary, size: 11)
             Text(text.title)
                 .font(AppPalette.font(22, .bold))
                 .foregroundStyle(AppPalette.textPrimary)
@@ -585,17 +586,17 @@ private struct BodyAgeContent {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .padding(.top, 4)
         }
         .padding(22)
         .background(
-            LinearGradient(colors: [AppPalette.age.opacity(0.12), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.textPrimary.opacity(0.2), lineWidth: 1))
     }
 }
 
@@ -615,7 +616,7 @@ private struct AgeScale: View {
             }
             ZStack(alignment: .topLeading) {
                 Capsule()
-                    .fill(LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.7), AppPalette.age.opacity(0.6), AppPalette.gold.opacity(0.6), AppPalette.accentRed.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
+                    .fill(LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.7), AppPalette.recoveryNeutral.opacity(0.6), AppPalette.gold.opacity(0.6), AppPalette.accentRed.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
                     .frame(height: 8)
                     .offset(y: 5)
                 Rectangle()
@@ -623,13 +624,12 @@ private struct AgeScale: View {
                     .frame(width: 2, height: 22)
                     .offset(x: x(calendarAge) - 1, y: -2)
                 Circle()
-                    .fill(AppPalette.age)
+                    .fill(AppPalette.textPrimary)
                     .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
                     .frame(width: 20, height: 20)
-                    .shadow(color: AppPalette.age.opacity(0.6), radius: 10)
                     .offset(x: x(bodyAge) - 10, y: -1)
                 // Nur die Zahlen – die Farbe sagt, welche welche ist (Gold = AyriAge, Weiß = Kalender).
-                label(PremiumFormat.fix(bodyAge), color: AppPalette.age)
+                label(PremiumFormat.fix(bodyAge), color: AppPalette.textPrimary)
                     .frame(width: 70)
                     .offset(x: x(bodyAge) - 35 - (bodyAge < calendarAge ? 14 : -14), y: 26)
                 label(PremiumFormat.fix(calendarAge), color: AppPalette.textPrimary)
@@ -690,7 +690,7 @@ private struct BodyAgeHistoryCard: View {
                     .frame(height: 150)
                 HStack(spacing: 16) {
                     HStack(spacing: 6) {
-                        Capsule().fill(AppPalette.age).frame(width: 16, height: 3)
+                        Capsule().fill(AppPalette.textPrimary).frame(width: 16, height: 3)
                         Text("AyriAge")
                     }
                     HStack(spacing: 6) {
@@ -739,11 +739,11 @@ private struct BodyAgeChart: View {
                 area.addLine(to: CGPoint(x: size.width, y: size.height))
                 area.addLine(to: CGPoint(x: 0, y: size.height))
                 area.closeSubpath()
-                context.fill(area, with: .linearGradient(Gradient(colors: [AppPalette.age.opacity(0.25), AppPalette.age.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                context.fill(area, with: .linearGradient(Gradient(colors: [AppPalette.textPrimary.opacity(0.25), AppPalette.textPrimary.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
                 var calendarLine = Path()
                 calendarLine.addLines(points.indices.map { point($0, points[$0].calendarAge) })
                 context.stroke(calendarLine, with: .color(Color.white.opacity(0.35)), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
-                context.stroke(line, with: .color(AppPalette.age), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                context.stroke(line, with: .color(AppPalette.textPrimary), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
                 let markerIndex = selected ?? points.count - 1
                 let marker = point(markerIndex, points[markerIndex].bodyAge)
@@ -755,7 +755,7 @@ private struct BodyAgeChart: View {
                 }
                 let circle = Path(ellipseIn: CGRect(x: marker.x - 6, y: marker.y - 6, width: 12, height: 12))
                 context.fill(circle, with: .color(AppPalette.bgApp))
-                context.stroke(circle, with: .color(AppPalette.age), lineWidth: 2.5)
+                context.stroke(circle, with: .color(AppPalette.textPrimary), lineWidth: 2.5)
             }
             .chartScrub($scrub)
             .overlay {
@@ -764,7 +764,7 @@ private struct BodyAgeChart: View {
                         anchor: Double(selected) / Double(max(points.count - 1, 1)),
                         title: PremiumFormat.dayMonth(points[selected].date),
                         lines: [
-                            TooltipLine(text: "Körper \(PremiumFormat.fix(points[selected].bodyAge))", color: AppPalette.age),
+                            TooltipLine(text: "Körper \(PremiumFormat.fix(points[selected].bodyAge))", color: AppPalette.textPrimary),
                             TooltipLine(text: "Kalender \(PremiumFormat.fix(points[selected].calendarAge))", color: AppPalette.textSecondary),
                         ],
                         yOffset: -26
@@ -847,7 +847,7 @@ private struct BodyAgeSimulator: View {
                     PremiumLabel(text: "Neues AyriAge", size: 10)
                     AnimatedNumber(value: simulatedAge, decimals: 1)
                         .font(AppPalette.font(36, .light))
-                        .foregroundStyle(AppPalette.age)
+                        .foregroundStyle(AppPalette.textPrimary)
                 }
                 Spacer()
                 Text(BodyAgeContent.yearsText(difference, short: false))
@@ -856,8 +856,8 @@ private struct BodyAgeSimulator: View {
                     .monospacedDigit()
             }
             .padding(18)
-            .background(AppPalette.age.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(AppPalette.age.opacity(0.18), lineWidth: 1))
+            .background(AppPalette.textPrimary.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.textPrimary.opacity(0.18), lineWidth: 1))
 
             slider("Schritte pro Tag", value: $steps, range: 4000...16000, step: 200, color: AppPalette.accentCoral, text: PremiumFormat.num(steps))
             slider("Schlaf-Regelmäßigkeit", value: $regularity, range: 50...100, step: 1, color: AppPalette.accentBlue, text: "\(Int(regularity)) %")
@@ -953,7 +953,7 @@ private struct BodyAgeInfluencesCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(icon.1)
                         .frame(width: 36, height: 36)
-                        .background(icon.1.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .background(icon.1.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     Text(group.title)
                         .font(AppPalette.font(16, .bold))
                         .foregroundStyle(AppPalette.textPrimary)

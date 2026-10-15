@@ -68,7 +68,7 @@ struct AskTopicChip: View {
                         .font(AppPalette.font(14.5, .bold))
                         .lineLimit(1)
                 }
-                .foregroundStyle(LinearGradient(colors: [AppPalette.fillSuccess, AppPalette.accentBlue, AppPalette.lilac], startPoint: .leading, endPoint: .trailing))
+                .foregroundStyle(AppPalette.fillSuccess)
                 .padding(.horizontal, 18)
                 .frame(height: 48)
                 .background(Color.white.opacity(0.05), in: Capsule())
@@ -133,10 +133,9 @@ struct AskAyriView: View {
         .environment(\.askAyri, nil)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(30)
+        .presentationCornerRadius(AppPalette.radiusSheet)
         .presentationBackground {
-            LinearGradient(colors: [Color(red: 28 / 255, green: 26 / 255, blue: 40 / 255).opacity(0.96), Color(red: 10 / 255, green: 10 / 255, blue: 14 / 255).opacity(0.98)],
-                           startPoint: .top, endPoint: .bottom)
+            AppPalette.surface
         }
     }
 
@@ -200,8 +199,8 @@ struct AskAyriView: View {
             }
             .frame(maxHeight: 360)
         }
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         .padding(.horizontal, 16)
         .padding(.top, 64)
         .transition(.opacity.combined(with: .move(edge: .top)))
@@ -215,7 +214,8 @@ struct AskAyriView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 6)
             Text("Frag AyriAI")
-                .font(AppPalette.font(26, .bold))
+                .font(AppPalette.headline(24, .bold))
+                .pulseHeadline(24)
                 .foregroundStyle(AppPalette.textPrimary)
             Text("Ich kenne deine Daten der letzten 90 Tage.")
                 .font(AppPalette.font(14.5))
@@ -231,7 +231,7 @@ struct AskAyriView: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(suggestion.color)
                                 .frame(width: 32, height: 32)
-                                .background(suggestion.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .background(suggestion.color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                             Text(suggestion.text)
                                 .font(AppPalette.font(15, .bold))
                                 .foregroundStyle(AppPalette.textPrimary)
@@ -240,9 +240,9 @@ struct AskAyriView: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     }
                     .buttonStyle(PlayfulPressStyle(scale: 0.98))
                     .fadeUp(index + 1)
@@ -264,8 +264,8 @@ struct AskAyriView: View {
                     .foregroundStyle(AppPalette.textPrimary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
             }
 
             HStack(alignment: .top, spacing: 10) {
@@ -374,8 +374,8 @@ struct AskAyriView: View {
             }
             .padding(6)
             .frame(minHeight: 56)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -465,8 +465,8 @@ private struct AskAnswerView: View {
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
                                 .frame(minHeight: 38)
-                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
                         }
                         .buttonStyle(PlayfulPressStyle())
                     }
@@ -576,8 +576,8 @@ private struct AskChartView: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 }
 
@@ -625,7 +625,7 @@ private struct AskGoalCard: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(peach)
                     .frame(width: 36, height: 36)
-                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 Text(suggestion.summary)
                     .font(AppPalette.font(15, .bold))
                     .foregroundStyle(AppPalette.textPrimary)
@@ -728,7 +728,7 @@ private struct AskTrainingLogCard: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(color)
                         .frame(width: 40, height: 40)
-                        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(draft.name.isEmpty ? draft.type.label : draft.name)
                             .font(AppPalette.font(17, .bold))
@@ -786,8 +786,8 @@ private struct AskTrainingLogCard: View {
                 }
             }
             .padding(16)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
 
             if let hint = log.hint {
                 Text(hint)

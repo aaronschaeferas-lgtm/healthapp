@@ -44,8 +44,8 @@ struct WeeklyReviewScreen: View {
                 color: AppPalette.fillSuccess, size: 11
             )
             Text(review.headline)
-                .font(AppPalette.font(32, .semibold))
-                .tracking(-0.96)
+                .font(AppPalette.headline(26, .bold))
+                .pulseHeadline(26)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(review.summary)
@@ -102,7 +102,7 @@ struct WeeklyReviewScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             PremiumLabel(text: label, size: 10)
             Text(value ?? "–")
-                .font(AppPalette.font(24, .regular))
+                .font(AppPalette.number(26, .bold))
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -184,7 +184,7 @@ struct WeeklyReviewScreen: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(AppPalette.lilac)
                         .frame(width: 36, height: 36)
-                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     Text("Plan eingehalten: \(done) von \(planned.count) Einheiten")
                         .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
@@ -197,7 +197,7 @@ struct WeeklyReviewScreen: View {
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(share.type.color)
                         .frame(width: 36, height: 36)
-                        .background(share.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(share.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                     Text(share.type.label)
                         .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
@@ -323,8 +323,8 @@ struct WeeklyReviewScreen: View {
         return VStack(alignment: .leading, spacing: 14) {
             PremiumLabel(text: "Fokus für nächste Woche", color: AppPalette.accentBlue, size: 11)
             Text(review.focus.title)
-                .font(AppPalette.font(22, .bold))
-                .tracking(-0.4)
+                .font(AppPalette.headline(22, .bold))
+                .pulseHeadline(22)
                 .foregroundStyle(AppPalette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(review.focus.reason)
@@ -344,7 +344,7 @@ struct WeeklyReviewScreen: View {
                 .foregroundStyle(AppPalette.bgApp)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
             .buttonStyle(PlayfulPressStyle())
             .padding(.top, 4)
@@ -359,15 +359,15 @@ struct WeeklyReviewScreen: View {
                     .foregroundStyle(AppPalette.textPrimary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
                 }
                 .buttonStyle(PlayfulPressStyle())
             }
         }
         .padding(22)
         .background(
-            LinearGradient(colors: [AppPalette.accentBlue.opacity(0.1), Color.white.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.16), lineWidth: 1))
@@ -403,10 +403,10 @@ private struct BedtimeDotsChart: View {
                     labelWidth + width * CGFloat((hours - axis.lowerBound) / (axis.upperBound - axis.lowerBound))
                 }
                 ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                         .fill(AppPalette.accentBlue.opacity(0.06))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
                                 .strokeBorder(AppPalette.accentBlue.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         )
                         .frame(width: x(window.upperBound) - x(window.lowerBound), height: rowHeight * CGFloat(days.count))
@@ -451,7 +451,6 @@ private struct BedtimeDotsChart: View {
                 Circle()
                     .fill(color)
                     .frame(width: isSelected ? 18 : 14, height: isSelected ? 18 : 14)
-                    .shadow(color: color.opacity(isSelected ? 0.6 : 0), radius: 8)
                     .opacity(isDimmed ? 0.35 : 1)
                     .offset(x: x(hours) - (isSelected ? 9 : 7))
                 if isSelected {

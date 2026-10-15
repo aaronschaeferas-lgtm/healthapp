@@ -22,7 +22,7 @@ struct HomeAgeCard: View {
         let values = self.values
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                PremiumLabel(text: "AyriAge", color: AppPalette.gold, size: 11)
+                PremiumLabel(text: "AyriAge", color: AppPalette.textSecondary, size: 11)
                 Spacer()
                 Button(action: onOpen) {
                     HStack(spacing: 4) {
@@ -30,7 +30,7 @@ struct HomeAgeCard: View {
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
                     }
                     .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.gold)
+                    .foregroundStyle(AppPalette.fillSuccess)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -47,7 +47,7 @@ struct HomeAgeCard: View {
         .playfulCard(padding: 22)
         .overlay(
             RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                .strokeBorder(AppPalette.gold.opacity(0.16), lineWidth: 1)
+                .strokeBorder(AppPalette.line, lineWidth: 1)
         )
     }
 
@@ -63,7 +63,7 @@ struct HomeAgeCard: View {
                 Text(PremiumFormat.fix(result.bodyAge))
                     .font(AppPalette.font(64, .ultraLight))
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.gold)
+                    .foregroundStyle(AppPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 VStack(alignment: .leading, spacing: 2) {
@@ -104,9 +104,9 @@ struct HomeAgeCard: View {
         HStack(spacing: 14) {
             Image(systemName: "hourglass")
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(AppPalette.gold)
+                .foregroundStyle(AppPalette.textPrimary)
                 .frame(width: 48, height: 48)
-                .background(AppPalette.gold.opacity(0.1), in: Circle())
+                .background(AppPalette.textPrimary.opacity(0.1), in: Circle())
             VStack(alignment: .leading, spacing: 8) {
                 if birthDate == nil {
                     Text("Für dein AyriAge fehlt noch dein Geburtsdatum")
@@ -118,7 +118,7 @@ struct HomeAgeCard: View {
                         .font(AppPalette.font(15, .bold))
                         .foregroundStyle(AppPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.gold, height: 5)
+                    SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.textPrimary, height: 5)
                     Text("\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
                         .font(AppPalette.font(12.5))
                         .foregroundStyle(AppPalette.textSecondary)

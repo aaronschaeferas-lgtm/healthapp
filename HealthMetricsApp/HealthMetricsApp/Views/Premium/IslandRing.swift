@@ -91,14 +91,14 @@ struct IslandRing: View {
             ring(lineWidth: 2, angle: angle, fullOpacity: fullOpacity)
                 .frame(width: ringSize.width, height: ringSize.height)
                 .opacity(ringOpacity)
-            RoundedRectangle(cornerRadius: 19, style: .continuous)
+            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                 .fill(Color.black)
                 .scaleEffect(x: scale.width, y: scale.height)
         }
     }
 
     private func ring(lineWidth: CGFloat, angle: Double, fullOpacity: Double) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         return ZStack {
             shape.strokeBorder(Self.spinGradient(angle), lineWidth: lineWidth)
             if fullOpacity > 0 {

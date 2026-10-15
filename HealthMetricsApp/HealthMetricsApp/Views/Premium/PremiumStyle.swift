@@ -415,7 +415,6 @@ struct ToastOverlay: View {
                     .padding(.vertical, 12)
                     .background(AppPalette.surfaceAlt, in: Capsule())
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.5), radius: 16, y: 8)
                     .padding(.bottom, bottomPadding)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

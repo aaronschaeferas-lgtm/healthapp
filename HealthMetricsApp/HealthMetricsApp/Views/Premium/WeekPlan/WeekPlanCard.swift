@@ -45,11 +45,7 @@ struct WeekPlanCard: View {
             .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14))
             .frame(minHeight: 76)
             .background(
-                LinearGradient(stops: [
-                    .init(color: AppPalette.lilac.opacity(0.16), location: 0),
-                    .init(color: AppPalette.fillSuccess.opacity(0.07), location: 0.55),
-                    .init(color: Color.white.opacity(0.02), location: 1),
-                ], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1)),
+                AppPalette.surface,
                 in: Self.shape
             )
             .overlay { animatedChrome }
@@ -122,7 +118,7 @@ struct AyriGradientLabel: View {
         Text(text.uppercased())
             .font(AppPalette.font(size, .heavy))
             .tracking(size * 0.14)
-            .foregroundStyle(LinearGradient(colors: [AppPalette.fillSuccess, AppPalette.accentBlue, AppPalette.lilac], startPoint: .leading, endPoint: .trailing))
+            .foregroundStyle(AppPalette.fillSuccess)
             .lineLimit(1)
     }
 }

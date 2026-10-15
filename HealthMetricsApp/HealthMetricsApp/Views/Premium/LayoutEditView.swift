@@ -114,8 +114,8 @@ struct LayoutEditView: View {
             VStack(alignment: .leading, spacing: 4) {
                 PremiumLabel(text: page.caption.map { "Bearbeiten · \($0)" } ?? "Bearbeiten", color: AppPalette.fillSuccess, size: 10.5)
                 Text(page.title)
-                    .font(AppPalette.font(26, .bold))
-                    .tracking(-0.65)
+                    .font(AppPalette.headline(24, .bold))
+                    .pulseHeadline(24)
                     .foregroundStyle(AppPalette.textPrimary)
                 (Text("Ziehen zum Sortieren · ") + Text("−").foregroundColor(AppPalette.textPrimary).bold() + Text(" zum Ausblenden"))
                     .font(AppPalette.font(12.5))
@@ -186,7 +186,7 @@ struct LayoutEditView: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(item.color)
                     .frame(width: 42, height: 42)
-                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
                         .font(AppPalette.font(16, .bold))
@@ -204,15 +204,14 @@ struct LayoutEditView: View {
             .padding(.trailing, 14)
             .frame(height: Self.tileHeight)
             .background(
-                LinearGradient(colors: [Color.white.opacity(0.075), Color.white.opacity(0.03)], startPoint: .top, endPoint: .bottom),
-                in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                AppPalette.surface,
+                in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
             )
-            .background(AppPalette.bgApp.opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(AppPalette.bgApp.opacity(0.6), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                     .strokeBorder(isDragged ? item.color.opacity(0.55) : Color.white.opacity(0.09), lineWidth: 1)
             )
-            .shadow(color: .black.opacity(isDragged ? 0.7 : 0.45), radius: isDragged ? 26 : 14, y: isDragged ? 16 : 8)
             .overlay(alignment: .topLeading) {
                 if canRemove {
                     Button { remove(id) } label: {
@@ -222,7 +221,6 @@ struct LayoutEditView: View {
                             .frame(width: 26, height: 26)
                             .background(Color(hex: "#3A3A42"), in: Circle())
                             .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 2))
-                            .shadow(color: .black.opacity(0.6), radius: 5, y: 4)
                             // Großzügige Trefferfläche, damit ein knapper Tipp das "−" noch erwischt.
                             .frame(width: 56, height: 56)
                             .contentShape(Rectangle())
@@ -238,7 +236,7 @@ struct LayoutEditView: View {
         .offset(y: appeared || reduceMotion ? 0 : -60)
         .opacity(appeared ? 1 : 0)
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.55, dampingFraction: 0.68).delay(0.08 * Double(index + 1)), value: appeared)
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         // Langer Druck auf der ganzen Kachel → ziehen.
         .gesture(
             LongPressGesture(minimumDuration: 0.3)
@@ -333,7 +331,7 @@ struct LayoutEditView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(item.color)
                                     .frame(width: 34, height: 34)
-                                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
                                 Text(item.title)
                                     .font(AppPalette.font(14, .bold))
                                     .foregroundStyle(AppPalette.textPrimary)
@@ -348,9 +346,9 @@ struct LayoutEditView: View {
                             }
                             .padding(.horizontal, 12)
                             .frame(height: 64)
-                            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
                                     .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                             )
                             .contentShape(Rectangle())
@@ -452,7 +450,7 @@ private struct LayoutTilePreview: View {
             .padding(.bottom, 6)
         case .number:
             Text(numberText ?? "–")
-                .font(AppPalette.font(22, .light))
+                .font(AppPalette.number(24, .bold))
                 .tracking(-0.6)
                 .monospacedDigit()
                 .foregroundStyle(color)

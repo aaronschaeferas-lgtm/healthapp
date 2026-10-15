@@ -187,7 +187,6 @@ struct VitalDetailView: View {
                             .strokeBorder(color, lineWidth: 4)
                             .background(Circle().fill(GoalCardPalette.background))
                             .frame(width: 22, height: 22)
-                            .shadow(color: color.opacity(0.7), radius: 6)
                             .offset(x: proxy.size.width * valueFraction - 11)
                     }
                 }

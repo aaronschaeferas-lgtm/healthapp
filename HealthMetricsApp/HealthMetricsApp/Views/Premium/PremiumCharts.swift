@@ -349,7 +349,6 @@ struct ZoneScale: View {
                         .fill(AppPalette.textPrimary)
                         .frame(width: 22, height: 22)
                         .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
-                        .shadow(color: .black.opacity(0.4), radius: 4)
                         .offset(x: min(max(x - 11, -2), width - 20))
                 }
             }

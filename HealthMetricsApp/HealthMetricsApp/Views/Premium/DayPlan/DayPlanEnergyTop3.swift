@@ -445,7 +445,7 @@ struct DayPlanTop3Step: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 168)
         .background(
-            LinearGradient(colors: [Color(hex: "1D1D25"), Color(hex: "131318")], startPoint: .topLeading, endPoint: .bottomTrailing),
+            AppPalette.surface,
             in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))

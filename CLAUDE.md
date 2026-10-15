@@ -101,7 +101,8 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Erledigt: Etappe 5 (Ernährung: Surface-Karten, Teal-Erfassen-Leiste, KI/Fasten in Teal statt Lila).
   Erledigt: Etappe 6 (Planer-Sheet auf Surface/Radius 24, Planer als `PulseSectionScroll`, Wochenplan).
   Erledigt: Etappe 7 (Abläufe: Titel in Versalien, Akzente Teal; Stimmung/Anspannung bleibt Lila).
-  Nächste: Etappe 8 (AyriAI-Chat und Orb → Teal-Ring, AyriAge, Einstellungen, Onboarding, Splash, Rest
-  inkl. `FocusStackView` in AyriAge und restliche Verläufe wie `WeekPlanCard`).
+  Erledigt: Etappe 8 (AyriAI-Zeichen `AuroraOrb` = ruhiger Teal-Ring, Wortmarke Teal, AyriAge neutral/Weiß und
+  als `PulseSectionScroll`, Splash mit Verlauf und Wortmarke „VELA“, Einstellungen/Onboarding/Pause/Rückblick,
+  restliche Kartenverläufe → Surface). **Pulse-Umbau damit abgeschlossen**; Feinschliff nach Rückmeldung.
 - Verworfen, nicht wieder anbieten: Krank-Modus/„Willkommen zurück“, Trends/AyriAge/Kalender-Vorschlag,
   GoalPlanner-Schwächen, nachgetragene Läufe, Garmin-Anbindung, Tabs unter dem Splash.

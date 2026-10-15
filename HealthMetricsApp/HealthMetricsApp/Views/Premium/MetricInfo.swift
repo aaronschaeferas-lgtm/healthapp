@@ -288,7 +288,8 @@ struct MetricInfoSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     PremiumLabel(text: "So entsteht der Wert")
                     Text(info.title)
-                        .font(AppPalette.font(24, .bold))
+                        .font(AppPalette.headline(22, .bold))
+                        .pulseHeadline(22)
                         .foregroundStyle(AppPalette.textPrimary)
                     Text(info.summary)
                         .font(AppPalette.font(15))
@@ -318,8 +319,8 @@ struct MetricInfoSheet: View {
                             }
                         }
                         .padding(.horizontal, 14)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                     }
                 }
 
