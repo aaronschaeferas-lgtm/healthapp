@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Komponenten: Inhalt und Feedback</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;--color-ember-300:#F6B48C;--color-ember-400:#EE8A52;--color-ember-900:#28170E;
+--color-stone-400:#BDB6A6;--color-stone-800:#37342D;--color-critical-400:#F06A5E;--color-critical-900:#321512;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);--color-bg-pressed:var(--color-ink-4);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);--color-text-disabled:var(--color-chalk-30);--color-text-inverse:var(--color-ink-0);
+--accent-recovery:var(--color-tide-400);--accent-strain:var(--color-ember-400);--state-high:var(--color-tide-400);--state-mid:var(--color-stone-400);--state-low:var(--color-ember-400);--status-critical:var(--color-critical-400);--focus-ring:var(--color-tide-300);
+--shadow-overlay:0 24px 64px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+button{font-family:inherit}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 2400px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">05 · Komponenten</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Inhalt &amp; Feedback</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Container ordnen, Feedback bestätigt. Karten sind die einzige Box im System. Listen gruppieren in Karten, statt eigene Kästen zu bauen. Fehler und leere Zustände sind vollwertige Screens und erklären immer den nächsten Schritt.</p>
+</header>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Cards</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Eine Karte enthält genau ein Thema und ist als Ganzes tippbar. Radius 22, Padding 16 bzw. 20, keine Schatten. <span style="color: var(--color-text-primary)">Nicht verwenden:</span> Karten in Karten, Karten für einzelne Textzeilen.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="#c1" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); color: inherit; text-decoration: none"><span style="font-size: 13px; color: var(--color-text-secondary)">Ruhepuls</span><span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; letter-spacing: -0.03em">48 <span style="font-size: 15px; letter-spacing: 0; color: var(--color-text-secondary)">bpm</span></span></a>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Default</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="#c2" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); color: inherit; text-decoration: none; transform: scale(0.98)"><span style="font-size: 13px; color: var(--color-text-secondary)">Ruhepuls</span><span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; letter-spacing: -0.03em">48 <span style="font-size: 15px; letter-spacing: 0; color: var(--color-text-secondary)">bpm</span></span></a>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Pressed · raised, 0,98, 100 ms</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button aria-pressed="true" style="position: relative; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1.5px solid var(--color-text-primary); color: var(--color-text-primary)"><span style="font-size: 17px; font-weight: 500">10 km laufen</span><span style="font-size: 13px; color: var(--color-text-secondary)">Wettkampf oder Bestzeit</span><span style="position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 99px; background: var(--color-text-primary); display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0A0B0D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Selected · Auswahlkarte</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a href="#c4" style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); color: inherit; text-decoration: none; box-shadow: 0 0 0 2px var(--color-bg-base), 0 0 0 4px var(--focus-ring)"><span style="font-size: 13px; color: var(--color-text-secondary)">Ruhepuls</span><span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; letter-spacing: -0.03em">48 <span style="font-size: 15px; letter-spacing: 0; color: var(--color-text-secondary)">bpm</span></span></a>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Focus</span>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Listen</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Zeilen 56 pt (einzeilig) oder 68 pt (zweizeilig), Trennlinie ab Textbeginn eingerückt. Wert rechts in text.secondary, Chevron nur bei Navigation.</p>
+</div>
+<div style="border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; overflow: hidden">
+<a href="#l1" style="height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke: var(--accent-strain)" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/></svg><span style="flex: 1; font-size: 15px; box-shadow: 0 1px 0 0 transparent">Herzfrequenzzonen</span><span class="num" style="font-size: 15px; color: var(--color-text-secondary)">Max 191</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<div style="height: 1px; margin-left: 48px; background: var(--color-border-subtle)"></div>
+<a href="#l2" style="height: 68px; padding: 0 16px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; background: var(--color-bg-raised)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A4A7AD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V4.5"/><path d="M6 5h10.5l-2 3.5 2 3.5H6"/></svg><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px">Ziel-Event</span><span class="num" style="font-size: 13px; color: var(--color-text-tertiary)">10 km · 22. November · noch 35 Tage</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<div style="height: 1px; margin-left: 48px; background: var(--color-border-subtle)"></div>
+<div style="height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A4A7AD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span style="flex: 1; font-size: 15px">Abend-Karte</span><button role="switch" aria-checked="true" aria-label="Abend-Karte" style="width: 51px; height: 31px; border: 0; border-radius: 999px; background: var(--color-text-primary); padding: 2px; display: flex; justify-content: flex-end"><span style="width: 27px; height: 27px; border-radius: 999px; background: var(--color-bg-base)"></span></button></div>
+<div style="height: 1px; margin-left: 48px; background: var(--color-border-subtle)"></div>
+<div style="height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E5157" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.5V5.5a2 2 0 0 1 4 0v9a3.5 3.5 0 1 1-4 0z"/></svg><span style="flex: 1; font-size: 15px; color: var(--color-text-disabled)">Hauttemperatur</span><span style="font-size: 13px; color: var(--color-text-disabled)">Sensor fehlt</span></div>
+</div>
+<div style="display: flex; gap: 24px; font-size: 12px; color: var(--color-text-tertiary)"><span>1 Navigation</span><span>2 zweizeilig · pressed</span><span>3 mit Toggle</span><span>4 disabled</span></div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Sheets &amp; Modals</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)"><span style="color: var(--color-text-primary)">Sheet</span> für eine abgeschlossene Teilaufgabe (Ziel anpassen, Erklärung). Detents mittel und groß, Grabber immer sichtbar, Wischen nach unten schließt. <span style="color: var(--color-text-primary)">Dialog</span> nur für destruktive oder unumkehrbare Bestätigungen.</p>
+</div>
+<div style="position: relative; width: 390px; height: 460px; border-radius: 44px; overflow: hidden; background: var(--color-bg-base); border: 1px solid var(--color-border-default)">
+<div style="position: absolute; inset: 0; padding: 70px 20px; display: flex; flex-direction: column; gap: 12px">
+<span style="height: 32px; width: 140px; border-radius: 8px; background: var(--color-bg-surface)"></span>
+<span style="height: 120px; border-radius: 22px; background: var(--color-bg-surface)"></span>
+</div>
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.5)"></div>
+<div role="dialog" aria-label="Tagesziel Belastung" style="position: absolute; left: 0; right: 0; bottom: 0; height: 330px; box-sizing: border-box; padding: 8px 20px 34px; border-radius: 30px 30px 0 0; background: var(--color-bg-overlay); border-top: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; gap: 16px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--color-border-strong)"></span>
+<div style="display: flex; justify-content: space-between; align-items: center"><h3 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Tagesziel Belastung</h3><button aria-label="Schließen" style="width: 32px; height: 32px; border: 0; border-radius: 99px; background: rgba(255,255,255,.08); color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: var(--color-text-secondary)">AyriAI empfiehlt 12–15 bei hoher Erholung. Du kannst den Bereich für heute anpassen.</p>
+<div class="num" style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 48px; line-height: 52px; font-weight: 300; letter-spacing: -0.03em">12–15</span></div>
+<button style="margin-top: auto; height: 52px; border: 0; border-radius: 14px; background: var(--color-text-primary); color: var(--color-text-inverse); font-size: 17px; font-weight: 500">Übernehmen</button>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 40px">
+<div style="display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start">
+<div role="alertdialog" aria-label="Training verwerfen?" style="width: 300px; box-sizing: border-box; padding: 24px 20px 16px; border-radius: 22px; background: var(--color-bg-overlay); border: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 500">Training verwerfen?</h3>
+<p style="margin: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary)">23 Minuten und 5,62 km werden nicht gespeichert.</p>
+<button style="height: 48px; border-radius: 12px; border: 1px solid rgba(240,106,94,.25); background: var(--color-critical-900); color: var(--color-critical-400); font-size: 15px; font-weight: 500">Verwerfen</button>
+<button style="height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--color-text-primary); font-size: 15px; font-weight: 500">Weiter trainieren</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-tide-300)">Do</span> · Folge konkret benennen („23 Minuten werden nicht gespeichert“).</span>
+<span><span style="color: var(--color-tide-300)">Do</span> · Sichere Option unten und als Ziel des Wegtippens.</span>
+<span><span style="color: var(--color-ember-300)">Don’t</span> · „Bist du sicher?“, „OK / Abbrechen“.</span>
+<span><span style="color: var(--color-ember-300)">Don’t</span> · Sheets stapeln. Aus einem Sheet heraus wird nur ersetzt, nie geöffnet.</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">Auftritt spring.sheet · Scrim 50 % in 240 ms</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Toasts</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Kurze Bestätigung im Hintergrund, oben unter der Safe Area. Sie bleibt 4 s, lässt sich nach oben wegwischen und steht nie über einer Primäraktion. Fehler, die eine Entscheidung brauchen, gehören inline.</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div role="status" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 16px; background: var(--color-bg-overlay); border: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); display: flex; align-items: center; gap: 10px; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A4A7AD" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Mit Health synchronisiert</div>
+<div role="status" style="height: 48px; box-sizing: border-box; padding: 0 14px; border-radius: 16px; background: var(--color-bg-overlay); border: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); display: flex; align-items: center; gap: 10px; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke: var(--color-tide-300)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Training gespeichert</div>
+<div role="alert" style="height: 48px; box-sizing: border-box; padding: 0 6px 0 14px; border-radius: 16px; background: var(--color-bg-overlay); border: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); display: flex; align-items: center; gap: 10px; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke: var(--status-critical)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4"/></svg><span style="flex: 1">Upload fehlgeschlagen</span><button style="height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--color-text-primary); font-size: 13px; font-weight: 500">Erneut</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Badges</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Badges benennen einen Zustand und sind nie tippbar. Zustands-Chips tragen immer Glyphe und Wort.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<span style="display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--color-tide-900); border: 1px solid rgba(143,208,226,.18); font-size: 13px; font-weight: 500; color: var(--color-tide-300)"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><rect x="0" y="6" width="3" height="4" rx="1" style="fill: var(--state-high)"/><rect x="5.5" y="3" width="3" height="7" rx="1" style="fill: var(--state-high)"/><rect x="11" y="0" width="3" height="10" rx="1" style="fill: var(--state-high)"/></svg>Hoch</span>
+<span style="display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--color-stone-800); border: 1px solid rgba(189,182,166,.2); font-size: 13px; font-weight: 500; color: var(--state-mid)"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><rect x="0" y="6" width="3" height="4" rx="1" style="fill: var(--state-mid)"/><rect x="5.5" y="3" width="3" height="7" rx="1" style="fill: var(--state-mid)"/><rect x="11" y="0" width="3" height="10" rx="1" style="fill: #3C3E45"/></svg>Mittel</span>
+<span style="display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--color-ember-900); border: 1px solid rgba(238,138,82,.2); font-size: 13px; font-weight: 500; color: var(--color-ember-300)"><svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><rect x="0" y="6" width="3" height="4" rx="1" style="fill: var(--state-low)"/><rect x="5.5" y="3" width="3" height="7" rx="1" style="fill: #3C3E45"/><rect x="11" y="0" width="3" height="10" rx="1" style="fill: #3C3E45"/></svg>Niedrig</span>
+<span style="height: 24px; padding: 0 8px; border-radius: 8px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); display: flex; align-items: center; font-size: 12px; font-weight: 500; color: var(--color-text-secondary)">Geplant</span>
+<span style="height: 24px; padding: 0 8px; border-radius: 8px; background: var(--color-tide-900); display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--color-tide-300)">Bestzeit</span>
+<span class="num" style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--color-text-primary); color: var(--color-text-inverse); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">3</span>
+<span aria-label="Neu" style="width: 8px; height: 8px; border-radius: 99px; background: var(--accent-recovery)"></span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Avatare</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Initialen auf raised mit Haarlinie. AyriAI hat kein Gesicht, sondern sein Orbit-Zeichen auf Tide-Tint.</p>
+</div>
+<div style="display: flex; gap: 20px; align-items: flex-end">
+<span style="width: 24px; height: 24px; border-radius: 99px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500">AS</span>
+<span style="width: 32px; height: 32px; border-radius: 99px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500">AS</span>
+<span style="width: 44px; height: 44px; border-radius: 99px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500">AS</span>
+<span role="img" aria-label="Profilbild" style="width: 64px; height: 64px; border-radius: 99px; background: repeating-linear-gradient(135deg, #1A1B1F 0 6px, #232429 6px 12px); border: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 9px; color: var(--color-text-tertiary)">Foto</span>
+<span role="img" aria-label="AyriAI" style="width: 44px; height: 44px; border-radius: 99px; background: var(--color-tide-900); border: 1px solid rgba(143,208,226,.2); display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="stroke: var(--color-tide-300)" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg></span>
+<span class="num" style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">24 · 32 · 44 · 64 · AyriAI</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Laden</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Skeletons spiegeln die echte Struktur und sind statisch, ohne Shimmer. Dauert es länger als 2 s, erscheint der Tick-Spinner. Inhalte blenden mit ease.enter ein.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div aria-busy="true" aria-label="Wird geladen" style="padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between"><span style="width: 64px; height: 12px; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="width: 40px; height: 40px; border-radius: 99px; border: 6px solid var(--color-bg-raised); box-sizing: border-box"></span></div>
+<span style="width: 72px; height: 32px; border-radius: 6px; background: var(--color-bg-raised)"></span>
+<span style="width: 110px; height: 10px; border-radius: 4px; background: var(--color-bg-raised)"></span>
+</div>
+<div aria-busy="true" aria-label="Wird geladen" style="padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="rgba(242,242,239,.18)" stroke-width="5" stroke-dasharray="1.2 2.97" pathLength="50"/><path d="M12 4a8 8 0 0 1 8 8" stroke="#F2F2EF" stroke-width="5" stroke-dasharray="1.2 2.97" pathLength="12.5"/></svg>
+<span style="font-size: 13px; color: var(--color-text-tertiary)">Synchronisiere Nacht …</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle)">
+<span style="width: 90px; height: 12px; border-radius: 4px; background: var(--color-bg-raised)"></span>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; height: 72px"><span style="height: 40%; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="height: 65%; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="height: 30%; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="height: 80%; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="height: 50%; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="height: 20%; border-radius: 4px; background: var(--color-bg-raised)"></span><span style="height: 55%; border-radius: 4px; background: var(--color-bg-raised)"></span></div>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 64px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Leere Zustände &amp; Fehler</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">Jeder Zustand beantwortet drei Fragen: Was ist passiert? Ist etwas verloren? Was kann ich tun? Ein leerer Zustand zeigt die leere Skala als Platzhalter für das, was entstehen wird, aber keine Illustration. Systemfehler nutzen critical, fehlende Daten bleiben neutral.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="height: 360px; box-sizing: border-box; padding: 32px 24px; border-radius: 30px; background: var(--color-bg-base); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center">
+<svg width="120" height="120" viewBox="0 0 160 160" aria-hidden="true"><path d="M31.9 128.1A68 68 0 1 1 128.1 128.1" pathLength="432.4" style="stroke: var(--color-ink-4)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/></svg>
+<span style="font-size: 17px; line-height: 22px; font-weight: 500">Noch kein Schlaf erfasst</span>
+<span style="font-size: 14px; line-height: 20px; color: var(--color-text-secondary)">Trag deine Uhr heute Nacht. Morgen früh steht hier dein erster Schlaf-Score.</span>
+<button style="height: 44px; padding: 0 18px; border-radius: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); color: var(--color-text-primary); font-size: 15px; font-weight: 500">Uhr prüfen</button>
+</div>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Empty State · erste Nutzung</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="height: 360px; box-sizing: border-box; padding: 24px; border-radius: 30px; background: var(--color-bg-base); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; justify-content: center; gap: 12px">
+<div style="padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; color: var(--color-text-secondary)">Herzfrequenz</span>
+<span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; color: var(--color-text-disabled)">– –</span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--color-text-secondary)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17.5h9.5a3.5 3.5 0 0 0 .6-6.95A5.5 5.5 0 0 0 6.6 9.6 4 4 0 0 0 7 17.5z"/><path d="M4 4l16 16"/></svg>Brustgurt getrennt</span>
+<button style="align-self: flex-start; height: 36px; padding: 0 12px; margin-left: -12px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-primary); font-size: 14px; font-weight: 500">Erneut verbinden</button>
+</div>
+<div style="padding: 12px 14px; border-radius: 14px; background: var(--color-critical-900); border: 1px solid rgba(240,106,94,.25); display: flex; gap: 10px; font-size: 13px; line-height: 19px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; margin-top: 1px; stroke: var(--status-critical)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4"/></svg><span><span style="color: var(--status-critical); font-weight: 500">Briefing nicht verfügbar.</span> <span style="color: var(--color-text-secondary)">AyriAI ist gerade nicht erreichbar. Deine Werte sind aktuell.</span></span></div>
+</div>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Fehler auf Karten-Ebene · neutral vs. System</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="height: 360px; box-sizing: border-box; padding: 32px 24px; border-radius: 30px; background: var(--color-bg-base); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center">
+<span style="width: 56px; height: 56px; border-radius: 99px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#A4A7AD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17.5h9.5a3.5 3.5 0 0 0 .6-6.95A5.5 5.5 0 0 0 6.6 9.6 4 4 0 0 0 7 17.5z"/><path d="M4 4l16 16"/></svg></span>
+<span style="font-size: 17px; line-height: 22px; font-weight: 500">Keine Verbindung</span>
+<span style="font-size: 14px; line-height: 20px; color: var(--color-text-secondary)">Deine Daten sind sicher auf dem Gerät. Vela synchronisiert automatisch, sobald du wieder online bist.</span>
+<button style="height: 44px; padding: 0 18px; border-radius: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); color: var(--color-text-primary); font-size: 15px; font-weight: 500">Erneut versuchen</button>
+</div>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Vollbild-Fehler · offline</span>
+</div>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Einstellungen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);--color-bg-pressed:var(--color-ink-4);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);--color-text-inverse:var(--color-ink-0);
+--accent-recovery:var(--color-tide-400);
+--shadow-overlay:0 24px 64px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+button{font-family:inherit;color:inherit}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--color-bg-base)">
+
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.55)"></div>
+
+<section role="dialog" aria-label="Einstellungen" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; box-sizing: border-box; padding: 8px 16px 34px; border-radius: 30px 30px 0 0; background: var(--color-bg-overlay); border-top: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--color-border-strong)"></span>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px">
+<h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Einstellungen</h2>
+<a href="Screen-Heute.dc.html" style="height: 44px; display: flex; align-items: center; font-size: 17px; font-weight: 500; color: var(--color-text-primary); text-decoration: none">Fertig</a>
+</div>
+
+<a href="#profil" style="padding: 12px 14px; border-radius: 18px; background: var(--color-bg-raised); display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none">
+<span style="width: 52px; height: 52px; border-radius: 99px; background: var(--color-bg-pressed); border: 1px solid var(--color-border-default); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 500">AS</span>
+<span class="num" style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 500">Profil</span><span style="font-size: 13px; color: var(--color-text-tertiary)">Geburtsdatum, Größe, Gewicht aus Health</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 500; color: var(--color-text-tertiary)">Heute</h3>
+<div class="num" style="border-radius: 18px; background: var(--color-bg-raised); display: flex; flex-direction: column">
+<a href="#hauptwert" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border-subtle)"><span style="flex: 1; font-size: 15px">Hauptwert</span><span style="font-size: 15px; color: var(--color-text-secondary)">Erholung</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<div style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 15px">Morgen-Tour automatisch</span><button role="switch" aria-checked="true" aria-label="Morgen-Tour automatisch" style="width: 51px; height: 31px; border: 0; border-radius: 999px; background: var(--color-text-primary); padding: 2px; display: flex; justify-content: flex-end"><span style="width: 27px; height: 27px; border-radius: 999px; background: var(--color-bg-base)"></span></button></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 500; color: var(--color-text-tertiary)">Ziele &amp; Schlaf</h3>
+<div class="num" style="border-radius: 18px; background: var(--color-bg-raised); display: flex; flex-direction: column">
+<a href="#training" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border-subtle)"><span style="flex: 1; font-size: 15px">Training pro Woche</span><span style="font-size: 15px; color: var(--color-text-secondary)">4</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<a href="#schritte" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border-subtle)"><span style="flex: 1; font-size: 15px">Schritte</span><span style="font-size: 15px; color: var(--color-text-secondary)">10.000</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<a href="#wecker" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none"><span style="flex: 1; font-size: 15px">Weckzeit · Schlafbedarf</span><span style="font-size: 15px; color: var(--color-text-secondary)">06:30 · 7:45 h</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 500; color: var(--color-text-tertiary)">AyriAI &amp; Daten</h3>
+<div class="num" style="border-radius: 18px; background: var(--color-bg-raised); display: flex; flex-direction: column">
+<div style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--color-border-subtle)"><span style="flex: 1; font-size: 15px">Termintitel an AyriAI senden</span><button role="switch" aria-checked="false" aria-label="Termintitel an AyriAI senden" style="width: 51px; height: 31px; border: 0; border-radius: 999px; background: var(--color-bg-pressed); padding: 2px; display: flex; justify-content: flex-start"><span style="width: 27px; height: 27px; border-radius: 999px; background: var(--color-text-secondary)"></span></button></div>
+<a href="#keys" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border-subtle)"><span style="flex: 1; font-size: 15px">KI-Schlüssel</span><span style="font-size: 13px; color: var(--color-text-secondary)">Gemini · Claude</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<a href="#google" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none"><span style="flex: 1; font-size: 15px">Google Health</span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-tide-300)"><span style="width: 6px; height: 6px; border-radius: 9px; background: var(--accent-recovery)"></span>verbunden</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; padding: 0 4px; font-size: 13px; font-weight: 500; color: var(--color-text-tertiary)">Mitteilungen, Training, Hilfe</h3>
+<div style="border-radius: 18px; background: var(--color-bg-raised); display: flex; flex-direction: column">
+<a href="#mitteilungen" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--color-border-subtle)"><span style="flex: 1; font-size: 15px">Mitteilungen, Töne, Haptik</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+<a href="#erkennung" style="height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none"><span style="flex: 1; font-size: 15px">Trainingserkennung</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8E96" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</div>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

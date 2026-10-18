@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Datenvisualisierung</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-600:#5E9FB3;--color-tide-800:#24424B;--color-tide-900:#14252A;
+--color-ember-300:#F6B48C;--color-ember-400:#EE8A52;--color-ember-600:#B9622F;--color-ember-800:#4A2816;--color-ember-900:#28170E;
+--color-stone-400:#BDB6A6;--color-stone-800:#37342D;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);--color-text-disabled:var(--color-chalk-30);
+--accent-recovery:var(--color-tide-400);--accent-strain:var(--color-ember-400);
+--state-high:var(--color-tide-400);--state-mid:var(--color-stone-400);--state-low:var(--color-ember-400);
+--zone-1:#61808C;--zone-2:var(--color-tide-600);--zone-3:var(--color-stone-400);--zone-4:var(--color-ember-400);--zone-5:var(--color-ember-300);--color-data-neutral:#666971;--color-data-grid:rgba(255,255,255,.05);--color-data-baseline:rgba(255,255,255,.14);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 3440px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">06 · Datenvisualisierung</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Daten in Sekunden</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Jedes Diagramm beantwortet eine Frage: Wie steht es heute, ist das normal für mich, wohin geht es? Die Antwort steht als Zahl über dem Diagramm. Das Diagramm liefert nur den Beweis. Gemeinsame Bausteine: dein Normalbereich als Band, ein Akzent für den aktuellen Wert, alles andere neutral.</p>
+</header>
+
+<section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--color-border-subtle); border: 1px solid var(--color-border-subtle); border-radius: 22px; overflow: hidden">
+<div style="background: var(--color-bg-base); padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary)">Achsen</span>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary)"><li>Höchstens 3 horizontale Rasterlinien auf runden Werten (5 %).</li><li>Nur die Nulllinie bzw. Basis ist sichtbar (14 %).</li><li>Keine vertikalen Rasterlinien, keine Ticks.</li><li>Scores immer 0–100, Belastung immer 0–21. Messwerte auf runden Bereich um den Normalbereich.</li></ul>
+</div>
+<div style="background: var(--color-bg-base); padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary)">Beschriftung</span>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary)"><li>Y-Werte rechts, type.micro in text.tertiary, ohne Einheit. Die Einheit steht im Readout.</li><li>4–7 X-Labels. Erstes linksbündig, letztes rechtsbündig.</li><li>Keine Legende, wenn eine Serie reicht.</li></ul>
+</div>
+<div style="background: var(--color-bg-base); padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary)">Farbe</span>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary)"><li>Eine Serie, eine Farbe: die der Metrik (Erholung → Tide, Belastung → Ember).</li><li>Vergangenes ist data.neutral, Ausgewähltes und Heute bekommen den Akzent.</li><li>Zustand nie nur über Farbe, immer auch über Position, Wort oder Glyphe.</li></ul>
+</div>
+<div style="background: var(--color-bg-base); padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary)">Interaktion</span>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary)"><li>Scrubbing: Finger auflegen und ziehen. Rastet auf Datenpunkte ein, mit Haptik selection.</li><li>Kein schwebender Tooltip, der Readout darüber wird aktualisiert.</li><li>Loslassen springt nach 1,5 s auf den aktuellen Wert zurück.</li></ul>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Liniendiagramm · Verlauf</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">chart.line</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">So., 11. Okt. · scrubbing</span>
+<div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 48px; line-height: 52px; font-weight: 200; letter-spacing: -0.04em">71</span><span style="font-size: 15px; color: var(--color-text-secondary)">ms HRV</span><span style="margin-left: 12px; font-size: 13px; font-weight: 500; color: var(--color-tide-300)">Über Normalbereich</span></div>
+</div>
+<div role="img" aria-label="HRV der letzten 30 Tage, zwischen 58 und 72 Millisekunden, steigend" style="position: relative; width: 536px; height: 200px">
+<svg width="536" height="200" viewBox="0 0 536 200" fill="none" style="overflow: visible" aria-hidden="true">
+<rect x="0" y="60" width="504" height="66" fill="rgba(143,208,226,.07)"/>
+<path d="M0 60.5H504M0 125.5H504" stroke="rgba(143,208,226,.30)" stroke-dasharray="3 3"/>
+<path d="M0 30.5H504M0 90.5H504" style="stroke: var(--color-data-grid)"/>
+<path d="M0 150.5H504" style="stroke: var(--color-data-grid)"/>
+<path d="M0 180.5H504" style="stroke: var(--color-data-baseline)"/>
+<path d="M0 108C2.9 106 11.6 95 17.4 96C23.2 97 29 116 34.8 114C40.6 112 46.3 86 52.1 84C57.9 82 63.7 96 69.5 102C75.3 108 81.1 115 86.9 120C92.7 125 98.5 133 104.3 132C110.1 131 115.9 121 121.7 114C127.4 107 133.2 96 139 90C144.8 84 150.6 77 156.4 78C162.2 79 168 91 173.8 96C179.6 101 185.4 110 191.2 108C197 106 202.8 91 208.6 84C214.3 77 220.1 68 225.9 66C231.7 64 237.5 67 243.3 72C249.1 77 254.9 89 260.7 96C266.5 103 272.3 113 278.1 114C283.9 115 289.7 107 295.4 102C301.2 97 307 91 312.8 84C318.6 77 324.4 62 330.2 60C336 58 341.8 67 347.6 72C353.4 77 359.2 93 365 90C370.8 87 376.6 58 382.3 54C388.1 50 393.9 61 399.7 66C405.5 71 411.3 79 417.1 84C422.9 89 428.7 97 434.5 96C440.3 95 446.1 84 451.9 78C457.7 72 463.4 65 469.2 60C475 55 480.8 49 486.6 48C492.4 47 501.1 53 504 54" style="stroke: var(--accent-recovery)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M382.3 0V180" stroke="rgba(242,242,239,.35)"/>
+<circle cx="382.3" cy="54" r="5" fill="#131417" style="stroke: var(--accent-recovery)" stroke-width="2"/>
+<circle cx="504" cy="54" r="3" style="fill: var(--accent-recovery)"/>
+<text x="512" y="34" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">75</text>
+<text x="512" y="94" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">65</text>
+<text x="512" y="154" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">55</text>
+<text x="0" y="198" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">19.9.</text>
+<text x="173.8" y="198" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">29.9.</text>
+<text x="347.6" y="198" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">9.10.</text>
+<text x="504" y="198" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="end">Heute</text>
+</svg>
+</div>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">
+<li>Linie 1,75 pt, Catmull-Rom geglättet. Keine Fläche darunter, keine Punkte außer Heute (3 pt) und Auswahl (5 pt Ring).</li>
+<li>Normalbereich = persönliches Band (Mittel ± 1 SD, 60 Tage) mit gestrichelten Kanten.</li>
+<li>Datenlücke: Linie unterbrochen, Lücke gestrichelt in data.neutral, nie interpoliert.</li>
+</ul>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Balkendiagramm · Vergleich</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">chart.bar</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">Diese Woche · Ø 9,1</span>
+<div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 48px; line-height: 52px; font-weight: 200; letter-spacing: -0.04em">13,4</span><span style="font-size: 15px; color: var(--color-text-secondary)">Belastung heute</span><span style="margin-left: 12px; font-size: 13px; font-weight: 500; color: var(--color-text-secondary)">im Zielbereich</span></div>
+</div>
+<div role="img" aria-label="Belastung pro Tag diese Woche auf der Skala 0 bis 21: Mo 8,0, Di 13,0, Mi 5,0, Do 14,9, Fr 9,5, Sa Ruhetag, So 13,4. Zielbereich 12 bis 15." style="position: relative; width: 536px; height: 200px">
+<svg width="536" height="200" viewBox="0 0 536 200" fill="none" style="overflow: visible" aria-hidden="true">
+<rect x="0" y="45.7" width="504" height="22.9" fill="rgba(238,138,82,.08)"/>
+<path d="M0 45.7H504M0 68.6H504" stroke="rgba(238,138,82,.35)" stroke-dasharray="3 3"/>
+<path d="M0 7.6H504M0 83.8H504" style="stroke: var(--color-data-grid)"/>
+<path d="M0 160.5H504" style="stroke: var(--color-data-baseline)"/>
+<rect x="20" y="99" width="32" height="61" rx="6" style="fill: var(--color-data-neutral)"/>
+<rect x="92" y="61" width="32" height="99" rx="6" style="fill: var(--color-data-neutral)"/>
+<rect x="164" y="122" width="32" height="38" rx="6" style="fill: var(--color-data-neutral)"/>
+<rect x="236" y="46" width="32" height="114" rx="6" style="fill: var(--color-data-neutral)"/>
+<rect x="308" y="88" width="32" height="72" rx="6" style="fill: var(--color-data-neutral)"/>
+<path d="M384 158H396" stroke="#666971" stroke-width="2" stroke-linecap="round"/>
+<rect x="452" y="58" width="32" height="102" rx="6" style="fill: var(--accent-strain)"/>
+<text x="512" y="11.6" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">20</text>
+<text x="512" y="87.8" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">10</text>
+<text x="512" y="164" font-size="11" font-family="Geist, system-ui" fill="#8A8E96">0</text>
+<text x="36" y="182" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Mo</text>
+<text x="108" y="182" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Di</text>
+<text x="180" y="182" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Mi</text>
+<text x="252" y="182" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Do</text>
+<text x="324" y="182" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Fr</text>
+<text x="390" y="182" font-size="11" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Sa</text>
+<text x="390" y="196" font-size="10" font-family="Geist, system-ui" fill="#8A8E96" text-anchor="middle">Ruhe</text>
+<text x="468" y="182" font-size="11" font-family="Geist, system-ui" fill="#F2F2EF" text-anchor="middle" font-weight="500">So</text>
+</svg>
+</div>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">
+<li>Woche: 7 Balken à 32 pt, Radius 6 oben, Basis gerade. Monat: 30 Balken à 6 pt, 2 pt Abstand, Wochenanfang mit Label.</li>
+<li>Zielbereich als Band in der Metrikfarbe (8 %). Ein Balken im Band ist „im Ziel“, ohne extra Farbe.</li>
+<li>Kein Wert = Strich auf der Basis plus Label (Ruhe, keine Daten), nie ein leerer Platz.</li>
+</ul>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Score · die Skala</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">score.dial</span></div>
+<div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: center">
+<div style="position: relative; width: 240px; height: 240px">
+<svg width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="Erholung 78 von 100, hoch"><path d="M46.5 193.5A104 104 0 1 1 193.5 193.5" pathLength="592.4" style="stroke: var(--color-ink-4)" stroke-width="16" stroke-dasharray="2.4 7.6" fill="none"/><path d="M46.5 193.5A104 104 0 1 1 220.8 94.4" pathLength="462.4" style="stroke: var(--accent-recovery)" stroke-width="16" stroke-dasharray="2.4 7.6" fill="none"/></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-top: 6px"><span style="font-size: 13px; color: var(--color-text-secondary)">Erholung</span><span class="num" style="font-size: 88px; line-height: 88px; font-weight: 200; letter-spacing: -0.045em">78</span><span class="num" style="font-size: 13px; color: var(--color-text-tertiary)">+6 zu Ø 7 Tage</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">
+<div style="display: flex; gap: 10px"><span class="num" style="width: 20px; flex-shrink: 0; font-family: var(--font-mono); color: var(--color-text-tertiary)">1</span><span><span style="color: var(--color-text-primary)">Skala</span>: 270°, 60 Teilstriche, 1 Strich ≈ 1,7 Punkte. Leere Striche in ink.4.</span></div>
+<div style="display: flex; gap: 10px"><span class="num" style="width: 20px; flex-shrink: 0; font-family: var(--font-mono); color: var(--color-text-tertiary)">2</span><span><span style="color: var(--color-text-primary)">Wert</span> in display.xl, darüber das Label, darunter das Delta. Die Öffnung unten bleibt frei.</span></div>
+<div style="display: flex; gap: 10px"><span class="num" style="width: 20px; flex-shrink: 0; font-family: var(--font-mono); color: var(--color-text-tertiary)">3</span><span><span style="color: var(--color-text-primary)">Farbe</span> = Metrik, nicht Zustand. Der Zustand steht im Chip darunter.</span></div>
+<div style="display: flex; gap: 10px"><span class="num" style="width: 20px; flex-shrink: 0; font-family: var(--font-mono); color: var(--color-text-tertiary)">4</span><span><span style="color: var(--color-text-primary)">Größen</span>: 240 (Hero), 160 (Detail), 40 (Karte, 28 Striche).</span></div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-top: 8px; border-top: 1px solid var(--color-border-subtle)">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="position: relative; width: 120px; height: 120px"><svg width="120" height="120" viewBox="0 0 160 160" aria-hidden="true"><path d="M31.9 128.1A68 68 0 1 1 128.1 128.1" pathLength="432.4" style="stroke: var(--color-ink-4)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/><path d="M31.9 128.1A68 68 0 1 1 148 81.5" pathLength="362.4" style="stroke: var(--state-high)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/></svg><span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 300">84</span></div>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Schlaf · hoch</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="position: relative; width: 120px; height: 120px"><svg width="120" height="120" viewBox="0 0 160 160" aria-hidden="true"><path d="M31.9 128.1A68 68 0 1 1 128.1 128.1" pathLength="432.4" style="stroke: var(--color-ink-4)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/><path d="M31.9 128.1A68 68 0 0 1 119.1 24.4" pathLength="272.4" style="stroke: var(--accent-recovery)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/></svg><span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 300">62</span></div>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Erholung · mittel</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="position: relative; width: 120px; height: 120px"><svg width="120" height="120" viewBox="0 0 160 160" aria-hidden="true"><path d="M31.9 128.1A68 68 0 1 1 128.1 128.1" pathLength="432.4" style="stroke: var(--color-ink-4)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/><path d="M31.9 128.1A68 68 0 0 1 26.2 38.4" pathLength="132.4" style="stroke: var(--accent-recovery)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/></svg><span class="num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 300">31</span></div>
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Erholung · niedrig</span>
+</div>
+</div>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Tagesziele · Skala mit Zielmarke</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">goal.dial · goal.meter</span></div>
+<div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: center">
+<div style="position: relative; width: 200px; height: 200px">
+<svg width="200" height="200" viewBox="0 0 180 180" role="img" aria-label="Belastung 8,7 von 21, Zielbereich 12 bis 15"><path d="M41.9 138.1A68 68 0 1 1 138.1 138.1" pathLength="422.4" style="stroke: var(--color-ink-4)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/><path d="M41.9 138.1A68 68 0 0 1 61.5 28.3" pathLength="172.4" style="stroke: var(--accent-strain)" stroke-width="12" stroke-dasharray="2.4 7.6" fill="none"/><path d="M117.7 10.7A84 84 0 0 1 161.1 45.3" style="stroke: var(--color-ember-300)" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="num" style="font-size: 56px; line-height: 56px; font-weight: 200; letter-spacing: -0.04em">8,7</span><span class="num" style="font-size: 12px; color: var(--color-text-tertiary)">Ziel 12–15</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">
+<span>Belastung hat eine eigene Skala von 0–21 mit 43 Strichen (je 0,5), klein 22 Striche (je 1), und wird mit einer Nachkommastelle angezeigt. Bereichsziele erscheinen als dünne Klammer außen an der Skala. Gefüllt wird bis zum Ist-Wert.</span>
+<span>Ist das Ziel erreicht, wechselt das Label zu „im Zielbereich“. Liegt der Wert darüber, heißt es „über Ziel“ in ember.300, aber ohne Warnsymbol.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle)">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: var(--color-text-secondary)">Aktive Minuten</span><span class="num"><span style="font-weight: 500">34</span><span style="color: var(--color-text-tertiary)"> / 45 min</span></span></div>
+<div role="img" aria-label="34 von 45 Minuten" style="display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 4px; height: 16px">
+<span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span>
+<span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span>
+<span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--accent-recovery); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span><span style="background: var(--color-ink-4); border-radius: 1px"></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: var(--color-text-secondary)">Einheiten diese Woche</span><span class="num" style="display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="stroke: var(--color-tide-300)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="font-weight: 500">5</span><span style="color: var(--color-text-tertiary)"> / 4 · Ziel erreicht</span></span></div>
+<div role="img" aria-label="5 von 4 Einheiten" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; height: 16px">
+<span style="background: var(--accent-recovery); border-radius: 3px"></span><span style="background: var(--accent-recovery); border-radius: 3px"></span><span style="background: var(--accent-recovery); border-radius: 3px"></span><span style="background: var(--accent-recovery); border-radius: 3px"></span><span style="background: var(--color-tide-300); border-radius: 3px; box-shadow: inset 0 0 0 1px #131417, inset 0 0 0 3px var(--color-tide-300)"></span>
+</div>
+</div>
+<span style="font-size: 12px; line-height: 17px; color: var(--color-text-tertiary)">Lineare Meter: diskrete Striche statt Balken. Übererfüllung hängt Striche in tide.300 an, ohne zweite Runde und ohne Ring im Ring.</span>
+</div>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Herzfrequenzzonen</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">chart.zones</span></div>
+<div class="num" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: 28px 110px 84px minmax(0, 1fr) 60px; gap: 12px; align-items: center; font-size: 13px"><span style="width: 24px; height: 24px; border-radius: 6px; background: var(--zone-5); color: #0A0B0D; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">5</span><span>Maximal</span><span style="color: var(--color-text-tertiary)">175–191</span><span style="height: 10px; width: 22%; border-radius: 3px; background: var(--zone-5)"></span><span style="text-align: right">5 min</span></div>
+<div style="display: grid; grid-template-columns: 28px 110px 84px minmax(0, 1fr) 60px; gap: 12px; align-items: center; font-size: 13px"><span style="width: 24px; height: 24px; border-radius: 6px; background: var(--zone-4); color: #0A0B0D; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">4</span><span>Schwelle</span><span style="color: var(--color-text-tertiary)">162–174</span><span style="height: 10px; width: 100%; border-radius: 3px; background: var(--zone-4)"></span><span style="text-align: right; font-weight: 500">23 min</span></div>
+<div style="display: grid; grid-template-columns: 28px 110px 84px minmax(0, 1fr) 60px; gap: 12px; align-items: center; font-size: 13px"><span style="width: 24px; height: 24px; border-radius: 6px; background: var(--zone-3); color: #0A0B0D; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">3</span><span>Tempo</span><span style="color: var(--color-text-tertiary)">147–161</span><span style="height: 10px; width: 52%; border-radius: 3px; background: var(--zone-3)"></span><span style="text-align: right">12 min</span></div>
+<div style="display: grid; grid-template-columns: 28px 110px 84px minmax(0, 1fr) 60px; gap: 12px; align-items: center; font-size: 13px"><span style="width: 24px; height: 24px; border-radius: 6px; background: var(--zone-2); color: #0A0B0D; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">2</span><span>Grundlage</span><span style="color: var(--color-text-tertiary)">128–146</span><span style="height: 10px; width: 39%; border-radius: 3px; background: var(--zone-2)"></span><span style="text-align: right">9 min</span></div>
+<div style="display: grid; grid-template-columns: 28px 110px 84px minmax(0, 1fr) 60px; gap: 12px; align-items: center; font-size: 13px"><span style="width: 24px; height: 24px; border-radius: 6px; background: var(--zone-1); color: #0A0B0D; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">1</span><span>Locker</span><span style="color: var(--color-text-tertiary)">&lt; 128</span><span style="height: 10px; width: 13%; border-radius: 3px; background: var(--zone-1)"></span><span style="text-align: right">3 min</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle)">
+<span style="font-size: 12px; color: var(--color-text-tertiary)">Kompakt (Zusammenfassung, Karte)</span>
+<div style="display: flex; gap: 2px; height: 10px"><span style="flex: 3; border-radius: 3px; background: var(--zone-1)"></span><span style="flex: 9; border-radius: 3px; background: var(--zone-2)"></span><span style="flex: 12; border-radius: 3px; background: var(--zone-3)"></span><span style="flex: 23; border-radius: 3px; background: var(--zone-4)"></span><span style="flex: 5; border-radius: 3px; background: var(--zone-5)"></span></div>
+</div>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">
+<li>Zonen laufen von kühl nach warm. Die Zonennummer steht immer dabei, deshalb ist Farbe nie die einzige Unterscheidung.</li>
+<li>Höchste Zone oben (Intensität = Höhe). Balkenlänge relativ zur längsten Zone.</li>
+<li>Live: nur aktuelle Zone farbig, andere ink.4, mit bpm-Bereich als Label.</li>
+</ul>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Sparklines &amp; Trend-Indikatoren</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">chart.spark · trend</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="padding: 14px 16px; border-radius: 18px; background: var(--color-bg-raised); display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-secondary)">Ruhepuls</span><span class="num" style="font-size: 24px; line-height: 28px; font-weight: 300">48 <span style="font-size: 12px; color: var(--color-text-secondary)">bpm</span></span><span class="num" style="font-size: 12px; color: var(--color-tide-300)">↓ 2 zu Ø</span></div>
+<svg width="96" height="32" viewBox="0 0 120 32" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 12.5C3.3 13.1 13.3 16.6 20 16C26.7 15.4 33.3 8.4 40 9C46.7 9.6 53.3 17.8 60 19.5C66.7 21.2 73.3 18.9 80 19.5C86.7 20.1 93.3 22.4 100 23C106.7 23.6 116.7 23 120 23" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round"/><circle cx="120" cy="23" r="3" fill="#F2F2EF"/></svg>
+</div>
+<div style="padding: 14px 16px; border-radius: 18px; background: var(--color-bg-raised); display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-secondary)">HRV</span><span class="num" style="font-size: 24px; line-height: 28px; font-weight: 300">71 <span style="font-size: 12px; color: var(--color-text-secondary)">ms</span></span><span class="num" style="font-size: 12px; color: var(--color-tide-300)">↑ 9 zu Ø</span></div>
+<svg width="96" height="32" viewBox="0 0 120 32" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 22C3.3 21.3 13.3 18 20 18C26.7 18 33.3 22.3 40 22C46.7 21.7 53.3 18 60 16C66.7 14 73.3 11.7 80 10C86.7 8.3 93.3 6.3 100 6C106.7 5.7 116.7 7.7 120 8" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round"/><circle cx="120" cy="8" r="3" fill="#F2F2EF"/></svg>
+</div>
+<div style="padding: 14px 16px; border-radius: 18px; background: var(--color-bg-raised); display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-secondary)">Schlafdauer</span><span class="num" style="font-size: 24px; line-height: 28px; font-weight: 300">7:42 <span style="font-size: 12px; color: var(--color-text-secondary)">h</span></span><span class="num" style="font-size: 12px; color: var(--color-text-tertiary)">± 0 · normal</span></div>
+<svg width="96" height="32" viewBox="0 0 120 32" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 17.7C3.3 19 13.3 26.8 20 25.5C26.7 24.2 33.3 11.3 40 9.8C46.7 8.3 53.3 14.9 60 16.6C66.7 18.2 73.3 21.6 80 19.9C86.7 18.2 93.3 8 100 6.5C106.7 5 116.7 10.2 120 11" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round"/><circle cx="120" cy="11" r="3" fill="#F2F2EF"/></svg>
+</div>
+<div style="padding: 14px 16px; border-radius: 18px; background: var(--color-bg-raised); display: flex; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-secondary)">Atemfrequenz</span><span class="num" style="font-size: 24px; line-height: 28px; font-weight: 300">15,8 <span style="font-size: 12px; color: var(--color-text-secondary)">/min</span></span><span class="num" style="font-size: 12px; color: var(--color-ember-300)">↑ 1,6 über Normal</span></div>
+<svg width="96" height="32" viewBox="0 0 120 32" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 24.4C3.3 23.9 13.3 21.8 20 21.6C26.7 21.4 33.3 23.9 40 23C46.7 22.1 53.3 17.9 60 16C66.7 14.1 73.3 12.3 80 11.8C86.7 11.3 93.3 13.9 100 13.2C106.7 12.5 116.7 8.5 120 7.6" stroke="#8A8E96" stroke-width="1.75" stroke-linecap="round"/><circle cx="120" cy="7.6" r="3" style="fill: var(--color-ember-300)"/></svg>
+</div>
+</div>
+<div class="num" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font-size: 13px; padding-top: 16px; border-top: 1px solid var(--color-border-subtle)">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--color-tide-300); font-weight: 500">↑ 9 ms</span><span style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary)">steigt, gut für diese Metrik</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--color-tide-300); font-weight: 500">↓ 2 bpm</span><span style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary)">sinkt, gut (Ruhepuls)</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--color-ember-300); font-weight: 500">↑ 1,6 /min</span><span style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary)">steigt, auffällig</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--color-text-secondary); font-weight: 500">↑ 12 %</span><span style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary)">Belastung, ohne Wertung</span></div>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Der Pfeil zeigt die Richtung, die Farbe die Bewertung für genau diese Metrik. Innerhalb des Normalbereichs bleibt das Delta neutral („± 0 · normal“). Bezug ist immer genannt: „zu Ø 7 Tage“, „zu Vorwoche“. Sparklines sind neutral, nur der Endpunkt trägt Bedeutung.</p>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Kalender-Heatmap · Konsistenz</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">chart.calendar</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span class="num" style="font-size: 13px; color: var(--color-text-secondary)">Letzte 6 Wochen</span><div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 48px; line-height: 52px; font-weight: 200; letter-spacing: -0.04em">26</span><span style="font-size: 15px; color: var(--color-text-secondary)">von 27 geplanten Einheiten</span></div></div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px">
+<div></div>
+<div class="num" style="display: grid; grid-template-columns: repeat(7, 36px); gap: 6px; font-size: 11px; color: var(--color-text-tertiary)"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+<div class="num" style="display: grid; grid-template-rows: repeat(6, 36px); gap: 6px; font-size: 11px; color: var(--color-text-tertiary); align-items: center"><span>7.9.</span><span>14.9.</span><span>21.9.</span><span>28.9.</span><span>5.10.</span><span>12.10.</span></div>
+<div role="img" aria-label="Trainingskalender der letzten 6 Wochen" style="display: grid; grid-template-columns: repeat(7, 36px); grid-template-rows: repeat(6, 36px); gap: 6px">
+<span style="border-radius: 8px; background: var(--color-tide-800)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; background: var(--color-tide-900)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-400)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span>
+<span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-800)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-900)"></span><span style="border-radius: 8px; background: var(--color-tide-400)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span>
+<span style="border-radius: 8px; background: var(--color-tide-800)"></span><span style="border-radius: 8px; background: var(--color-tide-900)"></span><span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1.5px rgba(238,138,82,.55)"></span><span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; background: var(--color-tide-900)"></span>
+<span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-400)"></span><span style="border-radius: 8px; background: var(--color-tide-800)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-400)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span>
+<span style="border-radius: 8px; background: var(--color-tide-800)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-900)"></span><span style="border-radius: 8px; background: var(--color-tide-400)"></span><span style="border-radius: 8px; background: var(--color-tide-800)"></span>
+<span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-600)"></span><span style="border-radius: 8px; background: var(--color-tide-900)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span><span style="border-radius: 8px; background: var(--color-tide-400); box-shadow: 0 0 0 2px #131417, 0 0 0 3.5px #F2F2EF"></span>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--color-text-tertiary)">
+<span style="display: flex; align-items: center; gap: 4px">weniger <span style="width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1)"></span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--color-tide-900)"></span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--color-tide-800)"></span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--color-tide-600)"></span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--color-tide-400)"></span> mehr Belastung</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(238,138,82,.55)"></span>geplant, verpasst</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 4px; box-shadow: 0 0 0 1.5px #F2F2EF"></span>heute</span>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Vier Intensitätsstufen in einer Farbe, gestuft über Helligkeit. Ruhetage sind leer und kein Fehler. Verpasste geplante Einheiten bekommen einen Ember-Rand statt einer Fläche. Konsistenz heißt nicht, dass man jeden Tag trainiert. Tippen auf eine Zelle öffnet den Tag.</p>
+</article>
+
+<article style="padding: 32px; border-radius: 30px; border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 500">Zugänglichkeit &amp; Grenzen</h2><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">alle Charts</span></div>
+<ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">
+<li>Jedes Diagramm hat ein zusammenfassendes Label („HRV 30 Tage, 58–72 ms, steigend“) und Audio Graphs (AXChartDescriptor).</li>
+<li>VoiceOver: Datenpunkte sind per Wischen durchgehbar, der Readout wird angesagt.</li>
+<li>Grafische Elemente ≥ 3 : 1 gegen den Grund, Text ≥ 4,5 : 1.</li>
+<li>Dynamic Type: Readouts skalieren mit, die Chartfläche schrumpft zugunsten der Zahl.</li>
+<li>Scrubbing braucht eine Alternative: Doppeltippen und Halten oder die VoiceOver-Rotor-Navigation.</li>
+</ul>
+<div style="height: 1px; background: var(--color-border-subtle)"></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-tide-300)">Do</span> · den persönlichen Normalbereich zeigen, statt Absolutwerte zu bewerten.</span>
+<span><span style="color: var(--color-tide-300)">Do</span> · Unsicherheit benennen („Wenig Daten: Normalbereich nach 14 Nächten“).</span>
+<span><span style="color: var(--color-ember-300)">Don’t</span> · 3D, Verläufe in Flächen, Dual-Achsen, Kuchendiagramme.</span>
+<span><span style="color: var(--color-ember-300)">Don’t</span> · mehr als zwei Serien in einem Chart. Der Vergleichszeitraum ist data.neutral.</span>
+</div>
+</article>
+
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Zeitraumwechsel</h2>
+<div class="num" style="display: grid; grid-template-columns: 90px repeat(4, minmax(0, 1fr)); font-size: 13px; line-height: 19px; border-top: 1px solid var(--color-border-subtle)">
+<span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-tertiary)"></span><span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); font-weight: 500">Tag</span><span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); font-weight: 500">Woche</span><span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); font-weight: 500">Monat</span><span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); font-weight: 500">Jahr</span>
+<span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-tertiary)">Auflösung</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">5 min bzw. Rohwerte der Nacht</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">7 Tageswerte</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">30 Tageswerte</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">12 Monatsmittel</span>
+<span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-tertiary)">Form</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Linie</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Balken</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Linie (Scores), Balken (Summen)</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Linie mit Monats-Punkten</span>
+<span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-tertiary)">X-Labels</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">23 Uhr · 01 · … · 07 Uhr</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Mo … So</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">4 Datumsmarken</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Nov. · Feb. · Mai · Aug. · Okt.</span>
+<span style="padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-tertiary)">Readout</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Uhrzeit + Wert</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">„Heute“, „Gestern“, „Mi., 14. Okt.“</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">Datum + Delta zu Ø 30 T</span><span style="padding: 10px 8px 10px 0; border-bottom: 1px solid var(--color-border-subtle); color: var(--color-text-secondary)">„Ø Okt. 2026 (bisher)“</span>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Standard ist „Woche“. Beim Wechsel morpht die Kurve in 360 ms ease.standard, die Y-Achse skaliert mit, Labels blenden über (160 ms). Die Auswahl bleibt pro Metrik gespeichert. Interaktiver Prototyp: S2 · Erholung.</p>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3440}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

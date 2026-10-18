@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Informationsarchitektur</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;--color-ember-300:#F6B48C;--color-ember-900:#28170E;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 1280px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 56px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">IA · Neuer Aufbau</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Fünf Räume, eine Frage je Raum</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Bisher lag fast alles auf Heute: Tagesform, AyriAge, Ziele, Vitalwerte, Training, Planer und bis zu neun Kontextkarten. Jetzt hat jede Frage einen eigenen Raum. Heute zeigt nur noch, wie es dir geht und was jetzt dran ist. Verstehen passiert in Körper, Organisieren in Tag. Die vollständige Zuordnung jeder Funktion steht in <span style="font-family: var(--font-mono); font-size: 14px">redesign-map.md</span>.</p>
+</header>
+
+<div style="display: flex; gap: 12px; align-items: center; padding: 16px 20px; border-radius: 18px; border: 1px dashed var(--color-border-strong)">
+<span style="font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary); width: 120px">Global</span>
+<span style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--color-tide-900); color: var(--color-tide-300); font-size: 13px; font-weight: 500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg>AyriAI in jedem Header</span>
+<span style="display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); font-size: 13px; font-weight: 500">Profil → Einstellungen</span>
+<span style="display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); font-size: 13px; font-weight: 500">Live-Leiste über der Tab Bar, solange ein Training läuft</span>
+</div>
+
+<section style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 20px; border-radius: 22px; background: var(--color-bg-surface); border: 1.5px solid var(--color-text-primary); display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">Tab 1</span>
+<span style="font-size: 22px; line-height: 28px; font-weight: 500">Heute</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Wie geht es mir, und was ist jetzt dran?</span>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px">
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-tide-900); color: var(--color-tide-300)">1 · Fokus: Skala mit Hauptwert</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">2 · AyriAI-Zeile</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">3 · Belastung · Schlaf</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">4 · Jetzt-Slot (1 Karte)</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">5 · Tagesziele</li>
+</ol>
+<span style="font-size: 12px; line-height: 17px; color: var(--color-text-tertiary)">Ersetzt NextUpStrip und 9 Kontextkarten. Struktur fest, nur der Hauptwert ist wählbar.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 20px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-tide-300)">Tab 2 · neu</span>
+<span style="font-size: 22px; line-height: 28px; font-weight: 500">Körper</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Was sagen meine Werte über die Zeit?</span>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px">
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Tagesform 2 × 2</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">AyriAge</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Vitalwerte (6) mit Normalbereich</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Gewicht · Schritte</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Wochenrückblick</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 1px solid var(--color-border-default); font-size: 12px; line-height: 18px; color: var(--color-text-secondary)">
+<span>→ Schlaf · Erholung · Belastung · Stress</span><span>→ AyriAge · Vitalwert · Gewicht</span><span>→ Wochenrückblick</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 20px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">Tab 3</span>
+<span style="font-size: 22px; line-height: 28px; font-weight: 500">Training</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Worauf arbeite ich hin, und was mache ich heute?</span>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px">
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-ember-900); color: var(--color-ember-300)">Ziel-Event · Countdown</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Heute laut Plan · Starten</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Diese Woche (7 Tage)</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Vorlagen</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Verlauf · Entwicklung</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 1px solid var(--color-border-default); font-size: 12px; line-height: 18px; color: var(--color-text-secondary)">
+<span>→ Training starten (Sheet)</span><span>→ Cardio/Kraft-Live → Abschluss</span><span>→ Zielplan · Wochenplanung</span><span>→ Workouts · Übung · Entwicklung</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 20px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">Tab 4</span>
+<span style="font-size: 22px; line-height: 28px; font-weight: 500">Ernährung</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Was habe ich heute noch übrig?</span>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px">
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-raised)">Fokus: kcal verbleibend</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Erfassen (Suche · Barcode · Foto)</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Makros (3 Meter)</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Mahlzeiten</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Fasten</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 1px solid var(--color-border-default); font-size: 12px; line-height: 18px; color: var(--color-text-secondary)">
+<span>→ Erfassen-Sheet (Suche, Barcode, Foto, Rezept)</span><span>→ Ziele · Trends</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 20px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-tide-300)">Tab 5 · neu</span>
+<span style="font-size: 22px; line-height: 28px; font-weight: 500">Tag</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Was steht an, und bin ich vorbereitet?</span>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 18px">
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-raised)">Phase · Los-Check</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Top 3</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Zeitleiste heute</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Abend · Schlafenszeit</li>
+<li style="padding: 10px 12px; border-radius: 12px; background: var(--color-bg-surface)">Journal · Routinen</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-left: 12px; border-left: 1px solid var(--color-border-default); font-size: 12px; line-height: 18px; color: var(--color-text-secondary)">
+<span>→ Tag planen · Tag abschließen</span><span>→ Journal · Routinen · Pause</span>
+</div>
+</div>
+
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="padding: 28px; border-radius: 22px; border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 12px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary)">Abläufe · vollflächig</span>
+<span style="font-size: 14px; line-height: 22px; color: var(--color-text-secondary)">Morgen-Tour · Abend-Intro · Check-in · Tag planen · Tag abschließen · Wochenplanung · Ziel anlegen · Cardio-Setup → Live → Abschluss · Kraft-Live → Abschluss · Onboarding · AyriAge-Reveal</span>
+<span style="font-size: 12px; line-height: 18px; color: var(--color-text-tertiary)">Abläufe liegen über allen Tabs, haben keine Tab Bar und führen immer zum Ausgangsort zurück.</span>
+</div>
+<div style="padding: 28px; border-radius: 22px; border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 12px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-tide-300)">Neu</span>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">
+<li>Tabs Körper und Tag (Planer war ein Sheet)</li>
+<li>Jetzt-Slot: nur die wichtigste Sache</li>
+<li>Live-Leiste statt schwebender Studio-Insel</li>
+<li>Ein Detailseiten-Gerüst für alle Metriken</li>
+<li>AyriAI überall gleich erreichbar</li>
+</ul>
+</div>
+<div style="padding: 28px; border-radius: 22px; border: 1px solid var(--color-border-default); display: flex; flex-direction: column; gap: 12px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ember-300)">Entfällt</span>
+<ul style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">
+<li>Tagesform-Layouts A/B/C und Bögen</li>
+<li>Frei sortierbares Heute (Körper und Tag bleiben anpassbar)</li>
+<li>Hintergrundverläufe, Aurora-Effekte, hochzählende Zahlen</li>
+<li>Montserrat, Barlow, Versalien-Überschriften</li>
+<li>Nebenpaletten, toter Code</li>
+</ul>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

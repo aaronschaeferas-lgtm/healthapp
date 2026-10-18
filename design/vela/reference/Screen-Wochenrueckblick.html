@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Wochenrückblick</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;--color-ember-300:#F6B48C;--color-ember-400:#EE8A52;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);--color-text-inverse:var(--color-ink-0);
+--accent-recovery:var(--color-tide-400);--accent-strain:var(--color-ember-400);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+button{font-family:inherit;color:inherit}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--color-bg-base); box-sizing: border-box; padding: 54px 0 34px; display: flex; flex-direction: column">
+
+<div style="height: 44px; padding: 0 8px 0 4px; display: flex; justify-content: space-between; align-items: center">
+<a href="Screen-Koerper.dc.html" style="height: 44px; padding: 0 12px 0 4px; display: flex; align-items: center; gap: 2px; color: var(--color-text-secondary); text-decoration: none; font-size: 17px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Körper</a>
+<a href="Screen-AyriAI.dc.html" aria-label="AyriAI zur Woche fragen" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="stroke: var(--color-tide-300)" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg></a>
+</div>
+
+<div style="flex: 1; padding: 0 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">Woche 42 · 12.–18. Oktober</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 500; letter-spacing: -0.02em">Wochenrückblick</h1>
+</div>
+<p style="margin: 0; font-size: 20px; line-height: 27px; font-weight: 300; letter-spacing: -0.01em; text-wrap: pretty">Eine starke Woche. Alle Einheiten geschafft, und deine Erholung ist trotzdem gestiegen.</p>
+
+<div class="num" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--color-border-subtle); border-bottom: 1px solid var(--color-border-subtle)">
+<div style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-tertiary)">Erholung Ø</span><span style="font-size: 24px; line-height: 30px; font-weight: 300">69</span><span style="font-size: 12px; color: var(--color-tide-300)">↑ 4</span></div>
+<div style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-tertiary)">Belastung Ø</span><span style="font-size: 24px; line-height: 30px; font-weight: 300">9,1</span><span style="font-size: 12px; color: var(--color-text-secondary)">↑ 1,2</span></div>
+<div style="padding: 12px 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: var(--color-text-tertiary)">Schlaf Ø</span><span style="font-size: 24px; line-height: 30px; font-weight: 300">7:31</span><span style="font-size: 12px; color: var(--color-text-tertiary)">± normal</span></div>
+</div>
+
+<section aria-label="Training" style="display: flex; flex-direction: column; gap: 8px">
+<div class="num" style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: var(--color-text-secondary)">Training</span><span><span style="font-weight: 500">4 von 4</span><span style="color: var(--color-text-tertiary)"> · 6:12 h</span></span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; height: 8px"><span style="border-radius: 3px; background: var(--accent-recovery)"></span><span style="border-radius: 3px; background: var(--accent-recovery)"></span><span style="border-radius: 3px; background: var(--accent-recovery)"></span><span style="border-radius: 3px; background: var(--accent-recovery)"></span></div>
+</section>
+
+<section aria-label="Schlafenszeiten" style="display: flex; flex-direction: column; gap: 8px">
+<div class="num" style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: var(--color-text-secondary)">Schlafenszeiten</span><span style="color: var(--color-text-tertiary)">Streuung ± 34 min</span></div>
+<div role="img" aria-label="Schlafenszeiten zwischen 22:40 und 00:10" style="position: relative; height: 64px; border-radius: 14px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle)">
+<span style="position: absolute; top: 8px; bottom: 8px; left: 30%; width: 26%; border-radius: 6px; background: rgba(143,208,226,.08); border-left: 1px dashed rgba(143,208,226,.35); border-right: 1px dashed rgba(143,208,226,.35)"></span>
+<span style="position: absolute; left: 34%; top: 10px; width: 6px; height: 6px; border-radius: 9px; background: #F2F2EF"></span>
+<span style="position: absolute; left: 41%; top: 16px; width: 6px; height: 6px; border-radius: 9px; background: #F2F2EF"></span>
+<span style="position: absolute; left: 63%; top: 22px; width: 6px; height: 6px; border-radius: 9px; background: var(--color-ember-300)"></span>
+<span style="position: absolute; left: 38%; top: 28px; width: 6px; height: 6px; border-radius: 9px; background: #F2F2EF"></span>
+<span style="position: absolute; left: 52%; top: 34px; width: 6px; height: 6px; border-radius: 9px; background: #F2F2EF"></span>
+<span style="position: absolute; left: 78%; top: 40px; width: 6px; height: 6px; border-radius: 9px; background: var(--color-ember-300)"></span>
+<span style="position: absolute; left: 36%; top: 46px; width: 6px; height: 6px; border-radius: 9px; background: #F2F2EF"></span>
+</div>
+<div class="num" style="display: flex; justify-content: space-between; font-size: 11px; color: var(--color-text-tertiary)"><span>22:00</span><span>23:00</span><span>00:00</span><span>01:00</span></div>
+</section>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--color-tide-900); border: 1px solid rgba(143,208,226,.18)">
+<span style="font-size: 12px; font-weight: 500; color: var(--color-tide-300)">Höhepunkt</span>
+<span class="num" style="flex: 1; font-size: 15px">Bestzeit 800 m · 3:08</span>
+</div>
+
+<p style="margin: 0; display: flex; gap: 10px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; margin-top: 3px; stroke: var(--accent-recovery)" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg><span><span style="color: var(--color-text-primary)">Fokus nächste Woche:</span> Aufbau auf 29 km. Die zwei späten Nächte haben dich Tiefschlaf gekostet. Versuch, vor 23:00 ins Bett zu gehen.</span></p>
+
+<a href="#wochenplan" style="margin-top: auto; height: 52px; border-radius: 14px; background: var(--color-text-primary); color: var(--color-text-inverse); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 500; text-decoration: none">Nächste Woche planen</a>
+</div>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

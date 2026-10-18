@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Typografie, Raster und Radien</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;--color-ember-300:#F6B48C;--color-ember-400:#EE8A52;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);
+--accent-recovery:var(--color-tide-400);--accent-strain:var(--color-ember-400);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 2560px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">02 · Foundations</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Typografie, Raster &amp; Radien</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Eine Familie: <span style="color: var(--color-text-primary)">Geist</span>, variabel von 200 bis 600, mit tabellarischen Ziffern. Große Zahlen sind leicht (200–300), Text ist normal (400), Struktur ist medium (500). Fett gibt es nicht. Geist Mono erscheint nur in Dokumentation und Token-Namen, nicht in der App.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 0">
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; padding: 0 0 12px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-tertiary); border-bottom: 1px solid var(--color-border-default)">
+<span>Token</span><span>Muster</span><span>Größe / Zeile · Gewicht · Laufweite</span><span>Einsatz</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.display.live</span>
+<span class="num" style="font-size: 112px; line-height: 104px; font-weight: 200; letter-spacing: -0.05em">4:08</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">112 / 104 · 200 · −5 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Nur Live-Workout: der eine Wert, der auf Armlänge lesbar sein muss</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.display.xl</span>
+<span class="num" style="font-size: 88px; line-height: 88px; font-weight: 200; letter-spacing: -0.045em">78</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">88 / 88 · 200 · −4,5 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Hero-Score, Meilenstein. Einmal pro Screen</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.display.l</span>
+<span class="num" style="font-size: 64px; line-height: 68px; font-weight: 200; letter-spacing: -0.04em">71 <span style="font-size: 20px; letter-spacing: 0; color: var(--color-text-secondary)">ms</span></span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">64 / 68 · 200 · −4 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Readout in Detailansichten</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.display.m</span>
+<span class="num" style="font-size: 48px; line-height: 52px; font-weight: 300; letter-spacing: -0.03em">168 <span style="font-size: 17px; letter-spacing: 0; color: var(--color-text-secondary)">bpm</span></span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">48 / 52 · 300 · −3 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Sekundäre Live-Werte</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.display.s</span>
+<span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; letter-spacing: -0.03em">7:42 <span style="font-size: 17px; letter-spacing: 0; color: var(--color-text-secondary)">h</span></span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">36 / 40 · 300 · −3 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Kennwert in Metrik-Karten</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.title.l</span>
+<span style="font-size: 30px; line-height: 36px; font-weight: 500; letter-spacing: -0.02em">Erholung</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">30 / 36 · 500 · −2 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Screen-Titel (Large Title)</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.title.m</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -0.01em">Intervalle 6 × 800 m</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">20 / 26 · 500 · −1 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Abschnitte, Sheet-Titel</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.title.s</span>
+<span style="font-size: 17px; line-height: 22px; font-weight: 500">Heute geplant</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">17 / 22 · 500 · 0</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Karten-Titel, Buttons L</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.body.l</span>
+<span style="font-size: 17px; line-height: 24px; font-weight: 400">Deine HRV liegt über dem Normalbereich.</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">17 / 24 · 400 · 0</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Fließtext, AyriAI-Antworten</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.body.m</span>
+<span style="font-size: 15px; line-height: 21px; font-weight: 400">Ruhepuls · 48 bpm</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">15 / 21 · 400 · 0</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Standard-UI, Listenzeilen</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.label</span>
+<span style="font-size: 13px; line-height: 18px; font-weight: 500">Hoch · bereit für Intensität</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">13 / 18 · 500 · 0</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Labels, Chips, Segmente</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.caption</span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-text-tertiary)">Score 86 · 23:08–06:58</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">12 / 16 · 400 · 0</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Kontext, Zeitstempel</span>
+</div>
+<div style="display: grid; grid-template-columns: 160px minmax(0, 1fr) 220px 260px; gap: 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--color-border-subtle)">
+<span style="font-family: var(--font-mono); font-size: 13px">type.micro</span>
+<span class="num" style="font-size: 11px; line-height: 14px; font-weight: 500; letter-spacing: 0.02em; color: var(--color-text-tertiary)">Mo  Di  Mi  Do  Fr  Sa  So</span>
+<span class="num" style="font-size: 13px; color: var(--color-text-secondary)">11 / 14 · 500 · +2 %</span>
+<span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Achsen, Tab-Labels (10 / 12)</span>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Zahlen setzen</h2>
+<div style="padding: 28px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: flex-end; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: var(--color-text-secondary)">Label · secondary</span>
+<span class="num" style="font-size: 64px; line-height: 68px; font-weight: 200; letter-spacing: -0.04em">5,62<span style="font-size: 20px; letter-spacing: 0; color: var(--color-text-secondary)"> km</span></span>
+<span class="num" style="font-size: 13px; color: var(--color-tide-300)">+0,8 km zu Ø 4 Wochen</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; font-size: 12px; line-height: 18px; color: var(--color-text-tertiary)">
+<span>← Einheit ≈ 30 % der Zahl, gleiche Grundlinie</span>
+<span>← Kontext darunter, nie darüber</span>
+</div>
+</div>
+<ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 22px; color: var(--color-text-secondary)">
+<li>Immer tabellarische Ziffern (<span style="font-family: var(--font-mono); font-size: 13px">tnum</span>), damit Werte beim Aktualisieren nicht springen.</li>
+<li>Deutsche Schreibweise: 5,62 km · 12.480 Schritte · 7:42 h · 23:41 · 4:08 /km.</li>
+<li>Echtes Minus (−), Delta immer mit Vorzeichen, ± bei null.</li>
+<li>Gerundet wird auf die Präzision, die etwas aussagt: HRV ganzzahlig, VO₂max eine Nachkommastelle.</li>
+</ul>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Spacing · 4-pt-Basis</h2>
+<div class="num" style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.1</span><span style="color: var(--color-text-tertiary)">4</span><span style="height: 12px; width: 4px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.2</span><span style="color: var(--color-text-tertiary)">8</span><span style="height: 12px; width: 8px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.3</span><span style="color: var(--color-text-tertiary)">12</span><span style="height: 12px; width: 12px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.4</span><span style="color: var(--color-text-tertiary)">16</span><span style="height: 12px; width: 16px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.5</span><span style="color: var(--color-text-tertiary)">20</span><span style="height: 12px; width: 20px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.6</span><span style="color: var(--color-text-tertiary)">24</span><span style="height: 12px; width: 24px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.8</span><span style="color: var(--color-text-tertiary)">32</span><span style="height: 12px; width: 32px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.10</span><span style="color: var(--color-text-tertiary)">40</span><span style="height: 12px; width: 40px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.12</span><span style="color: var(--color-text-tertiary)">48</span><span style="height: 12px; width: 48px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+<div style="display: grid; grid-template-columns: 110px 40px minmax(0, 1fr); gap: 16px; align-items: center"><span style="font-family: var(--font-mono)">space.16</span><span style="color: var(--color-text-tertiary)">64</span><span style="height: 12px; width: 64px; background: var(--accent-recovery); border-radius: 2px"></span></div>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Innerhalb einer Gruppe 4–12, zwischen Elementen 12–16, zwischen Abschnitten 24–32. Abstände kodieren Zugehörigkeit, Linien nur, wenn Abstand nicht reicht.</p>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 64px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Layout · iPhone</h2>
+<div role="img" aria-label="Layout-Raster für 390 Punkt Breite" style="position: relative; width: 390px; height: 520px; border-radius: 44px; border: 1px solid var(--color-border-strong); background: var(--color-bg-base); overflow: hidden">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 54px; background: rgba(240,106,94,.10); border-bottom: 1px dashed rgba(240,106,94,.4)"></div>
+<span style="position: absolute; left: 20px; top: 20px; font-size: 11px; color: #F06A5E">Safe Area 54 · nichts zeichnen</span>
+<div style="position: absolute; left: 20px; right: 20px; top: 54px; bottom: 84px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<span style="background: rgba(143,208,226,.07)"></span><span style="background: rgba(143,208,226,.07)"></span><span style="background: rgba(143,208,226,.07)"></span><span style="background: rgba(143,208,226,.07)"></span>
+</div>
+<div style="position: absolute; left: 20px; right: 20px; top: 74px; display: flex; flex-direction: column; gap: 12px">
+<div style="height: 36px; border-radius: 8px; border: 1px dashed var(--color-border-strong); display: flex; align-items: center; padding: 0 12px; font-size: 12px; color: var(--color-text-tertiary)">Header · title.l</div>
+<div style="height: 150px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--color-text-tertiary)">Fokus · 1 pro Screen</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="height: 96px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--color-text-tertiary)">169 pt</div>
+<div style="height: 96px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--color-text-tertiary)">169 pt</div>
+</div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: rgba(255,255,255,.04); border-top: 1px solid var(--color-border-default); display: flex; align-items: flex-start; justify-content: center; padding-top: 14px; box-sizing: border-box; font-size: 11px; color: var(--color-text-tertiary)">Tab Bar 50 + Home Indicator 34</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 40px">
+<div class="num" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 36px; line-height: 40px; font-weight: 300">20</span><span style="font-size: 13px; color: var(--color-text-secondary)">Seitenrand <span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">layout.margin</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 36px; line-height: 40px; font-weight: 300">4 × 12</span><span style="font-size: 13px; color: var(--color-text-secondary)">Spalten · Gutter <span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">layout.gutter</span></span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 36px; line-height: 40px; font-weight: 300">44</span><span style="font-size: 13px; color: var(--color-text-secondary)">Minimales Touch-Target <span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">size.hit</span></span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Radien</h2>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; border-radius: 4px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong)"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.xs · 4</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Balken, Progress</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; border-radius: 8px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong)"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.sm · 8</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Badges, Tooltips</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; border-radius: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong)"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.md · 12</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Inputs, Segmente</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; border-radius: 14px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong)"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.lg · 14</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Buttons</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; border-radius: 22px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong)"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.xl · 22</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Karten</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; border-radius: 30px 30px 0 0; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong); border-bottom: 0"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.2xl · 30</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Sheets</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span style="height: 64px; width: 64px; border-radius: 999px; background: var(--color-bg-raised); border: 1px solid var(--color-border-strong)"></span><span style="font-family: var(--font-mono); font-size: 12px">radius.full</span><span style="font-size: 12px; color: var(--color-text-tertiary)">Chips, Avatare</span></div>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Verschachtelt gilt: innerer Radius = äußerer Radius − Innenabstand. Beispiel Segmented Control: außen 12, Padding 3, Segment 9. Radien werden als Continuous Corners (iOS) umgesetzt.</p>
+</div>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

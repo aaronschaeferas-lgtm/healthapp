@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Heute</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-600:#5E9FB3;--color-tide-800:#24424B;--color-tide-900:#14252A;
+--color-ember-300:#F6B48C;--color-ember-400:#EE8A52;--color-ember-600:#B9622F;--color-ember-800:#4A2816;--color-ember-900:#28170E;
+--color-stone-400:#BDB6A6;--color-stone-800:#37342D;--color-critical-400:#F06A5E;--color-critical-900:#321512;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);--color-bg-pressed:var(--color-ink-4);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);--color-text-disabled:var(--color-chalk-30);--color-text-inverse:var(--color-ink-0);
+--accent-recovery:var(--color-tide-400);--accent-strain:var(--color-ember-400);
+--state-high:var(--color-tide-400);--state-mid:var(--color-stone-400);--state-low:var(--color-ember-400);--status-critical:var(--color-critical-400);--focus-ring:var(--color-tide-300);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+button{font-family:inherit;color:inherit}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--color-bg-base); box-sizing: border-box; padding-top: 54px">
+
+<header style="padding: 0 20px; display: flex; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; line-height: 18px; color: var(--color-text-secondary)">Sonntag, 18. Oktober</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 500; letter-spacing: -0.02em">Heute</h1>
+</div>
+<div style="display: flex; gap: 8px">
+<a href="Screen-AyriAI.dc.html" aria-label="AyriAI fragen" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 999px; border: 1px solid rgba(143,208,226,.22); background: var(--color-tide-900); display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="stroke: var(--color-tide-300)" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg>
+</a>
+<button aria-label="Profil und Einstellungen" style="width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--color-border-default); background: var(--color-bg-raised); font-size: 14px; font-weight: 500; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; padding: 0">AS</button>
+</div>
+</header>
+
+<section aria-label="Erholung" style="margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<a href="Screen-Erholung.dc.html" style="position: relative; width: 216px; height: 216px; display: block; color: inherit; text-decoration: none" aria-label="Erholung 78, hoch – Details öffnen">
+<svg width="216" height="216" viewBox="0 0 240 240" aria-hidden="true"><path d="M46.5 193.5A104 104 0 1 1 193.5 193.5" pathLength="592.4" style="stroke: var(--color-ink-4)" stroke-width="16" stroke-dasharray="2.4 7.6" fill="none"/><path d="M46.5 193.5A104 104 0 1 1 220.8 94.4" pathLength="462.4" style="stroke: var(--accent-recovery)" stroke-width="16" stroke-dasharray="2.4 7.6" fill="none"/></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-top: 6px">
+<span style="font-size: 13px; line-height: 16px; color: var(--color-text-secondary)">Erholung</span>
+<span class="num" style="font-size: 80px; line-height: 80px; font-weight: 200; letter-spacing: -0.045em">78</span>
+<span class="num" style="font-size: 13px; line-height: 16px; color: var(--color-text-tertiary)">+6 zu Ø 7 Tage</span>
+</div>
+</a>
+<div style="display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--color-tide-900); border: 1px solid rgba(143,208,226,.18)">
+<svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><rect x="0" y="6" width="3" height="4" rx="1" style="fill: var(--state-high)"/><rect x="5.5" y="3" width="3" height="7" rx="1" style="fill: var(--state-high)"/><rect x="11" y="0" width="3" height="10" rx="1" style="fill: var(--state-high)"/></svg>
+<span style="font-size: 13px; line-height: 16px; font-weight: 500; color: var(--color-tide-300)">Hoch · bereit für Intensität</span>
+</div>
+</section>
+
+<div style="padding: 0 20px; margin-top: 16px; display: flex; flex-direction: column; gap: 10px">
+
+<a href="#briefing" style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); color: inherit; text-decoration: none">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; margin-top: 1px; stroke: var(--accent-recovery)" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-text-tertiary)">AyriAI · Briefing</span>
+<span style="font-size: 15px; line-height: 21px; text-wrap: pretty">HRV über deinem Normalbereich. Die Intervalle heute passen gut.</span>
+</div>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; margin-top: 2px; stroke: var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<a href="#belastung" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); color: inherit; text-decoration: none">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<span style="font-size: 13px; line-height: 18px; color: var(--color-text-secondary)">Belastung</span>
+<svg width="40" height="40" viewBox="0 0 56 56" role="img" aria-label="8,7 von 21"><path d="M11.7 44.3A23 23 0 1 1 44.3 44.3" pathLength="214" style="stroke: var(--color-ink-4)" stroke-width="7" stroke-dasharray="4 6" fill="none"/><path d="M11.7 44.3A23 23 0 0 1 21.5 5.9" pathLength="94" style="stroke: var(--accent-strain)" stroke-width="7" stroke-dasharray="4 6" fill="none"/></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; letter-spacing: -0.03em">8,7</span>
+<span class="num" style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary)">Ziel heute 12–15</span>
+</div>
+</a>
+<a href="#schlaf" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); color: inherit; text-decoration: none">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<span style="font-size: 13px; line-height: 18px; color: var(--color-text-secondary)">Schlaf</span>
+<svg width="40" height="40" viewBox="0 0 56 56" role="img" aria-label="Schlaf-Score 86 von 100"><path d="M11.7 44.3A23 23 0 1 1 44.3 44.3" pathLength="274" style="stroke: var(--color-ink-4)" stroke-width="7" stroke-dasharray="4 6" fill="none"/><path d="M11.7 44.3A23 23 0 1 1 50.9 30.1" pathLength="234" style="stroke: var(--accent-recovery)" stroke-width="7" stroke-dasharray="4 6" fill="none"/></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span class="num" style="font-size: 36px; line-height: 40px; font-weight: 300; letter-spacing: -0.03em">7:42<span style="font-size: 17px; font-weight: 400; letter-spacing: 0; color: var(--color-text-secondary)"> h</span></span>
+<span class="num" style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary)">Score 86 · Bedarf 7:50</span>
+</div>
+</a>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle)">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-text-tertiary)">Heute geplant · Ziel 10 km am 22. Nov.</span>
+<span style="font-size: 17px; line-height: 22px; font-weight: 500">Intervalle 6 × 800 m</span>
+<span class="num" style="font-size: 13px; line-height: 18px; color: var(--color-text-secondary)">ca. 52 min · überwiegend Zone 4</span>
+</div>
+<a href="Screen-Workout-Live.dc.html" aria-label="Training starten" style="width: 52px; height: 52px; border-radius: 999px; background: var(--color-text-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" style="fill: var(--color-text-inverse)"/></svg>
+</a>
+</div>
+
+</div>
+
+<nav aria-label="Hauptnavigation" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding: 6px 8px 0; background: rgba(10,11,13,.94); border-top: 1px solid var(--color-border-subtle); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+<a href="Screen-Heute.dc.html" aria-current="page" style="height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-text-primary); text-decoration: none">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 17.5h18"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 6v2.5M5.6 9.6l1.6 1.6M18.4 9.6l-1.6 1.6"/></svg>
+<span style="font-size: 10px; line-height: 12px; font-weight: 500">Heute</span>
+</a>
+<a href="Screen-Koerper.dc.html" style="height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-text-tertiary); text-decoration: none">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 3 10 2-5h7"/></svg>
+<span style="font-size: 10px; line-height: 12px; font-weight: 500">Körper</span>
+</a>
+<a href="Screen-Training.dc.html" style="height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-text-tertiary); text-decoration: none">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>
+<span style="font-size: 10px; line-height: 12px; font-weight: 500">Training</span>
+</a>
+<a href="Screen-Ernaehrung.dc.html" style="height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-text-tertiary); text-decoration: none">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9.5 8c0-1.5 1-2 1-3.5M13.5 8c0-1.5 1-2 1-3.5"/></svg>
+<span style="font-size: 10px; line-height: 12px; font-weight: 500">Ernährung</span>
+</a>
+<a href="Screen-Tag.dc.html" style="height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-text-tertiary); text-decoration: none">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>
+<span style="font-size: 10px; line-height: 12px; font-weight: 500">Tag</span>
+</a>
+</nav>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

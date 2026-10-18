@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Tiefe, Icons, Motion und Haptik</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;--color-ember-300:#F6B48C;--color-ember-400:#EE8A52;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);--color-bg-pressed:var(--color-ink-4);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);
+--accent-recovery:var(--color-tide-400);--accent-strain:var(--color-ember-400);
+--shadow-overlay:0 24px 64px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 2600px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">03 · Foundations</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Tiefe, Icons, Motion &amp; Haptik</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Tiefe entsteht durch Helligkeit, nicht durch Schatten. Icons sind gezeichnet wie Instrumente: dünn, präzise, ohne Füllung. Bewegung und Haptik bestätigen eine Ursache und erzählen nie selbst etwas.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Elevation</h2>
+<div style="position: relative; height: 340px; border-radius: 30px; background: var(--color-bg-base); border: 1px solid var(--color-border-subtle); overflow: hidden">
+<div style="position: absolute; left: 40px; top: 40px; width: 560px; height: 260px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">elevation.1 · bg.surface + border.subtle</span>
+<div style="width: 300px; height: 52px; border-radius: 12px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">elevation.2 · bg.raised + border.default</div>
+<div style="width: 300px; height: 52px; border-radius: 12px; background: var(--color-bg-pressed); display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary)">pressed · bg.pressed · scale 0,98</div>
+</div>
+<div style="position: absolute; left: 480px; top: 120px; width: 420px; height: 260px; border-radius: 30px; background: var(--color-bg-overlay); border: 1px solid var(--color-border-default); box-shadow: var(--shadow-overlay); box-sizing: border-box; padding: 16px 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--color-border-strong)"></span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">elevation.3 · bg.overlay + border.default + shadow.overlay</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--color-text-secondary)">Nur Sheets, Toasts und Menüs bekommen einen Schatten. Er löst sie vom Inhalt, nicht vom Licht.</span>
+</div>
+<div style="position: absolute; right: 40px; top: 40px; width: 360px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; line-height: 20px; color: var(--color-text-secondary)">
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">elevation.0 · bg.base</span>
+<span>Jede Ebene ist eine Stufe heller. Mehr als zwei Ebenen übereinander sind ein Zeichen für zu viel Verschachtelung.</span>
+<span>Die Haarlinie ersetzt die Kante, die Licht bei realen Objekten zeichnen würde.</span>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Iconografie</h2>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px; background: var(--color-border-subtle); border: 1px solid var(--color-border-subtle); border-radius: 22px; overflow: hidden">
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17.5h18"/><path d="M7 17.5a5 5 0 0 1 10 0"/><path d="M12 6v2.5M5.6 9.6l1.6 1.6M18.4 9.6l-1.6 1.6"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">today</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">strength</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16"/><path d="M5 15l4-4 3.5 3L19 7.5"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">trends</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3M19.5 12a7.5 7.5 0 0 1-12.8 5.3"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">coach</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">heart</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">sleep</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 3 10 2-5h7"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">hrv</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3.5 6 13.5h5.5l-1 7 7.5-10h-5.5z"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">strain</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6.5a3 3 0 0 0 0-6h-5a3 3 0 0 1 0-6H16"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">route</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V4.5"/><path d="M6 5h10.5l-2 3.5 2 3.5H6"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">goal</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7l1.5-1.5"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">timer</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">calendar</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.5V5.5a2 2 0 0 1 4 0v9a3.5 3.5 0 1 1-4 0z"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">temp</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h10a2.5 2.5 0 1 0-2.5-2.5M4 13h14a2.5 2.5 0 1 1-2.5 2.5M4 17h6"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">breath</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">settings</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8h.01" stroke-width="2"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">info</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">chevron</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">close</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">add</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">check</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">share</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">lock</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5 20.5 19h-17z"/><path d="M12 10v4"/><path d="M12 16.5h.01" stroke-width="2"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">warning</span></div>
+<div style="background: var(--color-bg-base); height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17.5h9.5a3.5 3.5 0 0 0 .6-6.95A5.5 5.5 0 0 0 6.6 9.6 4 4 0 0 0 7 17.5z"/><path d="M4 4l16 16"/></svg><span style="font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary)">offline</span></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px; padding-top: 52px">
+<div role="img" aria-label="Icon-Konstruktion auf 24-Punkt-Raster" style="position: relative; width: 192px; height: 192px; border-radius: 14px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); overflow: hidden">
+<svg width="192" height="192" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 2h20v20H2z" stroke="rgba(240,106,94,.45)" stroke-width="0.06" stroke-dasharray="0.3 0.3"/><path d="M0 6h24M0 12h24M0 18h24M6 0v24M12 0v24M18 0v24" stroke="rgba(255,255,255,.06)" stroke-width="0.06"/><path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z" stroke="#F2F2EF" stroke-width="1.5" stroke-linejoin="round"/></svg>
+</div>
+<ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 21px; color: var(--color-text-secondary)">
+<li>24-pt-Raster, 2 pt Schutzzone (rot), Strich 1,5 pt. Bei 20 pt wird der Strich 1,75 pt.</li>
+<li>Runde Enden und Ecken, keine Füllung. Ausnahme sind Play, Pause und Stopp.</li>
+<li>Icons übernehmen die Textfarbe. Farbig nur, wenn sie eine Metrik benennen (z. B. Herz in Ember).</li>
+<li>Kein Emoji, keine Duotone-Icons, kein Icon ohne Label in der Tab Bar.</li>
+<li>Für native Umsetzung: eigenes SF-Symbol-Template mit gleicher Strichstärke.</li>
+</ul>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Motion</h2>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div style="padding: 24px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 16px">
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 120H120M0 0V120" stroke="rgba(255,255,255,.1)"/><path d="M0 120C24 120 0 0 120 0" style="stroke: var(--accent-recovery)" stroke-width="2"/></svg>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: var(--font-mono); font-size: 13px">ease.standard</span><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">cubic-bezier(.2, 0, 0, 1)</span><span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Zustandswechsel auf dem Screen: Segmente, Charts, Farbe</span></div>
+</div>
+<div style="padding: 24px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 16px">
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 120H120M0 0V120" stroke="rgba(255,255,255,.1)"/><path d="M0 120C6 36 12 0 120 0" style="stroke: var(--accent-recovery)" stroke-width="2"/></svg>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: var(--font-mono); font-size: 13px">ease.enter</span><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">cubic-bezier(.05, .7, .1, 1)</span><span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Etwas erscheint: Toasts, Inhalte nach dem Laden</span></div>
+</div>
+<div style="padding: 24px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 16px">
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 120H120M0 0V120" stroke="rgba(255,255,255,.1)"/><path d="M0 120C36 120 96 102 120 0" style="stroke: var(--accent-recovery)" stroke-width="2"/></svg>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: var(--font-mono); font-size: 13px">ease.exit</span><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">cubic-bezier(.3, 0, .8, .15)</span><span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Etwas verschwindet. Immer kürzer als der Auftritt</span></div>
+</div>
+<div style="padding: 24px; border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 16px">
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" style="overflow: visible" aria-hidden="true"><path d="M0 120H120M0 0V120" stroke="rgba(255,255,255,.1)"/><path d="M0 120C14 40 30 -8 52 -5S92 2 120 0" style="stroke: var(--accent-recovery)" stroke-width="2"/></svg>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-family: var(--font-mono); font-size: 13px">spring.sheet</span><span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">response .42 · damping .86</span><span style="font-size: 13px; line-height: 19px; color: var(--color-text-secondary)">Physische Objekte: Sheets, Drag, Press-Rückfederung</span></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px">
+<div class="num" style="display: flex; flex-direction: column; border-top: 1px solid var(--color-border-subtle); font-size: 14px; line-height: 20px">
+<div style="display: grid; grid-template-columns: 220px 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span style="font-family: var(--font-mono); font-size: 13px">motion.duration.instant</span><span>100 ms</span><span style="color: var(--color-text-secondary)">Press-Feedback, Highlight</span></div>
+<div style="display: grid; grid-template-columns: 220px 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span style="font-family: var(--font-mono); font-size: 13px">motion.duration.fast</span><span>160 ms</span><span style="color: var(--color-text-secondary)">Toggle, Farbwechsel, Exit</span></div>
+<div style="display: grid; grid-template-columns: 220px 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span style="font-family: var(--font-mono); font-size: 13px">motion.duration.base</span><span>240 ms</span><span style="color: var(--color-text-secondary)">Segment, Crossfade, Toast</span></div>
+<div style="display: grid; grid-template-columns: 220px 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span style="font-family: var(--font-mono); font-size: 13px">motion.duration.slow</span><span>360 ms</span><span style="color: var(--color-text-secondary)">Chart-Morph, Zeitraumwechsel</span></div>
+<div style="display: grid; grid-template-columns: 220px 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span style="font-family: var(--font-mono); font-size: 13px">motion.duration.reveal</span><span>640 ms</span><span style="color: var(--color-text-secondary)">Skala füllt sich, nur beim ersten Öffnen am Tag</span></div>
+<div style="display: grid; grid-template-columns: 220px 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span style="font-family: var(--font-mono); font-size: 13px">motion.duration.moment</span><span>900 ms</span><span style="color: var(--color-text-secondary)">Meilenstein, gesamte Choreografie</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-text-primary)">Bewegung folgt einer Ursache.</span> Kein Idle-Loop, kein Pulsieren, keine dekorativen Parallax-Effekte.</span>
+<span><span style="color: var(--color-text-primary)">Zahlen zählen nicht hoch.</span> Neue Werte blenden in 160 ms über. Nur die Skala darf sich füllen, Strich für Strich mit 10 ms Versatz.</span>
+<span><span style="color: var(--color-text-primary)">Reduce Motion:</span> Bewegung wird durch Überblenden (160 ms) ersetzt, Springs werden zu ease.standard.</span>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Haptik</h2>
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px">
+<div style="display: flex; flex-direction: column; border-top: 1px solid var(--color-border-subtle); font-size: 14px; line-height: 20px">
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Toggle, Auswahl in Liste</span><span style="font-family: var(--font-mono); font-size: 13px">impact(.light)</span><span style="color: var(--color-text-secondary)">beim Einrasten</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Segment, Zeitraumwechsel</span><span style="font-family: var(--font-mono); font-size: 13px">selection</span><span style="color: var(--color-text-secondary)">einmal pro Wechsel</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Scrubbing über Datenpunkte</span><span style="font-family: var(--font-mono); font-size: 13px">selection</span><span style="color: var(--color-text-secondary)">pro Punkt, gedrosselt auf 40 ms</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Satz erledigt, Segment markiert</span><span style="font-family: var(--font-mono); font-size: 13px">impact(.rigid)</span><span style="color: var(--color-text-secondary)">bestätigt die Eingabe</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Intervall- oder Phasenwechsel</span><span style="font-family: var(--font-mono); font-size: 13px">2 × impact(.medium)</span><span style="color: var(--color-text-secondary)">120 ms Abstand, auch bei gesperrtem Screen</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Halten zum Beenden</span><span style="font-family: var(--font-mono); font-size: 13px">soft → rigid</span><span style="color: var(--color-text-secondary)">steigend über 800 ms, dann rigid</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Meilenstein</span><span style="font-family: var(--font-mono); font-size: 13px">notification(.success)</span><span style="color: var(--color-text-secondary)">synchron mit dem letzten Teilstrich</span></div>
+<div style="display: grid; grid-template-columns: 230px 220px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Fehler, Aktion nicht möglich</span><span style="font-family: var(--font-mono); font-size: 13px">notification(.error)</span><span style="color: var(--color-text-secondary)">nur bei Nutzeraktion, nie bei Hintergrundfehlern</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-text-primary)">Haptik bestätigt, sie kündigt nicht an.</span> Sie folgt immer einer Handlung oder einem Phasenwechsel im Training.</span>
+<span><span style="color: var(--color-text-primary)">Höchstens eine Haptik pro 300 ms</span> (Ausnahme: Scrubbing). Primäre Buttons haben keine eigene Haptik.</span>
+<span><span style="color: var(--color-text-primary)">Im Training ist Haptik Information:</span> Phasenwechsel müssen ohne Blick aufs Display spürbar sein.</span>
+</div>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

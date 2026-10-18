@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Morgen-Tour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;--color-ink-4:#2E3036;--color-ink-5:#3C3E45;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;--color-chalk-30:#4E5157;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);--color-bg-overlay:var(--color-ink-3);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);--color-border-strong:rgba(255,255,255,.18);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);--color-text-inverse:var(--color-ink-0);
+--accent-recovery:var(--color-tide-400);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+button{font-family:inherit;color:inherit}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--color-bg-base); box-sizing: border-box; padding: 62px 24px 34px; display: flex; flex-direction: column">
+
+<div style="display: flex; align-items: center; gap: 16px">
+<div role="img" aria-label="Schritt 2 von 5" style="flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
+<span style="height: 3px; border-radius: 2px; background: var(--color-text-primary)"></span>
+<span style="height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--color-text-primary) 60%, var(--color-ink-4) 60%)"></span>
+<span style="height: 3px; border-radius: 2px; background: var(--color-ink-4)"></span>
+<span style="height: 3px; border-radius: 2px; background: var(--color-ink-4)"></span>
+<span style="height: 3px; border-radius: 2px; background: var(--color-ink-4)"></span>
+</div>
+<a href="Screen-Heute.dc.html" aria-label="Morgen-Tour schließen" style="width: 32px; height: 32px; border-radius: 99px; background: rgba(255,255,255,.08); color: var(--color-text-secondary); display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></a>
+</div>
+
+<div style="margin-top: 40px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: var(--color-text-secondary)">Guten Morgen · Sonntag</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 500; letter-spacing: -0.02em">Deine Erholung ist hoch.</h1>
+</div>
+
+<div style="margin-top: 32px; align-self: center; position: relative; width: 260px; height: 260px">
+<svg width="260" height="260" viewBox="0 0 240 240" role="img" aria-label="Erholung 78 von 100"><path d="M46.5 193.5A104 104 0 1 1 193.5 193.5" pathLength="592.4" style="stroke: var(--color-ink-4)" stroke-width="16" stroke-dasharray="2.4 7.6" fill="none"/><path d="M46.5 193.5A104 104 0 1 1 220.8 94.4" pathLength="462.4" style="stroke: var(--accent-recovery)" stroke-width="16" stroke-dasharray="2.4 7.6" fill="none"/></svg>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding-top: 6px"><span style="font-size: 13px; color: var(--color-text-secondary)">Erholung</span><span class="num" style="font-size: 96px; line-height: 96px; font-weight: 200; letter-spacing: -0.045em">78</span></div>
+</div>
+
+<p style="margin: 28px 0 0; font-size: 17px; line-height: 25px; color: var(--color-text-secondary); text-wrap: pretty">Deine HRV liegt 9 ms über deinem Normalbereich, der Ruhepuls 2 Schläge darunter. Eine gute Basis für die Intervalle heute.</p>
+
+<div class="num" style="margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap">
+<span style="height: 30px; padding: 0 12px; border-radius: 999px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; gap: 6px; font-size: 13px">HRV 71 <span style="color: var(--color-tide-300)">↑</span></span>
+<span style="height: 30px; padding: 0 12px; border-radius: 999px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; gap: 6px; font-size: 13px">Ruhepuls 48 <span style="color: var(--color-tide-300)">↓</span></span>
+<span style="height: 30px; padding: 0 12px; border-radius: 999px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); display: flex; align-items: center; gap: 6px; font-size: 13px">Schlaf 7:42</span>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<button style="height: 52px; border: 0; border-radius: 14px; background: var(--color-text-primary); color: var(--color-text-inverse); font-size: 17px; font-weight: 500">Weiter · Vitalwerte</button>
+<a href="Screen-Heute.dc.html" style="height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: var(--color-text-secondary); text-decoration: none">Später · zur Übersicht</a>
+</div>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
