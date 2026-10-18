@@ -112,37 +112,42 @@ struct NutritionView: View {
 
     // MARK: Kopf
 
+    /// Vela-Kopf: Datum als Untertitel (an anderen Tagen „Zurück zu heute“), Titel, Trends und Ziele (Übergang
+    /// bis Phase 4), AyriAI und Profil.
     private var header: some View {
-        ZStack {
-            Button {
-                guard !isToday else { return }
-                withAnimation(.premium(0.3)) { day = todayKey }
-                Feedback.play(.tick)
-            } label: {
-                VStack(spacing: 2) {
-                    PremiumLabel(text: isToday ? "Kalorien" : "Zurück zu heute", color: isToday ? AppPalette.textSecondary : NutritionPalette.accent)
-                    Text(isToday ? "Ernährung" : dayTitle)
-                        .font(AppPalette.headline(20, .bold))
-                        .pulseHeadline(20)
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .contentTransition(.opacity)
+        VelaTabHeader(title: isToday ? "Ernährung" : dayTitle, extras: headerExtras) {
+            if isToday {
+                Text("Heute, " + dayTitleShort)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
+            } else {
+                Button {
+                    withAnimation(.premium(0.3)) { day = todayKey }
+                    Feedback.play(.tick)
+                } label: {
+                    HStack(spacing: 2) {
+                        VelaIcon(name: .chevronLeft, size: 16)
+                        Text("Zurück zu heute")
+                    }
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .frame(minHeight: 20)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: 170)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(isToday)
-            HStack(spacing: 8) {
-                if let onClose {
-                    NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
-                }
-                Spacer()
-                NutritionHeaderButton(icon: "chart.bar", label: "Trends", action: onOpenTrends)
-                NutritionHeaderButton(icon: "slider.horizontal.3", label: "Ziele", action: onOpenGoals)
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    private var headerExtras: [VelaHeaderExtra] {
+        var extras = [
+            VelaHeaderExtra(icon: .trends, label: "Trends", action: onOpenTrends),
+            VelaHeaderExtra(icon: .settings, label: "Ziele", action: onOpenGoals)
+        ]
+        if let onClose {
+            extras.insert(VelaHeaderExtra(icon: .chevronLeft, label: "Zurück", action: onClose), at: 0)
+        }
+        return extras
     }
 
     /// "4. Okt" für gespeicherte Mahlzeiten.

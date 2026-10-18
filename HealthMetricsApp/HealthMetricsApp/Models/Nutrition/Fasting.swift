@@ -84,7 +84,7 @@ final class FastingStore: ObservableObject {
         content.body = "Zeit für dein \(settings.planTitle)-Fasten – starte den Timer in Ernährung."
         content.sound = .default
         // Teil 21: Antippen öffnet den Tab "Ernährung".
-        content.userInfo = [NotificationRouter.tabKey: RootTab.nutrition.rawValue]
+        content.userInfo = [NotificationRouter.tabKey: RootTab.food.rawValue]
         var components = DateComponents()
         components.hour = settings.windowEndMinutes / 60
         components.minute = settings.windowEndMinutes % 60

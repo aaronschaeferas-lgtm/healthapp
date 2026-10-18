@@ -245,7 +245,6 @@ struct MetricSummaryCard: View {
                         case .original: EmptyView()
                         }
                     }
-                    .tourTarget(.tagesformGauges)
                     StressSummaryBlock(day: stressToday) { onOpen(.stress) }
                         .cardFrame("today/screen-stress")
                 }
@@ -276,7 +275,7 @@ struct MetricSummaryCard: View {
             Spacer(minLength: 0)
             headerButtons
         }
-        .tourTarget(.tagesformHead)
+        .tourTarget(.todayFocus)
     }
 
     /// ⓘ und Stift (Anpassen).
@@ -484,7 +483,7 @@ struct MetricSummaryCard: View {
                 Spacer(minLength: 0)
                 headerButtons
             }
-            .tourTarget(.tagesformHead)
+            .tourTarget(.todayFocus)
 
             if let pauseLine { pauseText(pauseLine) }
 
@@ -495,7 +494,6 @@ struct MetricSummaryCard: View {
                                       band: item.band, delta: item.deltaText) { onOpen(item.screen) }
                 }
             }
-            .tourTarget(.tagesformGauges)
 
             StressSummaryBlock(day: stressToday) { onOpen(.stress) }
                 .cardFrame("today/screen-stress")

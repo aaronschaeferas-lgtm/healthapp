@@ -27,6 +27,8 @@ struct PlannerView: View {
     var showsHeader = true
     /// Teil 22: Aktion "Abschließen" der Tag-Phase (Abend-Intro bzw. Tagesrückblick).
     var onCloseDay: (() -> Void)? = nil
+    /// Vela: "Neu planen" im Kopf, sobald der Tag geplant ist ("Tag planen" ab Schritt 2).
+    var onReplan: (() -> Void)? = nil
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -52,9 +54,8 @@ struct PlannerView: View {
         VStack(spacing: 0) {
             if showsHeader {
                 header
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 10)
-                    .fadeUp(0)
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.bottom, VelaSpace.s3)
             }
             // Je Phase ein eigener Stapel – beim Wechsel beginnt der neue oben.
             ZStack {
@@ -173,101 +174,61 @@ struct PlannerView: View {
 
     // MARK: Kopf
 
-    /// Kopf: Datum · Uhrzeit mit Einstellungen-Knopf (Zahnrad → Listen & Routinen), darunter Titel der Phase
-    /// und rechts die Phasen-Pille (nicht umschaltbar, Tippen zeigt einen Hinweis).
+    /// Vela-Kopf des Tabs „Tag“: Phase mit Endzeit als Untertitel (Tippen → Hinweis mit „Zeiten ändern“), Titel,
+    /// Knöpfe für Routinen/Listen und – wenn geplant – „Neu planen“, dazu AyriAI und Profil.
     private var header: some View {
-        TimelineView(.everyMinute) { context in
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 12) {
-                    Text(Self.caption(context.date))
-                        .font(AppPalette.font(13, .medium))
-                        .foregroundStyle(AppPalette.textSecondary)
-                    Spacer()
-                    Button { onOpen(.routines) } label: {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                            .frame(width: 36, height: 36)
-                            .background(Color.white.opacity(0.06), in: Circle())
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PlayfulPressStyle())
-                    .accessibilityLabel("Planer-Einstellungen")
-                    .cardFrame("plan/screen-routines")
-                }
-                // Titel und Pille wechseln mit dem ersten Element (übereinander, damit nichts springt).
-                ZStack {
-                HStack(alignment: .center, spacing: 12) {
-                    Text(shown.phase.title)
-                        .font(AppPalette.headline(26, .bold))
-                        .pulseHeadline(26)
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 8)
-                    phasePill
-                }
-                .id(shown.phase)
-                .transition(phaseTransition)
-                }
-            }
-            .padding(.top, 4)
+        VelaTabHeader(title: "Tag", extras: headerExtras) {
+            phaseLine
         }
+        .cardFrame("plan/screen-routines")
     }
 
-    private var phasePill: some View {
+    private var headerExtras: [VelaHeaderExtra] {
+        var extras = [VelaHeaderExtra(icon: .settings, label: "Planer-Einstellungen") { onOpen(.routines) }]
+        if let onReplan {
+            extras.insert(VelaHeaderExtra(icon: .calendar, label: "Tag neu planen", action: onReplan), at: 0)
+        }
+        return extras
+    }
+
+    private var phaseLine: some View {
         let phase = shown.phase
         return Button { showingPhaseHint = true } label: {
-            HStack(spacing: 7) {
-                Image(systemName: phase.icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(phase.color)
-                Text(phase.label)
-                    .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("bis \(PremiumFormat.time(shown.until))")
-                    .font(AppPalette.font(12, .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
-                    .monospacedDigit()
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(phase.color.opacity(0.09), in: Capsule())
-            .overlay(Capsule().strokeBorder(phase.color.opacity(0.22), lineWidth: 1))
-            .contentShape(Capsule())
+            Text("\(phase.label) · bis \(PremiumFormat.time(shown.until))")
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+                .monospacedDigit()
+                .frame(minHeight: 20, alignment: .leading)
+                .contentShape(Rectangle())
+                .id(phase)
+                .transition(phaseTransition)
         }
-        .buttonStyle(PlayfulPressStyle())
-        .accessibilityLabel("\(phase.label) bis \(PremiumFormat.time(shown.until))")
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(phase.label) bis \(PremiumFormat.time(shown.until)), Zeiten ansehen")
         .popover(isPresented: $showingPhaseHint, arrowEdge: .top) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: VelaSpace.s3) {
                 Text("Der Planer passt sich deinem Tag an. Abend ab \(PremiumFormat.time(shown.eveningStart)) · Bett \(PremiumFormat.time(shown.bedtime)).")
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     showingPhaseHint = false
                     onOpenSleepSettings()
                 } label: {
                     HStack(spacing: 4) {
-                        Text("Zeiten ändern").font(AppPalette.font(14, .bold))
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                        Text("Zeiten ändern").font(VelaFont.titleS)
+                        VelaIcon(name: .chevronRight, size: 16)
                     }
-                    .foregroundStyle(phase.color)
-                    .frame(minHeight: 36)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
             }
-            .padding(18)
+            .padding(VelaSpace.s4)
             .frame(width: 280)
             .presentationCompactAdaptation(.popover)
-            .presentationBackground(.ultraThinMaterial)
+            .presentationBackground(VelaColor.bgOverlay)
         }
-    }
-
-    private static func caption(_ date: Date) -> String {
-        "\(PremiumFormat.weekdayShort(date)), \(PremiumFormat.dayMonth(date)) · \(PremiumFormat.time(date))"
     }
 }
 

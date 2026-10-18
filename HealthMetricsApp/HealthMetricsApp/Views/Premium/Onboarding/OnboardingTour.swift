@@ -5,7 +5,8 @@ import SwiftUI
 /// Elemente, die die App-Tour (Teil 11) hervorhebt. Sie werden über `.tourTarget(_:)` markiert und per
 /// Anker vermessen – keine festen Koordinaten, passt sich jeder Bildschirmgröße an.
 enum TourTarget: String, CaseIterable {
-    case tagesformHead, tagesformGauges, briefingRow, homeRail, ageSection, tabTraining, tabFood, nextStrip, settingsButton
+    /// Vela: Anker der neuen Struktur (Heute-Fokus, Jetzt-Slot, fünf Tabs, globale Knöpfe im Header).
+    case todayFocus, nowSlot, tabBody, tabTraining, tabFood, tabDay, ayriButton, profileButton
 }
 
 struct TourTargetKey: PreferenceKey {
@@ -33,35 +34,34 @@ struct TourStation {
     let radius: CGFloat
 
     static let all: [TourStation] = [
-        TourStation(target: .tagesformHead, title: "Deine Tagesform",
-                    text: "Deine wichtigsten Werte auf einen Blick. Mit dem Stift wählst du Layout, Hauptwert und Liste.",
-                    accent: AppPalette.fillSuccess, radius: 26),
-        TourStation(target: .tagesformGauges, title: "Tippen für Details",
-                    text: "Jeder Wert führt zu seiner Detailseite – mit Verlauf, Faktoren und Tipps.",
-                    accent: AppPalette.accentBlue, radius: 24),
-        TourStation(target: .homeRail, title: "Deine Bereiche",
-                    text: "Darunter folgen deine Bereiche. Halte eine Karte gedrückt, um Reihenfolge und Auswahl der Startseite anzupassen.",
-                    accent: AppPalette.age, radius: 16),
-        TourStation(target: .ageSection, title: "AyriAge",
-                    text: "Dein biologisches Alter, jeden Montag neu – „Details“ zeigt die Hebel, die dich jünger halten.",
-                    accent: AppPalette.age, radius: 28),
+        TourStation(target: .todayFocus, title: "Wie es dir geht",
+                    text: "Oben steht dein Hauptwert für heute. Tippen führt zur Detailseite mit Verlauf und Einflüssen.",
+                    accent: VelaColor.accentRecovery, radius: 24),
+        TourStation(target: .nowSlot, title: "Was jetzt dran ist",
+                    text: "Hier steht immer genau eine Sache, die gerade zählt – Los-Check, Training, Check-in oder dein nächster Termin.",
+                    accent: VelaColor.textPrimary, radius: 22),
+        TourStation(target: .tabBody, title: "Körper",
+                    text: "Alle Messwerte mit Verlauf: Erholung, Schlaf, Belastung, Stress, Vitalwerte, AyriAge und der Wochenrückblick.",
+                    accent: VelaColor.accentRecovery, radius: 14),
         TourStation(target: .tabTraining, title: "Training",
-                    text: "Heute laut Plan starten, erkannte Trainings übernehmen, Vorlagen und deine Entwicklung.",
-                    accent: AppPalette.fillSuccess, radius: 26),
+                    text: "Heute laut Plan starten, dein Ziel verfolgen, Vorlagen und deine Entwicklung.",
+                    accent: VelaColor.textPrimary, radius: 14),
         TourStation(target: .tabFood, title: "Ernährung",
-                    text: "Essen erfassen, scannen oder fotografieren – mit Zielen, Trends und Intervallfasten.",
-                    accent: NutritionPalette.accent, radius: 26),
-        // Teil 22: Der Planer ist kein Tab mehr – die Station zeigt auf die Leiste "Als Nächstes" auf Heute.
-        TourStation(target: .nextStrip, title: "Planer",
-                    text: "Hier siehst du, was als Nächstes ansteht – antippen öffnet deinen Tag.",
-                    accent: AppPalette.accentBlue, radius: 28),
-        TourStation(target: .settingsButton, title: "Einstellungen",
-                    text: "Ziele, Weckzeit, Kalender und Mitteilungen. Diese Tour findest du hier unter „Hilfe“.",
-                    accent: AppPalette.textPrimary, radius: 26),
+                    text: "Essen erfassen, scannen oder fotografieren – mit Tagesbudget, Zielen, Trends und Intervallfasten.",
+                    accent: VelaColor.textPrimary, radius: 14),
+        TourStation(target: .tabDay, title: "Tag",
+                    text: "Dein Planer: Los-Check, Top 3, Zeitleiste, Abendroutine und Journal.",
+                    accent: VelaColor.textPrimary, radius: 14),
+        TourStation(target: .ayriButton, title: "AyriAI",
+                    text: "Frag AyriAI zu deinen Daten – von jedem Bereich aus.",
+                    accent: VelaColor.accentRecovery, radius: 22),
+        TourStation(target: .profileButton, title: "Profil & Einstellungen",
+                    text: "Ziele, Weckzeit, Kalender und Mitteilungen. Diese Tour findest du dort unter „Hilfe“.",
+                    accent: VelaColor.textPrimary, radius: 22),
     ]
 }
 
-/// Ablauf: Willkommen → Stationen 1–9 → Startklar.
+/// Ablauf: Willkommen → Stationen 1–8 → Startklar.
 enum OnboardingStage: Equatable {
     case welcome
     case station(Int)
@@ -166,10 +166,17 @@ private struct OnboardingWelcome: View {
                     .padding(.top, 34)
                     .padding(.horizontal, 32)
 
-                    HStack(spacing: 8) {
-                        pill(.today)
-                        pill(.training)
-                        pill(.nutrition)
+                    // Vela: fünf Tabs in zwei Reihen.
+                    VStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            pill(.home)
+                            pill(.body)
+                            pill(.training)
+                        }
+                        HStack(spacing: 8) {
+                            pill(.food)
+                            pill(.day)
+                        }
                     }
                     .padding(.top, 26)
                     .tourIn(t, 0.7)
@@ -206,9 +213,8 @@ private struct OnboardingWelcome: View {
 
     private func pill(_ tab: RootTab) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: tab.icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(tab.accent)
+            VelaIcon(name: tab.icon, size: 16)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(tab.title)
                 .font(AppPalette.font(13, .bold))
                 .foregroundStyle(AppPalette.textPrimary)

@@ -29,65 +29,46 @@ extension DashboardView {
         }
     }
 
-    @ViewBuilder
-    var settingsLayer: some View {
-        if showingSettings {
-            AppSettingsView(
-                focus: settingsFocus,
-                goalsStore: fitnessGoalsStore,
-                apiKeySettings: apiKeySettings,
-                googleHealthAuth: googleHealthAuth,
-                planner: plannerStore,
-                preferences: preferences,
-                calendar: calendarService,
-                typicalWakeMinutes: SleepPlan.typicalWakeMinutes(sleepHistory: dataStore.sleepHistory),
-                onSetWindDownReminder: setReminder,
-                onRemindersChanged: rescheduleAllReminders,
-                onProfileChanged: { viewModel.applySettingsToProfile() },
-                onStartTour: startTourFromSettings,
-                plannerLayout: LayoutPage.planner(plannerPhase.phase),
-                onCustomize: customizeFromSettings,
-                onPause: { openPauseSheet($0) },
-                onClose: closeSettings
-            )
-            .transition(.move(edge: .bottom))
-        }
+    /// Vela: Inhalt des Einstellungen-Sheets (aus dem Profil-Knopf).
+    var settingsContent: some View {
+        AppSettingsView(
+            focus: settingsFocus,
+            goalsStore: fitnessGoalsStore,
+            apiKeySettings: apiKeySettings,
+            googleHealthAuth: googleHealthAuth,
+            planner: plannerStore,
+            preferences: preferences,
+            calendar: calendarService,
+            typicalWakeMinutes: SleepPlan.typicalWakeMinutes(sleepHistory: dataStore.sleepHistory),
+            onSetWindDownReminder: setReminder,
+            onRemindersChanged: rescheduleAllReminders,
+            onProfileChanged: { viewModel.applySettingsToProfile() },
+            onStartTour: startTourFromSettings,
+            plannerLayout: LayoutPage.planner(plannerPhase.phase),
+            onCustomize: customizeFromSettings,
+            // Sheets werden nie gestapelt: erst die Einstellungen schließen, dann „Pause einlegen“.
+            onPause: { request in
+                closeSettings()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { openPauseSheet(request) }
+            },
+            onClose: closeSettings
+        )
     }
 
     func setOnboarding(_ stage: OnboardingStage?) {
         withAnimation(.easeOut(duration: 0.35)) { onboarding = stage }
     }
 
-    /// Station öffnen: Startseite sichtbar, die Tagesform-Stationen scrollen zur Tagesform (wo auch immer sie in
-    /// der eigenen Reihenfolge steht), die Bereichs-Station springt kurz zum nächsten Bereich und zurück, die
-    /// AyriAge-Station zum AyriAge-Bereich; danach die Tabs und (Teil 22) die Leiste "Als Nächstes".
+    /// Station öffnen (Vela): Heute sichtbar, Unterseiten und Bearbeiten geschlossen. Die Stationen zeigen den
+    /// Fokus und den Jetzt-Slot auf Heute, die fünf Tabs und die globalen Knöpfe im Header.
     func goToStation(_ index: Int) {
-        if tab != .today { tabRaw = RootTab.today.rawValue }
+        if tab != .home { tabRaw = RootTab.home.rawValue }
         if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
-        closePlannerSheet()
         if layoutEditing { withAnimation(.easeOut(duration: 0.2)) { editingLayout = nil } }
-        let order = layouts.homeOrder
-        let home = order.firstIndex(of: .tagesform) ?? 0
-        let target = TourStation.all.indices.contains(index) ? TourStation.all[index].target : nil
-        if target == .tagesformHead || target == .tagesformGauges {
-            if home == 0 { homeResetToken += 1 } else { homeJump.go(to: home) }
-        }
-        // Teil 21: Station 5 zeigt den AyriAge-Bereich der Startseite (falls eingeblendet).
-        if TourStation.all.indices.contains(index), TourStation.all[index].target == .ageSection,
-           let age = order.firstIndex(of: .ayriage) {
-            if age == 0 { homeResetToken += 1 } else { homeJump.go(to: age) }
+        if TourStation.all.indices.contains(index), TourStation.all[index].target == .todayFocus {
+            homeResetToken += 1
         }
         setOnboarding(.station(index))
-        guard target == .homeRail, order.count > 1 else { return }
-        let other = home + 1 < order.count ? home + 1 : home - 1
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            guard onboarding == .station(index) else { return }
-            homeJump.go(to: other)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
-                guard onboarding == .station(index) else { return }
-                homeJump.go(to: home)
-            }
-        }
     }
 
     func nextStation() {

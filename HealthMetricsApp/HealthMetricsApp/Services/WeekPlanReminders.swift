@@ -167,7 +167,7 @@ final class NotificationRouter: NSObject, ObservableObject, UNUserNotificationCe
             await MainActor.run { self.pendingWeekPlan = true }
             return
         }
-        let tabRaw = userInfo[Self.tabKey] as? String ?? (requestID.hasPrefix("hm.fasting.") ? RootTab.nutrition.rawValue : nil)
+        let tabRaw = userInfo[Self.tabKey] as? String ?? (requestID.hasPrefix("hm.fasting.") ? RootTab.food.rawValue : nil)
         if let tab = tabRaw.flatMap(RootTab.init(rawValue:)) {
             await MainActor.run { self.pendingTab = tab }
         }

@@ -199,7 +199,7 @@ enum GoalLifecycle {
             ? "Pace-Plan, Prognose und Wetter stehen auf Heute bereit – viel Erfolg!"
             : "Aufwärmschema und Versuch stehen bereit – viel Erfolg!"
         content.sound = .default
-        content.userInfo = [NotificationRouter.tabKey: RootTab.today.rawValue]
+        content.userInfo = [NotificationRouter.tabKey: RootTab.home.rawValue]
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
         let request = UNNotificationRequest(identifier: id, content: content,
                                             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false))

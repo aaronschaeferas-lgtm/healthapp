@@ -5,17 +5,14 @@ extension DashboardView {
     /// Teil 21: Wechsel mit gleitender Markierung (350 ms), Inhalt blendet mit leichtem Zoom über, Haptik
     /// `selection`. Erneutes Tippen auf den aktiven Tab → nach oben bzw. erster Bereich im Fokus.
     func selectTab(_ target: RootTab) {
-        // Teil 22: Das Planer-Sheet gehört zu Heute.
-        if target != .today { closePlannerSheet() }
         if target == tab {
             scrollTokens[target, default: 0] += 1
             return
         }
         visitedTabs.insert(target)
         // Ernährungsziele mit aktuellen Daten (Trainingstag, Verbrauch) – wie früher beim Öffnen der Seite.
-        if target == .nutrition { refreshNutritionGoals() }
-        Feedback.play(.select)
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.35)) {
+        if target == .food { refreshNutritionGoals() }
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard) {
             tabRaw = target.rawValue
         }
     }
@@ -23,7 +20,7 @@ extension DashboardView {
     /// Ernährung ist ein Tab (Teil 21) – Verweise wechseln dorthin statt eine Unterseite zu öffnen.
     func openNutritionTab() {
         if screen != nil { close() }
-        selectTab(.nutrition)
+        selectTab(.food)
     }
 
     var eveningRoutineProgress: (done: Int, total: Int) {
@@ -50,13 +47,13 @@ extension DashboardView {
                 .fadeUp(1)
 
             // Pulse: eine durchgehende Scroll-Seite statt der Fokus-Spur.
-            PulseSectionScroll(sections: homeSections, resetToken: homeResetToken, jump: homeJump, labelTourTarget: .homeRail, showsLabels: false, onRefresh: pullRefresh)
+            PulseSectionScroll(sections: homeSections, resetToken: homeResetToken, jump: homeJump, labelTourTarget: nil, showsLabels: false, onRefresh: pullRefresh)
                 .modifier(LayoutEditPress(page: .home))
                 // Während des Bearbeitens (auch der Finger, der ihn gerade geöffnet hat) löst nichts aus.
                 .disabled(layoutEditing)
                 .allowsHitTesting(!layoutEditing)
         }
-        .onChange(of: scrollTokens[.today] ?? 0) { _, _ in
+        .onChange(of: scrollTokens[.home] ?? 0) { _, _ in
             // Tab "Heute" erneut tippen → Bereich 1.
             homeResetToken += 1
         }
@@ -140,7 +137,6 @@ extension DashboardView {
             // Teil 21: AyriAge ist ein Bereich der Startseite; "Details" öffnet die AyriAge-Seite (Karte wird Seite).
             HomeAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
                 .cardFrame("today/screen-age")
-                .tourTarget(.ageSection)
         case .ziel:
             VStack(spacing: 12) {
                 ForEach(goalStore.active.sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }) { goal in
@@ -346,13 +342,12 @@ extension DashboardView {
     func customizeFromSettings(_ page: LayoutPage) {
         closeSettings()
         if screen != nil, !(page == .age && screen == .age) { close() }
-        if tab != .today { selectTab(.today) }
         var delay = 0.45
         switch page {
         case .home:
-            closePlannerSheet()
+            if tab != .home { selectTab(.home) }
         case .age:
-            closePlannerSheet()
+            if tab != .home && tab != .body { selectTab(.body) }
             if screen != .age {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openScreen(.age) }
             }
@@ -364,66 +359,39 @@ extension DashboardView {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { openLayoutEditor(page) }
     }
 
+    /// Vela: Kopf von Heute – Datum (am Wochenende mit „Wochenende bis …“), Titel, AyriAI und Profil.
     var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Heute")
-                    .font(AppPalette.headline(32, .bold))
-                    .pulseHeadline(32)
-                    .foregroundStyle(AppPalette.textPrimary)
-                if let pause = activePause, pause.type == .weekend {
-                    // Wochenend-Modus platzsparend in der Datumszeile; antippen öffnet die Details.
-                    Button { openPauseDetails(pause) } label: {
-                        HStack(spacing: 6) {
-                            Text(dateText)
-                                .foregroundStyle(AppPalette.textSecondary)
-                            Text("·")
-                                .foregroundStyle(AppPalette.textMuted)
-                            Image(systemName: pause.type.icon)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(pause.type.color)
-                            Text(pause.end.map { "\(pause.title) bis \(WeekPlan.weekdayShort($0)) \(PremiumFormat.time($0))" } ?? pause.title)
-                                .foregroundStyle(AppPalette.textSecondary)
-                        }
-                        .font(AppPalette.font(14, .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(PauseText.weekendBand(pause)) – Details öffnen")
-                } else {
-                    Text("\(dateText) · \(greeting)")
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(AppPalette.textSecondary)
+        VelaTabHeader(title: "Heute") {
+            if let pause = activePause, pause.type == .weekend {
+                // Wochenend-Modus platzsparend in der Datumszeile; antippen öffnet die Details.
+                Button { openPauseDetails(pause) } label: {
+                    Text(dateText + " · " + (pause.end.map { "\(pause.title) bis \(WeekPlan.weekdayShort($0)) \(PremiumFormat.time($0))" } ?? pause.title))
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .frame(minHeight: 20, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-            }
-            // Langes Drücken auf die Begrüßung → Wochenrückblick, Morgen-Tour (jederzeit) und "Pause einlegen" (Teil 19).
-            .contentShape(Rectangle())
-            .contextMenu {
-                Button { openScreen(.review) } label: { Label("Wochenrückblick", systemImage: "calendar.badge.clock") }
-                Button { startTourManually() } label: { Label("Morgen-Tour", systemImage: "sun.max") }
-                Divider()
-                Button { openPauseSheet() } label: { Label("Pause einlegen", systemImage: "pause.circle") }
-                Button { openPauseSheet(PauseSheetRequest(type: .sick)) } label: { Label("Ich bin krank", systemImage: "thermometer.medium") }
-                Button { openPauseSheet(PauseSheetRequest(type: .weekend)) } label: { Label("Wochenend-Modus", systemImage: "sofa") }
-            }
-
-            Spacer()
-
-            // Teil 21: Einstellungen und Frag AyriAI (Aurora-Kugel); aktualisiert wird per Pull-to-Refresh.
-            HStack(spacing: 10) {
-                IconCircleButton(systemImage: "slider.horizontal.3", accessibilityLabel: "Einstellungen") {
-                    openSettings(nil)
-                }
-                .tourTarget(.settingsButton)
-
-                AskAyriButton()
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(PauseText.weekendBand(pause)) – Details öffnen")
+            } else {
+                Text(dateText)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .lineLimit(1)
             }
         }
-        .padding(.top, 12)
+        // Langes Drücken auf den Kopf → Wochenrückblick, Morgen-Tour (jederzeit) und "Pause einlegen" (Teil 19).
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button { openScreen(.review) } label: { Label("Wochenrückblick", systemImage: "calendar.badge.clock") }
+            Button { startTourManually() } label: { Label("Morgen-Tour", systemImage: "sun.max") }
+            Divider()
+            Button { openPauseSheet() } label: { Label("Pause einlegen", systemImage: "pause.circle") }
+            Button { openPauseSheet(PauseSheetRequest(type: .sick)) } label: { Label("Ich bin krank", systemImage: "thermometer.medium") }
+            Button { openPauseSheet(PauseSheetRequest(type: .weekend)) } label: { Label("Wochenend-Modus", systemImage: "sofa") }
+        }
     }
 
     /// Teil 12: Zug nach unten auf dem ersten Bereich (Startseite, AyriAge, Planer).
@@ -431,7 +399,7 @@ extension DashboardView {
         pullRefreshing = true
         await viewModel.refresh()
         await rescheduleReminderIfNeeded()
-        if plannerSheetOpen {
+        if tab == .day {
             await calendarService.refresh(trainingNames: trainingStore.templates.map(\.name))
             await weatherService.refresh()
         } else {
@@ -453,7 +421,7 @@ extension DashboardView {
         screenFromTrailing = false
         let frames = CardFrames.shared
         // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
-        let prefix = (plannerSheetOpen ? "plan" : tab.rawValue) + "/"
+        let prefix = tab.cardPrefix + "/"
         let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
         screenSource = source
 
@@ -579,13 +547,14 @@ extension DashboardView {
             onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
             onClose: nil,
             bottomInset: Self.tabBarClearance,
-            scrollToTopToken: scrollTokens[.nutrition] ?? 0
+            scrollToTopToken: scrollTokens[.food] ?? 0
         )
         .onAppear(perform: refreshNutritionGoals)
     }
 
-    /// Platz, den die Tab-Leiste über der unteren sicheren Kante belegt (64 + 10 Abstand + 4 Luft).
-    static let tabBarClearance: CGFloat = 78
+    /// Zusätzliche Luft unter Tab-Inhalten. Tab Bar und Live-Leiste reservieren ihren Platz selbst über
+    /// `safeAreaInset` (siehe `bottomChromeHeight`).
+    static let tabBarClearance: CGFloat = 8
 
     /// Trends/Ziele schieben sich von rechts über die Ernährung.
     func openNutritionSubpage(_ target: PremiumScreen) {

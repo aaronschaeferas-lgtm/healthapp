@@ -77,8 +77,9 @@ struct DashboardView: View {
     @State var dayMemo = DayValuesMemo()
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
     @State var now = Date()
-    /// Aktiver Bereich (Heute / AyriAge / Planer), zuletzt gewählter bleibt gemerkt.
-    @AppStorage("hm.tab") var tabRaw = RootTab.today.rawValue
+    /// Aktiver Tab (Heute · Körper · Training · Ernährung · Tag), zuletzt gewählter bleibt gemerkt. Alte Werte
+    /// ("today", "nutrition" …) liest `RootTab` tolerant und schreibt sie beim Start neu.
+    @AppStorage("hm.tab") var tabRaw = RootTab.home.rawValue
     /// Bereiche, die schon einmal geöffnet wurden – erst dann werden sie aufgebaut (sonst fragte z.B. der
     /// Planer schon beim App-Start nach Kalender und Standort).
     @State var visitedTabs: Set<RootTab> = []
@@ -126,15 +127,16 @@ struct DashboardView: View {
     @ObservedObject var weekPlans = WeekPlanStore.shared
     /// Teil 20: Ziele (Bereich "Mein Ziel", Ziel-Detail).
     @ObservedObject var goalStore = GoalStore.shared
-    /// Teil 22: Planer als Sheet über Heute (statt eigenem Tab) und der Tagesplan ("Tag planen").
-    @State var plannerSheetOpen = false
-    @State var plannerSheetDetent: PlannerSheetDetent = .large
-    /// Erhöhen → Planer zurück auf den ersten Bereich (nach dem Anpassen).
+    /// Vela: Der Planer ist der Tab „Tag“. Erhöhen → Planer zurück auf den ersten Bereich (nach dem Anpassen).
     @State var plannerResetToken = 0
     @ObservedObject var dayPlans = DayPlanStore.shared
     /// Teil 22: offener Ablauf "Tag planen".
     @State var dayPlanModel: DayPlanFlowModel?
     @ObservedObject var notifications = NotificationRouter.shared
+    /// Vela: laufendes Training für die Live-Leiste über der Tab Bar.
+    @ObservedObject var workoutController = ActiveWorkoutController.shared
+    /// Live-Leiste für dieses Training weggewischt.
+    @State var hiddenLiveWorkoutID: UUID?
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
     /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).
@@ -161,7 +163,7 @@ struct DashboardView: View {
     }
 
     var dataStore: HealthKitDataStore { viewModel.dataStore }
-    var tab: RootTab { RootTab(rawValue: tabRaw) ?? .today }
+    var tab: RootTab { RootTab(rawValue: tabRaw) ?? .home }
 
     var workoutRows: [WorkoutDisplayEntry] {
         WorkoutDisplayEntry.rows(store: trainingStore)
@@ -244,16 +246,9 @@ struct DashboardView: View {
         // Bewusst kein NavigationStack: Detailansichten laufen über .fullScreenCover() bzw. (Premium-
         // Unterseiten) als eigene Ebene in diesem ZStack.
         ZStack {
-            // Teil 12: Leuchten nach Tageszeit und Erholung, alle 5 Min. neu, weich überblendet (2 s).
-            ZStack {
-                ScreenGlow(colors: PauseText.tinted(
-                    Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase),
-                    pause: activePause
-                ))
-                    .id(atmosphereKey)
-                    .transition(.opacity)
-            }
-            .animation(.easeInOut(duration: 2), value: atmosphereKey)
+            // Vela: flache Grundfläche (keine Verläufe, kein Leuchten).
+            VelaColor.bgBase
+                .ignoresSafeArea()
 
             if homeRevealed {
                 rootScreens
@@ -261,44 +256,30 @@ struct DashboardView: View {
                     .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
                     // Teil 17: "Geführt beantworten" (Planer) und "Kurz nachtragen" (Nacht).
                     .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
-                    // Teil 22: Hinter dem Planer-Sheet tritt Heute zurück (93 %, runde Ecken, abgedunkelt).
-                    .clipShape(plannerRecedeClip)
-                    .scaleEffect(plannerSheetOpen && !reduceMotion ? 0.93 : 1, anchor: .top)
-                    .offset(y: plannerSheetOpen && !reduceMotion ? 6 : 0)
+                    // Platz für Tab Bar und Live-Leiste: Scroll-Inhalte enden darüber.
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        Color.clear.frame(height: bottomChromeHeight)
+                    }
                     // Im Bearbeiten-Modus tritt die Seite zurück (88 %, unscharf, abgedunkelt).
                     .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
                     .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
                     .overlay {
-                        Color.black.opacity(layoutEditing || plannerSheetOpen ? 0.55 : 0)
+                        Color.black.opacity(layoutEditing ? 0.55 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }
                     .opacity(screen == nil ? 1 : rootRecede.opacity)
-                    .allowsHitTesting(screen == nil && !layoutEditing && !plannerSheetOpen)
-                    // Verdeckt (Unterseite, Bearbeiten, Einstellungen, Planer) → Dauer-Animationen anhalten.
-                    .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings && !plannerSheetOpen)
+                    .allowsHitTesting(screen == nil && !layoutEditing)
+                    // Verdeckt (Unterseite, Bearbeiten, Einstellungen) → Dauer-Animationen anhalten.
+                    .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings)
             }
 
-            VStack {
-                Spacer()
-                RootTabBar(
-                    selection: tab,
-                    // Badge: erkannte, noch nicht übernommene Einheit (Teil 18).
-                    badges: detection.openCandidates.isEmpty ? [] : [.training],
-                    onSelect: selectTab
-                )
-                    .padding(.bottom, 10)
-                    .offset(y: screen == nil && !layoutEditing && !plannerSheetOpen ? 0 : 140)
-                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !layoutEditing && !plannerSheetOpen)
-            }
-            .ignoresSafeArea(.keyboard)
-            .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
-            .animation(PremiumMotion.ease(0.8).delay(0.3), value: homeRevealed)
-            .zIndex(1)
-
-            // Teil 22: Planer als Sheet – über Heute und Tab-Leiste, unter Unterseiten, Wochenplanung und Toasts.
-            plannerSheetLayer
-                .zIndex(1.5)
+            // Vela: Tab Bar (5 Tabs) mit Live-Leiste bzw. Studio-Hinweis darüber.
+            bottomChrome
+                .ignoresSafeArea(.keyboard)
+                .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
+                .animation(VelaMotion.enter(VelaMotion.slow), value: homeRevealed)
+                .zIndex(1)
 
             if let screen {
                 premiumScreen(screen)
@@ -330,22 +311,6 @@ struct DashboardView: View {
 
             ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
                 .zIndex(3)
-
-            // Teil 18: "Im Studio angekommen" (Dynamic-Island-Karte).
-            if let prompt = liveDetection.studioPrompt, launch == .idle {
-                StudioIslandView(
-                    prompt: prompt,
-                    onStart: { liveDetection.startStrength(templateName: prompt.templateName) },
-                    onOther: {
-                        liveDetection.studioPrompt = nil
-                        ActiveWorkoutController.shared.open()
-                    },
-                    onDismiss: { liveDetection.studioPrompt = nil }
-                )
-                .id(prompt.id)
-                .transition(.opacity)
-                .zIndex(3.2)
-            }
 
             if launch == .splash {
                 StartSplashView(loadingSince: splashSince, readyAt: splashReadyAt, exitAt: splashExitAt)
@@ -407,7 +372,7 @@ struct DashboardView: View {
                     },
                     onClose: {
                         closeDayReview()
-                        if tab != .today { selectTab(.today) }
+                        if tab != .home && tab != .day { selectTab(.home) }
                     }
                 )
                 .id(reviewRequest.id)
@@ -421,6 +386,8 @@ struct DashboardView: View {
             IslandRing(isLoading: viewModel.isLoading && launch == .idle && !pullRefreshing)
                 .zIndex(4)
         }
+        // Vela: Profil-Knopf in jedem Tab-Header öffnet die Einstellungen.
+        .environment(\.velaOpenProfile, { openSettings(nil) })
         .askAyriPresenter()
         .environment(\.askAyriModel, askModel)
         .background(
@@ -436,7 +403,18 @@ struct DashboardView: View {
         .overlayPreferenceValue(TourTargetKey.self) { anchors in
             onboardingLayer(anchors)
         }
-        .overlay { settingsLayer }
+        // Vela: Einstellungen als großes Sheet aus dem Profil-Knopf.
+        .sheet(isPresented: $showingSettings) {
+            settingsContent
+                .velaSheetStyle(detents: [.large])
+                // Sheets erben die Tastatur-Leiste nicht – eigene "Fertig"-Taste für die Schlüssel-Felder.
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Fertig") { KeyboardDismiss.now() }
+                    }
+                }
+        }
         .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
             Button("OK") { viewModel.errorMessage = nil }
         }, message: {
@@ -507,6 +485,8 @@ struct DashboardView: View {
                 dataStore: dataStore, training: trainingStore, goals: fitnessGoalsStore,
                 checkIns: checkInStore, apiKeys: apiKeySettings
             )
+            // Vela: alten gespeicherten Tab-Wert ("today", "nutrition" …) in die neue ID übersetzen.
+            if tabRaw != tab.rawValue { tabRaw = tab.rawValue }
             visitedTabs.insert(tab)
             if launch == .splash { armSplashTimeout() }
             if launch == .tour { refreshTourContext() }
@@ -574,7 +554,11 @@ struct DashboardView: View {
     var rootScreens: some View {
         ZStack {
             homeScroll
-                .modifier(RootVisibility(isActive: tab == .today))
+                .modifier(RootVisibility(isActive: tab == .home))
+            if visitedTabs.contains(.body) {
+                bodyTab
+                    .modifier(RootVisibility(isActive: tab == .body))
+            }
             // Teil 21: Tabs werden erst beim ersten Öffnen aufgebaut und behalten danach ihren Zustand.
             if visitedTabs.contains(.training) {
                 TrainingTabView(
@@ -590,17 +574,28 @@ struct DashboardView: View {
                 )
                 .modifier(RootVisibility(isActive: tab == .training))
             }
-            if visitedTabs.contains(.nutrition) {
+            if visitedTabs.contains(.food) {
                 nutritionTab
-                    .modifier(RootVisibility(isActive: tab == .nutrition))
+                    .modifier(RootVisibility(isActive: tab == .food))
+            }
+            if visitedTabs.contains(.day) {
+                dayTab
+                    .modifier(RootVisibility(isActive: tab == .day))
             }
         }
-        // Erster Start: nach der Start-Animation das Onboarding (danach nie wieder automatisch).
+        // Erster Start: nach der Start-Animation das Onboarding (danach nie wieder automatisch). Vela: Wer die App
+        // schon kennt, sieht die neue Tour einmal nach dem Update.
         .onChange(of: launch) { _, mode in
-            guard mode == .idle, onboardingPending else { return }
-            onboardingPending = false
-            UserDefaults.standard.set(true, forKey: AppSettings.onboardingDoneKey)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { setOnboarding(.welcome) }
+            guard mode == .idle else { return }
+            if onboardingPending {
+                onboardingPending = false
+                UserDefaults.standard.set(true, forKey: AppSettings.onboardingDoneKey)
+                UserDefaults.standard.set(true, forKey: Self.velaTourShownKey)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { setOnboarding(.welcome) }
+            } else if !UserDefaults.standard.bool(forKey: Self.velaTourShownKey) {
+                UserDefaults.standard.set(true, forKey: Self.velaTourShownKey)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { goToStation(0) }
+            }
         }
         // Wochenplan: Status der Einheiten aus den absolvierten Workouts.
         .onAppear { weekPlans.refreshStatuses(workouts: workoutRows) }
@@ -610,10 +605,9 @@ struct DashboardView: View {
             guard let target else { return }
             notifications.pendingTab = nil
             if screen != nil { close() }
-            closePlannerSheet()
             selectTab(target)
         }
-        // Teil 22: Planer-Mitteilungen (Los-Check, Routinen, Rückblick) → Heute mit Planer-Sheet.
+        // Planer-Mitteilungen (Los-Check, Routinen, Rückblick) → Tab „Tag“.
         .onReceive(notifications.$pendingPlanner) { pending in
             guard pending else { return }
             notifications.pendingPlanner = false
@@ -624,8 +618,6 @@ struct DashboardView: View {
             guard pending else { return }
             notifications.pendingWeekPlan = false
             if screen != nil { close() }
-            closePlannerSheet()
-            if tab != .today { selectTab(.today) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
         }
         // Teil 20: Anpassungsvorschlag → Tab Training → Ziel-Detail.
@@ -739,6 +731,10 @@ private struct RootVisibility: ViewModifier {
             .scaleEffect(isActive ? 1 : 0.98)
             .allowsHitTesting(isActive)
             .accessibilityHidden(!isActive)
+            // Ausgeblendete Tabs melden keine Ziele der App-Tour (z. B. AyriAI-Knopf im Kopf jedes Tabs).
+            .transformAnchorPreference(key: TourTargetKey.self, value: .bounds) { value, _ in
+                if !isActive { value = [:] }
+            }
             .zIndex(isActive ? 1 : 0)
     }
 }

@@ -210,27 +210,15 @@ struct TrainingTabView: View {
 
     // MARK: Kopf
 
+    /// Vela-Kopf: Woche und Einheiten als Untertitel, „Neues Ziel“ (Übergang bis Phase 4), AyriAI und Profil.
     private var header: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(weekCaption)
-                    .font(AppPalette.font(13, .medium))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Text("Training")
-                    .font(AppPalette.headline(32, .bold))
-                    .pulseHeadline(32)
-                    .foregroundStyle(AppPalette.textPrimary)
-            }
-            Spacer()
-            IconCircleButton(systemImage: "flag", accessibilityLabel: "Neues Ziel") {
+        VelaTabHeader(subtitle: weekCaption, title: "Training", extras: [
+            VelaHeaderExtra(icon: .goal, label: "Neues Ziel") {
                 Feedback.play(.press)
                 flowPreset = nil
                 showingGoalFlow = true
             }
-        }
-        .padding(.top, 12)
+        ])
     }
 
     // MARK: Ziel (Teil 20)

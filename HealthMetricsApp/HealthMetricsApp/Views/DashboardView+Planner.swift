@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Teil 22: Der Planer begleitet durch den Tag – Leiste "Als Nächstes" auf Heute, Planer als Sheet über Heute,
-// Abend-Intro auf Abruf. Kein eigener Tab mehr.
+// Der Planer begleitet durch den Tag – Leiste "Als Nächstes" auf Heute, Planer als Tab „Tag“ (Vela),
+// Abend-Intro auf Abruf.
 extension DashboardView {
     // MARK: - Leiste "Als Nächstes"
 
@@ -27,7 +27,7 @@ extension DashboardView {
             handleNextUp(state.action)
         }
         .padding(.horizontal, 20)
-        .tourTarget(.nextStrip)
+        .tourTarget(.nowSlot)
         .task { await refreshDayContext() }
     }
 
@@ -50,76 +50,19 @@ extension DashboardView {
         await weatherService.refreshIfAuthorized()
     }
 
-    // MARK: - Planer als Sheet
+    // MARK: - Planer (Tab „Tag“)
 
-    var plannerSheetAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.16, 1, 0.3, 1, duration: 0.6)
-    }
-
-    /// Öffnet Heute mit dem Planer-Sheet (Leiste, Mitteilungen, Routine-Kästen, "Dein Tag", Morgen-Tour …).
-    /// Er zeigt immer die Phase, die zur Uhrzeit passt (Teil 13).
+    /// Öffnet den Tab „Tag“ (Leiste, Mitteilungen, Routine-Kästen, „Dein Tag“, Morgen-Tour …). Er zeigt immer die
+    /// Phase, die zur Uhrzeit passt (Teil 13).
     func openPlanner() {
         if screen != nil { close() }
-        if tab != .today { selectTab(.today) }
-        plannerSheetDetent = .large
-        guard !plannerSheetOpen else { return }
-        withAnimation(plannerSheetAnimation) { plannerSheetOpen = true }
+        if tab != .day { selectTab(.day) }
     }
 
-    func closePlannerSheet() {
-        guard plannerSheetOpen else { return }
-        withAnimation(plannerSheetAnimation) { plannerSheetOpen = false }
-    }
-
-    /// "Tag abschließen" (Leiste, Aktion im Sheet): das Abend-Intro auf Abruf.
+    /// "Tag abschließen" (Leiste, Aktion im Planer): das Abend-Intro auf Abruf.
     func startEveningIntro() {
-        closePlannerSheet()
         dataLoaded = true
         withAnimation(.easeOut(duration: 0.3)) { launch = .evening }
-    }
-
-    /// Heute tritt hinter dem Sheet zurück (93 %, runde Ecken, abgedunkelt).
-    var plannerRecedeClip: RecedeClip {
-        let insets = RecedeClip.windowInsets
-        return RecedeClip(radius: plannerSheetOpen ? 30 : 0, top: insets.top, bottom: insets.bottom)
-    }
-
-    @ViewBuilder
-    var plannerSheetLayer: some View {
-        if plannerSheetOpen {
-            PlannerSheetLayer(
-                detent: $plannerSheetDetent,
-                now: now,
-                phase: plannerPhase,
-                // Tag schon geplant → "Neu planen" startet "Tag planen" ab Schritt 2.
-                onReplan: dayPlans.plan(for: now).planned ? { openDayPlan(step: 2) } : nil,
-                onClose: closePlannerSheet
-            ) {
-                PlannerView(
-                    planner: plannerStore,
-                    calendar: calendarService,
-                    weather: weatherService,
-                    dataStore: dataStore,
-                    preferences: preferences,
-                    trainingNames: trainingStore.templates.map(\.name),
-                    scrollToTopToken: plannerResetToken,
-                    onToast: { toast.show($0) },
-                    onOpen: openScreen,
-                    onToggleReminder: setReminder,
-                    onRefresh: pullRefresh,
-                    onOpenSleepSettings: { openSettings(.sleep) },
-                    onPlanWeek: openWeekPlan,
-                    weekPlanSubtitle: weekPlanSubtitle,
-                    showsHeader: false,
-                    onCloseDay: startEveningIntro
-                )
-                // Langes Drücken → Bereiche der Phase anpassen; "Geführt beantworten" → Tagesrückblick.
-                .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
-                .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
-            }
-            .transition(.move(edge: .bottom))
-            .allowsHitTesting(screen == nil && !layoutEditing)
-        }
     }
 
     // MARK: - Tag planen
@@ -127,9 +70,7 @@ extension DashboardView {
     /// Öffnet "Tag planen" (Leiste, Ende der Morgen-Tour, "Neu planen" ab Schritt 2). Nach "Später" geht es am
     /// gemerkten Schritt weiter.
     func openDayPlan(step: Int? = nil) {
-        closePlannerSheet()
         if screen != nil { close() }
-        if tab != .today { selectTab(.today) }
         guard dayPlanModel == nil else { return }
         let calendar = Calendar.current
         let night = dataStore.today.flatMap { calendar.isDateInToday($0.date) ? $0 : nil }

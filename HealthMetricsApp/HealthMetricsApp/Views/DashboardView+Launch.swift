@@ -65,11 +65,11 @@ extension DashboardView {
         switch choice {
         case .review:
             // Teil 17: "Tag abschließen" → Tagesrückblick; dahinter baut sich die Startseite auf.
-            tabRaw = RootTab.today.rawValue
+            tabRaw = RootTab.home.rawValue
             openDayReview(day: plannerPhase.logicalDay, origin: .intro)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { homeRevealed = true }
         case .dashboard:
-            tabRaw = RootTab.today.rawValue
+            tabRaw = RootTab.home.rawValue
             homeRevealed = true
         }
     }
@@ -192,7 +192,6 @@ extension DashboardView {
     func beginLaunch(_ mode: Launch) {
         launchToken += 1
         screen = nil
-        plannerSheetOpen = false
         dayPlanModel?.saveDraft()
         dayPlanModel = nil
         homeRevealed = false

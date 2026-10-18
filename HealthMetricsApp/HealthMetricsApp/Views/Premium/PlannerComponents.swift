@@ -1,109 +1,78 @@
 import SwiftUI
 
-// Gemeinsame Bausteine aus Teil 3: Navigationsleiste, Abhak-Zeile (`checkRow`), gruppierte Liste,
+// Gemeinsame Bausteine aus Teil 3: Bereiche (Tabs), Abhak-Zeile (`checkRow`), gruppierte Liste,
 // Begründungs-Pille, Fortschrittsring und Pillen-Umschalter.
 
-// MARK: - Bereiche & Navigationsleiste
+// MARK: - Bereiche
 
-enum RootTab: String, CaseIterable, Identifiable {
-    /// Teil 21: AyriAge ist ein Bereich auf "Heute" (gespeichertes "age" → Heute). Teil 22: drei Tabs – der
-    /// Planer begleitet als Leiste "Als Nächstes" und Sheet auf Heute (gespeichertes "plan" → Heute).
-    case today, training, nutrition
+/// Vela: fünf Tabs – Heute (handeln), Körper (verstehen), Training, Ernährung, Tag (organisieren).
+/// Gespeicherte Werte aus früheren Ständen werden beim Lesen übersetzt (`hm.tab`, Mitteilungen):
+/// "today" → Heute, "nutrition" → Ernährung, "plan" → Tag, "age" → Körper.
+enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
+    case home, body, training, food, day
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "home", "today": self = .home
+        case "body", "age": self = .body
+        case "training": self = .training
+        case "food", "nutrition": self = .food
+        case "day", "plan": self = .day
+        default: return nil
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .home: return "home"
+        case .body: return "body"
+        case .training: return "training"
+        case .food: return "food"
+        case .day: return "day"
+        }
+    }
+
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .today: return "Heute"
+        case .home: return "Heute"
+        case .body: return "Körper"
         case .training: return "Training"
-        case .nutrition: return "Ernährung"
+        case .food: return "Ernährung"
+        case .day: return "Tag"
         }
     }
 
-    var icon: String {
+    var icon: VelaIconName {
         switch self {
-        case .today: return "smallcircle.filled.circle"
-        case .training: return "dumbbell"
-        case .nutrition: return "fork.knife"
+        case .home: return .today
+        case .body: return .pulse
+        case .training: return .strength
+        case .food: return .bowl
+        case .day: return .calendar
         }
     }
 
-    /// Farbe des aktiven Tabs: Pulse – Interaktion immer Teal.
-    var accent: Color { AppPalette.fillSuccess }
+    /// Präfix, unter dem sich Ausgangskarten für „Karte wird Seite“ melden (`cardFrame("today/…")`).
+    var cardPrefix: String {
+        switch self {
+        case .home: return "today"
+        case .body: return "body"
+        case .training: return "training"
+        case .food: return "nutrition"
+        case .day: return "plan"
+        }
+    }
 
     var tourTarget: TourTarget? {
         switch self {
-        case .today: return nil
+        case .home: return nil
+        case .body: return .tabBody
         case .training: return .tabTraining
-        case .nutrition: return .tabFood
+        case .food: return .tabFood
+        case .day: return .tabDay
         }
-    }
-}
-
-/// Schwebende Leiste unten (300 × 64, Pill): aktiver Tab in Teal mit Versal-Label, eine leichte Fläche gleitet mit (350 ms),
-/// roter Punkt als Hinweis (Training: erkannte Einheit wartet).
-struct RootTabBar: View {
-    let selection: RootTab
-    var badges: Set<RootTab> = []
-    let onSelect: (RootTab) -> Void
-
-    @Namespace private var highlight
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(RootTab.allCases) { tab in
-                let isActive = tab == selection
-                Button {
-                    onSelect(tab)
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 19, weight: .semibold))
-                            .foregroundStyle(isActive ? tab.accent : AppPalette.textMuted)
-                            .frame(height: 22)
-                            .overlay(alignment: .topTrailing) {
-                                if badges.contains(tab) {
-                                    Circle()
-                                        .fill(AppPalette.accentRed)
-                                        .frame(width: 8, height: 8)
-                                        .offset(x: 7, y: -2)
-                                        .transition(.scale.combined(with: .opacity))
-                                }
-                            }
-                        Text(tab.title)
-                            .font(AppPalette.headline(10, .bold))
-                            .pulseHeadline(10)
-                            .foregroundStyle(isActive ? tab.accent : AppPalette.textMuted)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background {
-                        if isActive {
-                            Capsule()
-                                .fill(Color.white.opacity(0.06))
-                                .matchedGeometryEffect(id: "tab", in: highlight)
-                        }
-                    }
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(PlayfulPressStyle())
-                .accessibilityLabel(badges.contains(tab) ? "\(tab.title), neu" : tab.title)
-                .accessibilityAddTraits(isActive ? .isSelected : [])
-                .tourTarget(tab.tourTarget)
-            }
-        }
-        .padding(6)
-        .frame(width: 300, height: 64)
-        // Feste, fast deckende Fläche statt Milchglas: das Material lag zu 78 % unter dieser Farbe, musste
-        // aber bei jedem Scroll-Bild live neu weichgezeichnet werden.
-        // Pulse: Surface 1 mit feiner Linie, keine Schatten.
-        .background(Capsule().fill(AppPalette.surface.opacity(0.97)))
-        .overlay(Capsule().strokeBorder(AppPalette.border, lineWidth: 1))
-        // Mit "Bewegung reduzieren" springt die Markierung ohne Gleiten.
-        .animation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.35), value: selection)
-        .animation(.easeOut(duration: 0.25), value: badges)
     }
 }
 

@@ -93,7 +93,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   (Skala), `VelaIcon` (Pfade aus der Referenz), Buttons/Spinner, Feld/Stepper/Toggle/Segmented/Tabs, Karte/Liste/
   Sheet/Dialog/Toast, Chip/Badge/Avatar/Skeleton/Leer/Fehler/Trend, Tab Bar/Header/`VelaScreen`/Live-Leiste,
   Meter/Sparkline/Zonen/Heatmap/Maßstab, Linien-/Balkendiagramm mit Scrubbing + Readout; Zusatz-Tokens in
-  `Utilities/VelaTokens+Extras.swift`).
+  `Utilities/VelaTokens+Extras.swift`), Phase 3 (Shell: `RootTab` = home/body/training/food/day mit tolerantem
+  Lesen alter Werte, `VelaTabBar` + Live-Leiste/Studio-Hinweis in `DashboardView+Shell.swift`, `VelaTabHeader`
+  mit AyriAI/Profil in jedem Tab (`Views/Shell/VelaShell.swift`), Planer = Tab „Tag“, Einstellungen als Sheet,
+  Tour-Anker todayFocus/nowSlot/tabBody…/ayriButton/profileButton, neue Tour einmal nach Update
+  `hm.vela.tourShown`; Tab „Körper“ vorerst mit den alten Karten).
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.

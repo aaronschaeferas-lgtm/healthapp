@@ -1200,7 +1200,7 @@ final class ActiveWorkoutController: ObservableObject {
         let result = GoalLifecycle.checkResult(workout: current, history: store.history)
         if result || current.goal != nil {
             WeekPlanStore.shared.refreshStatuses(workouts: WorkoutDisplayEntry.rows(store: store))
-            NotificationRouter.shared.pendingTab = result ? .today : .training
+            NotificationRouter.shared.pendingTab = result ? .home : .training
         }
 
         // Apple Health: Aktivenergie ohne Grundumsatz (wie Apple sie führt).
