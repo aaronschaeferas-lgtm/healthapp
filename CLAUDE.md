@@ -85,6 +85,12 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 ## Offen / nächste Schritte
 
+- **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
+  VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
+  `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:
+  `Utilities/VelaTokens.swift` in App und Widget, Geist statt Montserrat/Barlow auch im Widget, App fest dunkel,
+  `AppPalette` nur noch Weiterleitung auf Vela-Tokens).
+
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.
   Alle [ENTSCHEIDUNG]-Vorschläge sind freigegeben. Erledigt: Etappe 0 (Konzept), 1 (Fundament),

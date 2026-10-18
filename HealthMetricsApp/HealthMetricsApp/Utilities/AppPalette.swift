@@ -14,99 +14,81 @@ extension Color {
     }
 }
 
-/// Zentrale Design-Token-Sammlung – EIN festes dunkles Design nach dem **Pulse Design System**
-/// (`design/PULSE_UMBAU.md`): dunkler Verlauf `#283339 → #101518`, Flächen `#182025`/`#222C32`, keine
-/// Schatten, Farbe = Bedeutung (Teal = Aktion/positiv, Erholung nur in drei Bändern, Belastung Blau, Schlaf
-/// Schlaf-Blau), Montserrat für Wörter und Barlow für Zahlen.
+/// Übergangsschicht für den Vela-Overhaul (`design/vela/DESIGN.md`): Alle alten Namen bleiben, damit die
+/// App weiter kompiliert, liefern aber nur noch Vela-Werte aus `VelaTokens.swift`. Neue Oberflächen nutzen
+/// direkt `VelaColor`, `VelaFont`, `VelaSpace`, `VelaRadius`; diese Datei verschwindet in Phase 6.
 ///
-/// Die Namen stammen noch aus dem Premium-Update (z. B. `accentCoral` = Belastung), damit alle Stellen die
-/// neuen Werte ohne Umbenennung übernehmen. Lebt bewusst hier, weil diese Datei als einzige der
-/// Design-Tokens in BEIDE Xcode-Targets eingebunden ist (App + `HealthWidgets`, siehe project.yml); im
-/// Widget-Prozess fällt `Font.custom` automatisch auf die Systemschrift zurück.
+/// Lebt bewusst hier, weil sie (wie `VelaTokens.swift`) in BEIDE Xcode-Targets eingebunden ist
+/// (App + `HealthWidgets`, siehe project.yml).
 enum AppPalette {
+    private typealias P = VelaPrimitive
+
     // MARK: - Flächen
 
-    /// Unteres Ende des Hintergrund-Verlaufs (auch Grundfarbe, wo kein Verlauf möglich ist).
-    static let bgApp = Color(hex: "#101518")
-    /// Oberes Ende des Hintergrund-Verlaufs.
-    static let bgTop = Color(hex: "#283339")
-    /// Standard-Hintergrund jedes Screens: 180°, oben hell nach unten dunkel.
+    static let bgApp = VelaColor.bgBase
+    static let bgTop = VelaColor.bgBase
+    /// Vela kennt keine Verläufe: beide Enden sind die Grundfläche.
     static var bgGradient: LinearGradient {
         LinearGradient(colors: [bgTop, bgApp], startPoint: .top, endPoint: .bottom)
     }
-    /// Surface 1: Karten, Listen.
-    static let surface = Color(hex: "#182025")
-    /// Surface 2: Inputs, gedrückte Zustände, innere Kacheln.
-    static let surfaceAlt = Color(hex: "#222C32")
-    static let surfaceAltHover = Color(hex: "#2A353C")
-    static let tabTrackBg = Color(hex: "#182025")
+    static let surface = VelaColor.bgSurface
+    static let surfaceAlt = VelaColor.bgRaised
+    static let surfaceAltHover = VelaColor.bgOverlay
+    static let tabTrackBg = VelaColor.bgSurface
 
     // MARK: - Tinte & Text
 
-    /// Rolle "Umrandung/Flächen-Tönung" (dünner, halbtransparenter weißer Überzug).
-    static let ink = Color.white.opacity(0.14)
-    static let textPrimary = Color.white
-    /// Sekundärtext, Labels (64 %).
-    static let textSecondary = Color.white.opacity(0.64)
-    /// Tertiär: Achsen, Einheiten (50 %).
-    static let textMuted = Color.white.opacity(0.5)
+    static let ink = VelaColor.dataBaseline
+    static let textPrimary = VelaColor.textPrimary
+    static let textSecondary = VelaColor.textSecondary
+    static let textMuted = VelaColor.textTertiary
 
-    /// Weiche Umrandung für sekundäre/inaktive Elemente (Inputs, inaktive Chips).
-    static let border = Color.white.opacity(0.10)
+    static let border = VelaColor.borderDefault
     static let borderAccent = border
-    /// Farbe für gestrichelte Trennlinien innerhalb von Listen.
-    static let dashedDivider = Color.white.opacity(0.08)
-    /// Feine 1-px-Linie (Karten, Trenner) und leichte Flächen-Tönung.
-    static let line = Color.white.opacity(0.08)
-    static let fill = Color.white.opacity(0.05)
+    static let dashedDivider = VelaColor.borderSubtle
+    static let line = VelaColor.borderSubtle
+    static let fill = VelaColor.dataGrid
 
-    // MARK: - Funktional & Akzent (Pulse: Farbe = Bedeutung)
+    // MARK: - Funktional & Akzent
 
-    static let fillControl = Color.white.opacity(0.08)
+    static let fillControl = VelaColor.borderDefault
 
-    /// Teal: Calls to Action, Highlights, positive Bewertungen, Schlafbedarf. Text darauf schwarz.
-    static let fillSuccess = Color(hex: "#00F19F")
-    static let fillSuccessDark = Color(hex: "#00B377")
-    /// Schrift auf Teal.
-    static let onAccent = Color.black
+    /// Bisher Teal-Aktion – in Vela ist Interaktion neutral: Chalk-Fläche mit Ink-Text.
+    static let fillSuccess = VelaColor.actionPrimary
+    static let fillSuccessDark = VelaColor.actionPrimaryPressed
+    static let onAccent = VelaColor.textInverse
 
-    /// Schlaf.
-    static let accentBlue = Color(hex: "#7BA1BB")
-    static let accentBlueDark = Color(hex: "#56798F")
+    /// Schlaf → Tide.
+    static let accentBlue = VelaColor.accentRecovery
+    static let accentBlueDark = P.tide600
 
-    /// Belastung, Aktivität, Training.
-    static let accentCoral = Color(hex: "#0093E7")
-    static let accentCoralDark = Color(hex: "#006BAA")
+    /// Belastung → Ember.
+    static let accentCoral = VelaColor.accentStrain
+    static let accentCoralDark = P.ember600
 
-    /// Erholung niedrig, Warnung, Fehler, Zone 5 – sparsam.
-    static let accentRed = Color(hex: "#FF0026")
-    static let accentRedDark = Color(hex: "#C4001D")
+    /// Fehler und destruktive Aktionen.
+    static let accentRed = VelaColor.statusCritical
+    static let accentRedDark = P.critical900
 
-    /// Stress und REM-Schlaf (einzige Zusatz-Datenfarbe außerhalb von Pulse).
-    static let lilac = Color(hex: "#A58BD9")
+    /// Stress gehört in Vela zu Ember.
+    static let lilac = VelaColor.accentStrain
 
-    /// "Mittel" (bis zum AyriAge-Umbau auch AyriAge).
-    static let age = Color(hex: "#FFDE00")
-
-    /// Erholung mittel, neutral-negativ.
-    static let gold = Color(hex: "#FFDE00")
-    static let yellow = Color(hex: "#FFDE00")
+    static let age = VelaColor.stateMid
+    static let gold = VelaColor.stateMid
+    static let yellow = VelaColor.stateMid
     static var purple: Color { lilac }
 
-    // MARK: Erholung – nur diese drei Bänder
+    // MARK: Scores – drei Zustände
 
-    static let recoveryHigh = Color(hex: "#16EC06")
-    static let recoveryMedium = Color(hex: "#FFDE00")
-    static let recoveryLow = Color(hex: "#FF0026")
-    /// Erholungsdaten ohne Bewertung (z. B. HRV-Verlauf).
-    static let recoveryNeutral = Color(hex: "#67AEE6")
+    static let recoveryHigh = VelaColor.stateHigh
+    static let recoveryMedium = VelaColor.stateMid
+    static let recoveryLow = VelaColor.stateLow
+    static let recoveryNeutral = VelaColor.accentRecovery
 
-    /// Bandfarbe zum Erholungswert (0–100): ab 67 hoch, ab 34 mittel, sonst niedrig.
+    /// Zustandsfarbe zum Score (0–100): ab 67 hoch, ab 34 mittel, sonst niedrig.
     static func recoveryBand(_ score: Double?) -> Color {
         guard let score else { return recoveryNeutral }
-        if score >= 67 { return recoveryHigh }
-        if score >= 34 { return recoveryMedium }
-        return recoveryLow
+        return VelaColor.state(for: score)
     }
 
     /// "Hoch", "Mittel", "Niedrig".
@@ -117,16 +99,15 @@ enum AppPalette {
         return "Niedrig"
     }
 
-    // MARK: Schlafphasen (Pulse-Komponenten)
+    // MARK: Schlafphasen
 
-    static let sleepAwake = Color(hex: "#E6EEF3")
-    static let sleepLight = Color(hex: "#4C6677")
-    static let sleepDeep = Color(hex: "#7BA1BB")
-    static let sleepREM = Color(hex: "#B5CCDB")
+    static let sleepAwake = VelaColor.sleepAwake
+    static let sleepLight = VelaColor.sleepCore
+    static let sleepDeep = VelaColor.sleepDeep
+    static let sleepREM = VelaColor.sleepREM
 
-    /// Puls-Zonen 1–5: kalt = locker, warm = hart.
-    static let zoneColors: [Color] = [Color.white.opacity(0.4), Color(hex: "#67AEE6"), Color(hex: "#0093E7"),
-                                      Color(hex: "#FFDE00"), Color(hex: "#FF0026")]
+    /// Puls-Zonen 1–5.
+    static let zoneColors: [Color] = VelaColor.zones
 
     static var danger: Color { accentCoral }
     static var blue: Color { accentBlue }
@@ -135,72 +116,70 @@ enum AppPalette {
     static var success: Color { fillSuccess }
     static var warning: Color { gold }
 
-    // Feste Kennzahl-Farben (Farbregel aus dem Briefing: jede Kennzahl hat genau eine Farbe).
-    static var recovery: Color { fillSuccess }
-    static var sleep: Color { accentBlue }
-    static var strain: Color { accentCoral }
-    static var stress: Color { lilac }
+    // Feste Kennzahl-Farben: Erholung/Schlaf → Tide, Belastung/Stress → Ember.
+    static var recovery: Color { VelaColor.accentRecovery }
+    static var sleep: Color { VelaColor.accentRecovery }
+    static var strain: Color { VelaColor.accentStrain }
+    static var stress: Color { VelaColor.accentStrain }
 
-    /// Verlauf dunkel → hell, für Balken/Ringe (Fortschritt wächst "heller").
+    /// Vela kennt keine Verläufe: beide Enden tragen dieselbe (helle) Farbe.
     static func gradient(_ bright: Color, _ dark: Color) -> LinearGradient {
-        LinearGradient(colors: [dark, bright], startPoint: .leading, endPoint: .trailing)
+        LinearGradient(colors: [bright, bright], startPoint: .leading, endPoint: .trailing)
     }
-    /// Verlauf hell → dunkel (diagonal), für primäre CTA-Buttons.
     static func buttonGradient(_ bright: Color, _ dark: Color) -> LinearGradient {
-        LinearGradient(colors: [bright, dark], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [bright, bright], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     static var fillSuccessGradient: LinearGradient { gradient(fillSuccess, fillSuccessDark) }
     static var accentBlueGradient: LinearGradient { gradient(accentBlue, accentBlueDark) }
     static var accentCoralGradient: LinearGradient { gradient(accentCoral, accentCoralDark) }
 
-    // MARK: - Pastell-Tints (Badges, Gruppen-Hintergründe)
+    // MARK: - Tints (Chip-Gründe)
 
-    static var tintBlue: Color { accentBlue.opacity(0.16) }
-    static var tintGreen: Color { fillSuccess.opacity(0.16) }
-    static var tintCoral: Color { accentCoral.opacity(0.16) }
-    static var tintPeach: Color { gold.opacity(0.14) }
-    static var tintPurple: Color { purple.opacity(0.16) }
-    static let tintCream = Color.white.opacity(0.06)
+    static var tintBlue: Color { VelaColor.stateHighTint }
+    static var tintGreen: Color { VelaColor.bgRaised }
+    static var tintCoral: Color { VelaColor.stateLowTint }
+    static var tintPeach: Color { VelaColor.stateMidTint }
+    static var tintPurple: Color { VelaColor.stateLowTint }
+    static let tintCream = VelaColor.bgRaised
 
-    static var detailSleepBg: Color { accentBlue.opacity(0.08) }
-    static var detailRecoveryBg: Color { fillSuccess.opacity(0.08) }
-    static var detailStrainBg: Color { accentCoral.opacity(0.08) }
+    static var detailSleepBg: Color { VelaColor.bgSurface }
+    static var detailRecoveryBg: Color { VelaColor.bgSurface }
+    static var detailStrainBg: Color { VelaColor.bgSurface }
 
     // MARK: - Form
 
-    /// Karten.
-    static let radiusCard: CGFloat = 16
-    static let radiusInner: CGFloat = 16
-    /// Innere Kacheln/Zeilen (`.subTile()`), Inputs.
-    static let radiusSub: CGFloat = 8
-    static let radiusItem: CGFloat = 8
-    /// Sheets, Modals.
-    static let radiusSheet: CGFloat = 24
+    static let radiusCard: CGFloat = VelaRadius.xl
+    static let radiusInner: CGFloat = VelaRadius.xl
+    static let radiusSub: CGFloat = VelaRadius.md
+    static let radiusItem: CGFloat = VelaRadius.md
+    static let radiusSheet: CGFloat = VelaRadius.xxl
     static let radiusPill: CGFloat = 999
 
     static let borderWidthCard: CGFloat = 1
     static let borderWidthItem: CGFloat = 1
     static let borderWidthThin: CGFloat = 0.75
 
-    // MARK: - Typografie
-    // Montserrat (Wörter) und Barlow (Zahlen) aus Resources/Fonts, per UIAppFonts registriert. `fixedSize`,
-    // damit sich die Größen NICHT mit der dynamischen Schriftgröße verändern (Layout mit festen Größen).
+    // MARK: - Typografie (Geist)
+    // Übergang: feste Größen (`fixedSize`) wie bisher, damit bestehende Layouts nicht brechen. Die neuen
+    // Vela-Bausteine nutzen `VelaFont` mit Dynamic Type.
 
-    /// Wörter in Montserrat. Übergang: Größen ab 34 pt sind fast immer große Zahlen und gehen an Barlow.
+    /// Wörter in Geist. Größen ab 34 pt sind fast immer Kennzahlen und gehen an `number`.
     static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        if size >= 34 { return number(size, .bold) }
-        return .custom(montserratName(for: weight), fixedSize: size)
+        if size >= 34 { return number(size) }
+        return .custom(geistName(for: weight), fixedSize: size)
     }
 
-    /// Zahlen in Barlow (Score 96 · 56 · 32 · 20, jeweils Bold).
+    /// Zahlen in Geist: groß leicht (Vela: 200–300), klein in der gewünschten Stärke.
     static func number(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .custom(barlowName(for: weight), fixedSize: size)
+        if size >= 60 { return .custom(VelaFontName.ultraLight, fixedSize: size) }
+        if size >= 28 { return .custom(VelaFontName.light, fixedSize: size) }
+        return .custom(geistName(for: weight), fixedSize: size)
     }
 
-    /// Überschrift in Montserrat (Versalien und +10 % Laufweite über `.pulseHeadline(size)`).
+    /// Überschrift in Geist Medium (Vela: Satzschreibung, keine Versalien).
     static func headline(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .custom(montserratName(for: weight), fixedSize: size)
+        .custom(VelaFontName.medium, fixedSize: size)
     }
 
     static func display(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
@@ -210,27 +189,20 @@ enum AppPalette {
         font(size, weight)
     }
 
-    /// Pulse nutzt Montserrat 500–800: dünne Schnitte werden zu Medium.
-    private static func montserratName(for weight: Font.Weight) -> String {
+    /// Geist reicht bis SemiBold (600): kräftigere Schnitte werden zu SemiBold.
+    private static func geistName(for weight: Font.Weight) -> String {
         switch weight {
-        case .semibold: return "Montserrat-SemiBold"
-        case .bold: return "Montserrat-Bold"
-        case .heavy, .black: return "Montserrat-ExtraBold"
-        default: return "Montserrat-Medium"
-        }
-    }
-
-    private static func barlowName(for weight: Font.Weight) -> String {
-        switch weight {
-        case .semibold: return "Barlow-SemiBold"
-        case .bold, .heavy, .black: return "Barlow-Bold"
-        default: return "Barlow-Medium"
+        case .ultraLight, .thin: return VelaFontName.ultraLight
+        case .light: return VelaFontName.light
+        case .medium: return VelaFontName.medium
+        case .semibold, .bold, .heavy, .black: return VelaFontName.semiBold
+        default: return VelaFontName.regular
         }
     }
 }
 
-/// Der zentrale Karten-Baustein: Surface 1, Radius 16, feine 1-px-Linie – keine Schatten (Pulse: Tiefe nur
-/// über hellere Flächen und Linie). `shadowOffset` bleibt nur für bestehende Aufrufe.
+/// Der zentrale Karten-Baustein: Vela-Ebene 1 (Surface, Radius 22, Haarlinie) – keine Schatten.
+/// `shadowOffset` bleibt nur für bestehende Aufrufe.
 struct PlayfulCardStyle: ViewModifier {
     var padding: CGFloat = 20
     var cornerRadius: CGFloat = AppPalette.radiusCard
@@ -245,7 +217,7 @@ struct PlayfulCardStyle: ViewModifier {
     }
 }
 
-/// Innere Kachel/Zeile: weiß 4 % mit 1-px-Linie, Radius 8.
+/// Innere Kachel/Zeile: Vela-Ebene 2 (Raised) mit Haarlinie.
 struct SubTileStyle: ViewModifier {
     var padding: CGFloat = 14
     var cornerRadius: CGFloat = AppPalette.radiusSub
@@ -254,20 +226,19 @@ struct SubTileStyle: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .padding(padding)
-            .background(Color.white.opacity(0.04), in: shape)
+            .background(VelaColor.bgRaised, in: shape)
             .overlay(shape.strokeBorder(AppPalette.line, lineWidth: 1))
     }
 }
 
-/// Pulse-Überschrift: Versalien mit Laufweite (+10 %, Labels +15 %).
+/// Früher Pulse-Versalien. Vela setzt Überschriften in Satzschreibung ohne Laufweite – der Modifier bleibt
+/// bis Phase 6 als wirkungslose Hülle, damit bestehende Aufrufe kompilieren.
 struct PulseHeadlineStyle: ViewModifier {
     let size: CGFloat
     var tracking: CGFloat = 0.1
 
     func body(content: Content) -> some View {
         content
-            .textCase(.uppercase)
-            .tracking(size * tracking)
     }
 }
 
@@ -280,7 +251,7 @@ extension View {
         modifier(SubTileStyle(padding: padding, cornerRadius: cornerRadius))
     }
 
-    /// Versalien + Laufweite für Überschriften (`size` = Schriftgröße, `tracking` 0,1 bzw. 0,15 für Labels).
+    /// Früher Versalien + Laufweite; unter Vela ohne Wirkung (Satzschreibung).
     func pulseHeadline(_ size: CGFloat, tracking: CGFloat = 0.1) -> some View {
         modifier(PulseHeadlineStyle(size: size, tracking: tracking))
     }

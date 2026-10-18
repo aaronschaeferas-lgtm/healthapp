@@ -14,7 +14,9 @@ struct HealthMetricsAppApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // Vela ist nur dunkel: das Systemschema bleibt in der ganzen App fest auf Dunkel.
             DashboardView()
+                .preferredColorScheme(.dark)
         }
     }
 }

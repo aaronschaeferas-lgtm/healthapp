@@ -206,24 +206,20 @@ DashboardView (ZStack)
 
 ---
 
-## 4. Offene Fragen (bitte beantworten vor Phase 1 bzw. vor dem betroffenen Screen)
+## 4. Entscheidungen (beantwortet)
 
-1. **AyriAI-Zeile auf Heute:** Du hattest die Briefing-Karte entfernen lassen. Soll die neue, kleine Zeile trotzdem kommen?
-   - Wenn ja: Was zeigt sie, wenn heute kein Briefing geholt wurde? Vorschlag: Die Zeile wird ausgeblendet, oder sie zeigt „Einschätzung holen“.
-2. **Tagesform anpassen:**
-   - Stift-Knopf direkt auf Heute (wie bisher gewünscht) oder nur in den Einstellungen (laut Karte)?
-   - Bleibt „Tagesform“ als Hauptwert wählbar?
-   - Kommen die zwei Karten aus dem ganzen Pool (HRV, Ruhepuls, Stress …)?
-3. **LayoutEdit für Heute entfällt** (feste Struktur): bestätigst du das?
-4. **Jetzt-Slot „+ n weitere“:** Ist ein Sheet mit allen weiteren Karten okay, statt Verweis in den Tab Tag?
-5. **Zeiträume der Detailseiten:**
-   - **Jahr:** `historyDays` auf 365 erhöhen? Das ist ein Parameter im ViewModel; es bedeutet mehr Ladezeit beim Backfill, aber keine neue Logik. Alternativ heißt das Segment „6 Mon.“.
-   - **Tag:** nur dort anbieten, wo es Rohwerte gibt (Schlaf-Nacht-HF, Stress, Belastungszonen, Vitalwert-Herzfrequenz). Erholung, HRV und Gewicht zeigen dann nur W/M/J.
-6. **Stress-Abschnitte:** 15-min-Werte für die Anzeige zu 30 min zusammenfassen (Berechnung bleibt), oder 15 min zeigen?
-7. **Wochenrückblick-Archiv:** neu bauen (aus dem Verlauf berechnet, max. 26 Wochen), oder weglassen?
-8. **Live-Leiste:** immer sichtbar, solange ein Training läuft (dann entfällt Jetzt-Slot-Prio 4), oder wegwischbar?
-9. **Onboarding:** Soll die neue Tour nach dem Update einmal automatisch erscheinen?
-10. **Live Activities:** Geist auch im Widget bündeln, oder Systemschrift?
+1. **AyriAI-Zeile auf Heute kommt wieder rein.** Ohne heutiges Briefing: Zeile „Einschätzung holen“ (Standard, weil
+   die Unterfrage offen blieb – bitte melden, falls ausblenden gewünscht ist).
+2. **Kein Stift-Knopf** auf Heute. Hauptwert nur Erholung · Schlaf · Belastung (Tagesform nicht wählbar) – Wahl in
+   Einstellungen → Heute. Die zwei Karten zeigen die beiden übrigen dieser drei Werte (kein freier Pool).
+3. **Heute hat eine feste Struktur**, kein LayoutEdit.
+4. **„+ n weitere“** öffnet ein mittleres Sheet mit den übrigen Karten.
+5. **Zeiträume:** `historyDays` → 365 (echte Jahr-Ansicht); „Tag“ nur, wo es Rohwerte gibt.
+6. **Stress:** Anzeige in 30-min-Abschnitten (zwei 15-min-Werte zusammengefasst, Berechnung bleibt).
+7. **Wochenrückblick-Archiv wird gebaut** (aus dem Verlauf berechnet).
+8. **Live-Leiste ist wegwischbar**; dann übernimmt der Jetzt-Slot „Fortsetzen“ (Prio 4).
+9. **Neue Tour** erscheint nach dem Update einmal automatisch.
+10. **Geist wird auch im Widget** gebündelt (erledigt in Phase 1).
 
 ## 5. Ablauf ab Phase 1 (zur Erinnerung)
 
