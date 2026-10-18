@@ -496,41 +496,44 @@ struct WorkoutHistoryRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).fill(entry.type.color.opacity(0.14))
-                Image(systemName: entry.type.systemImage).font(.system(size: 17, weight: .medium)).foregroundStyle(entry.type.color)
-            }
-            .frame(width: 44, height: 44)
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+        HStack(spacing: VelaSpace.s3) {
+            Image(systemName: entry.type.systemImage)
+                .font(.body)
+                .foregroundStyle(VelaColor.textSecondary)
+                .frame(width: 40, height: 40)
+                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: VelaSpace.s2) {
                     Text(entry.title)
-                        .font(AppPalette.font(15.5, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                     if entry.isImported {
-                        Text("Import")
-                            .font(AppPalette.font(10.5, .semibold))
-                            .foregroundStyle(AppPalette.textSecondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        VelaBadge(.label("Import"))
                     }
                 }
                 Text(subtitle)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(1)
             }
-            Spacer(minLength: 4)
-            Text("\(entry.durationMinutes) min")
-                .font(AppPalette.font(14.5, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+            Spacer(minLength: VelaSpace.s1)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(entry.durationMinutes)")
+                    .font(VelaFont.bodyM)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.textPrimary)
+                Text("min")
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
+            }
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 10)
+        .padding(.vertical, VelaSpace.s3)
+        .padding(.horizontal, VelaSpace.s4)
+        .frame(minHeight: 64)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
