@@ -137,6 +137,15 @@ struct DashboardView: View {
     @ObservedObject var workoutController = ActiveWorkoutController.shared
     /// Live-Leiste für dieses Training weggewischt.
     @State var hiddenLiveWorkoutID: UUID?
+    // Vela · Heute
+    @AppStorage(TodayMainMetric.storageKey) var todayMainRaw = TodayMainMetric.recovery.rawValue
+    @State var showingBriefing = false
+    @State var showingNowSlotList = false
+    @State var showingStepsDetail = false
+    @State var todayBriefingLoading = false
+    @State var todayBriefingFailed = false
+    /// Skala füllt sich nur beim ersten Öffnen am Tag.
+    @State var todayReveal = VelaDialReveal.shouldReveal("today")
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
     /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).
@@ -380,11 +389,7 @@ struct DashboardView: View {
                 .zIndex(3.7)
             }
 
-            // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
-            // Beim Kaltstart läuft nur die Start-Animation; der Ring übernimmt danach (Aktualisieren,
-            // Briefing, Weiterladen nach Zeitüberschreitung des Splashs).
-            IslandRing(isLoading: viewModel.isLoading && launch == .idle && !pullRefreshing)
-                .zIndex(4)
+            // Vela: Laden zeigt Heute als Skeleton mit Tick-Spinner (statt Ring an der Dynamic Island).
         }
         // Vela: Profil-Knopf in jedem Tab-Header öffnet die Einstellungen.
         .environment(\.velaOpenProfile, { openSettings(nil) })

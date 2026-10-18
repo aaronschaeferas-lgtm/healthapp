@@ -97,7 +97,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Lesen alter Werte, `VelaTabBar` + Live-Leiste/Studio-Hinweis in `DashboardView+Shell.swift`, `VelaTabHeader`
   mit AyriAI/Profil in jedem Tab (`Views/Shell/VelaShell.swift`), Planer = Tab „Tag“, Einstellungen als Sheet,
   Tour-Anker todayFocus/nowSlot/tabBody…/ayriButton/profileButton, neue Tour einmal nach Update
-  `hm.vela.tourShown`; Tab „Körper“ vorerst mit den alten Karten).
+  `hm.vela.tourShown`; Tab „Körper“ vorerst mit den alten Karten). Phase 4 läuft (je Screen ein Commit):
+  Heute fertig (`DashboardView+Today.swift`, `Views/Today/TodayComponents.swift`: Fokus-Skala mit Hauptwert
+  `TodayMainMetric` = `hm.tagesform.main`, AyriAI-Zeile mit Briefing/„Einschätzung holen“, zwei Metrik-Karten,
+  Jetzt-Slot nach Priorität + Sheet „Außerdem heute“, Tagesziele als Meter, Skeleton statt IslandRing;
+  Zahlen über `VelaFormat`).
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.

@@ -256,25 +256,40 @@ struct VelaScreen<Header: View, Content: View>: View {
     let compactTitle: String
     var bottomInset: CGFloat = VelaLayout.tabBarHeight + VelaSpace.s6
     var onRefresh: (() async -> Void)?
+    /// Erhöhen → nach oben scrollen (erneutes Tippen auf den Tab).
+    var scrollToTopToken = 0
     let header: () -> Header
     let content: () -> Content
 
     @State private var collapsed = false
 
     init(compactTitle: String, bottomInset: CGFloat = VelaLayout.tabBarHeight + VelaSpace.s6,
-         onRefresh: (() async -> Void)? = nil,
+         onRefresh: (() async -> Void)? = nil, scrollToTopToken: Int = 0,
          @ViewBuilder header: @escaping () -> Header, @ViewBuilder content: @escaping () -> Content) {
         self.compactTitle = compactTitle
         self.bottomInset = bottomInset
         self.onRefresh = onRefresh
+        self.scrollToTopToken = scrollToTopToken
         self.header = header
         self.content = content
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            scroll
+                .onChange(of: scrollToTopToken) { _, _ in
+                    withAnimation(VelaMotion.standard(VelaMotion.slow)) { proxy.scrollTo(Self.topID, anchor: .top) }
+                }
+        }
+    }
+
+    private static var topID: String { "vela-screen-top" }
+
+    private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header()
+                    .id(Self.topID)
                     .background(
                         GeometryReader { proxy in
                             Color.clear.preference(key: VelaHeaderOffsetKey.self,

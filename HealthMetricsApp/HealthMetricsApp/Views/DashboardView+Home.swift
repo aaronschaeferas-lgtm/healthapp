@@ -31,44 +31,9 @@ extension DashboardView {
 
     // MARK: - Startseite
 
-    /// Startseite im Fokus-Modus (Teil 9): Kopfzeile fest oben, darunter die Bereiche in der eigenen
-    /// Reihenfolge (Teil 15), von denen immer einer im Fokus ist (`FocusStackView`). Langes Drücken auf eine
-    /// Karte öffnet den Bearbeiten-Modus.
+    /// Vela: Heute mit fester Struktur (siehe `DashboardView+Today`).
     var homeScroll: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.horizontal, 20)
-                .padding(.bottom, 14)
-                .fadeUp(0)
-
-            // Teil 22: Leiste "Als Nächstes" – fest unter der Begrüßung, die Bereiche rücken darunter.
-            nextUpStrip
-                .padding(.bottom, 10)
-                .fadeUp(1)
-
-            // Pulse: eine durchgehende Scroll-Seite statt der Fokus-Spur.
-            PulseSectionScroll(sections: homeSections, resetToken: homeResetToken, jump: homeJump, labelTourTarget: nil, showsLabels: false, onRefresh: pullRefresh)
-                .modifier(LayoutEditPress(page: .home))
-                // Während des Bearbeitens (auch der Finger, der ihn gerade geöffnet hat) löst nichts aus.
-                .disabled(layoutEditing)
-                .allowsHitTesting(!layoutEditing)
-        }
-        .onChange(of: scrollTokens[.home] ?? 0) { _, _ in
-            // Tab "Heute" erneut tippen → Bereich 1.
-            homeResetToken += 1
-        }
-        .onPreferenceChange(EveningMoonAnchorKey.self) { frame in
-            if frame != .zero { eveningMoonTarget = frame }
-        }
-        // Abendroutine komplett: Kasten schrumpft weg, kurz ein Toast.
-        .onChange(of: eveningRoutineProgress.done) { old, new in
-            let total = eveningRoutineProgress.total
-            guard isEvening, total > 0, new == total, old < total else { return }
-            toast.show("Abendroutine erledigt – gute Nacht")
-            Feedback.play(.success)
-        }
-        .animation(.easeInOut(duration: 0.4), value: showsEveningBox)
-        .animation(.easeInOut(duration: 0.5), value: activePause?.type)
+        todayScreen
     }
 
     /// Bereiche in der gespeicherten Reihenfolge (Teil 15). Die Kontext-Karten (Woche planen, Routine-Kästen,

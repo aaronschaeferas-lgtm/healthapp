@@ -11,6 +11,8 @@ struct AppSettingsView: View {
     }
 
     let focus: Section?
+    /// Vela: Hauptwert der Skala auf Heute.
+    @AppStorage(TodayMainMetric.storageKey) private var todayMainRaw = TodayMainMetric.recovery.rawValue
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var apiKeySettings: APIKeySettingsStore
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
@@ -177,8 +179,30 @@ struct AppSettingsView: View {
     }
 
     private var generalGroup: some View {
-        group("Allgemein", footnote: "Tipp: Halte auf der Seite selbst eine Karte gedrückt. Der Planer passt die aktuelle Phase an.") {
-            row("square.grid.2x2", AppPalette.fillSuccess, LayoutPage.home.settingsTitle, layouts.countText(.home)) { onCustomize(.home) }
+        group("Allgemein", footnote: "Tipp: Halte auf AyriAge oder im Tab Tag eine Karte gedrückt, um Bereiche anzupassen.") {
+            // Vela: Heute hat eine feste Struktur – wählbar ist nur der Hauptwert der Skala.
+            Menu {
+                Picker("Hauptwert auf Heute", selection: $todayMainRaw) {
+                    ForEach(TodayMainMetric.allCases) { metric in
+                        Text(metric.title).tag(metric.rawValue)
+                    }
+                }
+            } label: {
+                HStack(spacing: 14) {
+                    iconTile("scope", AppPalette.fillSuccess)
+                    Text("Hauptwert auf Heute")
+                        .font(AppPalette.font(15, .medium))
+                        .foregroundStyle(AppPalette.textPrimary)
+                    Spacer(minLength: 8)
+                    Text(TodayMainMetric(stored: todayMainRaw).title)
+                        .font(AppPalette.font(14))
+                        .foregroundStyle(AppPalette.textSecondary)
+                    chevron
+                }
+                .padding(.horizontal, 14)
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
             divider
             row("hourglass", AppPalette.age, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
             divider

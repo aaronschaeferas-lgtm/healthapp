@@ -20,3 +20,35 @@ extension VelaFont {
     /// label in Regular (Untertitel, Meter-Beschriftung).
     static let labelRegular = Font.custom(VelaFontName.regular, size: 13, relativeTo: .footnote)
 }
+
+/// Deutsche Zahlen nach DESIGN.md §2.2: 8,7 · 12.480 · echtes Minus (−) · Delta immer mit Vorzeichen, ± bei null.
+enum VelaFormat {
+    private static let locale = Locale(identifier: "de_DE")
+
+    /// Dezimalzahl mit Komma, z. B. „8,7“.
+    static func decimal(_ value: Double, _ decimals: Int = 1) -> String {
+        value.formatted(.number.precision(.fractionLength(decimals)).locale(locale))
+            .replacingOccurrences(of: "-", with: "−")
+    }
+
+    /// Ganze Zahl mit Tausenderpunkt, z. B. „12.480“.
+    static func integer(_ value: Double) -> String {
+        value.rounded().formatted(.number.precision(.fractionLength(0)).locale(locale))
+            .replacingOccurrences(of: "-", with: "−")
+    }
+
+    /// Delta mit Vorzeichen, z. B. „+6“, „−1,4“, „± 0“.
+    static func signed(_ value: Double, _ decimals: Int = 0) -> String {
+        let factor = pow(10, Double(decimals))
+        if (value * factor).rounded() == 0 { return "± " + decimal(0, decimals) }
+        return (value > 0 ? "+" : "−") + decimal(abs(value), decimals)
+    }
+
+    /// Bereich, z. B. „12–15“ bzw. „10,5–14“.
+    static func range(_ range: ClosedRange<Double>) -> String {
+        func short(_ value: Double) -> String {
+            value.rounded() == value ? integer(value) : decimal(value, 1)
+        }
+        return short(range.lowerBound) + "–" + short(range.upperBound)
+    }
+}

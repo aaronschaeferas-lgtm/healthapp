@@ -95,7 +95,8 @@ extension DashboardView {
     /// Gewicht/Ziele, Wochenrückblick). Das eigentliche Körper-Layout (2 × 2-Skalen, Vitalwert-Liste, Archiv)
     /// folgt in Phase 4.
     var bodyTab: some View {
-        VelaScreen(compactTitle: "Körper", bottomInset: VelaSpace.s6, onRefresh: pullRefresh) {
+        VelaScreen(compactTitle: "Körper", bottomInset: VelaSpace.s6, onRefresh: pullRefresh,
+                   scrollToTopToken: scrollTokens[.body] ?? 0) {
             VelaTabHeader(subtitle: bodySubtitle, title: "Körper")
                 .padding(.horizontal, VelaLayout.margin)
                 .padding(.bottom, VelaSpace.s4)
