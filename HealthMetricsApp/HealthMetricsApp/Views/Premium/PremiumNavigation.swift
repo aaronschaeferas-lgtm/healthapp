@@ -14,6 +14,9 @@ enum PremiumScreen: Identifiable, Equatable {
     case age
     /// Teil 20: Ziel-Detail (aus "Mein Ziel" auf Heute).
     case goal(UUID)
+    /// Vela: Archiv der Wochenrückblicke (Tab Körper) und der Rückblick einer früheren Woche (Wochenbeginn).
+    case reviewArchive
+    case reviewWeek(Date)
 
     var id: String {
         switch self {
@@ -30,6 +33,8 @@ enum PremiumScreen: Identifiable, Equatable {
         case .nutritionGoals: return "nutrition-goals"
         case .nutritionTrends: return "nutrition-trends"
         case .goal(let id): return "goal-" + id.uuidString
+        case .reviewArchive: return "review-archive"
+        case .reviewWeek(let start): return "review-" + WeeklyReview.weekKey(for: start)
         }
     }
 }

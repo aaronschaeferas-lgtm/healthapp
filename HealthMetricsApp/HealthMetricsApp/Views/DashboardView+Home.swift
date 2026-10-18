@@ -281,7 +281,7 @@ extension DashboardView {
 
     func openLayoutEditor(_ page: LayoutPage) {
         guard !layoutEditing else { return }
-        layoutEditNumber = page == .home || page == .age
+        layoutEditNumber = page == .home || page == .age || page == .body
             ? HomeAgeCard.bodyAgeText(dataStore: dataStore, strengthDates: strengthDates) : nil
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) {
             editingLayout = page
@@ -299,6 +299,7 @@ extension DashboardView {
         case .home: homeResetToken += 1
         case .age: ageResetToken += 1
         case .planMorning, .planDay, .planEvening: plannerResetToken += 1
+        case .body: scrollTokens[.body, default: 0] += 1
         }
     }
 
@@ -320,6 +321,8 @@ extension DashboardView {
         case .planMorning, .planDay, .planEvening:
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { openPlanner() }
             delay = 0.95
+        case .body:
+            if tab != .body { selectTab(.body) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { openLayoutEditor(page) }
     }
@@ -439,6 +442,22 @@ extension DashboardView {
                 onClose: close,
                 journalDays: journalDaysInReviewWeek,
                 onPlanWeek: weekPlans.needsPlanning(now: now) == nil ? nil : planWeekAfterReview
+            )
+        case .reviewArchive:
+            WeeklyReviewArchiveScreen(
+                weeks: archiveWeeks,
+                summary: { start in makeReview(weekStart: start).headline },
+                onOpen: { start in withAnimation(PremiumMotion.push) { screen = .reviewWeek(start) } },
+                onClose: close
+            )
+        case .reviewWeek(let start):
+            WeeklyReviewScreen(
+                review: makeReview(weekStart: start),
+                preferences: preferences,
+                onSetFocus: setWeekFocus,
+                onClose: { withAnimation(PremiumMotion.pop) { screen = .reviewArchive } },
+                journalDays: journalDays(weekStart: start),
+                onPlanWeek: nil
             )
         case .checkIn:
             CheckInFlowView(store: checkInStore, onClose: close)

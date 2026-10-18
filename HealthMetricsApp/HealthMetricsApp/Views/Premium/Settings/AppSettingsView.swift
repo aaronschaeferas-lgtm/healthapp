@@ -179,7 +179,7 @@ struct AppSettingsView: View {
     }
 
     private var generalGroup: some View {
-        group("Allgemein", footnote: "Tipp: Halte auf AyriAge oder im Tab Tag eine Karte gedrückt, um Bereiche anzupassen.") {
+        group("Allgemein", footnote: "Tipp: Halte im Tab Körper, auf AyriAge oder im Tab Tag eine Karte gedrückt, um Bereiche anzupassen.") {
             // Vela: Heute hat eine feste Struktur – wählbar ist nur der Hauptwert der Skala.
             Menu {
                 Picker("Hauptwert auf Heute", selection: $todayMainRaw) {
@@ -203,6 +203,8 @@ struct AppSettingsView: View {
                 .frame(minHeight: 52)
                 .contentShape(Rectangle())
             }
+            divider
+            row("waveform.path.ecg", AppPalette.accentBlue, LayoutPage.body.settingsTitle, layouts.countText(.body)) { onCustomize(.body) }
             divider
             row("hourglass", AppPalette.age, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
             divider

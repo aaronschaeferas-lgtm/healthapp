@@ -91,9 +91,8 @@ extension DashboardView {
 
     // MARK: - Tab „Körper“
 
-    /// Vela, Phase 3: Der neue Tab sammelt vorerst die bestehenden Karten (Tagesform, AyriAge, Vitalwerte,
-    /// Gewicht/Ziele, Wochenrückblick). Das eigentliche Körper-Layout (2 × 2-Skalen, Vitalwert-Liste, Archiv)
-    /// folgt in Phase 4.
+    /// Vela · Körper: Tagesform 2 × 2, AyriAge, Vitalwerte, Körperdaten und Rückblick – Reihenfolge und Auswahl
+    /// aus der Layout-Seite „body“ (Langdruck → anpassen).
     var bodyTab: some View {
         VelaScreen(compactTitle: "Körper", bottomInset: VelaSpace.s6, onRefresh: pullRefresh,
                    scrollToTopToken: scrollTokens[.body] ?? 0) {
@@ -102,19 +101,96 @@ extension DashboardView {
                 .padding(.bottom, VelaSpace.s4)
         } content: {
             VStack(alignment: .leading, spacing: VelaLayout.gutter) {
-                homeCard(.tagesform)
-                homeCard(.ayriage)
-                homeCard(.vital)
-                goalsCard
-                VelaListGroup(title: "Rückblick") {
-                    VelaListRow("Wochenrückblick", subtitle: reviewRowSubtitle, icon: .trends, accessory: .chevron) {
-                        openScreen(.review)
-                    }
+                ForEach(layouts.order(.body), id: \.self) { id in
+                    bodySection(id)
                 }
-                .padding(.top, VelaSpace.s3)
             }
             .padding(.horizontal, VelaLayout.margin)
+            .modifier(LayoutEditPress(page: .body))
+            .disabled(layoutEditing)
         }
+    }
+
+    @ViewBuilder
+    private func bodySection(_ id: String) -> some View {
+        switch id {
+        case "tagesform":
+            bodyScoreGrid
+        case "ayriage":
+            BodyAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
+                .cardFrame("body/screen-age")
+        case "vital":
+            BodyVitalsSection(recoveryHistory: dataStore.recoveryHistory)
+                .padding(.top, VelaSpace.s3)
+        case "koerperdaten":
+            BodyDataSection(
+                recoveryHistory: dataStore.recoveryHistory,
+                strainHistory: dataStore.strainHistory,
+                userProfile: dataStore.userProfile,
+                goalsStore: fitnessGoalsStore,
+                onSaveWeight: { kg in await viewModel.saveWeight(kg) }
+            )
+            .padding(.top, VelaSpace.s3)
+        case "rueckblick":
+            bodyReviewGroup
+                .padding(.top, VelaSpace.s3)
+        default:
+            EmptyView()
+        }
+    }
+
+    private var bodyScoreGrid: some View {
+        let recovery = todayValue(.recovery, focus: false)
+        let sleep = todayValue(.sleep, focus: false)
+        let strain = todayValue(.strain, focus: false)
+        let stress = dataStore.todayStress
+        let stressAverage = stress?.average
+        let stressLevel = stressAverage.map { StressLevel(value: $0) }
+        let columns = [GridItem(.flexible(), spacing: VelaLayout.gutter), GridItem(.flexible(), spacing: VelaLayout.gutter)]
+        return LazyVGrid(columns: columns, spacing: VelaLayout.gutter) {
+            BodyScoreCard(
+                title: "Erholung", dialValue: recovery.dialValue, valueText: recovery.valueText,
+                context: recovery.state?.word ?? "Keine Daten",
+                contextColor: recovery.state?.textColor ?? VelaColor.textTertiary,
+                accessibility: recovery.accessibility, onOpen: { openScreen(.recovery) }
+            )
+            .cardFrame("body/screen-recovery")
+            BodyScoreCard(
+                title: "Schlaf", dialValue: sleep.dialValue, valueText: sleep.valueText, unit: "h",
+                context: dataStore.today.map { "Score \(Int($0.sleepPerformanceScore.rounded()))" } ?? "Keine Daten",
+                accessibility: sleep.accessibility, onOpen: { openScreen(.sleep) }
+            )
+            .cardFrame("body/screen-sleep")
+            BodyScoreCard(
+                title: "Belastung", dialValue: strain.dialValue, scale: .strain, color: VelaColor.accentStrain,
+                target: strain.target, valueText: strain.valueText,
+                context: strain.target.map { "Ziel " + VelaFormat.range($0) } ?? "",
+                accessibility: strain.accessibility, onOpen: { openScreen(.strain) }
+            )
+            .cardFrame("body/screen-strain")
+            BodyScoreCard(
+                title: "Stress", dialValue: stressAverage.map { $0 / 3 }, scale: .fraction, color: VelaColor.accentStrain,
+                valueText: stressAverage.map { VelaFormat.decimal($0, 1) }, unit: stressAverage == nil ? nil : "/ 3",
+                context: stressLevel.map { $0.label + " bisher" } ?? "Ab 06:00 aus deinem Puls in Ruhe",
+                accessibility: stressAverage.map { "Stress \(VelaFormat.decimal($0, 1)) von 3, \(StressLevel(value: $0).label)" } ?? "Stress, noch keine Werte",
+                onOpen: { openScreen(.stress) }
+            )
+            .cardFrame("body/screen-stress")
+        }
+    }
+
+    private var bodyReviewGroup: some View {
+        VelaListGroup(title: "Rückblick") {
+            VelaListRow("Wochenrückblick", subtitle: reviewRowSubtitle, icon: .trends, accessory: .chevron) {
+                openScreen(.review)
+            }
+            VelaListDivider(inset: 52)
+            VelaListRow("Frühere Wochen", subtitle: archiveWeeks.isEmpty ? "Noch keine" : "\(archiveWeeks.count) Wochen",
+                        icon: .calendar, accessory: .chevron) {
+                openScreen(.reviewArchive)
+            }
+        }
+        .cardFrame("body/screen-review")
     }
 
     private var bodySubtitle: String {
@@ -125,6 +201,20 @@ extension DashboardView {
     private var reviewRowSubtitle: String {
         let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now))
         return "Woche \(week)" + (showsReviewHint ? " · neu" : "")
+    }
+
+    /// Wochen vor der aktuellen Rückblicks-Woche, für die es Schlaf- oder Erholungswerte gibt (max. 26, neueste zuerst).
+    var archiveWeeks: [Date] {
+        let calendar = DateHelpers.mondayFirstCalendar
+        let current = WeeklyReview.reviewWeekStart(now: now)
+        let dates = dataStore.sleepHistory.map(\.date) + dataStore.recoveryHistory.map(\.date)
+        var starts = Set<Date>()
+        for date in dates {
+            guard let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start else { continue }
+            let day = Calendar.current.startOfDay(for: start)
+            if day < current { starts.insert(day) }
+        }
+        return Array(starts.sorted(by: >).prefix(26))
     }
 
     // MARK: - Tab „Tag“

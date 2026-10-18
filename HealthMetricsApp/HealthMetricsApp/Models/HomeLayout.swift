@@ -59,6 +59,8 @@ struct LayoutSection: Identifiable {
 /// Eine anpassbare Seite.
 enum LayoutPage: String, CaseIterable, Identifiable {
     case home, age, planMorning, planDay, planEvening
+    /// Vela: Tab „Körper“ (übernimmt beim ersten Öffnen Reihenfolge und Auswahl der alten Startseite).
+    case body
 
     var id: String { rawValue }
 
@@ -71,6 +73,7 @@ enum LayoutPage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .home: return "Deine Startseite"
+        case .body: return "Dein Körper"
         case .age: return "Dein AyriAge"
         case .planMorning, .planDay, .planEvening: return "Dein Planer"
         }
@@ -82,7 +85,7 @@ enum LayoutPage: String, CaseIterable, Identifiable {
         case .planMorning: return "Morgen-Phase"
         case .planDay: return "Tag-Phase"
         case .planEvening: return "Abend-Phase"
-        case .home, .age: return nil
+        case .home, .age, .body: return nil
         }
     }
 
@@ -90,6 +93,7 @@ enum LayoutPage: String, CaseIterable, Identifiable {
     var settingsTitle: String {
         switch self {
         case .home: return "Startseite anpassen"
+        case .body: return "Körper anpassen"
         case .age: return "AyriAge anpassen"
         case .planMorning, .planDay, .planEvening: return "Planer anpassen"
         }
@@ -100,6 +104,14 @@ enum LayoutPage: String, CaseIterable, Identifiable {
         switch self {
         case .home:
             return HomeSectionID.allCases.map(\.section)
+        case .body:
+            return [
+                LayoutSection("tagesform", "Tagesform", "Erholung, Schlaf, Belastung, Stress", "square.grid.2x2", blue, .ring),
+                LayoutSection("ayriage", "AyriAge", "Wert & Abstand zum Kalenderalter", "hourglass", age, .number),
+                LayoutSection("vital", "Vitalwerte", "Sechs Werte mit Normalbereich", "waveform.path.ecg", blue, .bars),
+                LayoutSection("koerperdaten", "Körperdaten", "Gewicht und Schritte", "scalemass", green, .chart),
+                LayoutSection("rueckblick", "Rückblick", "Wochenrückblick und frühere Wochen", "calendar", coral, .dots),
+            ]
         case .age:
             return [
                 LayoutSection("ayriage", "AyriAge", "Dein Wert & Alterungstempo", "hourglass", age, .number),
@@ -219,7 +231,7 @@ final class LayoutStore: ObservableObject {
     private static func load(_ page: LayoutPage) -> [String] {
         guard let data = UserDefaults.standard.data(forKey: page.storageKey),
               let stored = try? JSONDecoder().decode(Stored.self, from: data) else {
-            return page.defaultOrder
+            return page == .body ? migratedBodyOrder() : page.defaultOrder
         }
         // Teil 21: Unveränderte alte Standard-Reihenfolge → neuer Standard (AyriAge statt Training);
         // eigene Reihenfolgen bleiben, wie sie sind.
@@ -227,6 +239,27 @@ final class LayoutStore: ObservableObject {
             return page.defaultOrder
         }
         return cleaned(stored.order, page: page)
+    }
+}
+
+extension LayoutStore {
+    /// Vela: Einmalige Übernahme der alten Startseite in den Tab „Körper“ – Reihenfolge und Auswahl der
+    /// Bereiche, die es dort noch gibt (Tagesform, AyriAge, Vitalwerte, Ziele → Körperdaten); „Rückblick“ kommt
+    /// hinten dazu. Ohne eigene Startseiten-Reihenfolge gilt der Körper-Standard. Die alten Daten bleiben liegen.
+    fileprivate static func migratedBodyOrder() -> [String] {
+        guard let data = UserDefaults.standard.data(forKey: LayoutPage.home.storageKey),
+              let stored = try? JSONDecoder().decode(StoredOrder.self, from: data) else {
+            return LayoutPage.body.defaultOrder
+        }
+        let mapping = ["tagesform": "tagesform", "ayriage": "ayriage", "vital": "vital", "ziele": "koerperdaten"]
+        var order = stored.order.compactMap { mapping[$0] }
+        order.append("rueckblick")
+        return cleaned(order, page: .body)
+    }
+
+    /// Lesbare Form der gespeicherten Reihenfolge (gleiches Format wie `Stored`).
+    fileprivate struct StoredOrder: Codable {
+        var order: [String]
     }
 }
 

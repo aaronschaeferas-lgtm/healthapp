@@ -101,7 +101,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Heute fertig (`DashboardView+Today.swift`, `Views/Today/TodayComponents.swift`: Fokus-Skala mit Hauptwert
   `TodayMainMetric` = `hm.tagesform.main`, AyriAI-Zeile mit Briefing/„Einschätzung holen“, zwei Metrik-Karten,
   Jetzt-Slot nach Priorität + Sheet „Außerdem heute“, Tagesziele als Meter, Skeleton statt IslandRing;
-  Zahlen über `VelaFormat`).
+  Zahlen über `VelaFormat`). Körper fertig (`Views/Body/BodyComponents.swift`, `bodyTab` in
+  `DashboardView+Shell.swift`: Layout-Seite `body` mit einmaliger Übernahme der alten Startseite, 2 × 2-Skalen,
+  AyriAge mit Maßstab, Vitalwert-Liste mit Sparklines, Körperdaten, Rückblick + Archiv `.reviewArchive`/
+  `.reviewWeek(Date)` über `makeReview(weekStart:)`).
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.

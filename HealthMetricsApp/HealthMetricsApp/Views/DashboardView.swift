@@ -235,10 +235,13 @@ struct DashboardView: View {
         return preferences.reviewSeenWeek != WeeklyReview.weekKey(for: WeeklyReview.reviewWeekStart(now: now))
     }
 
-    func makeReview() -> WeeklyReview {
-        let start = WeeklyReview.reviewWeekStart(now: now)
+    /// Rückblick der jüngsten abgeschlossenen Woche bzw. – mit `weekStart` – einer früheren Woche (Archiv).
+    func makeReview(weekStart: Date? = nil) -> WeeklyReview {
+        // Ein Dienstag der Folgewoche ergibt genau diese Woche als Rückblicks-Woche.
+        let reference = weekStart.flatMap { Calendar.current.date(byAdding: .day, value: 8, to: $0) } ?? now
+        let start = WeeklyReview.reviewWeekStart(now: reference)
         return WeeklyReview.build(
-            now: now,
+            now: reference,
             sleepHistory: dataStore.sleepHistory,
             recoveryHistory: dataStore.recoveryHistory,
             strainHistory: dataStore.strainHistory,
@@ -703,8 +706,11 @@ struct DashboardView: View {
 
     /// Tage der Rückblick-Woche mit Journal-Eintrag.
     var journalDaysInReviewWeek: Int {
-        let start = WeeklyReview.reviewWeekStart(now: now)
-        return (0..<7).filter { offset in
+        journalDays(weekStart: WeeklyReview.reviewWeekStart(now: now))
+    }
+
+    func journalDays(weekStart start: Date) -> Int {
+        (0..<7).filter { offset in
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: start) else { return false }
             return plannerStore.state(for: day).hasJournalContent
         }.count
