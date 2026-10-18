@@ -511,7 +511,8 @@ extension DashboardView {
                 onRevealChange: { ageRevealActive = $0 },
                 onToast: { toast.show($0) },
                 onRefresh: pullRefresh,
-                onClose: close
+                onClose: close,
+                parentTitle: tab.title
             )
             // Langes Drücken → "AyriAge anpassen" (wie bisher im Tab).
             .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)

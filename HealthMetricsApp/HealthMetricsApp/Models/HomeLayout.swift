@@ -117,7 +117,7 @@ enum LayoutPage: String, CaseIterable, Identifiable {
                 LayoutSection("ayriage", "AyriAge", "Dein Wert & Alterungstempo", "hourglass", age, .number),
                 LayoutSection("verlauf", "Verlauf", "Entwicklung Woche für Woche", "chart.xyaxis.line", age, .chart),
                 LayoutSection("einfluesse", "Einflüsse", "Schlaf, Fitness, Herz", "square.stack.3d.up", age, .bars),
-                LayoutSection("hebel", "Hebel", "Dein größter Hebel · Frag AyriAI", "arrow.up.forward", age, .ring),
+                LayoutSection("hebel", "Was wäre, wenn", "Simulator für deine Hebel", "arrow.up.forward", age, .ring),
             ]
         case .planMorning:
             return [

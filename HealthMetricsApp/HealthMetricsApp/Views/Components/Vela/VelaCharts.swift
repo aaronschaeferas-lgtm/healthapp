@@ -230,6 +230,8 @@ struct VelaLineChart: View {
     var xLabels: [VelaAxisLabel] = []
     /// Index des aktuellen Werts (Heute); Standard: letzter vorhandener.
     var currentIndex: Int?
+    /// Gestrichelte Bezugslinie (z. B. Kalenderalter).
+    var referenceLine: Double?
     @Binding var selection: Int?
     var height: CGFloat = 160
     /// Zusammenfassung für VoiceOver, z. B. „HRV 30 Tage, 58–72 ms, steigend“.
@@ -242,6 +244,7 @@ struct VelaLineChart: View {
         if let domain { return domain }
         var all = values.compactMap { $0 }
         if let band = normalBand { all += [band.lowerBound, band.upperBound] }
+        if let line = referenceLine { all.append(line) }
         return VelaChartMath.domain(all.map { Optional($0) }, padding: 0.12)
     }
 
@@ -297,6 +300,14 @@ struct VelaLineChart: View {
                         }
                         .stroke(VelaColor.normalBandEdge, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     }
+                }
+                if let line = referenceLine {
+                    let y = size.height * (1 - CGFloat((line - domain.lowerBound) / span))
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: y))
+                        path.addLine(to: CGPoint(x: size.width, y: y))
+                    }
+                    .stroke(VelaColor.textSecondary, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
                 ForEach(Array(VelaChartMath.gapBridges(mapped).enumerated()), id: \.offset) { _, bridge in
                     Path { path in

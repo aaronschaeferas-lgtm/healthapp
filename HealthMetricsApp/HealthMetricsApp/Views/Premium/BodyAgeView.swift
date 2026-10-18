@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Bereich "AyriAge" (früher Körperalter) (Teil 3, Abschnitt 2): geschätztes biologisches Alter aus neun Faktoren,
-/// Alterungstempo, Verlauf, Einflussfaktoren, größter Hebel und ein Simulator. Alles aus echten Daten
-/// (`BodyAgeCalculator`); ohne Geburtsdatum bzw. mit weniger als 4 Wochen Daten ein Leerzustand.
+/// Vela · Seite „AyriAge“: biologisches Alter groß mit Abstand zum Kalenderalter und Maßstab, Alterungstempo und größter
+/// Hebel nebeneinander, „Was wäre, wenn …“, „Was dein Alter bestimmt“ (Gruppen aufklappbar) und Verlauf. Reihenfolge
+/// der Bereiche über die Layout-Seite „age“ (Langdruck). Einmal je Aktualisierung (montags) die Enthüllung.
+/// Alles aus echten Daten (`BodyAgeCalculator`); ohne Geburtsdatum bzw. mit weniger als 4 Wochen Daten ein Leerzustand.
 struct BodyAgeView: View {
     @ObservedObject var dataStore: HealthKitDataStore
     @ObservedObject var preferences: PremiumPreferences
@@ -10,28 +11,27 @@ struct BodyAgeView: View {
     let scrollToTopToken: Int
     /// Bereich gerade sichtbar (für die Enthüllung beim ersten Öffnen am Tag).
     var isActive = true
-    /// Enthüllung läuft (Navigationsleiste blendet erst danach ein).
+    /// Enthüllung läuft.
     var onRevealChange: (Bool) -> Void = { _ in }
     let onToast: (String) -> Void
-    /// Teil 12: Pull-to-Refresh am oberen Ende.
     var onRefresh: (() async -> Void)? = nil
-    /// Teil 21: als Unterseite von "Heute" (Details der AyriAge-Karte) – mit Zurück-Knopf, ohne Tab-Leiste.
     var onClose: (() -> Void)? = nil
+    var parentTitle = "Körper"
 
     /// Aktualisierung ("yyyy-MM-dd" des Stichtags, montags), die zuletzt enthüllt wurde.
     @AppStorage("hm.ageRevealDate") private var ageRevealDate = ""
     @State private var revealStart: Date?
-    /// Kopf, Karten und Info – während der Enthüllung erst ab 3,6 s.
     @State private var showRest = true
     @State private var revealToken = 0
 
     /// Manuell eingetragenes Geburtsdatum (Sekunden seit 1970, 0 = keins) – hat Vorrang vor Apple Health.
     @AppStorage("hm.birthDate") private var storedBirthDate: Double = 0
     @State private var showingBirthDatePicker = false
-    /// Zwischengespeicherte Berechnung (Ergebnis, Verlauf, Hebel) – neu nur bei geänderten Daten.
+    @State private var showingInfo = false
+    @State private var showingLever = false
     @State private var memo = BodyAgeMemo()
-    /// Teil 15: eigene Reihenfolge der Bereiche.
     @ObservedObject private var layouts = LayoutStore.shared
+    @Environment(\.askAyri) private var askAyri
 
     private var birthDate: Date? {
         storedBirthDate > 0 ? Date(timeIntervalSince1970: storedBirthDate) : dataStore.userProfile.dateOfBirth
@@ -39,54 +39,281 @@ struct BodyAgeView: View {
 
     private var sex: UserProfile.BiologicalSex { dataStore.userProfile.biologicalSex }
 
+    private var ayriAction: (() -> Void)? {
+        guard let action = askAyri else { return nil }
+        return { action(.ayriAge) }
+    }
+
     var body: some View {
         let values = ageValues
-        let cutoff = values.cutoff
         let result = values.result
         VStack(spacing: 0) {
             if let onClose {
-                HStack {
-                    IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück zu Heute", action: onClose)
-                    Spacer()
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+                VelaCompactHeader(
+                    title: "AyriAge", showsTitle: false, backTitle: parentTitle, onBack: onClose,
+                    onAyri: ayriAction,
+                    onInfo: { showingInfo = true },
+                    showsDivider: false
+                )
                 .opacity(showRest ? 1 : 0)
-                .animation(PremiumMotion.ease(0.9), value: showRest)
+                .animation(VelaMotion.standard(VelaMotion.slow), value: showRest)
             }
-            RootHeader(caption: "Aktualisiert \(PremiumFormat.headerDate(cutoff))", title: "AyriAge") {
-                InfoButton(info: .ayriAge, values: infoValues(result), size: 44, extra: infoExtra(result))
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: VelaSpace.s6) {
+                        Color.clear.frame(height: 0).id("age-top")
+                        if let result {
+                            ForEach(sectionOrder, id: \.self) { key in
+                                section(key, result: result, values: values)
+                            }
+                        } else {
+                            emptyState(available: values.available, hasBirthDate: birthDate != nil)
+                        }
+                    }
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.bottom, onClose == nil ? 104 : VelaSpace.s10)
+                }
+                .scrollIndicators(.hidden)
+                .modifier(OptionalRefresh(action: showRest ? onRefresh : nil))
+                .onChange(of: scrollToTopToken) { _, _ in
+                    withAnimation(VelaMotion.standard(VelaMotion.slow)) { proxy.scrollTo("age-top", anchor: .top) }
+                }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 10)
-            .fadeUp(0)
-            .opacity(showRest ? 1 : 0)
-            .offset(y: showRest ? 0 : 14)
-            .animation(PremiumMotion.ease(0.9), value: showRest)
-
-            // Pulse: durchgehende Scroll-Seite statt Fokus-Spur.
-            PulseSectionScroll(
-                sections: sections(values),
-                resetToken: scrollToTopToken,
-                // Als Unterseite ohne Tab-Leiste darunter.
-                bottomReserve: onClose == nil ? 104 : 32,
-                showsLabels: false,
-                // Während der Enthüllung kein Aktualisieren.
-                onRefresh: showRest ? onRefresh : nil
-            )
-            // Teil 15: Langes Drücken → Bereiche anpassen (nicht während der Enthüllung/im Leerzustand).
+            // Langes Drücken → Bereiche anpassen (nicht während der Enthüllung/im Leerzustand).
             .modifier(LayoutEditPress(page: .age, active: showRest && result != nil))
         }
-        // Als Unterseite eigener Hintergrund (als Bereich lag die Atmosphäre der Startseite dahinter).
-        .background {
-            if onClose != nil { ScreenGlow(style: .age) }
-        }
+        .background(VelaColor.bgBase.ignoresSafeArea())
         .contentShape(Rectangle())
         // Antippen während der Enthüllung springt zum Endzustand.
         .simultaneousGesture(TapGesture().onEnded { if !showRest { skipReveal() } })
-        .sheet(isPresented: $showingBirthDatePicker) { birthDateSheet }
+        .velaSheet(isPresented: $showingBirthDatePicker, detents: [.medium]) { birthDateSheet }
+        .velaSheet(isPresented: $showingInfo) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: VelaSpace.s5) {
+                    MetricInfoSheet(info: .ayriAge, values: infoValues(result))
+                    BirthDateRow(fallback: dataStore.userProfile.dateOfBirth)
+                        .padding(.horizontal, VelaLayout.margin)
+                }
+                .padding(.bottom, VelaSpace.s8)
+            }
+        }
+        .velaSheet(isPresented: $showingLever) {
+            if let factor = lever(values) {
+                leverSheet(factor)
+            }
+        }
         .onAppear { startRevealIfNeeded() }
         .onChange(of: isActive) { _, _ in startRevealIfNeeded() }
+    }
+
+    /// Während der Enthüllung nur der Kopfbereich, danach alle Bereiche in der eigenen Reihenfolge.
+    private var sectionOrder: [String] {
+        showRest ? layouts.order(.age) : ["ayriage"]
+    }
+
+    @ViewBuilder
+    private func section(_ key: String, result: BodyAgeCalculator.Result, values: AgeValues) -> some View {
+        switch key {
+        case "ayriage":
+            VStack(alignment: .leading, spacing: VelaSpace.s5) {
+                if let revealStart {
+                    AyriAgeRevealHero(bodyAge: result.bodyAge, calendarAge: result.calendarAge,
+                                      weekDelta: weekDelta(values.history), start: revealStart)
+                } else {
+                    hero(result)
+                }
+                if showRest {
+                    HStack(alignment: .top, spacing: VelaLayout.gutter) {
+                        tempoCard(result, history: values.history)
+                        leverCard(values)
+                    }
+                }
+            }
+        case "verlauf":
+            BodyAgeHistorySection(history: values.history)
+        case "einfluesse":
+            BodyAgeInfluencesSection(result: result)
+        case "hebel":
+            BodyAgeSimulator(result: result, sex: sex)
+        default:
+            EmptyView()
+        }
+    }
+
+    // MARK: - Kopfwert
+
+    private func hero(_ result: BodyAgeCalculator.Result) -> some View {
+        let difference = result.bodyAge - result.calendarAge
+        let magnitude = abs(difference)
+        let younger = difference < 0
+        let low = (result.calendarAge - 12).rounded()
+        let high = (result.calendarAge + 13).rounded()
+        return VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            Text("AyriAge · biologisches Alter")
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(VelaFormat.decimal(result.bodyAge, 1))
+                    .font(VelaFont.displayXL)
+                    .monospacedDigit()
+                    .tracking(VelaFont.tracking(forSize: 88))
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .contentTransition(.numericText())
+                Text("Jahre").font(VelaFont.bodyL).foregroundStyle(VelaColor.textSecondary)
+            }
+            Group {
+                if magnitude < 0.05 {
+                    Text("Genau dein Kalenderalter").foregroundStyle(VelaColor.textSecondary)
+                } else {
+                    Text(VelaFormat.decimal(magnitude, 1) + " Jahre " + (younger ? "jünger" : "älter"))
+                        .foregroundStyle(younger ? VelaColor.stateHighText : VelaColor.stateLowText)
+                    + Text(" als dein Kalenderalter").foregroundStyle(VelaColor.textSecondary)
+                }
+            }
+            .font(VelaFont.bodyL)
+            VelaScaleStrip(
+                range: low...high,
+                markers: [
+                    VelaScaleMarker(value: result.bodyAge, label: VelaFormat.decimal(result.bodyAge, 1), color: VelaColor.accentRecovery),
+                    VelaScaleMarker(value: result.calendarAge, label: "\(Int(result.calendarAge))", color: VelaColor.stateMid, emphasized: false),
+                ],
+                tickCount: 26,
+                accessibilityText: "AyriAge \(VelaFormat.decimal(result.bodyAge, 1)), Kalenderalter \(Int(result.calendarAge))"
+            )
+            .padding(.top, VelaSpace.s3)
+        }
+    }
+
+    // MARK: - Alterungstempo & Hebel
+
+    private func tempoCard(_ result: BodyAgeCalculator.Result, history: [BodyAgeCalculator.HistoryPoint]) -> some View {
+        let now = BodyAgeCalculator.pace(history: history, at: result.cutoff)
+        let monthAgo = BodyAgeCalculator.pace(history: history, at: result.cutoff.addingTimeInterval(-30 * 86400))
+        return VelaCard {
+            VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                Text("Alterungstempo").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
+                Text(now.map { VelaFormat.decimal($0, 2) } ?? "– –")
+                    .font(VelaFont.displayS)
+                    .monospacedDigit()
+                    .foregroundStyle(now == nil ? VelaColor.textTertiary : VelaColor.textPrimary)
+                Text(tempoSentence(now))
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let now, let monthAgo {
+                    let better = now < monthAgo - 0.05
+                    let worse = now > monthAgo + 0.05
+                    Text(better ? "besser als vor 30 Tagen" : (worse ? "schlechter als vor 30 Tagen" : "stabil seit 30 Tagen"))
+                        .font(VelaFont.caption)
+                        .foregroundStyle(better ? VelaColor.stateHighText : (worse ? VelaColor.stateLowText : VelaColor.textTertiary))
+                }
+            }
+        }
+    }
+
+    private func tempoSentence(_ pace: Double?) -> String {
+        guard let pace else { return "Für das Tempo braucht es mindestens 8 Wochen Verlauf." }
+        let months = Int((pace * 12).rounded())
+        return "ein Jahr fühlt sich an wie \(months) Monat\(months == 1 ? "" : "e")"
+    }
+
+    private func lever(_ values: AgeValues) -> BodyAgeCalculator.Factor? {
+        values.leverFactors
+            .filter { $0.effect - $0.bestEffect > 0.05 }
+            .max { ($0.effect - $0.bestEffect) < ($1.effect - $1.bestEffect) }
+    }
+
+    @ViewBuilder
+    private func leverCard(_ values: AgeValues) -> some View {
+        if let factor = lever(values) {
+            let text = leverText(factor)
+            Button { showingLever = true } label: {
+                VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                    Text("Größter Hebel").font(VelaFont.labelRegular).foregroundStyle(VelaColor.stateHighText)
+                    Text(text.focus)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("bis zu −\(VelaFormat.decimal(factor.effect - factor.bestEffect, 1)) Jahre")
+                        .font(VelaFont.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.stateHighText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(VelaSpace.s4)
+                .background(VelaColor.stateHighTint, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentRecovery.opacity(0.25), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            }
+            .buttonStyle(VelaPlainPressStyle())
+            .accessibilityHint("Details und Wochenfokus")
+        } else {
+            VelaCard {
+                VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                    Text("Größter Hebel").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
+                    Text("Alles im grünen Bereich – kein Faktor bremst dich gerade spürbar.")
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func leverSheet(_ factor: BodyAgeCalculator.Factor) -> some View {
+        let text = leverText(factor)
+        let isSet = preferences.activeWeekFocus() == text.focus
+        return VStack(alignment: .leading, spacing: VelaSpace.s4) {
+            VelaSheetHeader(title: "Dein größter Hebel", subtitle: "letzte 4 Wochen", onClose: { showingLever = false })
+            Text(text.title)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(text.detail)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button(isSet ? "Als Wochenfokus gesetzt" : "Als Wochenfokus setzen") {
+                let replaced = preferences.setWeekFocus(text.focus)
+                onToast(replaced == nil ? "Wochenfokus gesetzt" : "Wochenfokus ersetzt (vorher: \(replaced ?? ""))")
+                showingLever = false
+            }
+            .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
+            .disabled(isSet)
+        }
+        .padding(.horizontal, VelaLayout.margin)
+        .padding(.bottom, VelaSpace.s4)
+    }
+
+    private func leverText(_ factor: BodyAgeCalculator.Factor) -> (title: String, detail: String, focus: String) {
+        let gain = VelaFormat.decimal(factor.effect - factor.bestEffect, 1)
+        switch factor.key {
+        case .duration:
+            return ("Länger schlafen bringt bis zu −\(gain) Jahre.", "Du schläfst im Schnitt \(factor.valueText.replacingOccurrences(of: "Ø ", with: "")). Zwischen 7 und 9 Stunden ist der Effekt am größten – plane 30 Min. früher ins Bett.", "30 Min. früher ins Bett")
+        case .regularity:
+            return ("Regelmäßiger schlafen bringt bis zu −\(gain) Jahre.", "Deine Schlaf-Regelmäßigkeit liegt bei \(factor.valueText). Gehst du an 5 von 7 Abenden zur gleichen Zeit ins Bett, steigt sie auf über 90 %.", "An 5 von 7 Abenden zur gleichen Zeit ins Bett")
+        case .restorative:
+            return ("Erholsamer schlafen bringt bis zu −\(gain) Jahre.", "Tief- und REM-Schlaf machen \(factor.valueText) aus. Kein Alkohol und kein spätes Essen am Abend erhöhen den Anteil spürbar.", "Abends kein Alkohol, nichts Schweres essen")
+        case .vo2:
+            return ("Mehr Ausdauer bringt bis zu −\(gain) Jahre.", "Deine VO₂max liegt bei \(factor.valueText). Ein Intervalltraining pro Woche (z.B. 4 × 4 Min. zügig) hebt sie am schnellsten.", "Ein Intervalltraining pro Woche")
+        case .steps:
+            return ("Mehr Schritte bringen bis zu −\(gain) Jahre.", "Im Schnitt gehst du \(factor.valueText.replacingOccurrences(of: "Ø ", with: "")) Schritte. Ein 20-minütiger Spaziergang am Tag bringt dich über 10.000.", "Täglich 20 Min. spazieren")
+        case .strength:
+            return ("Mehr Krafttraining bringt bis zu −\(gain) Jahre.", "Aktuell \(factor.valueText). Zwei bis drei Einheiten pro Woche erhalten Muskelmasse und Stoffwechsel.", "Zwei Krafttrainings pro Woche")
+        case .zone2:
+            return ("Mehr lockere Ausdauer bringt bis zu −\(gain) Jahre.", "Du kommst auf \(factor.valueText) in Zone 2–3. Ab 150 Minuten pro Woche ist der Effekt am größten – z.B. drei lockere Läufe à 50 Min.", "150 Min. Zone 2–3 pro Woche")
+        case .rhr:
+            return ("Ein niedrigerer Ruhepuls bringt bis zu −\(gain) Jahre.", "Dein Ruhepuls liegt bei \(factor.valueText). Regelmäßige Ausdauer und genug Schlaf senken ihn über die Wochen.", "Drei lockere Ausdauer-Einheiten pro Woche")
+        case .hrv:
+            return ("Eine höhere HRV bringt bis zu −\(gain) Jahre.", "Deine HRV liegt bei \(factor.valueText). Regelmäßiger Schlaf und weniger Alkohol stärken sie am meisten.", "Regelmäßig schlafen, wenig Alkohol")
+        }
+    }
+
+    /// Veränderung zur Vorwoche, nur montags (neuer Wochenwert).
+    private func weekDelta(_ history: [BodyAgeCalculator.HistoryPoint]) -> Double? {
+        guard Calendar.current.component(.weekday, from: Date()) == 2, history.count >= 2 else { return nil }
+        return history[history.count - 1].bodyAge - history[history.count - 2].bodyAge
     }
 
     // MARK: - Enthüllung (Teil 7)
@@ -95,7 +322,7 @@ struct BodyAgeView: View {
         birthDate != nil && ageValues.available >= BodyAgeCalculator.minimumDays
     }
 
-    /// Teil 21: einmal je Aktualisierung (montags) beim ersten Öffnen der AyriAge-Seite.
+    /// Einmal je Aktualisierung (montags) beim ersten Öffnen der AyriAge-Seite.
     private func startRevealIfNeeded() {
         let update = CheckInDay.key(ageValues.cutoff)
         guard isActive, ageRevealDate != update, canShowValue else { return }
@@ -108,85 +335,49 @@ struct BodyAgeView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.6) {
             guard token == revealToken else { return }
             showRest = true
+            revealStart = nil
             onRevealChange(false)
         }
     }
 
     private func skipReveal() {
         revealToken += 1
-        revealStart = Date().addingTimeInterval(-10)
+        revealStart = nil
         showRest = true
         onRevealChange(false)
-    }
-
-    // MARK: - Bereiche (Fokus-Modus)
-
-    /// Während der Enthüllung nur der Kopfbereich, danach Tempo, Verlauf, die drei Gruppen, Hebel,
-    /// Simulator und das Geburtsdatum als eigene Bereiche.
-    private func sections(_ values: AgeValues) -> [FocusSection] {
-        let color = AppPalette.textPrimary
-        guard let result = values.result else {
-            return [
-                FocusSection("AyriAge", color: color) {
-                    emptyState(available: values.available, hasBirthDate: birthDate != nil).fadeUp(1)
-                },
-            ]
-        }
-        let content = BodyAgeContent(
-            result: result,
-            history: values.history,
-            leverFactors: values.leverFactors,
-            sex: sex,
-            preferences: preferences,
-            reveal: revealStart,
-            onToast: onToast
-        )
-        let list = content.sections(showRest: showRest)
-        // Während der Enthüllung nur der Kopfbereich – unabhängig von der eigenen Reihenfolge.
-        return showRest ? list.arranged(by: layouts.order(.age)) : list
     }
 
     // MARK: - Leerzustand
 
     private func emptyState(available: Int, hasBirthDate: Bool) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "hourglass")
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(AppPalette.textPrimary)
-                .frame(width: 72, height: 72)
-                .background(AppPalette.textPrimary.opacity(0.1), in: Circle())
-            if hasBirthDate {
-                Text("Dein AyriAge berechnen wir, sobald 4 Wochen Daten vorliegen")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+        VStack(alignment: .leading, spacing: VelaSpace.s4) {
+            Text("AyriAge").font(VelaFont.titleL).tracking(VelaFont.tracking(forSize: 30)).foregroundStyle(VelaColor.textPrimary)
+            VStack(spacing: VelaSpace.s3) {
+                VelaDial(value: hasBirthDate ? Double(available) / Double(BodyAgeCalculator.minimumDays) : nil,
+                         scale: .fraction, diameter: 96, accessibilityText: "\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
+                Text(hasBirthDate ? "Dein AyriAge berechnen wir, sobald 4 Wochen Daten vorliegen."
+                     : "Für dein AyriAge fehlt noch dein Geburtsdatum.")
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .multilineTextAlignment(.center)
-                SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.textPrimary, height: 5)
-                Text("\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
-            } else {
-                Text("Für dein AyriAge fehlt noch dein Geburtsdatum")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .multilineTextAlignment(.center)
-                Button("Geburtsdatum eintragen") { showingBirthDatePicker = true }
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.bgApp)
-                    .padding(.horizontal, 20)
-                    .frame(height: 48)
-                    .background(AppPalette.fillSuccess, in: Capsule())
+                if hasBirthDate {
+                    Text("\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
+                        .font(VelaFont.labelRegular)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.textSecondary)
+                } else {
+                    Button("Geburtsdatum eintragen") { showingBirthDatePicker = true }
+                        .buttonStyle(VelaButtonStyle(.secondary, size: .medium))
+                }
             }
+            .frame(maxWidth: .infinity)
+            .padding(VelaSpace.s6)
+            .velaSurface()
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .playfulCard()
     }
 
-    // MARK: - Info
+    // MARK: - Werte
 
-    /// Alles, was die Ansicht aus dem Verlauf berechnet. Teuer (Ergebnis, 27 Verlaufspunkte, Hebel), daher
-    /// zwischengespeichert und nur neu berechnet, wenn sich Verlauf, Geburtsdatum, Krafttage oder der
-    /// Stichtag geändert haben – nicht bei jedem Neuzeichnen (Enthüllung, Scrollen, andere Bereiche).
     private var ageValues: AgeValues {
         let cutoff = BodyAgeCalculator.cutoff()
         let today = Calendar.current.startOfDay(for: Date())
@@ -230,23 +421,10 @@ struct BodyAgeView: View {
     private func infoValues(_ result: BodyAgeCalculator.Result?) -> [InfoValue] {
         guard let result else { return [] }
         return [
-            InfoValue(label: "Kalenderalter", value: PremiumFormat.fix(result.calendarAge) + " J."),
-            InfoValue(label: "Summe der Effekte", value: PremiumFormat.signed(result.totalEffect, decimals: 1) + " J."),
-            InfoValue(label: "AyriAge", value: PremiumFormat.fix(result.bodyAge) + " J."),
+            InfoValue(label: "Kalenderalter", value: VelaFormat.decimal(result.calendarAge, 1) + " J."),
+            InfoValue(label: "Summe der Effekte", value: VelaFormat.signed(result.totalEffect, 1) + " J."),
+            InfoValue(label: "AyriAge", value: VelaFormat.decimal(result.bodyAge, 1) + " J."),
         ]
-    }
-
-    /// Im ⓘ unter "Deine Werte": der Was-wäre-wenn-Rechner und das Geburtsdatum (beides bewusst nicht
-    /// mehr in der normalen Ansicht).
-    private func infoExtra(_ result: BodyAgeCalculator.Result?) -> AnyView {
-        AnyView(
-            VStack(alignment: .leading, spacing: 22) {
-                if let result {
-                    BodyAgeSimulator(result: result, sex: sex)
-                }
-                BirthDateRow(fallback: dataStore.userProfile.dateOfBirth)
-            }
-        )
     }
 
     static let birthFormatter: DateFormatter = {
@@ -260,7 +438,31 @@ struct BodyAgeView: View {
         BirthDateSheet(initial: birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()) { date in
             storedBirthDate = date.timeIntervalSince1970
         }
-        .presentationDetents([.medium])
+    }
+
+    /// Einfluss in Jahren: jünger machend = Tide, älter machend = Ember.
+    static func effectColor(_ value: Double) -> Color {
+        if value <= -0.05 { return VelaColor.stateHighText }
+        if value >= 0.05 { return VelaColor.stateLowText }
+        return VelaColor.textSecondary
+    }
+
+    static func yearsText(_ value: Double, short: Bool) -> String {
+        let text = VelaFormat.signed(value, 1)
+        return short ? "\(text) J." : "\(text) Jahre"
+    }
+}
+
+/// Pull-to-Refresh nur mit Aktion.
+private struct OptionalRefresh: ViewModifier {
+    let action: (() async -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.refreshable { await action() }
+        } else {
+            content
+        }
     }
 }
 
@@ -276,36 +478,14 @@ private struct BirthDateRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                showingPicker = true
-            } label: {
-                HStack {
-                    Text("Geburtsdatum")
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Spacer()
-                    Text(birthDate.map { BodyAgeView.birthFormatter.string(from: $0) } ?? "eintragen")
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+        VelaListRow("Geburtsdatum", value: birthDate.map { BodyAgeView.birthFormatter.string(from: $0) } ?? "eintragen",
+                    accessory: .chevron) { showingPicker = true }
+            .velaSurface()
+            .velaSheet(isPresented: $showingPicker, detents: [.medium]) {
+                BirthDateSheet(initial: birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()) { date in
+                    storedBirthDate = date.timeIntervalSince1970
                 }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 14)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
-        .sheet(isPresented: $showingPicker) {
-            BirthDateSheet(initial: birthDate ?? Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()) { date in
-                storedBirthDate = date.timeIntervalSince1970
-            }
-            .presentationDetents([.medium])
-        }
     }
 }
 
@@ -320,482 +500,106 @@ private struct BirthDateSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Geburtsdatum")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.top, 20)
+        VStack(spacing: VelaSpace.s4) {
+            VelaSheetHeader(title: "Geburtsdatum", onClose: { dismiss() })
             DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
                 .environment(\.locale, Locale(identifier: "de_DE"))
-            Button {
+            Button("Speichern") {
                 onSave(date)
                 dismiss()
-            } label: {
-                Text("Speichern")
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.bgApp)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(AppPalette.fillSuccess, in: Capsule())
             }
-            .buttonStyle(PlayfulPressStyle())
-            .padding(.horizontal, 20)
-            Spacer()
+            .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
+            Spacer(minLength: 0)
         }
-        .background(AppPalette.surface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-    }
-}
-
-// MARK: - Inhalt
-
-/// Liefert die AyriAge-Bereiche für den Fokus-Modus. Bewusst keine eigene View: `BodyAgeView` beobachtet
-/// `preferences` und baut die Bereiche bei Änderungen neu. `@MainActor`, weil `preferences` (wie jede
-/// View) auf dem Main Actor lebt – als Nicht-View erbt die Struktur das sonst nicht.
-@MainActor
-private struct BodyAgeContent {
-    let result: BodyAgeCalculator.Result
-    let history: [BodyAgeCalculator.HistoryPoint]
-    /// Faktoren der letzten 4 Wochen – Grundlage für "Dein größter Hebel".
-    let leverFactors: [BodyAgeCalculator.Factor]
-    let sex: UserProfile.BiologicalSex
-    let preferences: PremiumPreferences
-    /// Beginn der Enthüllung (Teil 7) – dann zeigt der Kopfbereich die animierte Variante.
-    var reveal: Date? = nil
-    let onToast: (String) -> Void
-
-    /// Veränderung zur Vorwoche, nur montags (neuer Wochenwert).
-    private var weekDelta: Double? {
-        guard Calendar.current.component(.weekday, from: Date()) == 2, history.count >= 2 else { return nil }
-        return history[history.count - 1].bodyAge - history[history.count - 2].bodyAge
-    }
-
-    func sections(showRest: Bool) -> [FocusSection] {
-        let color = AppPalette.textPrimary
-        // Zahl und Alterungstempo bilden einen gemeinsamen Bereich (Tempo erst nach der Enthüllung).
-        var list = [FocusSection("AyriAge", color: color, standalone: true) {
-            VStack(spacing: 16) {
-                heroSection
-                if showRest {
-                    tempoCard.fadeUp(2)
-                }
-            }
-        }.keyed("ayriage")]
-        guard showRest else { return list }
-        list.append(FocusSection("Verlauf", color: color) { BodyAgeHistoryCard(history: history).fadeUp(3) }.keyed("verlauf"))
-        // Schlaf, Fitness und Herz gemeinsam in einer Karte, Details zugeklappt.
-        list.append(FocusSection("Einflüsse", color: color) { BodyAgeInfluencesCard(result: result).fadeUp(4) }.keyed("einfluesse"))
-        if let lever {
-            list.append(FocusSection("Hebel", color: color) {
-                VStack(spacing: 16) {
-                    leverCard(lever).fadeUp(6)
-                    AskTopicChip(topic: .ayriAge).fadeUp(7)
-                }
-            }.keyed("hebel"))
-        } else {
-            list.append(FocusSection("AyriAI", color: color) { AskTopicChip(topic: .ayriAge).fadeUp(6) }.keyed("hebel"))
-        }
-        return list
-    }
-
-    @ViewBuilder
-    private var heroSection: some View {
-        if let reveal {
-            AyriAgeRevealHero(bodyAge: result.bodyAge, calendarAge: result.calendarAge, weekDelta: weekDelta, start: reveal)
-        } else {
-            hero.fadeUp(1)
-        }
-    }
-
-    // MARK: Hero
-
-    private var difference: Double { result.bodyAge - result.calendarAge }
-
-    private var hero: some View {
-        VStack(spacing: 14) {
-            AnimatedNumber(value: result.bodyAge, decimals: 1)
-                .font(AppPalette.font(96, .ultraLight))
-                .foregroundStyle(AppPalette.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            differencePill
-            AgeScale(bodyAge: result.bodyAge, calendarAge: result.calendarAge)
-                .padding(.top, 8)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-    }
-
-    private var differencePill: some View {
-        let magnitude = abs(difference)
-        let color: Color = magnitude < 0.05 ? AppPalette.textSecondary : (difference < 0 ? AppPalette.fillSuccess : AppPalette.gold)
-        let text: String
-        if magnitude < 0.05 {
-            text = "Genau dein Kalenderalter"
-        } else {
-            text = "\(PremiumFormat.fix(magnitude)) Jahre \(difference < 0 ? "jünger" : "älter") als dein Kalenderalter"
-        }
-        return HStack(spacing: 8) {
-            if magnitude >= 0.05 {
-                Image(systemName: difference < 0 ? "arrow.down" : "arrow.up")
-                    .font(.system(size: 13, weight: .bold))
-            }
-            Text(text)
-                .font(AppPalette.font(15, .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 18)
-        .frame(height: 44)
-        .background(color.opacity(0.1), in: Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.25), lineWidth: 1))
-    }
-
-    // MARK: Alterungstempo
-
-    private var tempoCard: some View {
-        let now = BodyAgeCalculator.pace(history: history, at: result.cutoff)
-        let monthAgo = BodyAgeCalculator.pace(history: history, at: result.cutoff.addingTimeInterval(-30 * 86400))
-        let halfYearAgo = BodyAgeCalculator.pace(history: history, at: result.cutoff.addingTimeInterval(-182 * 86400))
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 16) {
-                ZStack {
-                    ArcGauge(fraction: now.map { $0 / 2 }, color: AppPalette.textPrimary, lineWidth: 8, inset: 8)
-                        .frame(width: 112, height: 112)
-                    Text(now.map { PremiumFormat.fix($0) + "×" } ?? "–")
-                        .font(AppPalette.font(28, .light))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .monospacedDigit()
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    PremiumLabel(text: "Alterungstempo")
-                    Text(tempoTitle(now))
-                        .font(AppPalette.font(19, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(now.map { "Pro Kalenderjahr alterst du gerade um etwa \(PremiumFormat.fix($0)) Jahre. Unter 1.0× ist besser." }
-                         ?? "Für das Tempo braucht es mindestens 8 Wochen Verlauf.")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            HStack(spacing: 8) {
-                MetricTile(label: "Vor 30 Tagen", value: monthAgo.map { PremiumFormat.fix($0) + "×" } ?? "–")
-                MetricTile(label: "Vor 6 Mon.", value: halfYearAgo.map { PremiumFormat.fix($0) + "×" } ?? "–")
-                MetricTile(label: "Trend", value: trendText(now: now, before: monthAgo).text, valueColor: trendText(now: now, before: monthAgo).color)
-            }
-        }
-        .playfulCard()
-    }
-
-    private func tempoTitle(_ pace: Double?) -> String {
-        guard let pace else { return "Noch zu wenig Verlauf" }
-        if pace < 0.95 { return "Langsamer als die Zeit" }
-        if pace <= 1.05 { return "Im Takt der Zeit" }
-        return "Schneller als die Zeit"
-    }
-
-    private func trendText(now: Double?, before: Double?) -> (text: String, color: Color) {
-        guard let now, let before else { return ("–", AppPalette.textMuted) }
-        if now < before - 0.05 { return ("besser", AppPalette.fillSuccess) }
-        if now > before + 0.05 { return ("schlechter", AppPalette.gold) }
-        return ("stabil", AppPalette.textPrimary)
-    }
-
-    // MARK: Faktoren
-
-    static func groupIcon(_ group: BodyAgeCalculator.Group) -> (String, Color) {
-        switch group {
-        case .sleep: return ("moon", AppPalette.accentBlue)
-        case .fitness: return ("figure.run", AppPalette.accentCoral)
-        case .heart: return ("heart", AppPalette.fillSuccess)
-        }
-    }
-
-    static func effectColor(_ value: Double) -> Color {
-        if value <= -0.05 { return AppPalette.fillSuccess }
-        if value >= 0.05 { return AppPalette.gold }
-        return AppPalette.textSecondary
-    }
-
-    static func yearsText(_ value: Double, short: Bool) -> String {
-        let text = PremiumFormat.signed(value, decimals: 1)
-        return short ? "\(text) J." : "\(text) Jahre"
-    }
-
-    // MARK: Größter Hebel
-
-    private var lever: BodyAgeCalculator.Factor? {
-        leverFactors
-            .filter { $0.effect - $0.bestEffect > 0.05 }
-            .max { ($0.effect - $0.bestEffect) < ($1.effect - $1.bestEffect) }
-    }
-
-    private func leverText(_ factor: BodyAgeCalculator.Factor) -> (title: String, detail: String, focus: String) {
-        let gain = PremiumFormat.fix(factor.effect - factor.bestEffect)
-        switch factor.key {
-        case .duration:
-            return ("Länger schlafen bringt bis zu −\(gain) Jahre.", "Du schläfst im Schnitt \(factor.valueText.replacingOccurrences(of: "Ø ", with: "")). Zwischen 7 und 9 Stunden ist der Effekt am größten – plane 30 Min. früher ins Bett.", "30 Min. früher ins Bett")
-        case .regularity:
-            return ("Regelmäßiger schlafen bringt bis zu −\(gain) Jahre.", "Deine Schlaf-Regelmäßigkeit liegt bei \(factor.valueText). Gehst du an 5 von 7 Abenden zur gleichen Zeit ins Bett, steigt sie auf über 90 %.", "An 5 von 7 Abenden zur gleichen Zeit ins Bett")
-        case .restorative:
-            return ("Erholsamer schlafen bringt bis zu −\(gain) Jahre.", "Tief- und REM-Schlaf machen \(factor.valueText) aus. Kein Alkohol und kein spätes Essen am Abend erhöhen den Anteil spürbar.", "Abends kein Alkohol, nichts Schweres essen")
-        case .vo2:
-            return ("Mehr Ausdauer bringt bis zu −\(gain) Jahre.", "Deine VO₂max liegt bei \(factor.valueText). Ein Intervalltraining pro Woche (z.B. 4 × 4 Min. zügig) hebt sie am schnellsten.", "Ein Intervalltraining pro Woche")
-        case .steps:
-            return ("Mehr Schritte bringen bis zu −\(gain) Jahre.", "Im Schnitt gehst du \(factor.valueText.replacingOccurrences(of: "Ø ", with: "")) Schritte. Ein 20-minütiger Spaziergang am Tag bringt dich über 10.000.", "Täglich 20 Min. spazieren")
-        case .strength:
-            return ("Mehr Krafttraining bringt bis zu −\(gain) Jahre.", "Aktuell \(factor.valueText). Zwei bis drei Einheiten pro Woche erhalten Muskelmasse und Stoffwechsel.", "Zwei Krafttrainings pro Woche")
-        case .zone2:
-            return ("Mehr lockere Ausdauer bringt bis zu −\(gain) Jahre.", "Du kommst auf \(factor.valueText) in Zone 2–3. Ab 150 Minuten pro Woche ist der Effekt am größten – z.B. drei lockere Läufe à 50 Min.", "150 Min. Zone 2–3 pro Woche")
-        case .rhr:
-            return ("Ein niedrigerer Ruhepuls bringt bis zu −\(gain) Jahre.", "Dein Ruhepuls liegt bei \(factor.valueText). Regelmäßige Ausdauer und genug Schlaf senken ihn über die Wochen.", "Drei lockere Ausdauer-Einheiten pro Woche")
-        case .hrv:
-            return ("Eine höhere HRV bringt bis zu −\(gain) Jahre.", "Deine HRV liegt bei \(factor.valueText). Regelmäßiger Schlaf und weniger Alkohol stärken sie am meisten.", "Regelmäßig schlafen, wenig Alkohol")
-        }
-    }
-
-    private func leverCard(_ factor: BodyAgeCalculator.Factor) -> some View {
-        let text = leverText(factor)
-        let isSet = preferences.activeWeekFocus() == text.focus
-        return VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Dein größter Hebel · letzte 4 Wochen", color: AppPalette.textPrimary, size: 11)
-            Text(text.title)
-                .font(AppPalette.font(22, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(text.detail)
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                let replaced = preferences.setWeekFocus(text.focus)
-                onToast(replaced == nil ? "Wochenfokus gesetzt" : "Wochenfokus ersetzt (vorher: \(replaced ?? ""))")
-            } label: {
-                HStack(spacing: 8) {
-                    if isSet { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)) }
-                    Text(isSet ? "Als Wochenfokus gesetzt" : "Als Wochenfokus setzen")
-                        .font(AppPalette.font(16, .bold))
-                }
-                .foregroundStyle(AppPalette.bgApp)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            }
-            .buttonStyle(PlayfulPressStyle())
-            .padding(.top, 4)
-        }
-        .padding(22)
-        .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.textPrimary.opacity(0.2), lineWidth: 1))
-    }
-}
-
-// MARK: - Altersskala
-
-private struct AgeScale: View {
-    let bodyAge: Double
-    let calendarAge: Double
-
-    var body: some View {
-        let lower = (calendarAge - 7).rounded(.down)
-        let upper = lower + 20
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let x: (Double) -> CGFloat = { age in
-                width * CGFloat(Statistics.clamp((age - lower) / (upper - lower), 0, 1))
-            }
-            ZStack(alignment: .topLeading) {
-                Capsule()
-                    .fill(LinearGradient(colors: [AppPalette.fillSuccess.opacity(0.7), AppPalette.recoveryNeutral.opacity(0.6), AppPalette.gold.opacity(0.6), AppPalette.accentRed.opacity(0.6)], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 8)
-                    .offset(y: 5)
-                Rectangle()
-                    .fill(AppPalette.textPrimary.opacity(0.8))
-                    .frame(width: 2, height: 22)
-                    .offset(x: x(calendarAge) - 1, y: -2)
-                Circle()
-                    .fill(AppPalette.textPrimary)
-                    .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
-                    .frame(width: 20, height: 20)
-                    .offset(x: x(bodyAge) - 10, y: -1)
-                // Nur die Zahlen – die Farbe sagt, welche welche ist (Gold = AyriAge, Weiß = Kalender).
-                label(PremiumFormat.fix(bodyAge), color: AppPalette.textPrimary)
-                    .frame(width: 70)
-                    .offset(x: x(bodyAge) - 35 - (bodyAge < calendarAge ? 14 : -14), y: 26)
-                label(PremiumFormat.fix(calendarAge), color: AppPalette.textPrimary)
-                    .frame(width: 70)
-                    .offset(x: x(calendarAge) - 35 + (bodyAge < calendarAge ? 22 : -22), y: 26)
-            }
-        }
-        .frame(height: 50)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("AyriAge \(PremiumFormat.fix(bodyAge)), Kalenderalter \(PremiumFormat.fix(calendarAge))")
-    }
-
-    private func label(_ value: String, color: Color) -> some View {
-        Text(value)
-            .font(AppPalette.font(14, .bold))
-            .foregroundStyle(color)
-            .monospacedDigit()
+        .padding(.horizontal, VelaLayout.margin)
     }
 }
 
 // MARK: - Verlauf
 
-private struct BodyAgeHistoryCard: View {
+/// Verlauf des AyriAge (3 M / 6 M / 1 J) mit Kalenderalter als gestrichelte Bezugslinie und Scrubbing.
+private struct BodyAgeHistorySection: View {
     let history: [BodyAgeCalculator.HistoryPoint]
 
-    enum Span: Hashable { case three, six, year }
+    enum Span: Hashable, CaseIterable {
+        case three, six, year
+
+        var label: String {
+            switch self {
+            case .three: return "3 M"
+            case .six: return "6 M"
+            case .year: return "1 J"
+            }
+        }
+
+        var days: Double {
+            switch self {
+            case .three: return 92
+            case .six: return 183
+            case .year: return 366
+            }
+        }
+    }
+
     @State private var span: Span = .six
+    @State private var selection: Int?
 
     private var visible: [BodyAgeCalculator.HistoryPoint] {
         guard let last = history.last else { return [] }
-        let days: Double
-        switch span {
-        case .three: days = 92
-        case .six: days = 183
-        case .year: days = 366
-        }
-        return history.filter { $0.date >= last.date.addingTimeInterval(-days * 86400) }
+        return history.filter { $0.date >= last.date.addingTimeInterval(-span.days * 86400) }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Verlauf")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+        let points = visible
+        let chartPoints = points.enumerated().map { VelaChartPoint(id: $0.offset, date: $0.element.date, value: $0.element.bodyAge) }
+        let shown = selection.flatMap { points.indices.contains($0) ? points[$0] : nil } ?? points.last
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            HStack(alignment: .firstTextBaseline) {
+                VelaSectionTitle(title: "Verlauf")
                 Spacer()
-                PillSegmented(
-                    options: [
-                        PillSegmented<Span>.Option(value: .three, label: "3 M"),
-                        PillSegmented<Span>.Option(value: .six, label: "6 M"),
-                        PillSegmented<Span>.Option(value: .year, label: "1 J"),
-                    ],
-                    selection: $span
-                )
             }
-            if visible.count >= 2 {
-                BodyAgeChart(points: visible)
-                    .frame(height: 150)
-                HStack(spacing: 16) {
-                    HStack(spacing: 6) {
-                        Capsule().fill(AppPalette.textPrimary).frame(width: 16, height: 3)
-                        Text("AyriAge")
-                    }
-                    HStack(spacing: 6) {
-                        Text("- - -").foregroundStyle(AppPalette.textMuted)
-                        Text("Kalenderalter")
-                    }
-                    Spacer()
-                }
-                .font(AppPalette.font(12.5, .medium))
-                .foregroundStyle(AppPalette.textSecondary)
+            VelaSegmented(items: Span.allCases, selection: Binding(get: { span }, set: { span = $0; selection = nil }), title: { $0.label })
+            if points.count >= 2, let shown {
+                VelaReadout(
+                    caption: PremiumFormat.dayMonth(shown.date),
+                    value: VelaFormat.decimal(shown.bodyAge, 1),
+                    unit: "Jahre",
+                    status: "Kalenderalter " + VelaFormat.decimal(shown.calendarAge, 1),
+                    statusColor: VelaColor.textTertiary,
+                    size: .medium
+                )
+                VelaLineChart(
+                    points: chartPoints,
+                    color: VelaColor.accentRecovery,
+                    xLabels: labels(points),
+                    referenceLine: points.last?.calendarAge,
+                    selection: $selection,
+                    height: 150,
+                    accessibilitySummary: "AyriAge Verlauf \(span.label), zuletzt \(VelaFormat.decimal(points.last?.bodyAge ?? 0, 1)) Jahre"
+                )
+                Text("Gestrichelt: dein Kalenderalter")
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
             } else {
                 Text("Der Verlauf erscheint nach den ersten Wochen mit Daten.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
-        }
-        .playfulCard()
-    }
-}
-
-private struct BodyAgeChart: View {
-    let points: [BodyAgeCalculator.HistoryPoint]
-    @State private var scrub: Double?
-
-    private var selected: Int? {
-        guard let scrub, points.count > 1 else { return nil }
-        return min(points.count - 1, max(0, Int((scrub * Double(points.count - 1)).rounded())))
-    }
-
-    var body: some View {
-        let values = points.map(\.bodyAge) + points.map(\.calendarAge)
-        let low = (values.min() ?? 0) - 0.5
-        let high = (values.max() ?? 1) + 0.5
-        VStack(spacing: 8) {
-            Canvas { context, size in
-                guard points.count > 1 else { return }
-                func point(_ index: Int, _ value: Double) -> CGPoint {
-                    CGPoint(
-                        x: size.width * CGFloat(index) / CGFloat(points.count - 1),
-                        y: size.height * CGFloat(1 - (value - low) / (high - low))
-                    )
-                }
-                var line = Path()
-                line.addLines(points.indices.map { point($0, points[$0].bodyAge) })
-                var area = line
-                area.addLine(to: CGPoint(x: size.width, y: size.height))
-                area.addLine(to: CGPoint(x: 0, y: size.height))
-                area.closeSubpath()
-                context.fill(area, with: .linearGradient(Gradient(colors: [AppPalette.textPrimary.opacity(0.25), AppPalette.textPrimary.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-                var calendarLine = Path()
-                calendarLine.addLines(points.indices.map { point($0, points[$0].calendarAge) })
-                context.stroke(calendarLine, with: .color(Color.white.opacity(0.35)), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
-                context.stroke(line, with: .color(AppPalette.textPrimary), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-
-                let markerIndex = selected ?? points.count - 1
-                let marker = point(markerIndex, points[markerIndex].bodyAge)
-                if selected != nil {
-                    var guide = Path()
-                    guide.move(to: CGPoint(x: marker.x, y: 0))
-                    guide.addLine(to: CGPoint(x: marker.x, y: size.height))
-                    context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
-                }
-                let circle = Path(ellipseIn: CGRect(x: marker.x - 6, y: marker.y - 6, width: 12, height: 12))
-                context.fill(circle, with: .color(AppPalette.bgApp))
-                context.stroke(circle, with: .color(AppPalette.textPrimary), lineWidth: 2.5)
-            }
-            .chartScrub($scrub)
-            .overlay {
-                if let selected {
-                    TooltipLayer(
-                        anchor: Double(selected) / Double(max(points.count - 1, 1)),
-                        title: PremiumFormat.dayMonth(points[selected].date),
-                        lines: [
-                            TooltipLine(text: "Körper \(PremiumFormat.fix(points[selected].bodyAge))", color: AppPalette.textPrimary),
-                            TooltipLine(text: "Kalender \(PremiumFormat.fix(points[selected].calendarAge))", color: AppPalette.textSecondary),
-                        ],
-                        yOffset: -26
-                    )
-                }
-            }
-            .appHaptic(.selection, trigger: selected)
-
-            HStack {
-                ForEach(monthLabels.indices, id: \.self) { index in
-                    Text(monthLabels[index])
-                    if index < monthLabels.count - 1 { Spacer() }
-                }
-            }
-            .font(AppPalette.font(11.5))
-            .foregroundStyle(AppPalette.textMuted)
         }
     }
 
-    private var monthLabels: [String] {
-        guard let first = points.first?.date, let last = points.last?.date else { return [] }
-        let count = 4
-        return (0..<count).map { index in
-            let date = first.addingTimeInterval(last.timeIntervalSince(first) * Double(index) / Double(count - 1))
-            return PremiumFormat.monthName(date)
-        }
+    private func labels(_ points: [BodyAgeCalculator.HistoryPoint]) -> [VelaAxisLabel] {
+        guard points.count >= 2 else { return [] }
+        let last = points.count - 1
+        return [0, last / 3, last * 2 / 3, last].map { VelaAxisLabel(index: $0, text: PremiumFormat.monthName(points[$0].date)) }
     }
 }
 
 // MARK: - Simulator
 
+/// „Was wäre, wenn …“: drei Regler (Schritte, Schlaf-Regelmäßigkeit, VO₂max) und das neue AyriAge.
 private struct BodyAgeSimulator: View {
     let result: BodyAgeCalculator.Result
     let sex: UserProfile.BiologicalSex
@@ -819,8 +623,7 @@ private struct BodyAgeSimulator: View {
         return Statistics.clamp(result.bodyAge + (total - base), result.calendarAge - 10, result.calendarAge + 12)
     }
 
-    /// Die Ausgangswerte des Simulators (gerundet auf die Regler-Schritte), damit "Zurücksetzen" exakt
-    /// ±0.0 zeigt.
+    /// Ausgangswerte (auf die Regler-Schritte gerundet), damit „Zurücksetzen“ exakt ± 0 zeigt.
     private var baselineInputs: BodyAgeCalculator.Inputs {
         var inputs = result.inputs
         inputs.steps = baseSteps
@@ -831,44 +634,31 @@ private struct BodyAgeSimulator: View {
 
     var body: some View {
         let difference = simulatedAge - result.bodyAge
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Text("Was wäre, wenn …")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Button("Zurücksetzen") { reset(animated: true) }
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .frame(minHeight: 44)
-            }
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    PremiumLabel(text: "Neues AyriAge", size: 10)
-                    AnimatedNumber(value: simulatedAge, decimals: 1)
-                        .font(AppPalette.font(36, .light))
-                        .foregroundStyle(AppPalette.textPrimary)
+        VelaCard {
+            VStack(alignment: .leading, spacing: VelaSpace.s4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Was wäre, wenn …").font(VelaFont.titleS).foregroundStyle(VelaColor.textPrimary)
+                    Spacer()
+                    Text("AyriAge ").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
+                        + Text(VelaFormat.decimal(simulatedAge, 1)).font(VelaFont.label).foregroundStyle(BodyAgeView.effectColor(difference))
                 }
-                Spacer()
-                Text(BodyAgeContent.yearsText(difference, short: false))
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(BodyAgeContent.effectColor(difference))
-                    .monospacedDigit()
+                .monospacedDigit()
+                slider("Schritte pro Tag", value: $steps, range: 4000...16000, step: 200,
+                       text: VelaFormat.integer(steps), base: "jetzt " + VelaFormat.integer(baseSteps))
+                slider("Schlaf-Regelmäßigkeit", value: $regularity, range: 50...100, step: 1,
+                       text: "\(Int(regularity)) %", base: "jetzt \(Int(baseRegularity)) %")
+                slider("VO₂max", value: $vo2, range: 38...58, step: 0.5,
+                       text: VelaFormat.decimal(vo2, 1), base: "jetzt " + VelaFormat.decimal(baseVO2, 1))
+                HStack {
+                    Text("Schätzung auf Basis deiner Daten.")
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
+                    Spacer()
+                    Button("Zurücksetzen") { reset(animated: true) }
+                        .buttonStyle(VelaButtonStyle(.tertiary, size: .small))
+                }
             }
-            .padding(18)
-            .background(AppPalette.textPrimary.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.textPrimary.opacity(0.18), lineWidth: 1))
-
-            slider("Schritte pro Tag", value: $steps, range: 4000...16000, step: 200, color: AppPalette.accentCoral, text: PremiumFormat.num(steps))
-            slider("Schlaf-Regelmäßigkeit", value: $regularity, range: 50...100, step: 1, color: AppPalette.accentBlue, text: "\(Int(regularity)) %")
-            slider("VO₂max", value: $vo2, range: 38...58, step: 0.5, color: AppPalette.fillSuccess, text: PremiumFormat.fix(vo2))
-
-            Text("Schätzung auf Basis deiner Daten – so siehst du, welche Gewohnheit am meisten bewirkt.")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .playfulCard()
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
@@ -882,32 +672,32 @@ private struct BodyAgeSimulator: View {
             regularity = baseRegularity
             vo2 = baseVO2
         }
-        if animated { withAnimation(.premium(0.4)) { apply() } } else { apply() }
+        if animated { withAnimation(VelaMotion.standard) { apply() } } else { apply() }
     }
 
-    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double, color: Color, text: String) -> some View {
-        VStack(spacing: 8) {
-            HStack {
-                Text(title)
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, step: Double,
+                        text: String, base: String) -> some View {
+        VStack(alignment: .leading, spacing: VelaSpace.s1) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
                 Spacer()
-                Text(text)
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(color)
-                    .monospacedDigit()
+                Text(text).font(VelaFont.label).monospacedDigit().foregroundStyle(VelaColor.textPrimary)
+                Text("(\(base))").font(VelaFont.labelRegular).monospacedDigit().foregroundStyle(VelaColor.textTertiary)
             }
             Slider(value: value, in: range, step: step)
-                .tint(color)
-                .frame(height: 32)
+                .tint(VelaColor.actionPrimary)
+                .frame(minHeight: 44)
                 .appHaptic(.selection, trigger: value.wrappedValue)
+                .accessibilityLabel(title)
+                .accessibilityValue(text)
         }
     }
 }
 
-/// "Was dein Alter bestimmt": Schlaf, Fitness und Herz in einer Karte – je Gruppe eine Zeile mit der
-/// Summe ihrer Effekte, die Einzelwerte klappen per Tippen auf (standardmäßig zu).
-private struct BodyAgeInfluencesCard: View {
+// MARK: - Einflüsse
+
+/// „Was dein Alter bestimmt“: je Gruppe eine Zeile mit der Summe ihrer Effekte, die Einzelwerte klappen auf.
+private struct BodyAgeInfluencesSection: View {
     let result: BodyAgeCalculator.Result
     @State private var expanded: Set<BodyAgeCalculator.Group> = []
 
@@ -916,100 +706,72 @@ private struct BodyAgeInfluencesCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Was dein Alter bestimmt")
-                    .font(AppPalette.font(19, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("Einfluss in Jahren · Durchschnitt der letzten 6 Monate")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
-            }
-            .padding(.bottom, 8)
-
-            ForEach(Array(groups.enumerated()), id: \.element) { index, group in
-                if index > 0 {
-                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            VelaSectionTitle(title: "Was dein Alter bestimmt", trailing: "Ø 6 Monate")
+            VStack(spacing: 0) {
+                ForEach(Array(groups.enumerated()), id: \.element) { index, group in
+                    groupRow(group)
+                    if index < groups.count - 1 { VelaListDivider() }
                 }
-                groupRow(group)
             }
+            .velaSurface()
         }
-        .playfulCard()
     }
 
     private func groupRow(_ group: BodyAgeCalculator.Group) -> some View {
-        let icon = BodyAgeContent.groupIcon(group)
         let sum = result.groupEffect(group)
         let isOpen = expanded.contains(group)
         let factors = result.factors.filter { $0.group == group }
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) {
+                withAnimation(VelaMotion.standard) {
                     if isOpen { expanded.remove(group) } else { expanded.insert(group) }
                 }
+                VelaHaptic.toggle.play()
             } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: icon.0)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(icon.1)
-                        .frame(width: 36, height: 36)
-                        .background(icon.1.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    Text(group.title)
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                HStack(spacing: VelaSpace.s3) {
+                    Text(group.title).font(VelaFont.bodyL).foregroundStyle(VelaColor.textPrimary)
                     Spacer()
-                    Text(BodyAgeContent.yearsText(sum, short: false))
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(BodyAgeContent.effectColor(sum))
+                    Text(VelaFormat.signed(sum, 1))
+                        .font(VelaFont.bodyL)
                         .monospacedDigit()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppPalette.textMuted)
-                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .foregroundStyle(BodyAgeView.effectColor(sum))
+                    VelaIcon(name: .chevronRight, size: 18)
+                        .foregroundStyle(VelaColor.textTertiary)
+                        .rotationEffect(.degrees(isOpen ? -90 : 90))
                 }
-                .frame(minHeight: 52)
+                .padding(.horizontal, VelaSpace.s4)
+                .frame(minHeight: 56)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(group.title), \(BodyAgeContent.yearsText(sum, short: false)), \(isOpen ? "zuklappen" : "aufklappen")")
+            .buttonStyle(VelaRowButtonStyle())
+            .accessibilityLabel("\(group.title), \(BodyAgeView.yearsText(sum, short: false)), \(isOpen ? "zuklappen" : "aufklappen")")
 
             if isOpen {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Array(factors.enumerated()), id: \.element.id) { index, factor in
-                        if index > 0 {
-                            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                VStack(spacing: 0) {
+                    ForEach(factors) { factor in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text(factor.label).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
+                                Spacer()
+                                Text(factor.valueText).font(VelaFont.bodyM).monospacedDigit().foregroundStyle(VelaColor.textSecondary)
+                                Text(BodyAgeView.yearsText(factor.effect, short: true))
+                                    .font(VelaFont.label)
+                                    .monospacedDigit()
+                                    .foregroundStyle(BodyAgeView.effectColor(factor.effect))
+                                    .frame(minWidth: 60, alignment: .trailing)
+                            }
+                            if !factor.optimum.isEmpty {
+                                Text(factor.optimum).font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
+                            }
                         }
-                        factorRow(factor)
+                        .padding(.horizontal, VelaSpace.s4)
+                        .padding(.vertical, 10)
+                        .accessibilityElement(children: .combine)
                     }
                 }
-                .padding(.bottom, 12)
+                .background(VelaColor.bgRaised)
                 .transition(.opacity)
-            }
-        }
-    }
-
-    private func factorRow(_ factor: BodyAgeCalculator.Factor) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 10) {
-                Text(factor.label)
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer(minLength: 6)
-                Text(factor.valueText)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .monospacedDigit()
-                Text(BodyAgeContent.yearsText(factor.effect, short: true))
-                    .font(AppPalette.font(13.5, .bold))
-                    .foregroundStyle(BodyAgeContent.effectColor(factor.effect))
-                    .monospacedDigit()
-                    .frame(minWidth: 56, alignment: .trailing)
-            }
-            CenterBar(value: factor.effect / BodyAgeCalculator.maxEffect, color: factor.effect < 0 ? AppPalette.fillSuccess : AppPalette.gold)
-            if !factor.optimum.isEmpty {
-                Text(factor.optimum)
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
             }
         }
     }
