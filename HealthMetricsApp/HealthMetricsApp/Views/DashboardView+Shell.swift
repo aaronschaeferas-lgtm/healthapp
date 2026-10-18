@@ -106,9 +106,11 @@ extension DashboardView {
                 }
             }
             .padding(.horizontal, VelaLayout.margin)
-            .modifier(LayoutEditPress(page: .body))
             .disabled(layoutEditing)
         }
+        // Langdruck → Körper anpassen. Außen um die Scroll-Fläche: der Modifier misst mit einem GeometryReader,
+        // der innerhalb der Scroll-Fläche nur eine Mindesthöhe bekäme (dann scrollt nichts).
+        .modifier(LayoutEditPress(page: .body))
     }
 
     @ViewBuilder
