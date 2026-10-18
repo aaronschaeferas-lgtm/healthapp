@@ -142,32 +142,41 @@ extension DashboardView {
             } else {
                 context = "Noch keine Werte der letzten Nacht"
             }
-            return TodayMetricValue(
+            var value = TodayMetricValue(
                 metric: .recovery, dialValue: score, valueText: score.map { VelaFormat.integer($0) },
                 context: focus || score == nil ? context : (state?.word ?? context),
                 state: state, stateDetail: state.map(Self.recoveryDetail), screen: .recovery,
                 accessibility: score.map { "Erholung \(Int($0.rounded())) von 100, \(VelaScoreState(score: $0).word)" } ?? "Erholung, keine Daten"
             )
+            value.deviation = VelaDeviation.evaluate(score, history: dataStore.recoveryHistory.dropLast().map(\.recoveryScore),
+                                                     higherIsBetter: true)
+            return value
         case .sleep:
             let night = dataStore.today
             let score = night?.sleepPerformanceScore
             let duration = night.map { PremiumFormat.duration($0.timeAsleep) }
             let need = night.map { PremiumFormat.duration($0.sleepNeed) }
             let state = score.map { VelaScoreState(score: $0) }
+            let deviation = VelaDeviation.evaluate(score, history: dataStore.sleepHistory.dropLast().map(\.sleepPerformanceScore),
+                                                   higherIsBetter: true)
             if focus {
-                return TodayMetricValue(
+                var value = TodayMetricValue(
                     metric: .sleep, dialValue: score, valueText: score.map { VelaFormat.integer($0) },
                     context: duration.map { "\($0) h · Bedarf \(need ?? "–")" } ?? "Für die letzte Nacht liegen keine Daten vor",
                     state: state, stateDetail: nil, screen: .sleep,
                     accessibility: score.map { "Schlaf-Score \(Int($0.rounded())) von 100" } ?? "Schlaf, keine Daten"
                 )
+                value.deviation = deviation
+                return value
             }
-            return TodayMetricValue(
+            var card = TodayMetricValue(
                 metric: .sleep, dialValue: score, valueText: duration, unit: "h",
                 context: score.map { "Score \(Int($0.rounded())) · Bedarf \(need ?? "–")" } ?? "Keine Daten der letzten Nacht",
                 state: state, screen: .sleep,
                 accessibility: duration.map { "Schlaf \($0) Stunden" + (score.map { ", Score \(Int($0.rounded()))" } ?? "") } ?? "Schlaf, keine Daten"
             )
+            card.deviation = deviation
+            return card
         case .strain:
             let strain = dataStore.todayStrain.flatMap { Calendar.current.isDateInToday($0.date) ? $0.strainScore : nil }
             let target = PremiumInsights.strainTarget(forRecovery: dataStore.todayRecovery?.recoveryScore)

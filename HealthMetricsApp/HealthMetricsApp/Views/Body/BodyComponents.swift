@@ -16,6 +16,8 @@ struct BodyScoreCard: View {
     var unit: String?
     let context: String
     var contextColor: Color = VelaColor.textTertiary
+    /// Auffällig gut bzw. ungünstig gegenüber dem persönlichen Normalbereich.
+    var deviation: VelaDeviation?
     let accessibility: String
     let onOpen: () -> Void
 
@@ -39,17 +41,20 @@ struct BodyScoreCard: View {
                     if let unit, valueText != nil {
                         Text(unit).font(VelaFont.bodyM).foregroundStyle(VelaColor.textSecondary)
                     }
+                    if let deviation {
+                        VelaDeviationBadge(deviation: deviation, showsText: false)
+                    }
                 }
-                Text(context)
+                Text(deviation.map { context + " · " + $0.shortText } ?? context)
                     .font(VelaFont.caption)
                     .monospacedDigit()
-                    .foregroundStyle(contextColor)
+                    .foregroundStyle(deviation?.color ?? contextColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibility)
+        .accessibilityLabel(accessibility + (deviation.map { ", " + $0.accessibilityText } ?? ""))
     }
 }
 
@@ -196,7 +201,7 @@ struct BodyVitalsSection: View {
         let key: VitalzeichenCard.TrendMetricKey
         let value: Double?
         let spark: [Double?]
-        let unusual: Bool
+        let deviation: VelaDeviation?
         let inRange: Bool?
 
         var id: String { key.rawValue }
@@ -208,20 +213,12 @@ struct BodyVitalsSection: View {
         return Self.order.map { key in
             let path = key.keyPath()
             let value = today?[keyPath: path]
-            let status = vitalBaselineStatus(values: baseline.compactMap { $0[keyPath: path] })
-            var unusual = false
-            var inRange: Bool?
-            if let value, let status {
-                let state = status.state(for: value)
-                inRange = state == .typical
-                switch state {
-                case .typical: unusual = false
-                case .high: unusual = key.higherIsBetter != true
-                case .low: unusual = key.higherIsBetter != false
-                }
-            }
+            let history = baseline.compactMap { $0[keyPath: path] }
+            let status = vitalBaselineStatus(values: history)
+            let inRange = value.flatMap { current in status.map { $0.state(for: current) == .typical } }
+            let deviation = VelaDeviation.evaluate(value, history: history, higherIsBetter: key.higherIsBetter)
             let spark = recoveryHistory.suffix(14).map { $0[keyPath: path] }
-            return Row(key: key, value: value, spark: Array(spark), unusual: unusual, inRange: inRange)
+            return Row(key: key, value: value, spark: Array(spark), deviation: deviation, inRange: inRange)
         }
     }
 
@@ -253,9 +250,8 @@ struct BodyVitalsSection: View {
                 Text(row.key.label == "Hauttemp." ? "Hauttemperatur" : row.key.label)
                     .font(VelaFont.bodyM)
                     .foregroundStyle(VelaColor.textPrimary)
-                if row.unusual {
-                    Circle().fill(VelaColor.accentStrain).frame(width: 6, height: 6)
-                        .accessibilityLabel("außerhalb des Normalbereichs")
+                if let deviation = row.deviation {
+                    VelaDeviationBadge(deviation: deviation, showsText: false)
                 }
             }
             Spacer(minLength: VelaSpace.s2)
@@ -264,7 +260,7 @@ struct BodyVitalsSection: View {
                 Text(row.value.map { VelaFormat.decimal($0, row.key.decimals) } ?? "– –")
                     .font(VelaFont.bodyM)
                     .monospacedDigit()
-                    .foregroundStyle(row.unusual ? VelaColor.stateLowText : (row.value == nil ? VelaColor.textTertiary : VelaColor.textPrimary))
+                    .foregroundStyle(row.deviation?.color ?? (row.value == nil ? VelaColor.textTertiary : VelaColor.textPrimary))
                 if row.value != nil {
                     Text(Self.unit(row.key)).font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
                 }

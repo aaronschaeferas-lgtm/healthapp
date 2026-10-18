@@ -148,25 +148,31 @@ extension DashboardView {
         let stress = dataStore.todayStress
         let stressAverage = stress?.average
         let stressLevel = stressAverage.map { StressLevel(value: $0) }
+        let stressDeviation = VelaDeviation.evaluate(stressAverage, history: dataStore.stressHistory.dropLast().compactMap(\.average),
+                                                     higherIsBetter: false)
+        let strainOver = (strain.dialValue ?? 0) > (strain.target?.upperBound ?? 21)
         let columns = [GridItem(.flexible(), spacing: VelaLayout.gutter), GridItem(.flexible(), spacing: VelaLayout.gutter)]
         return LazyVGrid(columns: columns, spacing: VelaLayout.gutter) {
             BodyScoreCard(
                 title: "Erholung", dialValue: recovery.dialValue, valueText: recovery.valueText,
                 context: recovery.state?.word ?? "Keine Daten",
                 contextColor: recovery.state?.textColor ?? VelaColor.textTertiary,
+                deviation: recovery.deviation,
                 accessibility: recovery.accessibility, onOpen: { openScreen(.recovery) }
             )
             .cardFrame("body/screen-recovery")
             BodyScoreCard(
                 title: "Schlaf", dialValue: sleep.dialValue, valueText: sleep.valueText, unit: "h",
                 context: dataStore.today.map { "Score \(Int($0.sleepPerformanceScore.rounded()))" } ?? "Keine Daten",
+                deviation: sleep.deviation,
                 accessibility: sleep.accessibility, onOpen: { openScreen(.sleep) }
             )
             .cardFrame("body/screen-sleep")
             BodyScoreCard(
                 title: "Belastung", dialValue: strain.dialValue, scale: .strain, color: VelaColor.accentStrain,
                 target: strain.target, valueText: strain.valueText,
-                context: strain.target.map { "Ziel " + VelaFormat.range($0) } ?? "",
+                context: (strainOver ? "über Ziel · " : "Ziel ") + (strain.target.map { VelaFormat.range($0) } ?? ""),
+                contextColor: strainOver ? VelaColor.stateLowText : VelaColor.textTertiary,
                 accessibility: strain.accessibility, onOpen: { openScreen(.strain) }
             )
             .cardFrame("body/screen-strain")
@@ -174,6 +180,7 @@ extension DashboardView {
                 title: "Stress", dialValue: stressAverage.map { $0 / 3 }, scale: .fraction, color: VelaColor.accentStrain,
                 valueText: stressAverage.map { VelaFormat.decimal($0, 1) }, unit: stressAverage == nil ? nil : "/ 3",
                 context: stressLevel.map { $0.label + " bisher" } ?? "Ab 06:00 aus deinem Puls in Ruhe",
+                deviation: stressDeviation,
                 accessibility: stressAverage.map { "Stress \(VelaFormat.decimal($0, 1)) von 3, \(StressLevel(value: $0).label)" } ?? "Stress, noch keine Werte",
                 onOpen: { openScreen(.stress) }
             )

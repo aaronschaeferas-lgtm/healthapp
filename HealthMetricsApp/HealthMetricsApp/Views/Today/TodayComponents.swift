@@ -49,6 +49,8 @@ struct TodayMetricValue {
     var target: ClosedRange<Double>?
     let screen: PremiumScreen
     let accessibility: String
+    /// Auffällig gut bzw. ungünstig gegenüber dem persönlichen Normalbereich (30 Tage).
+    var deviation: VelaDeviation?
 
     var scale: VelaDialScale { metric == .strain ? .strain : .score }
     var color: Color { metric == .strain ? VelaColor.accentStrain : VelaColor.accentRecovery }
@@ -95,7 +97,12 @@ struct TodayFocus: View {
             .accessibilityHint("Details öffnen")
 
             if let state = value.state, value.dialValue != nil {
-                VelaStateChip(state: state, detail: value.stateDetail)
+                HStack(spacing: VelaSpace.s2) {
+                    VelaStateChip(state: state, detail: value.stateDetail)
+                    if let deviation = value.deviation {
+                        VelaDeviationBadge(deviation: deviation)
+                    }
+                }
             } else if value.metric == .strain, let detail = value.stateDetail {
                 Text(detail)
                     .font(VelaFont.label)
@@ -156,17 +163,20 @@ struct TodayMetricCard: View {
                         if let unit = value.unit, value.valueText != nil {
                             Text(unit).font(VelaFont.bodyL).foregroundStyle(VelaColor.textSecondary)
                         }
+                        if let deviation = value.deviation {
+                            VelaDeviationBadge(deviation: deviation, showsText: false)
+                        }
                     }
-                    Text(value.context)
+                    Text(value.deviation.map { value.context + " · " + $0.shortText } ?? value.context)
                         .font(VelaFont.caption)
                         .monospacedDigit()
-                        .foregroundStyle(contextColor)
+                        .foregroundStyle(value.deviation?.color ?? contextColor)
                         .lineLimit(2)
                 }
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(value.accessibility)
+        .accessibilityLabel(value.accessibility + (value.deviation.map { ", " + $0.accessibilityText } ?? ""))
     }
 
     private var contextColor: Color {

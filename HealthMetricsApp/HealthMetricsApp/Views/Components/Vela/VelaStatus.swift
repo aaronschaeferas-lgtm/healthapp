@@ -463,3 +463,60 @@ struct VelaTrend: View {
     }
     .background(VelaColor.bgBase)
 }
+
+// MARK: - Auffälliger Wert
+
+/// Auffällige Abweichung vom persönlichen Normalbereich (Ø ± 1 Standardabweichung der letzten 30 Tage, DESIGN.md §4).
+/// Dreifach codiert: Farbe (gut = Tide, ungünstig = Ember) + Pfeil + Wort.
+struct VelaDeviation: Equatable {
+    enum Direction: Equatable { case above, below }
+
+    let direction: Direction
+    let isGood: Bool
+
+    var color: Color { isGood ? VelaColor.stateHighText : VelaColor.stateLowText }
+    var tint: Color { isGood ? VelaColor.stateHighTint : VelaColor.stateLowTint }
+    var arrow: VelaIconName { direction == .above ? .arrowUp : .arrowDown }
+    /// Kurzform für Karten und Zeilen.
+    var shortText: String { direction == .above ? "über Normal" : "unter Normal" }
+    var accessibilityText: String {
+        (isGood ? "Auffällig gut, " : "Auffällig, ") + (direction == .above ? "über" : "unter") + " deinem Normalbereich"
+    }
+
+    /// Bewertet `value` gegen die früheren Werte (mind. 5). `higherIsBetter == nil`: jede Abweichung ist ungünstig.
+    static func evaluate(_ value: Double?, history: [Double], higherIsBetter: Bool?) -> VelaDeviation? {
+        guard let value, history.count >= 5 else { return nil }
+        let recent = Array(history.suffix(30))
+        let mean = Statistics.mean(recent)
+        let spread = Statistics.standardDeviation(recent)
+        guard spread > 0 else { return nil }
+        if value > mean + spread {
+            return VelaDeviation(direction: .above, isGood: higherIsBetter == true)
+        }
+        if value < mean - spread {
+            return VelaDeviation(direction: .below, isGood: higherIsBetter == false)
+        }
+        return nil
+    }
+}
+
+/// Kleine Marke neben einem Wert: Pfeil + optional „über/unter Normal“ auf Tint.
+struct VelaDeviationBadge: View {
+    let deviation: VelaDeviation
+    var showsText = true
+
+    var body: some View {
+        HStack(spacing: 3) {
+            VelaIcon(name: deviation.arrow, size: 14)
+            if showsText {
+                Text(deviation.shortText).font(Font.custom(VelaFontName.medium, size: 11, relativeTo: .caption2))
+            }
+        }
+        .foregroundStyle(deviation.color)
+        .padding(.horizontal, showsText ? 7 : 4)
+        .frame(height: 20)
+        .background(deviation.tint, in: Capsule())
+        .accessibilityElement()
+        .accessibilityLabel(deviation.accessibilityText)
+    }
+}

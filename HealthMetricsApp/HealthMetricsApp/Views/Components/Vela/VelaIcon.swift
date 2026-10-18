@@ -4,7 +4,7 @@ import SwiftUI
 /// (bei 20 pt: 1,75), runde Enden und Ecken, keine Füllung – Ausnahmen Play, Pause, Stopp. Icons übernehmen die
 /// Textfarbe (`foregroundStyle`) und sind farbig nur, wenn sie eine Metrik benennen.
 enum VelaIconName: String, CaseIterable, Identifiable {
-    case today, pulse, strength, bowl, calendar, trends, orbit, heart, sleep, strain, route, goal, timer, temp, breath, settings, info, chevronRight, chevronLeft, close, add, minus, check, share, lock, warning, offline, search, barcode, camera, mic, more, play, pause, stop
+    case arrowUp, arrowDown, today, pulse, strength, bowl, calendar, trends, orbit, heart, sleep, strain, route, goal, timer, temp, breath, settings, info, chevronRight, chevronLeft, close, add, minus, check, share, lock, warning, offline, search, barcode, camera, mic, more, play, pause, stop
 
     var id: String { rawValue }
 
@@ -28,6 +28,18 @@ struct VelaIconShape: Shape {
         func S(_ s: CGSize) -> CGSize { CGSize(width: s.width * scale, height: s.height * scale) }
         var p = Path()
         switch name {
+        case .arrowUp:
+            p.move(to: P(12, 19))
+            p.addLine(to: P(12, 5.5))
+            p.move(to: P(6.5, 11))
+            p.addLine(to: P(12, 5.5))
+            p.addLine(to: P(17.5, 11))
+        case .arrowDown:
+            p.move(to: P(12, 5))
+            p.addLine(to: P(12, 18.5))
+            p.move(to: P(6.5, 13))
+            p.addLine(to: P(12, 18.5))
+            p.addLine(to: P(17.5, 13))
         case .today:
             p.move(to: P(3, 17.5))
             p.addLine(to: P(21, 17.5))
