@@ -68,6 +68,8 @@ struct VelaDetailSeries {
     var state: ((Double) -> (text: String, color: Color)?)?
     /// Höher = besser? (Farbe des Deltas); `nil` = neutral.
     var higherIsBetter: Bool?
+    /// Gestrichelte Bezugslinie in Balken (z. B. Ø-Schlafbedarf).
+    var referenceLine: Double?
 
     func text(_ value: Double) -> String {
         format?(value) ?? VelaFormat.decimal(value, decimals)
@@ -87,7 +89,7 @@ struct VelaDetailSeries {
 
 // MARK: - Seite
 
-struct VelaDetailPage<Sections: View>: View {
+struct VelaDetailPage<Sections: View, DayContent: View>: View {
     let title: String
     let parentTitle: String
     /// Schlüssel für den gemerkten Zeitraum.
@@ -98,6 +100,8 @@ struct VelaDetailPage<Sections: View>: View {
     var infoValues: [InfoValue] = []
     let series: VelaDetailSeries
     let onClose: () -> Void
+    /// Eigener Inhalt für „Tag“/„Nacht“ statt Readout + Diagramm (z. B. Schlafphasen).
+    let dayContent: (() -> DayContent)?
     let sections: () -> Sections
 
     @Environment(\.askAyri) private var askAyri
@@ -107,7 +111,7 @@ struct VelaDetailPage<Sections: View>: View {
 
     init(title: String, parentTitle: String, rangeKey: String, nightly: Bool = false, askTopic: AskTopic? = nil,
          info: MetricInfo? = nil, infoValues: [InfoValue] = [], series: VelaDetailSeries, onClose: @escaping () -> Void,
-         @ViewBuilder sections: @escaping () -> Sections) {
+         dayContent: (() -> DayContent)?, @ViewBuilder sections: @escaping () -> Sections) {
         self.title = title
         self.parentTitle = parentTitle
         self.rangeKey = rangeKey
@@ -117,9 +121,11 @@ struct VelaDetailPage<Sections: View>: View {
         self.infoValues = infoValues
         self.series = series
         self.onClose = onClose
+        self.dayContent = dayContent
         self.sections = sections
         let stored = VelaRange.stored(rangeKey)
-        _range = State(initialValue: stored == .day && series.dayPoints == nil ? .week : stored)
+        let hasDay = series.dayPoints != nil || dayContent != nil
+        _range = State(initialValue: stored == .day && !hasDay ? .week : stored)
     }
 
     private var ayriAction: (() -> Void)? {
@@ -128,7 +134,7 @@ struct VelaDetailPage<Sections: View>: View {
     }
 
     private var ranges: [VelaRange] {
-        series.dayPoints == nil ? [.week, .month, .year] : VelaRange.allCases
+        series.dayPoints == nil && dayContent == nil ? [.week, .month, .year] : VelaRange.allCases
     }
 
     var body: some View {
@@ -148,12 +154,17 @@ struct VelaDetailPage<Sections: View>: View {
                         .foregroundStyle(VelaColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     VelaSegmented(items: ranges, selection: rangeBinding, title: { $0.label(nightly: nightly) })
-                    readout(chart)
-                        .frame(minHeight: 100, alignment: .topLeading)
-                    chartView(chart)
-                        .id(range)
-                        .transition(.opacity)
-                    if let band = series.normalBand, series.targetBand == nil {
+                    if range == .day, let dayContent {
+                        dayContent()
+                            .transition(.opacity)
+                    } else {
+                        readout(chart)
+                            .frame(minHeight: 100, alignment: .topLeading)
+                        chartView(chart)
+                            .id(range)
+                            .transition(.opacity)
+                    }
+                    if range != .day || dayContent == nil, let band = series.normalBand, series.targetBand == nil {
                         HStack(spacing: VelaSpace.s2) {
                             RoundedRectangle(cornerRadius: 2).fill(VelaColor.normalBand)
                                 .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(VelaColor.normalBandEdge, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
@@ -322,7 +333,7 @@ struct VelaDetailPage<Sections: View>: View {
                 points: chart.points, domain: series.domain, color: series.color,
                 targetBand: series.targetBand ?? series.normalBand,
                 targetColor: series.targetBand == nil ? VelaColor.accentRecovery : series.color,
-                xLabels: chart.labels, selection: $selection, height: 180,
+                xLabels: chart.labels, referenceLine: series.referenceLine, selection: $selection, height: 180,
                 accessibilitySummary: summary, valueText: series.text
             )
         } else {
@@ -368,6 +379,16 @@ struct VelaDetailPage<Sections: View>: View {
 
     private static func monthCaption(_ date: Date) -> String {
         date.formatted(.dateTime.month(.abbreviated).year().locale(germanLocale))
+    }
+}
+
+extension VelaDetailPage where DayContent == EmptyView {
+    init(title: String, parentTitle: String, rangeKey: String, nightly: Bool = false, askTopic: AskTopic? = nil,
+         info: MetricInfo? = nil, infoValues: [InfoValue] = [], series: VelaDetailSeries, onClose: @escaping () -> Void,
+         @ViewBuilder sections: @escaping () -> Sections) {
+        self.init(title: title, parentTitle: parentTitle, rangeKey: rangeKey, nightly: nightly, askTopic: askTopic,
+                  info: info, infoValues: infoValues, series: series, onClose: onClose,
+                  dayContent: nil, sections: sections)
     }
 }
 
