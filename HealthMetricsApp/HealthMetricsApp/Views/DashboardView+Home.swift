@@ -459,6 +459,8 @@ extension DashboardView {
                 journalDays: journalDays(weekStart: start),
                 onPlanWeek: nil
             )
+        case .vital(let key):
+            VitalDetailView(metric: key, recoveryHistory: dataStore.recoveryHistory, parentTitle: tab.title, onClose: close)
         case .checkIn:
             CheckInFlowView(store: checkInStore, onClose: close)
         case .journal:

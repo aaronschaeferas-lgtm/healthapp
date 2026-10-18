@@ -189,9 +189,11 @@ private final class BodyAgeMemo {
 // MARK: - Vitalwerte
 
 /// Vitalwerte als Liste (Wert, Sparkline der letzten 14 Nächte, Normalbereich). Auffällig = Ember-Punkt + Ember-Text,
-/// nur wenn die Abweichung für diesen Wert ungünstig ist. Tippen → Vitalwert-Detail.
+/// nur wenn die Abweichung für diesen Wert ungünstig ist. Tippen → Vitalwert-Detail (als Seite über `onOpen`,
+/// sonst als Vollbild).
 struct BodyVitalsSection: View {
     let recoveryHistory: [RecoveryMetrics]
+    var onOpen: ((VitalzeichenCard.TrendMetricKey) -> Void)?
 
     @State private var selected: VitalzeichenCard.TrendMetricKey?
 
@@ -230,8 +232,11 @@ struct BodyVitalsSection: View {
             VelaSectionTitle(title: judged.isEmpty ? "Vitalwerte" : "Vitalwerte · \(normal) von \(judged.count) im Normalbereich")
             VStack(spacing: 0) {
                 ForEach(Array(all.enumerated()), id: \.element.id) { index, row in
-                    Button { selected = row.key } label: { rowView(row) }
+                    Button {
+                        if let onOpen { onOpen(row.key) } else { selected = row.key }
+                    } label: { rowView(row) }
                         .buttonStyle(VelaRowButtonStyle())
+                        .cardFrame("body/screen-vital-" + row.key.rawValue)
                     if index < all.count - 1 { VelaListDivider() }
                 }
             }

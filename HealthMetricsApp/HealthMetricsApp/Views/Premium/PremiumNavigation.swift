@@ -17,6 +17,8 @@ enum PremiumScreen: Identifiable, Equatable {
     /// Vela: Archiv der Wochenrückblicke (Tab Körper) und der Rückblick einer früheren Woche (Wochenbeginn).
     case reviewArchive
     case reviewWeek(Date)
+    /// Vela: Vitalwert-Detail (aus der Vitalwerte-Liste im Tab Körper).
+    case vital(VitalzeichenCard.TrendMetricKey)
 
     var id: String {
         switch self {
@@ -35,6 +37,7 @@ enum PremiumScreen: Identifiable, Equatable {
         case .goal(let id): return "goal-" + id.uuidString
         case .reviewArchive: return "review-archive"
         case .reviewWeek(let start): return "review-" + WeeklyReview.weekKey(for: start)
+        case .vital(let key): return "vital-" + key.rawValue
         }
     }
 }

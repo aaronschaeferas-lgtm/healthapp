@@ -122,7 +122,7 @@ extension DashboardView {
             BodyAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
                 .cardFrame("body/screen-age")
         case "vital":
-            BodyVitalsSection(recoveryHistory: dataStore.recoveryHistory)
+            BodyVitalsSection(recoveryHistory: dataStore.recoveryHistory, onOpen: { openScreen(.vital($0)) })
                 .padding(.top, VelaSpace.s3)
         case "koerperdaten":
             BodyDataSection(

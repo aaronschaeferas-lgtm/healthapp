@@ -70,6 +70,8 @@ struct VelaDetailSeries {
     var higherIsBetter: Bool?
     /// Gestrichelte Bezugslinie in Balken (z. B. Ø-Schlafbedarf).
     var referenceLine: Double?
+    /// Eigener Normalbereich statt Ø ± 1 SD der letzten 60 Tage (Vitalwerte: letzte 30 Nächte).
+    var customNormalBand: ClosedRange<Double>?
 
     func text(_ value: Double) -> String {
         format?(value) ?? VelaFormat.decimal(value, decimals)
@@ -78,6 +80,7 @@ struct VelaDetailSeries {
     /// Persönlicher Normalbereich aus den letzten 60 Tagen.
     var normalBand: ClosedRange<Double>? {
         guard showsNormalBand else { return nil }
+        if let customNormalBand { return customNormalBand }
         let values = daily.suffix(60).compactMap(\.value)
         guard values.count >= 7 else { return nil }
         let mean = Statistics.mean(values)
