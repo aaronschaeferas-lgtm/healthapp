@@ -543,21 +543,59 @@ private struct VelaChartDescriptor: AXChartDescriptorRepresentable {
         @State private var lineSelection: Int?
         @State private var barSelection: Int?
 
-        private let hrv: [VelaChartPoint] = (0..<30).map { index in
-            let value: Double? = (12...14).contains(index) ? nil : 64 + 6 * sin(Double(index) / 3) + Double(index) * 0.15
-            return VelaChartPoint(id: index, date: Date().addingTimeInterval(Double(index - 29) * 86_400), value: value)
+        private let hrv: [VelaChartPoint] = Demo.makeHRV()
+        private let strain: [VelaChartPoint] = Demo.makeStrain()
+        private let weekLabels: [VelaAxisLabel] = Demo.makeWeekLabels()
+
+        private static func makeHRV() -> [VelaChartPoint] {
+            var points: [VelaChartPoint] = []
+            for index in 0..<30 {
+                let day = Double(index)
+                let wave: Double = 6 * sin(day / 3)
+                let trend: Double = day * 0.15
+                let value: Double? = (12...14).contains(index) ? nil : 64 + wave + trend
+                let date = Date().addingTimeInterval(Double(index - 29) * 86_400)
+                points.append(VelaChartPoint(id: index, date: date, value: value))
+            }
+            return points
         }
-        private let strain: [VelaChartPoint] = [9.8, 12.6, 5.1, 14.2, 10.3, 0, 13.4].enumerated().map { index, value in
-            VelaChartPoint(id: index, date: Date().addingTimeInterval(Double(index - 6) * 86_400), value: value == 0 ? nil : value,
-                           label: value == 0 ? "Ruhe" : nil)
+
+        private static func makeStrain() -> [VelaChartPoint] {
+            let values: [Double] = [9.8, 12.6, 5.1, 14.2, 10.3, 0, 13.4]
+            var points: [VelaChartPoint] = []
+            for (index, raw) in values.enumerated() {
+                let date = Date().addingTimeInterval(Double(index - 6) * 86_400)
+                let value: Double? = raw == 0 ? nil : raw
+                let label: String? = raw == 0 ? "Ruhe" : nil
+                points.append(VelaChartPoint(id: index, date: date, value: value, label: label))
+            }
+            return points
+        }
+
+        private static func makeWeekLabels() -> [VelaAxisLabel] {
+            let names: [String] = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+            var labels: [VelaAxisLabel] = []
+            for (index, name) in names.enumerated() {
+                labels.append(VelaAxisLabel(index: index, text: name))
+            }
+            return labels
+        }
+
+        private var lineValue: Double {
+            if let selected = lineSelection, let value = hrv[selected].value { return value }
+            return hrv.last?.value ?? 0
+        }
+
+        private var barValue: Double {
+            if let selected = barSelection, let value = strain[selected].value { return value }
+            return strain.last?.value ?? 0
         }
 
         var body: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: VelaSpace.s8) {
                     VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                        let shown = lineSelection.flatMap { hrv[$0].value } ?? hrv.last?.value ?? 0
-                        VelaReadout(caption: lineSelection == nil ? "Heute" : "Ausgewählt", value: VelaChartMath.format(shown),
+                        VelaReadout(caption: lineSelection == nil ? "Heute" : "Ausgewählt", value: VelaChartMath.format(lineValue),
                                     unit: "ms HRV", status: "Über Normalbereich", statusColor: VelaColor.stateHighText, size: .medium)
                         VelaLineChart(points: hrv, normalBand: 60...68,
                                       xLabels: [VelaAxisLabel(index: 0, text: "19.9."), VelaAxisLabel(index: 10, text: "29.9."),
@@ -565,11 +603,10 @@ private struct VelaChartDescriptor: AXChartDescriptorRepresentable {
                                       selection: $lineSelection, accessibilitySummary: "HRV 30 Tage, 58 bis 72 ms, steigend")
                     }
                     VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                        let shown = barSelection.flatMap { strain[$0].value } ?? strain.last?.value ?? 0
-                        VelaReadout(caption: "Diese Woche · Ø 9,1", value: VelaChartMath.format(shown), unit: "Belastung",
+                        VelaReadout(caption: "Diese Woche · Ø 9,1", value: VelaChartMath.format(barValue), unit: "Belastung",
                                     status: "im Zielbereich", size: .medium)
                         VelaBarChart(points: strain, domain: 0...21, color: VelaColor.accentStrain, targetBand: 12...15,
-                                     xLabels: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].enumerated().map { VelaAxisLabel(index: $0.offset, text: $0.element) },
+                                     xLabels: weekLabels,
                                      selection: $barSelection, accessibilitySummary: "Belastung diese Woche, Durchschnitt 9,1")
                     }
                 }

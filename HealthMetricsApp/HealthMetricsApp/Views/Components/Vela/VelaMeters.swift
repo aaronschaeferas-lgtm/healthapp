@@ -370,6 +370,25 @@ struct VelaScaleStrip: View {
     }
 }
 
+/// Beispieldaten der Vorschau in einfachen Einzelschritten (schnelle Typprüfung).
+private func previewHeatWeeks() -> [[VelaHeatDay]] {
+    var weeks: [[VelaHeatDay]] = []
+    for week in 0..<3 {
+        var days: [VelaHeatDay] = []
+        for day in 0..<7 {
+            let offset = Double(week * 7 + day) * 86_400
+            let level = (week + day) % 5
+            let missed = week == 1 && day == 4
+            let today = week == 2 && day == 3
+            let future = week == 2 && day > 3
+            days.append(VelaHeatDay(date: Date().addingTimeInterval(offset), level: level,
+                                    missedPlanned: missed, isToday: today, isFuture: future))
+        }
+        weeks.append(days)
+    }
+    return weeks
+}
+
 #Preview("Meter & Co.") {
     ScrollView {
         VStack(alignment: .leading, spacing: VelaSpace.s6) {
@@ -399,12 +418,7 @@ struct VelaScaleStrip: View {
                 VelaScaleMarker(value: 27.4, label: "AyriAge 27,4", color: VelaColor.accentRecovery),
                 VelaScaleMarker(value: 32, label: "Kalenderalter 32", color: VelaColor.stateMid)
             ], accessibilityText: "AyriAge 27,4, Kalenderalter 32")
-            VelaCalendarHeatmap(weeks: (0..<3).map { week in
-                (0..<7).map { day in
-                    VelaHeatDay(date: Date().addingTimeInterval(Double(week * 7 + day) * 86_400), level: (week + day) % 5,
-                                missedPlanned: week == 1 && day == 4, isToday: week == 2 && day == 3, isFuture: week == 2 && day > 3)
-                }
-            }, weekLabels: ["7.9.", "14.9.", "21.9."])
+            VelaCalendarHeatmap(weeks: previewHeatWeeks(), weekLabels: ["7.9.", "14.9.", "21.9."])
         }
         .padding(VelaLayout.margin)
     }
