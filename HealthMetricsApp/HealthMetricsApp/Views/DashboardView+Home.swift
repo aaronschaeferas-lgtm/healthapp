@@ -433,7 +433,7 @@ extension DashboardView {
         case .strain:
             StrainDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
         case .stress:
-            StressDetailScreen(dataStore: dataStore, onClose: close)
+            StressDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
         case .review:
             WeeklyReviewScreen(
                 review: makeReview(),

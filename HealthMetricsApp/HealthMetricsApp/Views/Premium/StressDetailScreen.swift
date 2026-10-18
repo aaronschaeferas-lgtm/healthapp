@@ -1,70 +1,151 @@
 import SwiftUI
 
-/// Unterseite "Stress" (Briefing 6.4, neu): aktueller Wert auf der Skala 0–3, Verlauf heute in
-/// Viertelstunden (Workouts hinterlegt und nicht gewertet), Verteilung auf die vier Stufen und die Woche.
-/// Wie der Wert entsteht, erklärt das ⓘ oben rechts. Bewusst ohne Atemübung.
+/// Vela · Seite „Stress“ (Skala 0–3): „Tag“ als Streifen aus Halbstunden-Abschnitten ab 06:00 in Ember-Stufen
+/// (Training gestrichelt, nicht gewertet) mit Scrubbing über den Readout; Woche bis Jahr als Tagesschnitt. Darunter
+/// Einordnung, Verteilung als Strich-Meter und der stressigste Wochentag.
 struct StressDetailScreen: View {
     @ObservedObject var dataStore: HealthKitDataStore
+    var parentTitle = "Körper"
     let onClose: () -> Void
 
-    @State private var range: DetailRange = .day
+    @State private var stripSelection: Int?
 
     private var today: StressDay? { dataStore.todayStress }
 
     var body: some View {
-        PremiumFocusScaffold(glow: .stress, onClose: onClose) {
-            DetailHeader(title: "Stress", range: $range, info: .stress, infoValues: infoValues, onBack: onClose)
-        } sections: {
-            let color = AppPalette.lilac
-            FocusSection("Heute", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
-                    hero.fadeUp(0)
-                    timelineCard.fadeUp(1)
-                }
-            }
-            FocusSection("Verteilung", color: color) { distributionCard.fadeUp(2) }
-            FocusSection("Woche", color: color) {
-                VStack(spacing: 16) {
-                    weekCard.fadeUp(3)
-                    AskTopicChip(topic: .stress).fadeUp(4)
+        VelaDetailPage(
+            title: "Stress", parentTitle: parentTitle, rangeKey: "stress", askTopic: .stress,
+            info: .stress, infoValues: infoValues, series: series, onClose: onClose,
+            dayContent: { dayContent }
+        ) {
+            Text(heroSentence)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            distributionSection
+            if let insight = weekdayInsight {
+                VelaDetailSection("Wochentage") {
+                    Text(.init(insight))
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(VelaSpace.s4)
                 }
             }
         }
     }
 
-    // MARK: - Hero
+    private var series: VelaDetailSeries {
+        VelaDetailSeries(
+            daily: dataStore.stressHistory.map { VelaDailyValue(date: $0.date, value: $0.average) },
+            domain: 0...3,
+            color: VelaColor.accentStrain,
+            unit: "/ 3",
+            decimals: 1,
+            state: { value in
+                let level = StressLevel(value: value)
+                return (text: level.label, color: Self.levelColor(level))
+            },
+            higherIsBetter: false
+        )
+    }
+
+    /// Ember-Stufung: Ruhe neutral, dann leicht → hoch wärmer.
+    static func levelColor(_ level: StressLevel) -> Color {
+        switch level {
+        case .calm: return VelaColor.textSecondary
+        case .low: return VelaColor.stateLowText.opacity(0.75)
+        case .medium: return VelaColor.stateLowText
+        case .high: return VelaColor.accentStrain
+        }
+    }
+
+    static func levelFill(_ level: StressLevel) -> Color {
+        VelaColor.stressLevels[level.rawValue]
+    }
+
+    // MARK: - Tag
 
     private var isLive: Bool {
         guard let latest = today?.latest else { return false }
         return Date().timeIntervalSince(latest.at) <= 60 * 60
     }
 
-    private var weekAverage: Double? {
-        let values = dataStore.stressHistory.suffix(7).compactMap(\.average)
-        return values.isEmpty ? nil : Statistics.mean(values)
+    /// Halbstunden-Abschnitte ab 06:00 (je zwei 15-min-Werte zusammengefasst; die Berechnung bleibt unverändert).
+    private var halfHours: [StressHalfHour] {
+        guard let today else { return [] }
+        let quarters = today.buckets(until: Date())
+        var result: [StressHalfHour] = []
+        var index = 0
+        while index < quarters.count {
+            let pair = Array(quarters[index..<min(index + 2, quarters.count)])
+            let start = pair[0].start
+            let end = start.addingTimeInterval(StressDay.bucketSeconds * 2)
+            let values = pair.compactMap { $0.value }
+            let workout = today.workouts.contains { $0.start < end && $0.end > start }
+            result.append(StressHalfHour(start: start, value: values.isEmpty ? nil : Statistics.mean(values), workout: workout))
+            index += 2
+        }
+        return result
     }
 
-    private var hero: some View {
-        let value = range == .day ? today?.latest?.value : weekAverage
+    private var dayContent: some View {
+        let parts = halfHours
+        let selected = stripSelection.flatMap { parts.indices.contains($0) ? parts[$0] : nil }
+        let value = selected?.value ?? (selected == nil ? today?.latest?.value : nil)
         let level = value.map { StressLevel(value: $0) }
-        let prefix = range == .week ? "Ø Woche" : (isLive ? "Jetzt" : "Zuletzt")
-        return DetailHero(
-            fraction: value.map { $0 / 3 },
-            color: AppPalette.lilac,
-            status: level.map { "\(prefix) · \($0.label)" } ?? "Keine Daten",
-            statusColor: level?.color ?? AppPalette.lilac,
-            showsPulse: range == .day && isLive,
-            value: value,
-            decimals: 1,
-            caption: heroCaption,
-            sentence: heroSentence
-        )
-    }
+        let caption: String
+        if let selected {
+            caption = "\(PremiumFormat.time(selected.start))–\(PremiumFormat.time(selected.start.addingTimeInterval(1800)))"
+        } else {
+            caption = isLive ? "Jetzt" : "Zuletzt"
+        }
+        return VStack(alignment: .leading, spacing: VelaSpace.s4) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(caption).font(VelaFont.labelRegular).monospacedDigit().foregroundStyle(VelaColor.textSecondary)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(value.map { VelaFormat.decimal($0, 1) } ?? "– –")
+                        .font(VelaFont.displayL)
+                        .monospacedDigit()
+                        .tracking(VelaFont.tracking(forSize: 64))
+                        .foregroundStyle(value == nil ? VelaColor.textTertiary : VelaColor.textPrimary)
+                        .contentTransition(.numericText())
+                    if value != nil {
+                        Text("/ 3").font(VelaFont.bodyL).foregroundStyle(VelaColor.textSecondary)
+                    }
+                }
+                HStack(spacing: VelaSpace.s3) {
+                    if let level {
+                        Text(level.label).font(VelaFont.label).foregroundStyle(Self.levelColor(level))
+                    } else if selected?.workout == true {
+                        Text("Training – nicht gewertet").font(VelaFont.label).foregroundStyle(VelaColor.textTertiary)
+                    } else if selected != nil {
+                        Text("nicht gewertet").font(VelaFont.label).foregroundStyle(VelaColor.textTertiary)
+                    }
+                    if let average = today?.average, selected == nil {
+                        Text("Ø heute \(VelaFormat.decimal(average, 1))")
+                            .font(VelaFont.labelRegular)
+                            .monospacedDigit()
+                            .foregroundStyle(VelaColor.textTertiary)
+                    }
+                }
+            }
+            .frame(minHeight: 100, alignment: .topLeading)
+            .animation(.easeInOut(duration: VelaMotion.fast), value: stripSelection)
+            .accessibilityElement(children: .combine)
 
-    private var heroCaption: String {
-        if range == .week { return "Skala 0 – 3 · Ø 7 Tage" }
-        guard let average = today?.average else { return "Skala 0 – 3" }
-        return "Skala 0 – 3 · Ø heute \(PremiumFormat.fix(average))"
+            if parts.contains(where: { $0.value != nil }) {
+                StressStrip(parts: parts, selection: $stripSelection)
+                Text("Während des Trainings wird Stress nicht gewertet – dein Puls steigt dort aus gutem Grund. Ebenso Zeiten, in denen du viel gehst.")
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Ab 06:00 erscheint hier dein Verlauf – sobald Pulswerte in Ruhe vorliegen.")
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
+            }
+        }
     }
 
     private static func partOfDay(_ date: Date) -> String {
@@ -79,7 +160,7 @@ struct StressDetailScreen: View {
 
     private var heroSentence: String {
         guard let today, let latest = today.latest else {
-            return "Noch keine Stresswerte – dafür braucht es Pulswerte in Ruhe, ohne Bewegung oder Workout."
+            return "Noch keine Stresswerte – dafür braucht es Pulswerte in Ruhe, ohne Bewegung oder Training."
         }
         let part = Self.partOfDay(Date())
         let level = StressLevel(value: latest.value)
@@ -98,86 +179,30 @@ struct StressDetailScreen: View {
         return sentence
     }
 
-    // MARK: - Verlauf heute
-
-    private var timelineCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Verlauf heute", trailing: "06:00 – jetzt")
-            if let today, !today.dayValues.isEmpty {
-                StressTimelineChart(day: today, end: Date())
-                    .frame(height: 170)
-                Text("Während des Workouts wird Stress nicht gewertet – dein Puls steigt dort aus gutem Grund. Ebenso Zeiten, in denen du viel gehst.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("Ab 06:00 erscheint hier dein Verlauf – sobald Pulswerte in Ruhe vorliegen.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-            }
-        }
-        .playfulCard()
-    }
-
     // MARK: - Verteilung
 
-    private var distributionCard: some View {
+    private var distributionSection: some View {
         let distribution = today?.distribution ?? [:]
-        return VStack(alignment: .leading, spacing: 16) {
-            CardHeader(title: "Verteilung heute")
+        return VelaDetailSection("Verteilung heute") {
             if distribution.isEmpty {
                 Text("Noch keine gewerteten Zeiten heute.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .padding(VelaSpace.s4)
             } else {
-                StackedBar(segments: StressLevel.allCases.map { (fraction: distribution[$0] ?? 0, color: $0.color) }, labels: StressLevel.allCases.map(\.label))
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], alignment: .leading, spacing: 12) {
-                    ForEach(StressLevel.allCases) { level in
-                        HStack(spacing: 8) {
-                            Circle().fill(level.color).frame(width: 8, height: 8)
-                            Text(level.label)
-                                .font(AppPalette.font(14.5))
-                                .foregroundStyle(AppPalette.textSecondary)
-                            Spacer()
-                            Text("\(Int(((distribution[level] ?? 0) * 100).rounded())) %")
-                                .font(AppPalette.font(14.5, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                                .monospacedDigit()
-                        }
+                VStack(spacing: VelaSpace.s4) {
+                    ForEach(StressLevel.allCases.reversed()) { level in
+                        let share = distribution[level] ?? 0
+                        VelaMeterRow(title: level.label, value: share * 100, goal: 100,
+                                     valueText: "\(Int((share * 100).rounded())) %", goalText: "100 %",
+                                     ticks: 30, color: Self.levelFill(level))
                     }
                 }
+                .padding(VelaSpace.s4)
             }
         }
-        .playfulCard()
     }
 
-    // MARK: - Woche
-
-    private var weekCard: some View {
-        let days = Array(dataStore.stressHistory.suffix(7))
-        let columns = days.enumerated().map { index, day in
-            ChartColumn(
-                id: index,
-                value: day.average,
-                color: index == days.count - 1 ? AppPalette.lilac : AppPalette.lilac.opacity(0.45),
-                label: PremiumFormat.weekdayShort(day.date),
-                isHighlighted: index == days.count - 1,
-                tooltipTitle: "\(PremiumFormat.weekdayLong(day.date)), \(PremiumFormat.dayMonth(day.date))",
-                tooltipValue: day.average.map { "Ø \(PremiumFormat.fix($0)) · \(StressLevel(value: $0).label)" }
-            )
-        }
-        return VStack(alignment: .leading, spacing: 16) {
-            CardHeader(title: "Diese Woche", trailing: weekAverage.map { "Ø \(PremiumFormat.fix($0))" })
-            ColumnChart(columns: columns, maxValue: 3, height: 120, spacing: 18)
-            if let insight = weekdayInsight {
-                InsightBox(text: insight, color: AppPalette.lilac, systemImage: "info.circle")
-            }
-        }
-        .playfulCard()
-    }
-
-    /// Stressigster Wochentag aus den letzten vier Wochen (je Wochentag mindestens zwei Werte).
     private var weekdayInsight: String? {
         let calendar = Calendar.current
         var byWeekday: [Int: [Double]] = [:]
@@ -194,106 +219,105 @@ struct StressDetailScreen: View {
             return "Deine Wochentage sind ähnlich stressig – kein Tag sticht heraus."
         }
         let names = [1: "Sonntage", 2: "Montage", 3: "Dienstage", 4: "Mittwoche", 5: "Donnerstage", 6: "Freitage", 7: "Samstage"]
-        return "**\(names[top.key] ?? "Einzelne Tage")** sind bei dir die stressigsten Tage – im Schnitt **\(PremiumFormat.signed(diff, decimals: 1))** über dem Wochenmittel."
+        return "**\(names[top.key] ?? "Einzelne Tage")** sind bei dir die stressigsten Tage – im Schnitt **\(VelaFormat.signed(diff, 1))** über dem Wochenmittel."
     }
 
     /// Eigene Werte für die Erklärung (ⓘ).
     private var infoValues: [InfoValue] {
         guard let today, let average = today.average else { return [] }
         return [
-            InfoValue(label: "Ø heute", value: "\(PremiumFormat.fix(average)) · \(StressLevel(value: average).label)"),
+            InfoValue(label: "Ø heute", value: "\(VelaFormat.decimal(average, 1)) · \(StressLevel(value: average).label)"),
         ]
     }
 }
 
-/// Säulen je Viertelstunde von 06:00 bis jetzt, nach Stufe eingefärbt; Workouts als hinterlegter Bereich.
-struct StressTimelineChart: View {
-    let day: StressDay
-    let end: Date
 
-    @State private var scrub: Double?
+/// Halbstunde des Stress-Verlaufs.
+private struct StressHalfHour {
+    let start: Date
+    let value: Double?
+    let workout: Bool
+}
 
-    private var buckets: [(start: Date, value: Double?)] { day.buckets(until: end) }
+/// Streifen aus Halbstunden-Abschnitten: Stufe als Ember-Ton, Training gestrichelt, nicht gewertet als Strich auf der
+/// Basis. Finger auflegen und ziehen wählt einen Abschnitt (Haptik je Abschnitt), Loslassen springt nach 1,5 s zurück.
+private struct StressStrip: View {
+    let parts: [StressHalfHour]
+    @Binding var selection: Int?
+
+    @State private var releaseToken = 0
 
     var body: some View {
-        let buckets = self.buckets
-        let selected = scrubIndex(scrub, count: buckets.count)
-        return Canvas { context, size in
-            guard let first = buckets.first?.start else { return }
-            let axisHeight: CGFloat = 22
-            let chartHeight = size.height - axisHeight
-            let span = max(end.timeIntervalSince(first), StressDay.bucketSeconds)
-            let slot = size.width / CGFloat(max(buckets.count, 1))
-            let barWidth = max(2, slot * 0.72)
-
-            func x(_ date: Date) -> CGFloat {
-                size.width * CGFloat(date.timeIntervalSince(first) / span)
-            }
-
-            for workout in day.workouts where workout.end > first && workout.start < end {
-                let startX = max(0, x(workout.start))
-                let endX = min(size.width, x(workout.end))
-                guard endX > startX else { continue }
-                let rect = CGRect(x: startX, y: 0, width: endX - startX, height: chartHeight)
-                context.fill(Path(rect), with: .color(AppPalette.accentCoral.opacity(0.07)))
-                context.draw(
-                    Text("WORKOUT").font(AppPalette.font(9.5, .bold)).foregroundStyle(AppPalette.accentCoral),
-                    at: CGPoint(x: min(max(startX + 30, 30), size.width - 30), y: 8)
-                )
-            }
-
-            if let selected {
-                let rect = CGRect(x: CGFloat(selected) * slot, y: 0, width: slot, height: chartHeight)
-                context.fill(Path(roundedRect: rect, cornerRadius: min(4, slot / 2)), with: .color(Color.white.opacity(0.08)))
-            }
-
-            for (index, bucket) in buckets.enumerated() {
-                guard let value = bucket.value else { continue }
-                let height = max(4, chartHeight * 0.86 * CGFloat(value / 3))
-                let rect = CGRect(x: CGFloat(index) * slot + (slot - barWidth) / 2, y: chartHeight - height, width: barWidth, height: height)
-                let color = StressLevel(value: value).color
-                let opacity = selected == nil || selected == index ? 0.85 : 0.3
-                context.fill(Path(roundedRect: rect, cornerRadius: min(4, barWidth / 2)), with: .color(color.opacity(opacity)))
-            }
-
-            // Achse: volle gerade Stunden, am Ende "jetzt".
-            let calendar = Calendar.current
-            var labelDate = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: first) ?? first
-            while labelDate < end.addingTimeInterval(-50 * 60) {
-                let labelX = x(labelDate)
-                if labelX < size.width - 50 {
-                    context.draw(
-                        Text(PremiumFormat.time(labelDate)).font(AppPalette.font(11)).foregroundStyle(AppPalette.textMuted),
-                        at: CGPoint(x: max(labelX, 16), y: size.height - 8)
-                    )
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            GeometryReader { proxy in
+                let count = max(parts.count, 1)
+                let slot = proxy.size.width / CGFloat(count)
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(parts.indices, id: \.self) { index in
+                        tile(parts[index], selected: selection == index)
+                            .frame(width: max(slot - 2, 1))
+                            .frame(width: slot)
+                    }
                 }
-                labelDate = labelDate.addingTimeInterval(2 * 3600)
-            }
-            context.draw(
-                Text("jetzt").font(AppPalette.font(11)).foregroundStyle(AppPalette.textMuted),
-                at: CGPoint(x: size.width - 14, y: size.height - 8)
-            )
-        }
-        .growY()
-        .chartScrub($scrub)
-        .overlay {
-            if let selected, buckets.indices.contains(selected) {
-                TooltipLayer(
-                    anchor: (Double(selected) + 0.5) / Double(buckets.count),
-                    title: "\(PremiumFormat.time(buckets[selected].start)) – \(PremiumFormat.time(buckets[selected].start.addingTimeInterval(StressDay.bucketSeconds)))",
-                    lines: [tooltipLine(for: buckets[selected])]
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            releaseToken += 1
+                            let index = min(max(Int(drag.location.x / slot), 0), count - 1)
+                            if index != selection {
+                                selection = index
+                                VelaHaptic.scrubTick.play()
+                            }
+                        }
+                        .onEnded { _ in
+                            releaseToken += 1
+                            let token = releaseToken
+                            Task { @MainActor in
+                                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                                if token == releaseToken { selection = nil }
+                            }
+                        }
                 )
             }
+            .frame(height: 56)
+            HStack {
+                Text("06:00")
+                Spacer()
+                if parts.count > 8 { Text(PremiumFormat.time(parts[parts.count / 2].start)) }
+                Spacer()
+                Text("jetzt")
+            }
+            .font(VelaFont.micro)
+            .foregroundStyle(VelaColor.textTertiary)
         }
-        .appHaptic(.selection, trigger: selected)
+        .accessibilityElement()
+        .accessibilityLabel(accessibilityText)
     }
 
-    private func tooltipLine(for bucket: (start: Date, value: Double?)) -> TooltipLine {
-        if let value = bucket.value {
-            let level = StressLevel(value: value)
-            return TooltipLine(text: "\(PremiumFormat.fix(value)) · \(level.label)", color: level.color)
+    @ViewBuilder
+    private func tile(_ part: StressHalfHour, selected: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.xs, style: .continuous)
+        if let value = part.value {
+            shape
+                .fill(StressDetailScreen.levelFill(StressLevel(value: value)))
+                .overlay(shape.strokeBorder(selected ? VelaColor.textPrimary : .clear, lineWidth: 1.5))
+                .frame(height: 56)
+        } else if part.workout {
+            shape
+                .strokeBorder(VelaColor.dataNeutral, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .overlay(shape.strokeBorder(selected ? VelaColor.textPrimary : .clear, lineWidth: 1.5))
+                .frame(height: 56)
+        } else {
+            Rectangle()
+                .fill(selected ? VelaColor.textPrimary : VelaColor.dataNeutral)
+                .frame(height: 2)
         }
-        let inWorkout = day.workouts.contains { $0.start < bucket.start.addingTimeInterval(StressDay.bucketSeconds) && $0.end > bucket.start }
-        return TooltipLine(text: inWorkout ? "Workout – nicht gewertet" : "nicht gewertet", color: AppPalette.textMuted)
+    }
+
+    private var accessibilityText: String {
+        let rated = parts.compactMap(\.value)
+        guard let high = rated.max() else { return "Stress heute, noch keine Werte" }
+        return "Stress heute in Halbstunden, höchste Stufe \(StressLevel(value: high).label), \(parts.filter(\.workout).count) Abschnitte Training"
     }
 }
