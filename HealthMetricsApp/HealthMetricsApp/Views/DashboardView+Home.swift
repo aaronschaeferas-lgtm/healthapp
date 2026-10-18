@@ -441,7 +441,8 @@ extension DashboardView {
                 onSetFocus: setWeekFocus,
                 onClose: close,
                 journalDays: journalDaysInReviewWeek,
-                onPlanWeek: weekPlans.needsPlanning(now: now) == nil ? nil : planWeekAfterReview
+                onPlanWeek: weekPlans.needsPlanning(now: now) == nil ? nil : planWeekAfterReview,
+                parentTitle: tab.title
             )
         case .reviewArchive:
             WeeklyReviewArchiveScreen(
@@ -457,7 +458,8 @@ extension DashboardView {
                 onSetFocus: setWeekFocus,
                 onClose: { withAnimation(PremiumMotion.pop) { screen = .reviewArchive } },
                 journalDays: journalDays(weekStart: start),
-                onPlanWeek: nil
+                onPlanWeek: nil,
+                parentTitle: "Frühere Wochen"
             )
         case .vital(let key):
             VitalDetailView(metric: key, recoveryHistory: dataStore.recoveryHistory, parentTitle: tab.title, onClose: close)

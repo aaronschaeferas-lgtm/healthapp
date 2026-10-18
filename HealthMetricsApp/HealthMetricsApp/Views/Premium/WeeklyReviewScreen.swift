@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Unterseite "Wochenrückblick" (Briefing 6.5): Einstieg mit Headline, vier Kennzahlen gegen die Vorwoche,
-/// Belastung & Erholung, Training, Schlaf-Regelmäßigkeit, Höhepunkte, Check-in-Tags und ein Fokus für die
-/// nächste Woche. Alle Werte kommen aus `WeeklyReview`.
+/// Vela · Seite „Wochenrückblick“ in Kapiteln: Einstieg (Woche, Titel, Satz), Körper (Erholung/Belastung/Schlaf Ø
+/// gegen die Vorwoche, Stress, Belastung & Erholung je Tag), Training (Einheiten als Segmente, Arten), Plan (Wochenplan,
+/// Journal, Check-in-Tags), Schlaf (Schlafenszeiten mit Streuung), Höhepunkte und Fokus nächste Woche; unten
+/// „Nächste Woche planen“. Alle Werte kommen aus `WeeklyReview`.
 struct WeeklyReviewScreen: View {
     let review: WeeklyReview
     @ObservedObject var preferences: PremiumPreferences
@@ -12,466 +13,639 @@ struct WeeklyReviewScreen: View {
     var journalDays: Int = 0
     /// Woche noch nicht geplant → am Ende direkt "Nächste Woche planen" (ein Sonntagsablauf statt zwei).
     var onPlanWeek: (() -> Void)? = nil
+    var parentTitle = "Körper"
+
+    @Environment(\.askAyri) private var askAyri
+
+    private var ayriAction: (() -> Void)? {
+        guard let action = askAyri else { return nil }
+        let text = "Wochenrückblick KW \(review.weekNumber): " + review.headline + " " + review.summary
+        return { action(.briefing(text)) }
+    }
 
     var body: some View {
-        PremiumFocusScaffold(glow: .review, onClose: onClose) {
-            DetailHeader(title: "Wochenrückblick", dateText: PremiumFormat.headerDate(review.weekEnd), onBack: onClose)
-        } sections: {
-            let color = AppPalette.fillSuccess
-            FocusSection("Überblick", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
-                    intro.fadeUp(0)
-                    metricsGrid.fadeUp(1)
+        VStack(spacing: 0) {
+            VelaCompactHeader(
+                title: "Wochenrückblick", showsTitle: false, backTitle: parentTitle, onBack: onClose,
+                onAyri: ayriAction, showsDivider: false
+            )
+            ScrollView {
+                VStack(alignment: .leading, spacing: VelaSpace.s6) {
+                    intro
+                    divider
+                    bodyChapter
+                    divider
+                    trainingChapter
+                    planChapter
+                    sleepChapter
+                    highlightsCard
+                    focusChapter
                 }
+                .padding(.horizontal, VelaLayout.margin)
+                .padding(.bottom, VelaSpace.s10)
             }
-            FocusSection("Belastung", color: color) { strainRecoveryCard.fadeUp(2) }
-            FocusSection("Training", color: color) { trainingCard.fadeUp(3) }
-            FocusSection("Schlaf", color: color) { bedtimeCard.fadeUp(4) }
-            FocusSection("Höhepunkte", color: color) { highlightsCard.fadeUp(5) }
-            if !review.checkInTags.isEmpty || journalDays > 0 {
-                FocusSection("Check-ins", color: color) { checkInCard.fadeUp(6) }
-            }
-            FocusSection("Fokus", color: AppPalette.accentBlue) { focusCard.fadeUp(6) }
+            .scrollIndicators(.hidden)
         }
+        .background(VelaColor.bgBase.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let onPlanWeek {
+                Button("Nächste Woche planen", action: onPlanWeek)
+                    .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.top, VelaSpace.s3)
+                    .padding(.bottom, VelaSpace.s2)
+                    .background(VelaColor.bgBase.ignoresSafeArea())
+            }
+        }
+    }
+
+    private var divider: some View {
+        Rectangle().fill(VelaColor.borderDefault).frame(height: 1)
     }
 
     // MARK: - Einstieg
 
     private var intro: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(
-                text: "KW \(review.weekNumber) · \(PremiumFormat.dayMonth(review.weekStart)) – \(PremiumFormat.dayMonth(review.weekEnd))",
-                color: AppPalette.fillSuccess, size: 11
-            )
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            Text("Woche \(review.weekNumber) · " + Self.rangeText(review.weekStart, review.weekEnd))
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+            Text("Wochenrückblick")
+                .font(VelaFont.titleL)
+                .tracking(VelaFont.tracking(forSize: 30))
+                .foregroundStyle(VelaColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             Text(review.headline)
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, VelaSpace.s3)
             Text(review.summary)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(4)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 8)
     }
 
-    // MARK: - Kennzahlen
+    // MARK: - Körper
 
-    private var metricsGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-            comparisonTile(
-                label: "Erholung Ø", value: review.recoveryAverage.map { "\(Int($0.rounded())) %" },
-                color: AppPalette.fillSuccess,
-                change: difference(review.recoveryAverage, review.previousRecoveryAverage).map { ($0, "\(PremiumFormat.signed($0)) zur Vorwoche", $0 >= 0) }
-            )
-            comparisonTile(
-                label: "Schlaf Ø", value: review.sleepAverage.map { PremiumFormat.duration($0) + " h" },
-                color: AppPalette.accentBlue,
-                change: difference(review.sleepAverage, review.previousSleepAverage).map { diff in
-                    let text = (diff >= 0 ? "+" : "−") + PremiumFormat.duration(abs(diff)) + " zur Vorwoche"
-                    return (diff, text, diff >= 0)
+    private var strainAverage: Double? {
+        let values = review.days.compactMap(\.strain)
+        return values.isEmpty ? nil : Statistics.mean(values)
+    }
+
+    private var bodyChapter: some View {
+        VStack(alignment: .leading, spacing: VelaSpace.s5) {
+            HStack(alignment: .top, spacing: VelaSpace.s3) {
+                statColumn(
+                    label: "Erholung Ø",
+                    value: review.recoveryAverage.map { VelaFormat.integer($0) },
+                    delta: Self.difference(review.recoveryAverage, review.previousRecoveryAverage),
+                    deltaText: { VelaFormat.integer(abs($0)) }, higherIsBetter: true
+                )
+                statColumn(
+                    label: "Belastung Ø",
+                    value: strainAverage.map { VelaFormat.decimal($0, 1) },
+                    delta: Self.difference(strainAverage, review.previousStrainAverage),
+                    deltaText: { VelaFormat.decimal(abs($0), 1) }, higherIsBetter: nil
+                )
+                statColumn(
+                    label: "Schlaf Ø",
+                    value: review.sleepAverage.map { PremiumFormat.duration($0) },
+                    delta: Self.difference(review.sleepAverage, review.previousSleepAverage),
+                    deltaText: { PremiumFormat.duration(abs($0)) }, higherIsBetter: true,
+                    threshold: 10 * 60
+                )
+            }
+            if let stress = review.stressAverage {
+                stressLine(stress)
+            }
+            if review.days.contains(where: { $0.strain != nil || $0.recovery != nil }) {
+                VStack(alignment: .leading, spacing: VelaSpace.s3) {
+                    HStack {
+                        Text("Belastung & Erholung").font(VelaFont.label).foregroundStyle(VelaColor.textPrimary)
+                        Spacer()
+                        legendItem("Belastung", color: VelaColor.accentStrain)
+                        legendItem("Erholung", color: VelaColor.accentRecovery)
+                    }
+                    WeeklyStrainRecoveryBars(days: review.days)
+                    if let insight = review.strainRecoveryInsight {
+                        Text(insight)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-            )
-            comparisonTile(
-                label: "Belastung Σ", value: review.strainSum.map { PremiumFormat.fix($0) },
-                color: AppPalette.accentCoral,
-                change: percentChange(review.strainSum, review.previousStrainSum).map { ($0, "\(PremiumFormat.signed($0)) % zur Vorwoche", $0 >= 0) }
-            )
-            comparisonTile(
-                label: "Stress Ø", value: review.stressAverage.map { PremiumFormat.fix($0) },
-                color: AppPalette.lilac,
-                change: difference(review.stressAverage, review.previousStressAverage).map { ($0, "\(PremiumFormat.signed($0, decimals: 1)) zur Vorwoche", $0 <= 0) }
-            )
+            }
         }
     }
 
-    private func difference(_ current: Double?, _ previous: Double?) -> Double? {
-        guard let current, let previous else { return nil }
-        return current - previous
-    }
-
-    private func percentChange(_ current: Double?, _ previous: Double?) -> Double? {
-        guard let current, let previous, previous > 0 else { return nil }
-        return (current - previous) / previous * 100
-    }
-
-    /// `change`: (Differenz, Text, ist gut?) – gut = grün, schlecht = gold (bei Stress ist weniger gut).
-    private func comparisonTile(label: String, value: String?, color: Color, change: (Double, String, Bool)?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            PremiumLabel(text: label, size: 10)
-            Text(value ?? "–")
-                .font(AppPalette.number(26, .bold))
-                .foregroundStyle(color)
+    /// Spalte „Wert + Delta“: Pfeil + Zahl; Tide, wenn die Richtung günstig ist, Ember, wenn ungünstig, sonst neutral.
+    private func statColumn(label: String, value: String?, delta: Double?, deltaText: (Double) -> String,
+                            higherIsBetter: Bool?, threshold: Double = 0.5) -> some View {
+        let color: Color
+        let line: String
+        if let delta {
+            if abs(delta) < threshold {
+                color = VelaColor.textTertiary
+                line = "± normal"
+            } else {
+                line = (delta > 0 ? "↑ " : "↓ ") + deltaText(delta)
+                if let higherIsBetter {
+                    color = (delta > 0) == higherIsBetter ? VelaColor.stateHighText : VelaColor.stateLowText
+                } else {
+                    color = VelaColor.textSecondary
+                }
+            }
+        } else {
+            color = VelaColor.textTertiary
+            line = "Keine Vorwoche"
+        }
+        return VStack(alignment: .leading, spacing: VelaSpace.s1) {
+            Text(label)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+                .lineLimit(1)
+            Text(value ?? "– –")
+                .font(VelaFont.displayS)
                 .monospacedDigit()
+                .foregroundStyle(value == nil ? VelaColor.textTertiary : VelaColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            if let change {
-                HStack(alignment: .top, spacing: 4) {
-                    Image(systemName: change.0 >= 0 ? "arrow.up" : "arrow.down")
-                        .font(.system(size: 10, weight: .bold))
-                        .padding(.top, 2)
-                    Text(change.1)
-                        .font(AppPalette.font(12, .bold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .foregroundStyle(change.2 ? AppPalette.fillSuccess : AppPalette.gold)
-            } else {
-                Text("Keine Vorwoche")
-                    .font(AppPalette.font(12, .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-        .subTile(padding: 16)
-    }
-
-    // MARK: - Belastung & Erholung
-
-    private var strainRecoveryCard: some View {
-        let pairs = review.days.enumerated().map { index, day in
-            DualColumnChart.Pair(
-                id: index, first: day.strain, second: day.recovery,
-                label: PremiumFormat.weekdayShort(day.date), isHighlighted: true,
-                tooltipTitle: "\(PremiumFormat.weekdayLong(day.date)), \(PremiumFormat.dayMonth(day.date))",
-                firstText: "Belastung \(day.strain.map { PremiumFormat.fix($0) } ?? "–")",
-                secondText: "Erholung \(day.recovery.map { "\(Int($0.rounded())) %" } ?? "–")"
-            )
-        }
-        return VStack(alignment: .leading, spacing: 16) {
-            CardHeader(title: "Belastung & Erholung")
-            DualColumnChart(pairs: pairs, firstMax: 21, secondMax: 100, firstColor: AppPalette.accentCoral.opacity(0.8), secondColor: AppPalette.fillSuccess.opacity(0.8))
-            ChartLegend(items: [("Belastung", AppPalette.accentCoral), ("Erholung", AppPalette.fillSuccess)])
-            if let insight = review.strainRecoveryInsight {
-                InsightBox(text: insight, color: AppPalette.fillSuccess)
-            }
-        }
-        .playfulCard()
-    }
-
-    // MARK: - Training
-
-    private var trainingCard: some View {
-        let reached = review.trainingDone >= review.trainingGoal
-        let progress = review.trainingGoal > 0 ? Double(review.trainingDone) / Double(review.trainingGoal) : 0
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 16) {
-                ZStack {
-                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 8)
-                    Circle()
-                        .trim(from: 0, to: CGFloat(min(progress, 1)))
-                        .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(review.trainingDone)/\(review.trainingGoal)")
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                }
-                .frame(width: 60, height: 60)
-                VStack(alignment: .leading, spacing: 4) {
-                    PremiumLabel(text: reached ? "Wochenziel erreicht" : "Wochenziel", color: reached ? AppPalette.fillSuccess : AppPalette.textSecondary)
-                    Text("\(PremiumFormat.duration(Double(review.trainingMinutes) * 60)) h Training")
-                        .font(AppPalette.font(22, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                }
-            }
-            // Wochenplan (Teil 10): wie viele der geplanten Einheiten wirklich stattfanden.
-            if let plan = WeekPlanStorage.load(weekStart: review.weekStart), plan.adoptedAt != nil, !plan.activeSessions.isEmpty {
-                let planned = plan.activeSessions
-                let done = planned.filter { $0.status == .done }.count
-                HStack(spacing: 10) {
-                    Image(systemName: "calendar.badge.checkmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppPalette.lilac)
-                        .frame(width: 36, height: 36)
-                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    Text("Plan eingehalten: \(done) von \(planned.count) Einheiten")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Spacer(minLength: 0)
-                }
-            }
-            ForEach(review.trainingByType) { share in
-                HStack(spacing: 14) {
-                    Image(systemName: share.type.systemImage)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(share.type.color)
-                        .frame(width: 36, height: 36)
-                        .background(share.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    Text(share.type.label)
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Text("· \(share.count)×")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textMuted)
-                    Spacer()
-                    Text(PremiumFormat.duration(Double(share.minutes) * 60) + " h")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .monospacedDigit()
-                }
-            }
-        }
-        .playfulCard()
-    }
-
-    // MARK: - Schlaf-Regelmäßigkeit
-
-    private var bedtimeCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            CardHeader(title: "Schlaf-Regelmäßigkeit", trailing: review.bedtimeSpreadMinutes.map { "Bettzeit ± \($0) Min." })
-            if review.days.contains(where: { $0.bedtimeHours != nil }), let median = review.bedtimeMedian {
-                BedtimeDotsChart(days: review.days, median: median)
-            } else {
-                Text("Für diese Woche liegen keine Bettzeiten vor.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-            }
-        }
-        .playfulCard()
-    }
-
-    // MARK: - Höhepunkte
-
-    private var highlightsCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Höhepunkte")
-            HStack(spacing: 8) {
-                highlight(label: "Erholt", day: review.mostRecovered, value: review.mostRecovered?.recovery.map { "\(Int($0.rounded())) %" }, color: AppPalette.fillSuccess)
-                highlight(label: "Härtester", day: review.hardest, value: review.hardest?.strain.map { PremiumFormat.fix($0) }, color: AppPalette.accentCoral)
-                highlight(label: "Ruhigster", day: review.calmest, value: review.calmest?.stress.map { "Stress \(PremiumFormat.fix($0))" }, color: AppPalette.lilac)
-            }
-        }
-        .playfulCard()
-    }
-
-    private func highlight(label: String, day: WeeklyReview.Day?, value: String?, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            PremiumLabel(text: label, size: 9.5)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(day.map { PremiumFormat.weekdayLong($0.date) } ?? "–")
-                .font(AppPalette.font(15.5, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-            Text(value ?? "–")
-                .font(AppPalette.font(13.5, .bold))
+            Text(line)
+                .font(VelaFont.labelRegular)
+                .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .subTile(padding: 12)
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Check-ins
+    private func stressLine(_ stress: Double) -> some View {
+        let delta = Self.difference(stress, review.previousStressAverage)
+        let deltaText: String
+        let color: Color
+        if let delta, abs(delta) >= 0.05 {
+            deltaText = (delta > 0 ? "↑ " : "↓ ") + VelaFormat.decimal(abs(delta), 1) + " zur Vorwoche"
+            color = delta > 0 ? VelaColor.stateLowText : VelaColor.stateHighText
+        } else {
+            deltaText = delta == nil ? "" : "± wie Vorwoche"
+            color = VelaColor.textTertiary
+        }
+        return HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s2) {
+            Text("Stress Ø").font(VelaFont.bodyM).foregroundStyle(VelaColor.textSecondary)
+            Text(VelaFormat.decimal(stress, 1) + " / 3")
+                .font(VelaFont.bodyM)
+                .monospacedDigit()
+                .foregroundStyle(VelaColor.textPrimary)
+            Text(StressLevel(value: stress).label).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textTertiary)
+            Spacer(minLength: VelaSpace.s2)
+            Text(deltaText).font(VelaFont.labelRegular).monospacedDigit().foregroundStyle(color)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
-    private var checkInCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Aus deinen Check-ins", trailing: "\(review.checkInDays) von 7 Tagen")
-            ForEach(review.checkInTags) { tag in
-                HStack(spacing: 10) {
-                    Text(tag.tag)
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 8)
-                    HStack(spacing: 4) {
-                        ForEach(0..<7, id: \.self) { index in
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(index < tag.count ? tagColor(tag.tag) : Color.white.opacity(0.07))
-                                .frame(width: 10, height: 10)
-                        }
-                    }
-                    Text("\(tag.count)×")
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .frame(width: 28, alignment: .trailing)
+    private func legendItem(_ title: String, color: Color) -> some View {
+        HStack(spacing: VelaSpace.s1) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 8, height: 8)
+            Text(title).font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
+        }
+    }
+
+    // MARK: - Training
+
+    private var trainingChapter: some View {
+        let goal = max(review.trainingGoal, 1)
+        return VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Training").font(VelaFont.bodyL).foregroundStyle(VelaColor.textSecondary)
+                Spacer()
+                Text("\(review.trainingDone) von \(review.trainingGoal)")
+                    .font(VelaFont.bodyL)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.textPrimary)
+                Text("· " + PremiumFormat.duration(Double(review.trainingMinutes) * 60) + " h")
+                    .font(VelaFont.bodyL)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.textTertiary)
+            }
+            .accessibilityElement(children: .combine)
+            HStack(spacing: VelaSpace.s1) {
+                ForEach(0..<goal, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: VelaRadius.xs, style: .continuous)
+                        .fill(index < review.trainingDone ? VelaColor.accentRecovery : VelaColor.bgPressed)
+                        .frame(height: 8)
                 }
             }
-            if journalDays > 0 {
-                HStack(spacing: 10) {
-                    Image(systemName: "book.closed")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppPalette.age)
-                    Text("Journal: \(journalDays) von 7 Tagen")
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Spacer()
+            .accessibilityHidden(true)
+            if review.trainingDone > review.trainingGoal {
+                Text("\(review.trainingDone - review.trainingGoal) mehr als geplant")
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.stateHighText)
+            }
+            if !review.trainingByType.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(review.trainingByType.enumerated()), id: \.element.id) { index, share in
+                        HStack(spacing: VelaSpace.s3) {
+                            Text(share.type.label).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
+                            Text("\(share.count)×").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textTertiary)
+                            Spacer(minLength: VelaSpace.s2)
+                            Text(PremiumFormat.duration(Double(share.minutes) * 60) + " h")
+                                .font(VelaFont.bodyM)
+                                .monospacedDigit()
+                                .foregroundStyle(VelaColor.textPrimary)
+                        }
+                        .padding(.horizontal, VelaSpace.s4)
+                        .frame(minHeight: 48)
+                        .accessibilityElement(children: .combine)
+                        if index < review.trainingByType.count - 1 { VelaListDivider() }
+                    }
                 }
-                .padding(.top, 2)
+                .velaSurface()
+                .padding(.top, VelaSpace.s2)
             }
         }
-        .playfulCard()
+    }
+
+    // MARK: - Plan
+
+    private var planProgress: (done: Int, planned: Int)? {
+        guard let plan = WeekPlanStorage.load(weekStart: review.weekStart), plan.adoptedAt != nil, !plan.activeSessions.isEmpty else {
+            return nil
+        }
+        let planned = plan.activeSessions
+        return (done: planned.filter { $0.status == .done }.count, planned: planned.count)
+    }
+
+    @ViewBuilder
+    private var planChapter: some View {
+        let progress = planProgress
+        if progress != nil || journalDays > 0 || !review.checkInTags.isEmpty {
+            VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                VelaSectionTitle(title: "Plan & Check-ins", trailing: review.checkInDays > 0 ? "Check-in \(review.checkInDays) von 7" : nil)
+                VStack(spacing: 0) {
+                    if let progress {
+                        planRow("Wochenplan eingehalten", value: "\(progress.done) von \(progress.planned)")
+                        if journalDays > 0 || !review.checkInTags.isEmpty { VelaListDivider() }
+                    }
+                    if journalDays > 0 {
+                        planRow("Journal", value: "\(journalDays) von 7 Tagen")
+                        if !review.checkInTags.isEmpty { VelaListDivider() }
+                    }
+                    ForEach(Array(review.checkInTags.enumerated()), id: \.element.id) { index, tag in
+                        tagRow(tag)
+                        if index < review.checkInTags.count - 1 { VelaListDivider() }
+                    }
+                }
+                .velaSurface()
+            }
+        }
+    }
+
+    private func planRow(_ title: String, value: String) -> some View {
+        HStack(spacing: VelaSpace.s3) {
+            Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
+            Spacer(minLength: VelaSpace.s2)
+            Text(value).font(VelaFont.bodyM).monospacedDigit().foregroundStyle(VelaColor.textPrimary)
+        }
+        .padding(.horizontal, VelaSpace.s4)
+        .frame(minHeight: 52)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tagRow(_ tag: WeeklyReview.TagCount) -> some View {
+        let color = tagColor(tag.tag)
+        return HStack(spacing: VelaSpace.s3) {
+            Text(tag.tag)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: VelaSpace.s2)
+            HStack(spacing: 3) {
+                ForEach(0..<7, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(index < tag.count ? color : VelaColor.bgPressed)
+                        .frame(width: 8, height: 8)
+                }
+            }
+            .accessibilityHidden(true)
+            Text("\(tag.count)×")
+                .font(VelaFont.bodyM)
+                .monospacedDigit()
+                .foregroundStyle(VelaColor.textPrimary)
+                .frame(width: 28, alignment: .trailing)
+        }
+        .padding(.horizontal, VelaSpace.s4)
+        .frame(minHeight: 48)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(tag.tag), \(tag.count) von 7 Tagen")
     }
 
     private func tagColor(_ tag: String) -> Color {
         switch CheckInOptions.polarity(of: tag) {
-        case .positive: return AppPalette.fillSuccess
-        case .negative: return AppPalette.gold
-        case .strongNegative: return AppPalette.accentRed
-        case .neutral: return AppPalette.accentBlue
+        case .positive: return VelaColor.accentRecovery
+        case .negative: return VelaColor.stateMid
+        case .strongNegative: return VelaColor.accentStrain
+        case .neutral: return VelaColor.dataNeutral
+        }
+    }
+
+    // MARK: - Schlaf
+
+    private var sleepChapter: some View {
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Schlafenszeiten").font(VelaFont.bodyL).foregroundStyle(VelaColor.textSecondary)
+                Spacer()
+                if let spread = review.bedtimeSpreadMinutes {
+                    Text("Streuung ± \(spread) min")
+                        .font(VelaFont.bodyM)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.textSecondary)
+                }
+            }
+            if review.days.contains(where: { $0.bedtimeHours != nil }), let median = review.bedtimeMedian {
+                WeeklyBedtimeChart(days: review.days, median: median)
+            } else {
+                Text("Für diese Woche liegen keine Schlafenszeiten vor.")
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textTertiary)
+            }
+        }
+    }
+
+    // MARK: - Höhepunkte
+
+    private struct Highlight: Identifiable {
+        let id: String
+        let label: String
+        let text: String
+    }
+
+    private var highlights: [Highlight] {
+        var result: [Highlight] = []
+        if let day = review.mostRecovered, let value = day.recovery {
+            result.append(Highlight(id: "rec", label: "Erholtester Tag", text: PremiumFormat.weekdayLong(day.date) + " · " + VelaFormat.integer(value)))
+        }
+        if let day = review.hardest, let value = day.strain {
+            result.append(Highlight(id: "strain", label: "Härtester Tag", text: PremiumFormat.weekdayLong(day.date) + " · " + VelaFormat.decimal(value, 1)))
+        }
+        if let day = review.calmest, let value = day.stress {
+            result.append(Highlight(id: "calm", label: "Ruhigster Tag", text: PremiumFormat.weekdayLong(day.date) + " · Stress " + VelaFormat.decimal(value, 1)))
+        }
+        return result
+    }
+
+    @ViewBuilder
+    private var highlightsCard: some View {
+        let list = highlights
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(list.enumerated()), id: \.element.id) { index, item in
+                    HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s4) {
+                        Text(item.label)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.stateHighText)
+                            .frame(width: 112, alignment: .leading)
+                        Text(item.text)
+                            .font(VelaFont.bodyL)
+                            .monospacedDigit()
+                            .foregroundStyle(VelaColor.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, VelaSpace.s5)
+                    .frame(minHeight: 56)
+                    .accessibilityElement(children: .combine)
+                    if index < list.count - 1 {
+                        Rectangle().fill(VelaColor.borderSubtle).frame(height: 1).padding(.leading, VelaSpace.s5)
+                    }
+                }
+            }
+            .background(VelaColor.stateHighTint, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
     }
 
     // MARK: - Fokus
 
-    private var focusCard: some View {
+    private var focusChapter: some View {
         let isSet = preferences.activeWeekFocus() == review.focus.title
-        return VStack(alignment: .leading, spacing: 14) {
-            PremiumLabel(text: "Fokus für nächste Woche", color: AppPalette.accentBlue, size: 11)
-            Text(review.focus.title)
-                .font(AppPalette.headline(22, .bold))
-                .pulseHeadline(22)
-                .foregroundStyle(AppPalette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(review.focus.reason)
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: VelaSpace.s4) {
+            HStack(alignment: .top, spacing: VelaSpace.s3) {
+                VelaIcon(name: .orbit, size: 20)
+                    .foregroundStyle(VelaColor.accentRecovery)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+                (Text("Fokus nächste Woche: ").foregroundColor(VelaColor.textPrimary)
+                    + Text(review.focus.title + ". ").foregroundColor(VelaColor.textPrimary)
+                    + Text(review.focus.reason).foregroundColor(VelaColor.textSecondary))
+                    .font(VelaFont.bodyL)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button(action: onSetFocus) {
-                HStack(spacing: 8) {
-                    if isSet {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .bold))
-                    }
+                HStack(spacing: VelaSpace.s2) {
+                    if isSet { VelaIcon(name: .check, size: 16) }
                     Text(isSet ? "Als Wochenfokus gesetzt" : "Als Wochenfokus setzen")
-                        .font(AppPalette.font(16, .bold))
                 }
-                .foregroundStyle(AppPalette.bgApp)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(AppPalette.textPrimary.opacity(isSet ? 0.75 : 1), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
-            .padding(.top, 4)
-            if let onPlanWeek {
-                Button(action: onPlanWeek) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "calendar.badge.plus")
-                            .font(.system(size: 14, weight: .bold))
-                        Text("Nächste Woche planen")
-                            .font(AppPalette.font(16, .bold))
-                    }
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-                }
-                .buttonStyle(PlayfulPressStyle())
-            }
+            .buttonStyle(VelaButtonStyle(.secondary, size: .medium))
+            .padding(.leading, 32)
         }
-        .padding(22)
-        .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.16), lineWidth: 1))
+    }
+
+    // MARK: - Hilfen
+
+    private static func difference(_ current: Double?, _ previous: Double?) -> Double? {
+        guard let current, let previous else { return nil }
+        return current - previous
+    }
+
+    private static var germanLocale: Locale { Locale(identifier: "de_DE") }
+
+    /// „12.–18. Oktober“ bzw. „29. September – 5. Oktober“.
+    static func rangeText(_ start: Date, _ end: Date) -> String {
+        let calendar = Calendar.current
+        let startDay = calendar.component(.day, from: start)
+        let endText = end.formatted(.dateTime.day().month(.wide).locale(germanLocale))
+        if calendar.component(.month, from: start) == calendar.component(.month, from: end) {
+            return "\(startDay).–" + endText
+        }
+        return start.formatted(.dateTime.day().month(.wide).locale(germanLocale)) + " – " + endText
     }
 }
 
-/// Bettzeit je Nacht als Punkt auf einer Zeitachse; Zielfenster (Median ± 30 Min.) gestrichelt hinterlegt,
-/// Punkte darin blau, außerhalb gold.
-private struct BedtimeDotsChart: View {
+// MARK: - Belastung & Erholung je Tag
+
+/// Je Tag zwei schmale Balken: Belastung (Ember, 0–21) und Erholung (Tide, 0–100), darunter der Wochentag.
+private struct WeeklyStrainRecoveryBars: View {
+    let days: [WeeklyReview.Day]
+
+    private let height: CGFloat = 72
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: VelaSpace.s2) {
+            ForEach(days) { day in
+                VStack(spacing: VelaSpace.s1) {
+                    HStack(alignment: .bottom, spacing: 3) {
+                        bar(fraction: day.strain.map { $0 / 21 }, color: VelaColor.accentStrain)
+                        bar(fraction: day.recovery.map { $0 / 100 }, color: VelaColor.accentRecovery)
+                    }
+                    .frame(height: height, alignment: .bottom)
+                    Text(WeekPlan.weekdayShort(day.date))
+                        .font(VelaFont.micro)
+                        .foregroundStyle(VelaColor.textTertiary)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(accessibility(day))
+            }
+        }
+    }
+
+    private func bar(fraction: Double?, color: Color) -> some View {
+        let value = min(max(fraction ?? 0, 0), 1)
+        return RoundedRectangle(cornerRadius: 2, style: .continuous)
+            .fill(fraction == nil ? VelaColor.bgPressed : color)
+            .frame(width: 8, height: fraction == nil ? 2 : max(height * CGFloat(value), 2))
+    }
+
+    private func accessibility(_ day: WeeklyReview.Day) -> String {
+        let strain = day.strain.map { "Belastung " + VelaFormat.decimal($0, 1) } ?? "Belastung keine Daten"
+        let recovery = day.recovery.map { "Erholung " + VelaFormat.integer($0) } ?? "Erholung keine Daten"
+        return PremiumFormat.weekdayLong(day.date) + ", " + strain + ", " + recovery
+    }
+}
+
+// MARK: - Schlafenszeiten
+
+/// Schlafenszeit je Nacht als Punkt auf der Zeitachse (senkrecht nach Wochentag versetzt); das Fenster Median ± 30 min
+/// ist gestrichelt hinterlegt. Punkte darin hell, außerhalb Ember. Streichen zeigt Tag und Uhrzeit.
+private struct WeeklyBedtimeChart: View {
     let days: [WeeklyReview.Day]
     let median: Double
 
-    /// Antippen/Wischen (senkrecht über die Tage) zeigt die genaue Bettzeit der Zeile.
-    @State private var scrub: Double?
-    private var selected: Int? { scrubIndex(scrub, count: days.count) }
+    @State private var selected: Int?
+
+    private let plotHeight: CGFloat = 112
 
     private var axis: ClosedRange<Double> {
         let values = days.compactMap(\.bedtimeHours) + [median - 0.5, median + 0.5]
-        let lower = ((values.min() ?? median) * 2).rounded(.down) / 2 - 0.25
-        let upper = ((values.max() ?? median) * 2).rounded(.up) / 2 + 0.25
-        return lower...max(upper, lower + 2)
+        let lower = (values.min() ?? median).rounded(.down)
+        let upper = (values.max() ?? median).rounded(.up)
+        return lower...max(upper, lower + 3)
+    }
+
+    private var tickHours: [Double] {
+        let range = axis
+        let count = Int(range.upperBound - range.lowerBound)
+        return (0...count).map { range.lowerBound + Double($0) }
     }
 
     var body: some View {
-        let axis = self.axis
+        let range = axis
         let window = (median - 0.5)...(median + 0.5)
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            Text(caption)
+                .font(VelaFont.labelRegular)
+                .monospacedDigit()
+                .foregroundStyle(selected == nil ? VelaColor.textTertiary : VelaColor.textPrimary)
+                .animation(.easeInOut(duration: VelaMotion.fast), value: selected)
             GeometryReader { proxy in
-                let labelWidth: CGFloat = 36
-                let width = proxy.size.width - labelWidth
-                let rowHeight: CGFloat = 28
-                let x: (Double) -> CGFloat = { hours in
-                    labelWidth + width * CGFloat((hours - axis.lowerBound) / (axis.upperBound - axis.lowerBound))
-                }
-                ZStack(alignment: .topLeading) {
-                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
-                        .fill(AppPalette.accentBlue.opacity(0.06))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
-                                .strokeBorder(AppPalette.accentBlue.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        )
-                        .frame(width: x(window.upperBound) - x(window.lowerBound), height: rowHeight * CGFloat(days.count))
-                        .offset(x: x(window.lowerBound))
-                    ForEach(days.indices, id: \.self) { index in
-                        row(index: index, rowHeight: rowHeight, width: width, labelWidth: labelWidth, window: window, x: x)
-                    }
-                }
+                let inset: CGFloat = VelaSpace.s3
+                let width = proxy.size.width - inset * 2
+                plot(range: range, window: window, width: width, inset: inset)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { value in select(at: value.location.x, range: range, width: width, inset: inset) }
+                            .onEnded { _ in
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    withAnimation(VelaMotion.standard) { selected = nil }
+                                }
+                            }
+                    )
             }
-            .frame(height: 28 * CGFloat(days.count))
-            .chartScrub($scrub, axis: .vertical)
-            .appHaptic(.selection, trigger: selected)
-            .animation(.easeOut(duration: 0.18), value: selected)
-
+            .frame(height: plotHeight)
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+            .sensoryFeedback(.selection, trigger: selected)
             HStack {
-                Text(WeeklyReview.clockText(axis.lowerBound))
-                Spacer()
-                Text(WeeklyReview.clockText((axis.lowerBound + axis.upperBound) / 2))
-                Spacer()
-                Text(WeeklyReview.clockText(axis.upperBound))
+                ForEach(Array(tickHours.enumerated()), id: \.offset) { index, hour in
+                    if index > 0 { Spacer(minLength: 0) }
+                    Text(WeeklyReview.clockText(hour))
+                        .font(VelaFont.micro)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.textTertiary)
+                }
             }
-            .font(AppPalette.font(11.5))
-            .foregroundStyle(AppPalette.textMuted)
-            .padding(.leading, 36)
+            .padding(.horizontal, VelaSpace.s1)
+            .accessibilityHidden(true)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary)
     }
 
-    private func row(index: Int, rowHeight: CGFloat, width: CGFloat, labelWidth: CGFloat, window: ClosedRange<Double>, x: (Double) -> CGFloat) -> some View {
-        let day = days[index]
-        let isSelected = selected == index
-        let isDimmed = selected != nil && !isSelected
-        return ZStack(alignment: .leading) {
-            Text(PremiumFormat.weekdayShort(day.date))
-                .font(AppPalette.font(12.5, isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? AppPalette.textPrimary : AppPalette.textMuted)
-            Rectangle()
-                .fill(Color.white.opacity(0.06))
-                .frame(width: width, height: 2)
-                .offset(x: labelWidth)
-            if let hours = day.bedtimeHours {
-                let color = window.contains(hours) ? AppPalette.accentBlue : AppPalette.gold
-                Circle()
-                    .fill(color)
-                    .frame(width: isSelected ? 18 : 14, height: isSelected ? 18 : 14)
-                    .opacity(isDimmed ? 0.35 : 1)
-                    .offset(x: x(hours) - (isSelected ? 9 : 7))
-                if isSelected {
-                    Text(WeeklyReview.clockText(hours))
-                        .font(AppPalette.font(12.5, .bold))
-                        .foregroundStyle(color)
-                        .monospacedDigit()
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(AppPalette.surfaceAlt, in: Capsule())
-                        .fixedSize()
-                        .offset(x: x(hours) > labelWidth + width * 0.65 ? x(hours) - 62 : x(hours) + 14)
+    private func plot(range: ClosedRange<Double>, window: ClosedRange<Double>, width: CGFloat, inset: CGFloat) -> some View {
+        let span = range.upperBound - range.lowerBound
+        let x: (Double) -> CGFloat = { hours in inset + width * CGFloat((hours - range.lowerBound) / span) }
+        let rowStep = (plotHeight - 32) / CGFloat(max(days.count - 1, 1))
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: VelaRadius.sm, style: .continuous)
+                .fill(VelaColor.bgRaised)
+                .overlay(
+                    RoundedRectangle(cornerRadius: VelaRadius.sm, style: .continuous)
+                        .strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                )
+                .frame(width: max(x(window.upperBound) - x(window.lowerBound), 0), height: plotHeight - 16)
+                .offset(x: x(window.lowerBound), y: 8)
+            ForEach(Array(days.enumerated()), id: \.offset) { index, day in
+                if let hours = day.bedtimeHours {
+                    let isSelected = selected == index
+                    let size: CGFloat = isSelected ? 14 : 10
+                    Circle()
+                        .fill(window.contains(hours) ? VelaColor.textPrimary : VelaColor.accentStrain)
+                        .frame(width: size, height: size)
+                        .opacity(selected == nil || isSelected ? 1 : 0.35)
+                        .offset(x: x(hours) - size / 2, y: 16 + rowStep * CGFloat(index) - size / 2)
                 }
-            } else if isSelected {
-                Text("keine Daten")
-                    .font(AppPalette.font(12, .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
-                    .offset(x: labelWidth + 8)
             }
         }
-        .frame(height: rowHeight)
-        .offset(y: CGFloat(index) * rowHeight)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func select(at location: CGFloat, range: ClosedRange<Double>, width: CGFloat, inset: CGFloat) {
+        let span = range.upperBound - range.lowerBound
+        guard width > 0, span > 0 else { return }
+        let hours = range.lowerBound + Double((location - inset) / width) * span
+        var best: Int?
+        var bestDistance = Double.greatestFiniteMagnitude
+        for (index, day) in days.enumerated() {
+            guard let value = day.bedtimeHours else { continue }
+            let distance = abs(value - hours)
+            if distance < bestDistance {
+                bestDistance = distance
+                best = index
+            }
+        }
+        if selected != best { selected = best }
+    }
+
+    private var caption: String {
+        guard let selected, days.indices.contains(selected), let hours = days[selected].bedtimeHours else {
+            return "Fenster " + WeeklyReview.clockText(median - 0.5) + "–" + WeeklyReview.clockText(median + 0.5) + " · zum Ansehen streichen"
+        }
+        return PremiumFormat.weekdayLong(days[selected].date) + " · " + WeeklyReview.clockText(hours) + " Uhr"
+    }
+
+    private var accessibilitySummary: String {
+        let entries = days.compactMap { day in
+            day.bedtimeHours.map { PremiumFormat.weekdayShort(day.date) + " " + WeeklyReview.clockText($0) }
+        }
+        return "Schlafenszeiten: " + entries.joined(separator: ", ")
     }
 }

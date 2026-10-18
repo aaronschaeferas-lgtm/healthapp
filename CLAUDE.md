@@ -104,7 +104,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Zahlen über `VelaFormat`). Körper fertig (`Views/Body/BodyComponents.swift`, `bodyTab` in
   `DashboardView+Shell.swift`: Layout-Seite `body` mit einmaliger Übernahme der alten Startseite, 2 × 2-Skalen,
   AyriAge mit Maßstab, Vitalwert-Liste mit Sparklines, Körperdaten, Rückblick + Archiv `.reviewArchive`/
-  `.reviewWeek(Date)` über `makeReview(weekStart:)`).
+  `.reviewWeek(Date)` über `makeReview(weekStart:)`). Detailseiten fertig: Gerüst `Views/Detail/VelaDetailPage.swift` (Zeitraum, Readout, Diagramm mit Scrubbing,
+  Normalbereich) für Erholung, Schlaf, Belastung, Stress (30-min-Segmente) und Vitalwerte (`VitalDetailView`, jetzt
+  Seite `.vital(key)`); AyriAge neu (`BodyAgeView`: Hero + Maßstab, Tempo/Hebel-Karten, Simulator, Verlauf mit
+  Kalenderalter-Linie); Wochenrückblick in Kapiteln mit CTA „Nächste Woche planen“. Abweichungs-Marker
+  `VelaDeviation` (≥ 1 SD) in den Übersichten. Als Nächstes: Training.
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.

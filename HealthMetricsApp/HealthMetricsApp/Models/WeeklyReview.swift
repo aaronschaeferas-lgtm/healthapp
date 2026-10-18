@@ -70,6 +70,8 @@ struct WeeklyReview {
     let checkInTags: [TagCount]
 
     let focus: Focus
+    /// Vela: Ø-Belastung der Vorwoche (Tage mit Wert) für „Belastung Ø“.
+    var previousStrainAverage: Double? = nil
 
     // MARK: - Zeitraum
 
@@ -207,7 +209,8 @@ struct WeeklyReview {
             calmest: days.filter { $0.stress != nil }.min { ($0.stress ?? 0) < ($1.stress ?? 0) },
             checkInDays: weekCheckIns.count,
             checkInTags: Array(tags.prefix(4)),
-            focus: focus.focus
+            focus: focus.focus,
+            previousStrainAverage: mean(previousStrainValues)
         )
     }
 
