@@ -213,8 +213,9 @@ extension DashboardView {
     /// Check-in) – egal, welcher Bereich das ist.
     @ViewBuilder
     var homeContextCards: some View {
-        // Teil 19: Pausen-Band ganz oben, vor allen anderen Kontext-Karten.
-        if let pause = activePause {
+        // Teil 19: Pausen-Band ganz oben, vor allen anderen Kontext-Karten. Das Wochenende steht nur klein im
+        // Kopf (siehe `header`).
+        if let pause = activePause, pause.type != .weekend {
             PauseBand(
                 pause: pause,
                 now: now,
@@ -370,11 +371,34 @@ extension DashboardView {
                     .font(AppPalette.headline(32, .bold))
                     .pulseHeadline(32)
                     .foregroundStyle(AppPalette.textPrimary)
-                Text("\(dateText) · \(greeting)")
-                    .font(AppPalette.font(14, .semibold))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                if let pause = activePause, pause.type == .weekend {
+                    // Wochenend-Modus platzsparend in der Datumszeile; antippen öffnet die Details.
+                    Button { openPauseDetails(pause) } label: {
+                        HStack(spacing: 6) {
+                            Text(dateText)
+                                .foregroundStyle(AppPalette.textSecondary)
+                            Text("·")
+                                .foregroundStyle(AppPalette.textMuted)
+                            Image(systemName: pause.type.icon)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(pause.type.color)
+                            Text(pause.end.map { "\(pause.title) bis \(WeekPlan.weekdayShort($0)) \(PremiumFormat.time($0))" } ?? pause.title)
+                                .foregroundStyle(AppPalette.textSecondary)
+                        }
+                        .font(AppPalette.font(14, .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(PauseText.weekendBand(pause)) – Details öffnen")
+                } else {
+                    Text("\(dateText) · \(greeting)")
+                        .font(AppPalette.font(14, .semibold))
+                        .foregroundStyle(AppPalette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
             // Langes Drücken auf die Begrüßung → Wochenrückblick, Morgen-Tour (jederzeit) und "Pause einlegen" (Teil 19).
             .contentShape(Rectangle())

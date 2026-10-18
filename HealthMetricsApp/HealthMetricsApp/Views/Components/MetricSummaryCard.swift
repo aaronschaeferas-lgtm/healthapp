@@ -105,8 +105,8 @@ private struct MetricShown {
 
 // MARK: - Tagesform
 
-/// Tagesform auf "Heute": Kopf (Tagesform-Wert, ⓘ, Stift zum Anpassen), darunter Hauptwert und drei weitere
-/// Werte im gewählten Layout (Standard: große Zahl + Liste) und der Stress-Block. Details gibt es auf eigenen
+/// Tagesform auf "Heute" als eigene Karte: Kopf (Tagesform-Wert, ⓘ, Stift zum Anpassen), darunter Hauptwert und
+/// drei weitere Werte im gewählten Layout (Standard: große Zahl + Liste) und der Stress-Block. Details gibt es auf eigenen
 /// Unterseiten (`onOpen`).
 struct MetricSummaryCard: View {
     let sleepMetrics: SleepMetrics?
@@ -249,6 +249,8 @@ struct MetricSummaryCard: View {
                     StressSummaryBlock(day: stressToday) { onOpen(.stress) }
                         .cardFrame("today/screen-stress")
                 }
+                // Eigene Karte wie die übrigen Bereiche – innen nur leichte Kacheln.
+                .playfulCard(padding: 18)
             }
         }
         .animation(.premium(0.4), value: variantRaw)
@@ -387,7 +389,7 @@ struct MetricSummaryCard: View {
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)
-            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
         }
     }
@@ -456,7 +458,7 @@ struct MetricSummaryCard: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
             .modifier(OptionalCardFrame(id: item.heroID.map { "today/screen-" + $0 }))
@@ -836,7 +838,7 @@ struct StressSummaryBlock: View {
             }
         }
         .padding(16)
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
         .animation(.easeOut(duration: 0.18), value: selected)
     }
