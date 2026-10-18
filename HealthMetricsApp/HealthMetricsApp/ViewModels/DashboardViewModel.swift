@@ -33,9 +33,8 @@ final class DashboardViewModel: ObservableObject {
     private let googleHealthAuth: GoogleHealthAuthManager
     private let googleHealthService: GoogleHealthService
     /// Anzahl Tage, die für Baselines (RHR 30 Tage) und Konsistenz-Score rückwirkend geladen werden.
-    /// 182 Tage (statt vormals 30), damit die "6 Monate"-Ansicht im Vitalzeichen-Verlauf echte Daten
-    /// zeigt statt nur der letzten 30 Tage – macht jeden Refresh spürbar langsamer (deutlich mehr
-    /// sequenzielle HealthKit/Google-Health-Abfragen), aber das war die explizite Nutzerentscheidung.
+    /// Vela: 365 Tage (vorher 182), damit der Zeitraum „Jahr“ der Detailseiten echte Monatsmittel zeigt. Der
+    /// Großteil kommt still per Backfill nach (`startBackfill`) – explizite Nutzerentscheidung.
     private let historyDays: Int
     /// Beim allerersten Laden (oder nach langer Pause) zuerst nur so viele Tage – der Rest bis
     /// `historyDays` kommt still im Hintergrund dazu (`startBackfill`).
@@ -54,7 +53,7 @@ final class DashboardViewModel: ObservableObject {
     // in Swift 6 nicht-isoliert ausgewertet wird und daher keinen @MainActor-Initializer aufrufen darf.
     // Im Init-Body (main-actor-isoliert) ist die Konstruktion dagegen unproblematisch. `googleHealthAuth`
     // hat aus demselben Grund keinen Default – `DashboardView` konstruiert die (geteilte) Instanz selbst.
-    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, googleHealthAuth: GoogleHealthAuthManager, historyDays: Int = 182) {
+    init(dataStore: HealthKitDataStore? = nil, healthKitManager: HealthKitManager = .shared, googleHealthAuth: GoogleHealthAuthManager, historyDays: Int = 365) {
         self.dataStore = dataStore ?? HealthKitDataStore()
         self.healthKitManager = healthKitManager
         self.googleHealthAuth = googleHealthAuth

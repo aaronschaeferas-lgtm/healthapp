@@ -429,7 +429,7 @@ extension DashboardView {
         case .sleep:
             SleepDetailScreen(dataStore: dataStore, onClose: close)
         case .recovery:
-            RecoveryDetailScreen(dataStore: dataStore, checkIns: checkInStore, onClose: close)
+            RecoveryDetailScreen(dataStore: dataStore, checkIns: checkInStore, parentTitle: tab.title, onClose: close)
         case .strain:
             StrainDetailScreen(dataStore: dataStore, onClose: close)
         case .stress:

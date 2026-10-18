@@ -1,33 +1,41 @@
 import SwiftUI
 
-/// Unterseite "Erholung" (Briefing 6.2): Hero, die Faktoren im Vergleich zum 30-Tage-Schnitt als von der
-/// Mitte ausgehende Balken, die letzten 30 Tage nach Zone eingefärbt und "Dein Einfluss" aus den
+/// Vela · Seite „Erholung“: Detail-Gerüst mit Zeitraum (Woche/Monat/Jahr), Readout, Diagramm mit Scrubbing und
+/// Normalbereich; darunter Einordnung, Einflussfaktoren gegen den 30-Tage-Schnitt und „Dein Einfluss“ aus den
 /// Morgen-Check-ins.
 struct RecoveryDetailScreen: View {
     @ObservedObject var dataStore: HealthKitDataStore
     @ObservedObject var checkIns: CheckInStore
+    var parentTitle = "Körper"
     let onClose: () -> Void
 
-    @State private var range: DetailRange = .day
-
     private var recovery: RecoveryMetrics? { dataStore.recoveryHistory.last }
-    private var yesterday: RecoveryMetrics? { dataStore.recoveryHistory.dropLast().last }
 
     var body: some View {
-        PremiumFocusScaffold(glow: .recovery, onClose: onClose) {
-            DetailHeader(title: "Erholung", range: $range, info: .recovery, infoValues: infoValues, onBack: onClose)
-        } sections: {
-            let color = AppPalette.fillSuccess
-            FocusSection("Überblick", color: color) { hero.fadeUp(0) }
-            FocusSection("Faktoren", color: color) { factorsCard.fadeUp(1) }
-            FocusSection("30 Tage", color: color) { last30Card.fadeUp(2) }
-            FocusSection("Einfluss", color: color) {
-                VStack(spacing: 16) {
-                    influenceCard.fadeUp(3)
-                    AskTopicChip(topic: .recovery).fadeUp(4)
-                }
-            }
+        VelaDetailPage(
+            title: "Erholung", parentTitle: parentTitle, rangeKey: "recovery", askTopic: .recovery,
+            info: .recovery, infoValues: infoValues, series: series, onClose: onClose
+        ) {
+            Text(heroSentence)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            factorsSection
+            influenceSection
         }
+    }
+
+    private var series: VelaDetailSeries {
+        VelaDetailSeries(
+            daily: dataStore.recoveryHistory.map { VelaDailyValue(date: $0.date, value: $0.recoveryScore) },
+            domain: 0...100,
+            unit: nil,
+            state: { value in
+                let state = VelaScoreState(score: value)
+                return (text: state.word, color: state.textColor)
+            },
+            higherIsBetter: true
+        )
     }
 
     /// Eigene Werte für die Erklärung (ⓘ).
@@ -49,28 +57,7 @@ struct RecoveryDetailScreen: View {
         return values
     }
 
-    // MARK: - Hero
-
-    private var hero: some View {
-        let weekValue = PremiumInsights.average(dataStore.recoveryHistory.map(\.recoveryScore))
-        let value = range == .day ? recovery?.recoveryScore : weekValue
-        return DetailHero(
-            fraction: value.map { $0 / 100 },
-            color: AppPalette.recoveryBand(value),
-            status: PremiumInsights.recoveryStatus(value),
-            value: value,
-            unit: "%",
-            caption: heroCaption,
-            sentence: heroSentence
-        )
-    }
-
-    private var heroCaption: String {
-        if range == .week { return "Ø 7 Tage" }
-        guard let today = recovery?.recoveryScore else { return "Keine Daten" }
-        guard let previous = yesterday?.recoveryScore else { return "Heute" }
-        return "\(PremiumFormat.signed(today - previous)) zu gestern"
-    }
+    // MARK: - Einordnung
 
     private var heroSentence: String {
         guard let recovery else { return "Für heute liegen noch keine Erholungswerte vor." }
@@ -105,9 +92,9 @@ struct RecoveryDetailScreen: View {
     }
 
     private static func color(forGoodness goodness: Double) -> Color {
-        if goodness >= -0.2 { return AppPalette.fillSuccess }
-        if goodness >= -0.6 { return AppPalette.gold }
-        return AppPalette.accentRed
+        if goodness >= -0.2 { return VelaColor.stateHighText }
+        if goodness >= -0.6 { return VelaColor.stateMid }
+        return VelaColor.stateLowText
     }
 
     private static func verdict(z: Double, percent: Double?) -> String {
@@ -171,7 +158,7 @@ struct RecoveryDetailScreen: View {
             let verdict = magnitude <= 1 ? "im Normalbereich" : (magnitude <= 1.5 ? (deviation > 0 ? "leicht erhöht" : "leicht erniedrigt") : (deviation > 0 ? "erhöht" : "erniedrigt"))
             result.append(Factor(
                 id: "resp", icon: "wind", title: "Atemfrequenz", value: "\(PremiumFormat.fix(rate)) /min",
-                bar: bar, color: magnitude <= 1 ? AppPalette.fillSuccess : (magnitude <= 1.5 ? AppPalette.gold : AppPalette.accentRed),
+                bar: bar, color: magnitude <= 1 ? VelaColor.stateHighText : (magnitude <= 1.5 ? VelaColor.stateMid : VelaColor.stateLowText),
                 verdict: verdict, influence: "Einfluss niedrig",
                 driverText: "", limiterText: "Die Atemfrequenz weicht von deinem Normalwert ab."
             ))
@@ -183,7 +170,7 @@ struct RecoveryDetailScreen: View {
             let verdict = magnitude <= 0.3 ? "im Normalbereich" : (magnitude <= 0.5 ? (deviation > 0 ? "leicht erhöht" : "leicht erniedrigt") : (deviation > 0 ? "erhöht" : "erniedrigt"))
             result.append(Factor(
                 id: "temp", icon: "thermometer.medium", title: "Hauttemperatur", value: "\(PremiumFormat.signed(deviation, decimals: 1)) °C",
-                bar: bar, color: magnitude <= 0.3 ? AppPalette.fillSuccess : (magnitude <= 0.5 ? AppPalette.gold : AppPalette.accentRed),
+                bar: bar, color: magnitude <= 0.3 ? VelaColor.stateHighText : (magnitude <= 0.5 ? VelaColor.stateMid : VelaColor.stateLowText),
                 verdict: verdict, influence: "Einfluss niedrig",
                 driverText: "", limiterText: "Die Hauttemperatur ist erhöht – achte auf erste Infektzeichen."
             ))
@@ -191,75 +178,29 @@ struct RecoveryDetailScreen: View {
         return result
     }
 
-    private var factorsCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            CardHeader(title: "Was deine Erholung ausmacht", trailing: "vs. 30-Tage-Ø", trailingIsLabel: true)
+    private var factorsSection: some View {
+        VelaDetailSection("Was deine Erholung ausmacht", trailing: "vs. 30-Tage-Ø") {
             if factors.isEmpty {
                 Text("Sobald genug Messwerte für deinen 30-Tage-Schnitt vorliegen, siehst du hier, was deine Erholung bestimmt.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(VelaSpace.s4)
             } else {
-                ForEach(factors) { factor in
-                    factorRow(factor)
+                ForEach(Array(factors.enumerated()), id: \.element.id) { index, factor in
+                    VelaFactorRow(title: factor.title, value: factor.value, delta: factor.verdict,
+                                  deltaColor: Self.factorColor(factor.bar))
+                    if index < factors.count - 1 { VelaListDivider() }
                 }
             }
         }
-        .playfulCard()
     }
 
-    private func factorRow(_ factor: Factor) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Image(systemName: factor.icon)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .frame(width: 20)
-                Text(factor.title)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Text(factor.value)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .monospacedDigit()
-            }
-            CenterBar(value: factor.bar, color: factor.color)
-            HStack {
-                Text(factor.verdict)
-                    .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(factor.color)
-                Spacer()
-                Text(factor.influence)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
-            }
-        }
-    }
-
-    // MARK: - Letzte 30 Tage
-
-    private var last30Card: some View {
-        let days = Array(dataStore.recoveryHistory.suffix(30))
-        let columns = days.enumerated().map { index, day in
-            ChartColumn(
-                id: index,
-                value: max(day.recoveryScore, 3),
-                color: PremiumInsights.recoveryZoneColor(day.recoveryScore).opacity(index == days.count - 1 ? 1 : 0.55),
-                tooltipTitle: "\(PremiumFormat.weekdayShort(day.date)), \(PremiumFormat.dayMonth(day.date))",
-                tooltipValue: "\(Int(day.recoveryScore.rounded())) % Erholung"
-            )
-        }
-        let average = days.isEmpty ? nil : Statistics.mean(days.map(\.recoveryScore))
-        return VStack(alignment: .leading, spacing: 16) {
-            CardHeader(title: "Letzte 30 Tage", trailing: average.map { "Ø \(Int($0.rounded())) %" })
-            ColumnChart(columns: columns, maxValue: 100, height: 130, spacing: 4, cornerRadius: 3, staggerStep: 0.012)
-            ChartLegend(items: [
-                ("67–100 %", AppPalette.recoveryHigh),
-                ("34–66 %", AppPalette.recoveryMedium),
-                ("0–33 %", AppPalette.recoveryLow),
-            ])
-        }
-        .playfulCard()
+    /// Gut = Tide, ungünstig = Ember, sonst neutral.
+    private static func factorColor(_ bar: Double) -> Color {
+        if bar > 0.2 { return VelaColor.stateHighText }
+        if bar < -0.2 { return VelaColor.stateLowText }
+        return VelaColor.textTertiary
     }
 
     // MARK: - Dein Einfluss
@@ -268,56 +209,39 @@ struct RecoveryDetailScreen: View {
         CheckInInfluence.compute(entries: checkIns.entries, recoveryHistory: dataStore.recoveryHistory, sleepHistory: dataStore.sleepHistory)
     }
 
-    private var influenceCard: some View {
+    private var influenceSection: some View {
         let result = influence
-        return VStack(alignment: .leading, spacing: 16) {
-            CardHeader(title: "Dein Einfluss", trailing: result.isUnlocked ? "Aus \(result.totalCheckIns) Check-ins" : nil, trailingIsLabel: true)
+        return VelaDetailSection("Dein Einfluss", trailing: result.isUnlocked ? "Aus \(result.totalCheckIns) Check-ins" : nil) {
             if !result.isUnlocked {
                 lockedInfluence(result)
+                    .padding(VelaSpace.s4)
             } else if result.rows.isEmpty {
                 Text("Noch zu wenige Wiederholungen: Ein Tag braucht mindestens \(CheckInInfluence.minimumOccurrences) Vorkommen (und genauso viele Tage ohne), damit ein Vergleich aussagekräftig ist.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(VelaSpace.s4)
             } else {
                 Text("So verändert sich deine Erholung am Folgetag, wenn du im Check-in angibst …")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding([.horizontal, .top], VelaSpace.s4)
                 ForEach(Array(result.rows.enumerated()), id: \.element.id) { index, row in
-                    influenceRow(row, index: index)
+                    VelaFactorRow(title: row.tag, value: "\(row.count)×", delta: VelaFormat.signed(row.effect) + " %",
+                                  deltaColor: row.effect >= 0 ? VelaColor.stateHighText : VelaColor.stateLowText)
+                    if index < result.rows.count - 1 { VelaListDivider() }
                 }
                 if let top = result.rows.first {
-                    InsightBox(text: influenceInsight(top), color: top.effect >= 0 ? AppPalette.fillSuccess : AppPalette.accentRed)
+                    Text(.init(influenceInsight(top)))
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(VelaSpace.s4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(VelaColor.bgRaised)
                 }
             }
-        }
-        .playfulCard()
-    }
-
-    private func influenceColor(_ effect: Double) -> Color {
-        if effect >= 0 { return AppPalette.fillSuccess }
-        if effect >= -8 { return AppPalette.gold }
-        return AppPalette.accentRed
-    }
-
-    private func influenceRow(_ row: CheckInInfluence.Row, index: Int) -> some View {
-        let color = influenceColor(row.effect)
-        return VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(row.tag)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("· \(row.count)×")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textMuted)
-                Spacer()
-                Text("\(PremiumFormat.signed(row.effect)) %")
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(color)
-                    .monospacedDigit()
-            }
-            SolidBar(fraction: min(abs(row.effect) / 15, 1), color: color, height: 5, delay: Double(index) * 0.06)
         }
     }
 
@@ -330,21 +254,20 @@ struct RecoveryDetailScreen: View {
     }
 
     private func lockedInfluence(_ result: CheckInInfluence.Result) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppPalette.textSecondary)
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            HStack(spacing: VelaSpace.s2) {
+                VelaIcon(name: .lock, size: 18).foregroundStyle(VelaColor.textSecondary)
                 Text("Noch \(result.remaining) Check-in\(result.remaining == 1 ? "" : "s") bis zu deiner persönlichen Auswertung")
-                    .font(AppPalette.font(14.5, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            SolidBar(fraction: Double(result.totalCheckIns) / Double(CheckInInfluence.minimumCheckIns), color: AppPalette.fillSuccess, height: 5)
+            VelaMeter(value: Double(result.totalCheckIns), goal: Double(CheckInInfluence.minimumCheckIns),
+                      ticks: CheckInInfluence.minimumCheckIns, height: 12,
+                      accessibilityText: "\(result.totalCheckIns) von \(CheckInInfluence.minimumCheckIns) Check-ins")
             Text("Beantworte morgens in der Tour ein paar kurze Fragen – ab \(CheckInInfluence.minimumCheckIns) Check-ins siehst du hier, was deine Erholung am Folgetag hebt oder drückt.")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineSpacing(2)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
