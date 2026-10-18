@@ -258,7 +258,7 @@ struct TrainingTabView: View {
                     }
                 }
                 if let plan = goal.plan, !plan.weeks.isEmpty {
-                    GoalPhaseBar(weeks: plan.weeks, currentWeek: week)
+                    TrainingGoalPhaseBar(weeks: plan.weeks, currentWeek: week)
                 }
                 HStack(alignment: .firstTextBaseline) {
                     Text(Self.goalWeekText(goal, week: week, phase: phase))
@@ -902,7 +902,7 @@ private struct GoalRowHalo: View {
 
 /// Phasenleiste des Ziel-Plans: ein Segment je Phase (Breite nach Wochen). Vergangene Phasen Chalk, die laufende
 /// bis zur aktuellen Woche Ember, Rest leer.
-private struct GoalPhaseBar: View {
+private struct TrainingGoalPhaseBar: View {
     let weeks: [GoalPlanWeek]
     let currentWeek: Int?
 
