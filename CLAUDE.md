@@ -89,7 +89,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:
   `Utilities/VelaTokens.swift` in App und Widget, Geist statt Montserrat/Barlow auch im Widget, App fest dunkel,
-  `AppPalette` nur noch Weiterleitung auf Vela-Tokens).
+  `AppPalette` nur noch Weiterleitung auf Vela-Tokens), Phase 2 (Bausteine in `Views/Components/Vela/`: `VelaDial`
+  (Skala), `VelaIcon` (Pfade aus der Referenz), Buttons/Spinner, Feld/Stepper/Toggle/Segmented/Tabs, Karte/Liste/
+  Sheet/Dialog/Toast, Chip/Badge/Avatar/Skeleton/Leer/Fehler/Trend, Tab Bar/Header/`VelaScreen`/Live-Leiste,
+  Meter/Sparkline/Zonen/Heatmap/Maßstab, Linien-/Balkendiagramm mit Scrubbing + Readout; Zusatz-Tokens in
+  `Utilities/VelaTokens+Extras.swift`).
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.
