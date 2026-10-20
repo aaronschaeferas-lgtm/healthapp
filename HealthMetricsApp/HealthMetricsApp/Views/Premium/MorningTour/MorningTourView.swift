@@ -99,8 +99,8 @@ struct MorningTourView: View {
                     gestureLayer
                     if !isQuestionStep {
                         Text("Tippen für weiter  ›")
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                             .frame(maxHeight: .infinity, alignment: .bottom)
                             .padding(.bottom, 40)
                             .tourIn(t, 2.4)
@@ -113,10 +113,13 @@ struct MorningTourView: View {
                     questionCard
                         // Tipps in Lücken der Karte nicht zur Tipp-Fläche dahinter durchlassen (kein
                         // versehentliches Weiter).
-                        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .padding(VelaSpace.s4)
+                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xxl, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xxl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: VelaRadius.xxl, style: .continuous))
                         .onTapGesture {}
                         .id("q\(step)")
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, VelaSpace.s2)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                         .padding(.bottom, 28)
                         .offset(y: 60 * (1 - TourMotion.ease(t, delay: Self.questionDelay, duration: 0.8)) + dragOffset * 0.45)
@@ -134,7 +137,7 @@ struct MorningTourView: View {
             }
             .ignoresSafeArea(edges: .bottom)
         }
-        .background(Color(hex: "060608").opacity(closingAt == nil ? 1 : 0).ignoresSafeArea().animation(.easeOut(duration: 0.7), value: closingAt == nil))
+        .background(VelaColor.bgBase.opacity(closingAt == nil ? 1 : 0).ignoresSafeArea().animation(.easeOut(duration: 0.7), value: closingAt == nil))
         .opacity(isHidden ? 0 : 1)
         .allowsHitTesting(!isHidden && closingAt == nil)
         .simultaneousGesture(
@@ -215,29 +218,29 @@ struct MorningTourView: View {
         switch step {
         case 2:
             IntroQuestionCard(
-                label: "Und gefühlt?", color: AppPalette.accentBlue, title: "Wie erholt bist du aufgewacht?",
+                label: "Und gefühlt?", color: VelaColor.accentRecovery, title: "Wie erholt bist du aufgewacht?",
                 options: CheckInOptions.sleepWords, selection: answers.sleepFeel, onPick: { value in answers.sleepFeel = value }
             ) {
-                cardChips(tags: CheckInOptions.sleepNotes, selection: answers.sleepNotes, color: AppPalette.accentBlue, title: nil) { tag in
+                cardChips(tags: CheckInOptions.sleepNotes, selection: answers.sleepNotes, color: VelaColor.accentRecovery, title: nil) { tag in
                     answers.sleepNotes = IntroSelection.toggled(answers.sleepNotes, tag)
                 }
             }
         case 3:
             IntroQuestionCard(
-                label: "Und gefühlt?", color: AppPalette.fillSuccess, title: "Wie fühlt sich dein Körper an?",
+                label: "Und gefühlt?", color: VelaColor.accentRecovery, title: "Wie fühlt sich dein Körper an?",
                 options: CheckInOptions.fitWords, selection: answers.fit, onPick: { value in answers.fit = value }
             ) {
-                cardChips(tags: CheckInOptions.sore, selection: answers.sore, color: AppPalette.fillSuccess, title: "Muskelkater?") { tag in
+                cardChips(tags: CheckInOptions.sore, selection: answers.sore, color: VelaColor.accentRecovery, title: "Muskelkater?") { tag in
                     answers.sore = IntroSelection.toggled(answers.sore, tag, exclusive: CheckInOptions.soreNone)
                 }
             }
         default:
             IntroQuestionCard(
-                label: "Und im Kopf?", color: AppPalette.lilac, title: "Wie ist deine Stimmung heute?",
+                label: "Und im Kopf?", color: VelaColor.accentRecovery, title: "Wie ist deine Stimmung heute?",
                 options: CheckInOptions.moodWords, selection: answers.mood, onPick: { value in answers.mood = value }
             ) {
                 let tension = answers.tension.map { CheckInOptions.tensionWords[$0] }
-                cardChips(tags: CheckInOptions.tensionWords, selection: tension.map { [$0] } ?? [], color: AppPalette.lilac, title: "Angespannt?") { tag in
+                cardChips(tags: CheckInOptions.tensionWords, selection: tension.map { [$0] } ?? [], color: VelaColor.accentRecovery, title: "Angespannt?") { tag in
                     let index = CheckInOptions.tensionWords.firstIndex(of: tag)
                     answers.tension = answers.tension == index ? nil : index
                 }
@@ -252,19 +255,8 @@ struct MorningTourView: View {
             if currentAnswer != nil {
                 HStack {
                     Spacer()
-                    Button { advance() } label: {
-                        HStack(spacing: 5) {
-                            Text("Weiter").font(AppPalette.font(14.5, .bold))
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
-                        }
-                        .foregroundStyle(AppPalette.bgApp)
-                        .padding(.horizontal, 18)
-                        .frame(height: 40)
-                        .background(AppPalette.fillSuccess, in: Capsule())
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PlayfulPressStyle())
+                    Button("Weiter") { advance() }
+                        .buttonStyle(VelaButtonStyle(.primary, size: .medium))
                 }
                 .transition(.opacity)
             }
@@ -289,30 +281,31 @@ struct MorningTourView: View {
                 ForEach(1...Self.segments, id: \.self) { index in
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.18))
+                            Capsule().fill(VelaColor.bgPressed)
                             Capsule()
-                                .fill(Color.white.opacity(0.9))
+                                .fill(VelaColor.textPrimary)
                                 .frame(width: proxy.size.width * CGFloat(segmentFill(index, t: t)))
                         }
                     }
-                    .frame(height: 3)
+                    .frame(height: 4)
                 }
             }
+            .accessibilityHidden(true)
             // Zweistufig: erster Tipp fragt, zweiter beendet (kein versehentliches Schließen).
             ConfirmEndButton { close(completed: true) } label: { confirming in
                 Text(confirming ? "Wirklich beenden?" : "Überspringen")
-                    .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(confirming ? AppPalette.bgApp : AppPalette.textSecondary)
-                    .padding(.horizontal, 12)
+                    .font(VelaFont.label)
+                    .foregroundStyle(confirming ? VelaColor.textInverse : VelaColor.textSecondary)
+                    .padding(.horizontal, VelaSpace.s3)
                     .frame(height: 32)
-                    .background(confirming ? AppPalette.textPrimary : Color.white.opacity(0.07), in: Capsule())
+                    .background(confirming ? VelaColor.actionPrimary : VelaColor.bgRaised, in: Capsule())
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Tour überspringen")
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 10)
+        .padding(.horizontal, VelaLayout.margin)
+        .padding(.top, VelaSpace.s2)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
@@ -464,37 +457,11 @@ struct MorningTourView: View {
     }
 }
 
-/// Leucht-Hintergrund je Schritt (zwei radiale Verläufe, überblendet in 600 ms).
+/// Hintergrund der Tour (Vela: flach, ohne Leuchten).
 private struct TourGlow: View {
     let step: Int
 
-    private static let colors: [(Color, Color)] = [
-        (AppPalette.lilac.opacity(0.18), AppPalette.fillSuccess.opacity(0.10)),
-        (AppPalette.accentBlue.opacity(0.22), AppPalette.lilac.opacity(0.12)),
-        (AppPalette.fillSuccess.opacity(0.22), AppPalette.accentBlue.opacity(0.10)),
-        (AppPalette.accentBlue.opacity(0.16), Color(hex: "FF7A7A").opacity(0.10)),
-        (AppPalette.accentCoral.opacity(0.18), AppPalette.age.opacity(0.10)),
-        (AppPalette.lilac.opacity(0.22), AppPalette.accentBlue.opacity(0.12)),
-        (AppPalette.lilac.opacity(0.18), AppPalette.fillSuccess.opacity(0.08)),
-    ]
-
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Color(hex: "060608")
-                ForEach(0..<Self.colors.count, id: \.self) { index in
-                    let pair = Self.colors[index]
-                    ZStack {
-                        RadialGradient(colors: [pair.0, .clear], center: UnitPoint(x: 0.3, y: -40 / max(proxy.size.height, 1)),
-                                       startRadius: 0, endRadius: 330)
-                        RadialGradient(colors: [pair.1, .clear], center: UnitPoint(x: 1, y: 1),
-                                       startRadius: 0, endRadius: 300)
-                    }
-                    .opacity(index == step - 1 ? 1 : 0)
-                }
-            }
-            .animation(.easeInOut(duration: 0.6), value: step)
-        }
-        .ignoresSafeArea()
+        VelaColor.bgBase.ignoresSafeArea()
     }
 }

@@ -18,14 +18,14 @@ struct TourWelcomeStep: View {
                 PremiumLabel(text: data.dateText)
                     .tourIn(t, 0.7)
                 Text(data.greeting)
-                    .font(AppPalette.font(36, .semibold))
+                    .font(VelaFont.titleL)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .tourIn(t, 0.9)
                 Text("Dein Tag in 30 Sekunden.")
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .tourIn(t, 1.3)
             }
         }
@@ -43,20 +43,20 @@ struct TourSleepStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TourLabel(icon: "moon", text: "Letzte Nacht", color: AppPalette.accentBlue)
+            TourLabel(icon: "moon", text: "Letzte Nacht", color: VelaColor.accentRecovery)
                 .tourIn(t, 0.2)
             if let sleep {
                 let e = TourMotion.ease(t, delay: 0.4, duration: 1.4)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(String(format: "%d:%02d", Int((Double(sleep.hours) * e).rounded()), Int((Double(sleep.minutes) * e).rounded())))
-                        .font(AppPalette.font(104, .ultraLight))
+                        .font(VelaFont.titleL)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text(compact ? "Std. · \(sleep.performance)" : "Std.")
-                        .font(AppPalette.font(18, .semibold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -64,10 +64,9 @@ struct TourSleepStep: View {
                 .tourIn(t, 0.35)
 
                 Text(sleep.headline)
-                    .font(AppPalette.headline(22, .bold))
-                    .pulseHeadline(22)
+                    .font(VelaFont.titleM)
                     .lineSpacing(4)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
                     .tourIn(t, 0.8)
@@ -83,9 +82,9 @@ struct TourSleepStep: View {
                             Spacer()
                             Text(PremiumFormat.time(end))
                         }
-                        .font(AppPalette.font(11))
+                        .font(VelaFont.caption)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.textMuted)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .tourIn(t, 1.4)
                     }
                     .padding(.top, compact ? 26 : 34)
@@ -93,26 +92,26 @@ struct TourSleepStep: View {
 
                 if !compact {
                     HStack(spacing: 8) {
-                        TourMiniTile(label: "Leistung", value: sleep.performance, color: AppPalette.accentBlue).tourIn(t, 2.0)
-                        TourMiniTile(label: "Tiefschlaf", value: sleep.deep, color: AppPalette.fillSuccess).tourIn(t, 2.12)
-                        TourMiniTile(label: "Bedarf", value: sleep.need, color: AppPalette.textPrimary).tourIn(t, 2.24)
+                        TourMiniTile(label: "Leistung", value: sleep.performance, color: VelaColor.accentRecovery).tourIn(t, 2.0)
+                        TourMiniTile(label: "Tiefschlaf", value: sleep.deep, color: VelaColor.accentRecovery).tourIn(t, 2.12)
+                        TourMiniTile(label: "Bedarf", value: sleep.need, color: VelaColor.textPrimary).tourIn(t, 2.24)
                     }
                     .padding(.top, 26)
 
                     HStack(spacing: 10) {
                         Image(systemName: "moon")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppPalette.accentBlue)
+                            .font(.subheadline)
+                            .foregroundStyle(VelaColor.accentRecovery)
                         (Text(sleep.hintPrefix) + Text(sleep.bedtime).bold() + Text(" ins Bett."))
-                            .font(AppPalette.font(13.5))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
                     .padding(14)
-                    .background(AppPalette.accentBlue.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.2), lineWidth: 1))
+                    .background(VelaColor.accentRecovery.opacity(0.08), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.accentRecovery.opacity(0.2), lineWidth: 1))
                     .padding(.top, 18)
                     .tourIn(t, 2.5)
                 }
@@ -161,10 +160,10 @@ struct TourHypnogram: View {
             for (index, block) in blocks.enumerated() {
                 let lane: (y: CGFloat, color: Color, opacity: Double)
                 switch block.stage {
-                case .awake: lane = (2, AppPalette.sleepAwake, 0.55)
-                case .rem: lane = (26, AppPalette.sleepREM, 0.95)
-                case .deep: lane = (74, AppPalette.sleepDeep, 0.95)
-                default: lane = (50, AppPalette.sleepLight, 0.95)
+                case .awake: lane = (2, VelaColor.sleepAwake, 0.55)
+                case .rem: lane = (26, VelaColor.sleepREM, 0.95)
+                case .deep: lane = (74, VelaColor.sleepDeep, 0.95)
+                default: lane = (50, VelaColor.sleepCore, 0.95)
                 }
                 let x = size.width * CGFloat(block.from.timeIntervalSince(start) / total)
                 let width = max(3.8, size.width * CGFloat(block.to.timeIntervalSince(block.from) / total) - 1.5)
@@ -188,45 +187,20 @@ struct TourRecoveryStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TourLabel(icon: "heart", text: "Erholung", color: AppPalette.fillSuccess)
+            TourLabel(icon: "heart", text: "Erholung", color: VelaColor.accentRecovery)
                 .tourIn(t, 0.2)
             if let recovery, compact {
                 compactBody(recovery)
             } else if let recovery {
-                let e = TourMotion.ease(t, delay: 0.5, duration: 1.8)
-                ZStack {
-                    Circle()
-                        .trim(from: 0, to: 0.75)
-                        .stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                        .rotationEffect(.degrees(135))
-                    Circle()
-                        .trim(from: 0, to: max(0.001, 0.75 * recovery.score / 100 * e))
-                        .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                        .rotationEffect(.degrees(135))
-                    VStack(spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text("\(Int((recovery.score * e).rounded()))")
-                                .font(AppPalette.font(76, .ultraLight))
-                                .monospacedDigit()
-                            Text("%")
-                                .font(AppPalette.number(28, .semibold))
-                                .foregroundStyle(AppPalette.textSecondary)
-                        }
-                        .foregroundStyle(AppPalette.textPrimary)
-                        PremiumLabel(text: recovery.status, color: AppPalette.fillSuccess)
-                    }
-                }
-                .frame(width: 196, height: 196)
-                .frame(width: 230, height: 230)
+                dial(recovery, diameter: 230)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 18)
                 .tourIn(t, 0.3)
 
                 Text(recovery.headline)
-                    .font(AppPalette.headline(22, .bold))
-                    .pulseHeadline(22)
+                    .font(VelaFont.titleM)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 22)
@@ -237,20 +211,20 @@ struct TourRecoveryStep: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 10) {
                                 Image(systemName: factor.icon)
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .font(.footnote)
+                                    .foregroundStyle(VelaColor.textSecondary)
                                     .frame(width: 18)
                                 Text(factor.title)
-                                    .font(AppPalette.font(15, .semibold))
+                                    .font(VelaFont.bodyM)
                                 Spacer()
                                 Text(factor.value)
-                                    .font(AppPalette.font(15, .bold))
+                                    .font(VelaFont.bodyM)
                                     .monospacedDigit()
                             }
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .foregroundStyle(VelaColor.textPrimary)
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.white.opacity(0.06))
+                                    Capsule().fill(VelaColor.bgPressed)
                                     Capsule()
                                         .fill(factor.color)
                                         .frame(width: proxy.size.width * CGFloat(factor.fraction) * CGFloat(TourMotion.ease(t, delay: 1.9 + 0.25 * Double(index), duration: 1.2)))
@@ -258,7 +232,7 @@ struct TourRecoveryStep: View {
                             }
                             .frame(height: 6)
                             Text(factor.verdict)
-                                .font(AppPalette.font(12, .semibold))
+                                .font(VelaFont.caption)
                                 .foregroundStyle(factor.color)
                         }
                         .tourIn(t, 1.7 + 0.25 * Double(index))
@@ -273,33 +247,29 @@ struct TourRecoveryStep: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Vela-Skala (füllt sich einmal), in der Mitte Wert und Status.
+    private func dial(_ recovery: MorningTourData.Recovery, diameter: CGFloat) -> some View {
+        VelaDial(value: recovery.score, diameter: diameter, color: VelaScoreState(score: recovery.score).color, reveal: true,
+                 accessibilityText: "Erholung \(Int(recovery.score.rounded())) Prozent, \(recovery.status)") {
+            VStack(spacing: 2) {
+                Text("Erholung")
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
+                Text("\(Int(recovery.score.rounded()))")
+                    .font(diameter > 200 ? VelaFont.displayXL : VelaFont.displayS)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.textPrimary)
+                Text(recovery.status)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
+            }
+        }
+    }
+
     private func compactBody(_ recovery: MorningTourData.Recovery) -> some View {
-        let e = TourMotion.ease(t, delay: 0.5, duration: 1.8)
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 22) {
-                ZStack {
-                    Circle()
-                        .trim(from: 0, to: 0.75)
-                        .stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                        .rotationEffect(.degrees(135))
-                    Circle()
-                        .trim(from: 0, to: max(0.001, 0.75 * recovery.score / 100 * e))
-                        .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                        .rotationEffect(.degrees(135))
-                    VStack(spacing: 2) {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text("\(Int((recovery.score * e).rounded()))")
-                                .font(AppPalette.font(56, .ultraLight))
-                                .monospacedDigit()
-                            Text("%")
-                                .font(AppPalette.number(22, .semibold))
-                                .foregroundStyle(AppPalette.textSecondary)
-                        }
-                        .foregroundStyle(AppPalette.textPrimary)
-                        PremiumLabel(text: recovery.status, color: AppPalette.fillSuccess, size: 9.5)
-                    }
-                }
-                .frame(width: 150, height: 150)
+                dial(recovery, diameter: 150)
                 .tourIn(t, 0.3)
 
                 VStack(alignment: .leading, spacing: 12) {
@@ -307,9 +277,9 @@ struct TourRecoveryStep: View {
                         VStack(alignment: .leading, spacing: 3) {
                             PremiumLabel(text: factor.title, size: 9.5)
                             Text(factor.value)
-                                .font(AppPalette.font(19, .bold))
+                                .font(VelaFont.titleM)
                                 .monospacedDigit()
-                                .foregroundStyle(index == 0 ? factor.color : AppPalette.textPrimary)
+                                .foregroundStyle(index == 0 ? factor.color : VelaColor.textPrimary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                         }
@@ -321,9 +291,8 @@ struct TourRecoveryStep: View {
             .padding(.top, 22)
 
             Text(recovery.headline)
-                .font(AppPalette.headline(22, .bold))
-                .pulseHeadline(22)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 26)
                 .tourIn(t, 1.3)
@@ -339,11 +308,11 @@ struct TourVitalsStep: View {
     /// Teil 17: drei Spalten, kleinere Kacheln – Platz für die Frage-Karte.
     var compact = false
 
-    private static let red = Color(hex: "FF7A7A")
+    private static let red = VelaColor.stateLowText
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TourLabel(icon: "heart", text: "Vitalzeichen · letzte Nacht", color: AppPalette.accentBlue)
+            TourLabel(icon: "heart", text: "Vitalzeichen · letzte Nacht", color: VelaColor.accentRecovery)
                 .tourIn(t, 0.2)
             Group {
                 if vitals.tiles.isEmpty {
@@ -351,14 +320,13 @@ struct TourVitalsStep: View {
                 } else if vitals.normalCount == vitals.tiles.count {
                     Text("Alle Werte im Normalbereich.")
                 } else {
-                    Text("\(vitals.normalCount) von \(vitals.tiles.count)").foregroundColor(AppPalette.fillSuccess)
+                    Text("\(vitals.normalCount) von \(vitals.tiles.count)").foregroundColor(VelaColor.accentRecovery)
                         + Text(" Werten im Normalbereich.")
                 }
             }
-            .font(AppPalette.headline(26, .bold))
-            .pulseHeadline(26)
+            .font(VelaFont.titleM)
             .lineSpacing(2)
-            .foregroundStyle(AppPalette.textPrimary)
+            .foregroundStyle(VelaColor.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 14)
             .tourIn(t, 0.35)
@@ -374,19 +342,19 @@ struct TourVitalsStep: View {
             if let hint = vitals.hint {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: hint.icon)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline)
                         .foregroundStyle(Self.red)
                         .frame(width: 18)
                     Text(hint.text)
-                        .font(AppPalette.font(13.5))
+                        .font(VelaFont.labelRegular)
                         .lineSpacing(3)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
                 .padding(14)
-                .background(Self.red.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))
+                .background(Self.red.opacity(0.08), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))
                 .padding(.top, 18)
                 .tourIn(t, 2.0)
             }
@@ -407,56 +375,56 @@ struct TourVitalsStep: View {
                 .minimumScaleFactor(0.7)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(vital.value)
-                    .font(AppPalette.number(24, .bold))
+                    .font(VelaFont.titleM)
                     .tracking(-0.6)
                     .monospacedDigit()
-                    .foregroundStyle(vital.isAbnormal ? Self.red : AppPalette.textPrimary)
+                    .foregroundStyle(vital.isAbnormal ? Self.red : VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if !vital.unit.isEmpty {
                     Text(vital.unit)
-                        .font(AppPalette.font(10.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.micro)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .lineLimit(1)
                 }
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : VelaColor.bgPressed, lineWidth: 1))
     }
 
     private func fullTile(_ vital: MorningTourData.Vital) -> some View {
-        let iconColor: Color = vital.isAbnormal ? Self.red : (vital.state == .typical || vital.state == nil ? AppPalette.fillSuccess : AppPalette.accentBlue)
+        let iconColor: Color = vital.isAbnormal ? Self.red : (vital.state == .typical || vital.state == nil ? VelaColor.accentRecovery : VelaColor.accentRecovery)
         let icon = vital.isAbnormal ? (vital.state?.icon ?? "exclamationmark") : "checkmark"
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 PremiumLabel(text: vital.label, size: 9.5)
                 Spacer()
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.caption2)
                     .foregroundStyle(iconColor)
                     .frame(width: 26, height: 26)
                     .background(iconColor.opacity(0.13), in: Circle())
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(vital.value)
-                    .font(AppPalette.number(28, .bold))
+                    .font(VelaFont.titleM)
                     .tracking(-0.8)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                 if !vital.unit.isEmpty {
                     Text(vital.unit)
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : VelaColor.bgPressed, lineWidth: 1))
     }
 }
 
@@ -468,26 +436,25 @@ struct TourDayStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TourLabel(icon: "sun.max", text: "Dein Tag", color: AppPalette.accentCoral)
+            TourLabel(icon: "sun.max", text: "Dein Tag", color: VelaColor.accentStrain)
                 .tourIn(t, 0.2)
             Text(day.headline)
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
+                .font(VelaFont.titleM)
                 .lineSpacing(2)
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 14)
                 .tourIn(t, 0.35)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
-                    (Text("Belastungsziel ") + Text("\(Int(day.target.lowerBound)) – \(Int(day.target.upperBound))").foregroundColor(AppPalette.accentCoral))
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                    (Text("Belastungsziel ") + Text("\(Int(day.target.lowerBound)) – \(Int(day.target.upperBound))").foregroundColor(VelaColor.accentStrain))
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Spacer()
                     Text("Skala 0–21")
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
                 GeometryReader { proxy in
                     let lower = CGFloat(day.target.lowerBound / 21)
@@ -496,9 +463,9 @@ struct TourDayStep: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.07)).frame(height: 12)
                         RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(AppPalette.accentCoral.opacity(0.28))
+                            .fill(VelaColor.accentStrain.opacity(0.28))
                             .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .strokeBorder(AppPalette.accentCoral.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                                .strokeBorder(VelaColor.accentStrain.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                             .frame(width: max(4, proxy.size.width * width * CGFloat(grow)), height: 20)
                             .offset(x: proxy.size.width * lower)
                     }
@@ -506,13 +473,13 @@ struct TourDayStep: View {
                 }
                 .frame(height: 20)
                 Text(day.targetNote)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(18)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
             .padding(.top, 26)
             .tourIn(t, 0.8)
 
@@ -520,18 +487,18 @@ struct TourDayStep: View {
                 ForEach(Array(day.rows.enumerated()), id: \.element.id) { index, row in
                     HStack(spacing: 14) {
                         Image(systemName: row.icon)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.subheadline)
                             .foregroundStyle(row.color)
                             .frame(width: 42, height: 42)
-                            .background(row.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(row.color.opacity(0.2), lineWidth: 1))
+                            .background(row.color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(row.color.opacity(0.2), lineWidth: 1))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.title)
-                                .font(AppPalette.font(15, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Text(row.subtitle)
-                                .font(AppPalette.font(12.5))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                         Spacer(minLength: 0)
                     }
@@ -563,17 +530,16 @@ struct TourAskStep: View {
                     AyriAIWordmark()
                         .tourIn(t, 0.5)
                     Text("Möchtest du eine Einschätzung für heute?")
-                        .font(AppPalette.headline(24, .bold))
-                        .pulseHeadline(24)
+                        .font(VelaFont.titleM)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .tourIn(t, 0.7)
                     Text("Auf Basis von Schlaf, Erholung, Vitalwerten, deinem Tag und deinen Angaben.")
-                        .font(AppPalette.font(14.5))
+                        .font(VelaFont.bodyM)
                         .lineSpacing(3)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .tourIn(t, 0.9)
                 }
@@ -583,19 +549,19 @@ struct TourAskStep: View {
             VStack(spacing: 10) {
                 Button(action: onYes) {
                     HStack(spacing: 8) {
-                        Image(systemName: "sparkle").font(.system(size: 15, weight: .bold))
-                        Text("Ja, Einschätzung holen").font(AppPalette.font(16, .black))
+                        Image(systemName: "sparkle").font(.subheadline)
+                        Text("Ja, Einschätzung holen").font(VelaFont.bodyM)
                     }
-                    .foregroundStyle(AppPalette.bgApp)
+                    .foregroundStyle(VelaColor.bgBase)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(AppPalette.fillSuccess, in: Capsule())
+                    .background(VelaColor.accentRecovery, in: Capsule())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 Button(action: onNo) {
                     Text("Nein, danke")
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
                 }
@@ -635,7 +601,7 @@ struct TourAnswerStep: View {
     /// Teil 17: zurück zur ersten Frage (Schlaf).
     let onEditAnswers: () -> Void
 
-    private static let red = Color(hex: "FF7A7A")
+    private static let red = VelaColor.stateLowText
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "de_DE")
@@ -671,9 +637,9 @@ struct TourAnswerStep: View {
             VStack(alignment: .leading, spacing: 2) {
                 AyriAIWordmark(size: 15, showsIcon: false)
                 Text(subtitle)
-                    .font(AppPalette.font(12))
+                    .font(VelaFont.caption)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textMuted)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
         }
     }
@@ -689,17 +655,17 @@ struct TourAnswerStep: View {
                     ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
                         HStack(spacing: 7) {
                             Image(systemName: chip.icon)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.footnote)
                                 .foregroundStyle(Self.chipColor(chip.color))
                             Text(chip.text)
-                                .font(AppPalette.font(13.5, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 13)
                         .frame(height: 36)
                         .background(Color.white.opacity(0.05), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(VelaColor.bgPressed, lineWidth: 1))
                     }
                 }
             }
@@ -709,9 +675,9 @@ struct TourAnswerStep: View {
 
     private static func chipColor(_ name: String) -> Color {
         switch name {
-        case "blue": return AppPalette.accentBlue
-        case "green": return AppPalette.fillSuccess
-        case "lilac": return AppPalette.lilac
+        case "blue": return VelaColor.accentRecovery
+        case "green": return VelaColor.accentRecovery
+        case "lilac": return VelaColor.accentRecovery
         default: return AppPalette.age
         }
     }
@@ -737,8 +703,8 @@ struct TourAnswerStep: View {
         case .skipped:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Alles Wichtige für heute auf einen Blick.")
-                    .font(AppPalette.font(20, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 10)
                     .tourIn(t, 0.2)
@@ -747,11 +713,11 @@ struct TourAnswerStep: View {
         case .failed(let message):
             VStack(alignment: .leading, spacing: 10) {
                 Text("AyriAI ist gerade nicht erreichbar")
-                    .font(AppPalette.font(20, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(message)
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .tourIn(t, 0)
@@ -762,10 +728,10 @@ struct TourAnswerStep: View {
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in
                     let isLast = index == paragraphs.count - 1
                     let caretOn = Int(rt.rounded(.down)) % 2 == 0
-                    (Text(paragraph) + (isLast ? Text(" ▍").foregroundColor(AppPalette.fillSuccess.opacity(caretOn ? 1 : 0)) : Text("")))
-                        .font(AppPalette.font(15.5))
+                    (Text(paragraph) + (isLast ? Text(" ▍").foregroundColor(VelaColor.accentRecovery.opacity(caretOn ? 1 : 0)) : Text("")))
+                        .font(VelaFont.bodyM)
                         .lineSpacing(5)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .tourIn(rt, 0.1 + 0.9 * Double(index))
                 }
@@ -781,18 +747,18 @@ struct TourAnswerStep: View {
             ForEach(Array(keyPoints.enumerated()), id: \.element.id) { index, point in
                 HStack(spacing: 12) {
                     Image(systemName: point.icon)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline)
                         .foregroundStyle(point.color)
                         .frame(width: 18)
                     Text(point.text)
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
-                .background(point.color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(point.color.opacity(0.18), lineWidth: 1))
+                .background(point.color.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(point.color.opacity(0.18), lineWidth: 1))
                 .tourIn(t, base + 0.2 * Double(index))
             }
         }
@@ -834,8 +800,8 @@ struct TourAnswerStep: View {
             .padding(.bottom, 4)
             Button(action: onDashboard) {
                 Text("Später · zum Dashboard")
-                    .font(AppPalette.font(15, .semibold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
                     .contentShape(Rectangle())
@@ -853,8 +819,8 @@ struct TourAnswerStep: View {
     private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(AppPalette.font(13.5, .semibold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
                 .contentShape(Rectangle())
@@ -879,7 +845,7 @@ struct TourLabel: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: icon).font(.system(size: 11, weight: .bold))
+            Image(systemName: icon).font(.caption2)
             PremiumLabel(text: text, color: color)
         }
         .foregroundStyle(color)
@@ -895,14 +861,14 @@ struct TourMiniTile: View {
         VStack(alignment: .leading, spacing: 4) {
             PremiumLabel(text: label, size: 9)
             Text(value)
-                .font(AppPalette.font(17, .semibold))
+                .font(VelaFont.titleS)
                 .monospacedDigit()
                 .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.bgPressed, lineWidth: 1))
     }
 }
 
@@ -912,8 +878,8 @@ struct TourEmpty: View {
 
     var body: some View {
         Text(text)
-            .font(AppPalette.font(17, .semibold))
-            .foregroundStyle(AppPalette.textSecondary)
+            .font(VelaFont.titleS)
+            .foregroundStyle(VelaColor.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 18)
             .tourIn(t, 0.35)

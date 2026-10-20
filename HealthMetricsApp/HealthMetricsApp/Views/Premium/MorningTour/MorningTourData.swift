@@ -180,9 +180,9 @@ struct MorningTourData {
             let percent = mean > 0 ? (rhr - mean) / mean : 0
             let verdict: String
             let color: Color
-            if z > 1 { verdict = "erhöht (\(PremiumFormat.signed(rhr - mean)) bpm)"; color = AppPalette.accentCoral }
-            else if z < -1 { verdict = "niedriger als sonst"; color = AppPalette.fillSuccess }
-            else { verdict = "typisch"; color = AppPalette.accentBlue }
+            if z > 1 { verdict = "erhöht (\(PremiumFormat.signed(rhr - mean)) bpm)"; color = VelaColor.accentStrain }
+            else if z < -1 { verdict = "niedriger als sonst"; color = VelaColor.accentRecovery }
+            else { verdict = "typisch"; color = VelaColor.accentRecovery }
             factors.append(Factor(id: "rhr", icon: "heart", title: "Ruhepuls", value: "\(Int(rhr.rounded())) bpm",
                                   fraction: Statistics.clamp(0.55 - percent * 2.5, 0.08, 1), color: color, verdict: verdict))
         }
@@ -191,9 +191,9 @@ struct MorningTourData {
             let diff = rate - base
             let verdict: String
             let color: Color
-            if diff > 1 { verdict = "erhöht (\(PremiumFormat.signed(diff, decimals: 1)) /min)"; color = AppPalette.accentCoral }
-            else if diff < -1 { verdict = "niedriger als sonst"; color = AppPalette.accentCoral }
-            else { verdict = "typisch"; color = AppPalette.accentBlue }
+            if diff > 1 { verdict = "erhöht (\(PremiumFormat.signed(diff, decimals: 1)) /min)"; color = VelaColor.accentStrain }
+            else if diff < -1 { verdict = "niedriger als sonst"; color = VelaColor.accentStrain }
+            else { verdict = "typisch"; color = VelaColor.accentRecovery }
             factors.append(Factor(id: "resp", icon: "lungs", title: "Atemfrequenz", value: "\(PremiumFormat.fix(rate)) /min",
                                   fraction: Statistics.clamp(0.5 + (base > 0 ? diff / base : 0) * 2.5, 0.08, 1), color: color, verdict: verdict))
         }
@@ -202,12 +202,12 @@ struct MorningTourData {
 
     private static func verdict(z: Double, percent: Double, higherIsBetter: Bool) -> (String, Color) {
         if z > 1 {
-            return ("+\(Int(percent.rounded())) % über deinem Normalbereich", higherIsBetter ? AppPalette.fillSuccess : AppPalette.accentCoral)
+            return ("+\(Int(percent.rounded())) % über deinem Normalbereich", higherIsBetter ? VelaColor.accentRecovery : VelaColor.accentStrain)
         }
         if z < -1 {
-            return ("−\(Int(abs(percent).rounded())) % unter deinem Normalbereich", higherIsBetter ? AppPalette.accentCoral : AppPalette.fillSuccess)
+            return ("−\(Int(abs(percent).rounded())) % unter deinem Normalbereich", higherIsBetter ? VelaColor.accentStrain : VelaColor.accentRecovery)
         }
-        return ("typisch", AppPalette.accentBlue)
+        return ("typisch", VelaColor.accentRecovery)
     }
 
     private static func makeVitals(_ history: [RecoveryMetrics]) -> Vitals {
@@ -218,7 +218,7 @@ struct MorningTourData {
             guard let value = today?[keyPath: key.keyPath()] else { continue }
             let status = vitalBaselineStatus(values: baseline.compactMap { $0[keyPath: key.keyPath()] })
             let state = status?.state(for: value)
-            let color = state?.color(higherIsBetter: key.higherIsBetter) ?? AppPalette.fillSuccess
+            let color = state?.color(higherIsBetter: key.higherIsBetter) ?? VelaColor.accentRecovery
             let unit: String
             switch key {
             case .respiratoryRate: unit = "/min"
@@ -229,8 +229,8 @@ struct MorningTourData {
                 id: key.rawValue, label: key.label,
                 value: key.decimals == 0 ? "\(Int(value.rounded()))" : PremiumFormat.fix(value, key.decimals),
                 unit: unit, state: state,
-                color: state == .typical || state == nil ? AppPalette.fillSuccess : color,
-                isAbnormal: state != nil && state != .typical && color == AppPalette.accentRed
+                color: state == .typical || state == nil ? VelaColor.accentRecovery : color,
+                isAbnormal: state != nil && state != .typical && color == VelaColor.accentStrain
             ))
         }
         let firstAbnormal = tiles.first(where: \.isAbnormal)
@@ -293,11 +293,11 @@ struct MorningTourData {
             } else {
                 subtitle = "Vorschlag aus deiner Erholung"
             }
-            rows.append(Row(id: "training", icon: "dumbbell", color: AppPalette.fillSuccess,
+            rows.append(Row(id: "training", icon: "dumbbell", color: VelaColor.accentRecovery,
                             title: "\(PlannerDayContext.shortTitle(training.title)) · \(PremiumFormat.time(training.start))",
                             subtitle: subtitle))
         } else if let recovery {
-            rows.append(Row(id: "training", icon: "dumbbell", color: AppPalette.fillSuccess,
+            rows.append(Row(id: "training", icon: "dumbbell", color: VelaColor.accentRecovery,
                             title: "Kein Training geplant",
                             subtitle: recovery >= 67 ? "Deine Erholung reicht für eine intensive Einheit" : "Ein lockerer Spaziergang tut trotzdem gut"))
         }
@@ -315,11 +315,11 @@ struct MorningTourData {
         if let weather = context.weather {
             if let rain = weather.rainFrom {
                 let hasUmbrella = context.extraEntries.contains { $0.item.condition == .rain }
-                rows.append(Row(id: "weather", icon: "cloud.rain", color: AppPalette.accentBlue,
+                rows.append(Row(id: "weather", icon: "cloud.rain", color: VelaColor.accentRecovery,
                                 title: "\(weather.temperature)° · Regen ab \(Calendar.current.component(.hour, from: rain)) Uhr",
                                 subtitle: hasUmbrella ? "Schirm steht im Los-Check" : "Denk an einen Schirm"))
             } else {
-                rows.append(Row(id: "weather", icon: weather.symbol, color: AppPalette.accentBlue,
+                rows.append(Row(id: "weather", icon: weather.symbol, color: VelaColor.accentRecovery,
                                 title: "\(weather.temperature)° · \(weather.summary)", subtitle: "Kein Regen in Sicht"))
             }
         }
@@ -328,11 +328,11 @@ struct MorningTourData {
             let state = planner.state(for: now)
             let done = entries.filter { state.checks[$0.id.uuidString] == true }.count
             if state.departedAt != nil || done == entries.count {
-                rows.append(Row(id: "los", icon: "bag", color: AppPalette.accentCoral, title: "Los-Check erledigt", subtitle: "Alles dabei"))
+                rows.append(Row(id: "los", icon: "bag", color: VelaColor.accentStrain, title: "Los-Check erledigt", subtitle: "Alles dabei"))
             } else {
                 let open = context.extraEntries.first { state.checks[$0.id.uuidString] != true }
                     ?? entries.first { state.checks[$0.id.uuidString] != true }
-                rows.append(Row(id: "los", icon: "bag", color: AppPalette.accentCoral,
+                rows.append(Row(id: "los", icon: "bag", color: VelaColor.accentStrain,
                                 title: "Los-Check \(done)/\(entries.count)",
                                 subtitle: open.map { "\($0.item.label) nicht vergessen" } ?? "Abfahrt \(PremiumFormat.time(context.departure))"))
             }
@@ -348,12 +348,12 @@ struct MorningTourData {
             if recovery >= 67 { text = trainingName.map { "Intensiv trainieren: \($0)" } ?? "Intensive Einheit möglich" }
             else if recovery >= 34 { text = trainingName.map { "Moderat trainieren: \($0)" } ?? "Heute moderat trainieren" }
             else { text = trainingName.map { "Locker bleiben: \($0)" } ?? "Heute Erholung" }
-            points.append(KeyPoint(id: "training", icon: "dumbbell", color: AppPalette.fillSuccess, text: text))
+            points.append(KeyPoint(id: "training", icon: "dumbbell", color: VelaColor.accentRecovery, text: text))
         }
-        points.append(KeyPoint(id: "bed", icon: "moon", color: AppPalette.accentBlue, text: "Heute \(PremiumFormat.time(plan.bedtime)) ins Bett"))
+        points.append(KeyPoint(id: "bed", icon: "moon", color: VelaColor.accentRecovery, text: "Heute \(PremiumFormat.time(plan.bedtime)) ins Bett"))
         if let abnormal = vitals.tiles.first(where: \.isAbnormal) {
             let label = abnormal.label == "Hauttemp." ? "Hauttemperatur" : abnormal.label
-            points.append(KeyPoint(id: "vital", icon: "thermometer.medium", color: Color(hex: "FF7A7A"), text: "Im Blick: \(label)"))
+            points.append(KeyPoint(id: "vital", icon: "thermometer.medium", color: VelaColor.stateLowText, text: "Im Blick: \(label)"))
         }
         return points
     }
