@@ -87,7 +87,7 @@ Pressed: Fläche eine Stufe heller + scale 0,98 (100 ms). Mehr als zwei Ebenen �
 
 Kurven: `standard` (0.2, 0, 0, 1) für Zustandswechsel, `enter` (0.05, 0.7, 0.1, 1), `exit` (0.3, 0, 0.8, 0.15), `sheet`-Spring (0.42 / 0.86).
 - **Zahlen zählen nicht hoch** (`AnimatedNumber` entfällt), sondern blenden über (`.contentTransition(.numericText())` ist erlaubt).
-- Keine Idle-Animationen, kein Pulsieren (Ausnahme: Live-Puls-Punkt im Training schlägt im echten Takt), keine Parallax, kein `ScreenGlow`, kein `AuroraSweep`.
+- Keine Idle-Animationen, kein Pulsieren (Ausnahmen: Live-Puls-Punkt im Training schlägt im echten Takt; `VelaOrb`, solange AyriAI wirklich arbeitet, siehe §3), keine Parallax, kein `ScreenGlow`, kein `AuroraSweep`.
 - „Karte wird Seite“ bleibt als Übergang, mit `sheet`-Spring und ohne Blur.
 - Reduce Motion: Bewegung → Crossfade 160 ms.
 
@@ -136,6 +136,7 @@ Jede Komponente hat die Zustände Default, Pressed, Disabled, Focus und, wo rele
 | `VelaAvatar` | 24 / 32 / 44 / 64, Initialen auf raised. AyriAI = Orbit auf Tide-Tint. |
 | `VelaSkeleton` | Struktur der echten Karte in bg.raised, **statisch** (kein Shimmer); nach 2 s Tick-Spinner |
 | `VelaSpinner` | Kreis aus 12 Teilstrichen, Bogen von 3 Strichen hell, rotiert linear |
+| `VelaOrb` | NEU: gepunkteter KI-Orb für AyriAI-Arbeit und den Ladescreen (Port von „thinking-orbs“ 0.3.2, MIT). 9 Zustände = Tätigkeit: working (Bahnen), searching (Globus mit Scan), solving (Bänder rasten ein), listening (Welle, Diktat), connecting (Sternbild), weaving (Zopf), composing (Band), breathing (Ring, „denkt nach“), shaping (Kreis → Dreieck → Quadrat). Größen 20 (inline) / 32 (kompakt) / 64 (Avatar), eigene Abstimmungen; `scale` vergrößert verlustfrei (Ladescreen 160 = 64 × 2,5). Tönung Tide, Tiefenstaffelung bleibt. Nur während einer laufenden KI-Anfrage, immer mit Statustext (außer Ladescreen/Diktat), max. 1 pro Ansicht; ersetzt dort `VelaSpinner`. Reduce Motion: festes Bild. Referenz: Tafel „05b · KI-Orb“ im Vela-Design-System. |
 | `VelaEmptyState` | Leere Skala (nur ink.4-Striche) + Titel + Erklärung + Secondary-Button. Keine Illustrationen. |
 | `VelaErrorState` | Karte: „– –“ + Grund + Tertiary-Aktion. Vollbild: Icon in Kreis + Titel + „Daten sind sicher“ + Secondary. |
 | `VelaLiveBar` | NEU: über der Tab Bar, solange ein Training läuft (Typ, Zeit, Puls, Tippen → Live). Ersetzt `StudioIslandView`. |
