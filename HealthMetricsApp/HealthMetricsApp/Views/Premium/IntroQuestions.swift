@@ -10,8 +10,9 @@ enum IntroOptionStyle {
     case dots
 }
 
-/// Glas-Karte unten: Label in der Akzentfarbe, "✓ gespeichert", Frage (19/700), fünf Optionen, darunter
-/// die Zusatz-Chips (`extra`).
+/// Frage-Block (Vela · Check-in): kleine Zeile mit „✓ gespeichert“, Frage (title.s) und die fünf Antworten als
+/// Zeilen untereinander – die beste oben, Stufe als Balken-Zeichen, Auswahl mit Chalk-Rand und Haken; darunter die
+/// Zusatz-Chips (`extra`).
 struct IntroQuestionCard<Extra: View>: View {
     let label: String
     let color: Color
@@ -23,45 +24,40 @@ struct IntroQuestionCard<Extra: View>: View {
     @ViewBuilder let extra: () -> Extra
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 7) {
-                    Image(systemName: "sparkle").font(.system(size: 11, weight: .bold))
-                    PremiumLabel(text: label, color: color, size: 11)
-                    Spacer(minLength: 8)
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            if !label.isEmpty || !title.isEmpty || selection != nil {
+            VStack(alignment: .leading, spacing: VelaSpace.s1) {
+                HStack(spacing: VelaSpace.s2) {
+                    Text(label)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
+                    Spacer(minLength: VelaSpace.s2)
                     if selection != nil {
-                        HStack(spacing: 4) {
-                            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
-                            Text("gespeichert").font(AppPalette.font(13, .bold))
-                        }
-                        .foregroundStyle(AppPalette.fillSuccess)
-                        .transition(.opacity)
+                        Text("✓ gespeichert")
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.stateHighText)
+                            .transition(.opacity)
                     }
                 }
-                .foregroundStyle(color)
-                Text(title)
-                    .font(AppPalette.font(19, .bold))
-                    .tracking(-0.3)
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !title.isEmpty {
+                    Text(title)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            HStack(spacing: 7) {
-                ForEach(options.indices, id: \.self) { index in
+            }
+            VStack(spacing: VelaSpace.s2) {
+                ForEach(options.indices.reversed(), id: \.self) { index in
                     IntroOption(
-                        value: index + 1, word: options[index], style: style, color: color,
+                        value: index + 1, count: options.count, word: options[index], style: style,
                         selected: selection == index + 1
                     ) { onPick(index + 1) }
                 }
             }
             extra()
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 16)
-        .background(Color(hex: "14141E").opacity(0.82), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.11), lineWidth: 1))
-        .animation(.easeOut(duration: 0.3), value: selection)
+        .animation(.easeOut(duration: VelaMotion.fast), value: selection)
     }
 }
 
@@ -71,53 +67,49 @@ extension IntroQuestionCard where Extra == EmptyView {
     }
 }
 
-/// Eine der fünf Optionen: federt beim Antippen (`pick`), Kreis bzw. Punkt färbt sich ein (`pdot`).
+/// Eine Antwort als Zeile (56 pt): Stufe als Balken (bzw. wachsender Punkt bei der Stimmung), Wort, Haken bei Auswahl.
 private struct IntroOption: View {
     let value: Int
+    let count: Int
     let word: String
     let style: IntroOptionStyle
-    let color: Color
     let selected: Bool
     let action: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pickToken = 0
 
     var body: some View {
-        // Als Wert übernommen – der Keyframe-Inhalt läuft in einer `@Sendable`-Closure.
-        let still = reduceMotion
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         Button {
             pickToken += 1
             action()
         } label: {
-            VStack(spacing: 7) {
+            HStack(spacing: VelaSpace.s3) {
                 indicator
-                    .frame(height: 30)
+                    .frame(width: 26)
                 Text(word)
-                    .font(AppPalette.font(11.5, .bold))
-                    .foregroundStyle(selected ? AppPalette.textPrimary : AppPalette.textSecondary)
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
-            .padding(.horizontal, 2)
-            .background(selected ? color.opacity(0.14) : Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(selected ? color.opacity(0.85) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
-            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .keyframeAnimator(initialValue: 1.0, trigger: pickToken) { content, scale in
-                content.scaleEffect(still ? 1 : scale)
-            } keyframes: { _ in
-                KeyframeTrack {
-                    CubicKeyframe(0.92, duration: 0.18)
-                    SpringKeyframe(1.0, duration: 0.27, spring: .bouncy)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: VelaSpace.s2)
+                if selected {
+                    VelaIcon(name: .check, size: 14)
+                        .foregroundStyle(VelaColor.textInverse)
+                        .frame(width: 24, height: 24)
+                        .background(VelaColor.actionPrimary, in: Circle())
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
+            .padding(.horizontal, VelaSpace.s4)
+            .frame(minHeight: 56)
+            .background(VelaColor.bgSurface, in: shape)
+            .overlay(shape.strokeBorder(selected ? VelaColor.textPrimary : VelaColor.borderSubtle, lineWidth: selected ? 1.5 : 1))
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VelaPlainPressStyle())
         .appHaptic(.selection, trigger: pickToken)
-        .accessibilityLabel("\(value), \(word)")
+        .accessibilityLabel("\(word), Stufe \(value) von \(count)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -125,49 +117,55 @@ private struct IntroOption: View {
     private var indicator: some View {
         switch style {
         case .numbers:
-            Text("\(value)")
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(selected ? AppPalette.bgApp : AppPalette.textSecondary)
-                .frame(width: 30, height: 30)
-                .background(selected ? color : Color.white.opacity(0.08), in: Circle())
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(0..<count, id: \.self) { bar in
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(bar < value ? VelaColor.textPrimary : VelaColor.dataNeutral)
+                        .frame(width: 3, height: CGFloat(6 + bar * 3))
+                }
+            }
+            .frame(height: 18, alignment: .bottom)
+            .accessibilityHidden(true)
         case .dots:
-            let size = CGFloat(10 + value * 4)
+            let size = CGFloat(6 + value * 3)
             Circle()
-                .fill(selected ? color : Color.white.opacity(0.22))
+                .fill(selected ? VelaColor.textPrimary : VelaColor.dataNeutral)
                 .frame(width: size, height: size)
+                .accessibilityHidden(true)
         }
     }
 }
 
-/// Chip (`.chp`): Häkchen + Akzentfarbe, wenn ausgewählt; `plus` für Vorschläge zum Einfügen.
+/// Chip: Auswahl mit Chalk-Rand und Haken; `plus` für Vorschläge zum Einfügen.
 struct IntroChip: View {
     let title: String
     var selected = false
-    var color: Color = AppPalette.fillSuccess
+    var color: Color = VelaColor.accentRecovery
     var plus = false
     var large = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: VelaSpace.s1) {
                 if plus {
-                    Image(systemName: "plus").font(.system(size: 12, weight: .bold)).foregroundStyle(color)
+                    VelaIcon(name: .add, size: 14)
                 } else if selected {
-                    Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
+                    VelaIcon(name: .check, size: 14)
                 }
                 Text(title)
-                    .font(AppPalette.font(large ? 15 : 14, .bold))
+                    .font(large ? VelaFont.bodyM : VelaFont.label)
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? color : AppPalette.textPrimary)
-            .padding(.horizontal, large ? 18 : 14)
-            .frame(height: large ? 46 : 40)
-            .background(selected ? color.opacity(0.14) : Color.white.opacity(plus ? 0.06 : 0.05), in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? color.opacity(0.75) : Color.white.opacity(0.08), lineWidth: 1))
+            .foregroundStyle(selected ? VelaColor.textPrimary : VelaColor.textSecondary)
+            .padding(.horizontal, large ? VelaSpace.s4 : VelaSpace.s3)
+            .frame(height: large ? 44 : 36)
+            .background(selected ? VelaColor.bgOverlay : VelaColor.bgSurface, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? VelaColor.textPrimary : VelaColor.borderDefault, lineWidth: selected ? 1.5 : 1))
+            .frame(minHeight: VelaLayout.hitTarget)
             .contentShape(Capsule())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -196,8 +194,8 @@ struct IntroChipSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let title {
                 Text(title)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(tags, id: \.self) { tag in
@@ -228,15 +226,14 @@ struct IntroYesterdayQuestion: View {
                 VStack(alignment: .leading, spacing: 0) {
                     TourLabel(icon: "moon", text: "Gestern", color: color)
                     Text("Was trifft auf gestern zu?")
-                        .font(AppPalette.headline(26, .bold))
-                        .pulseHeadline(26)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 14)
                     Text("Daraus lernt AyriAI, was deinen Schlaf und deine Erholung beeinflusst.")
-                        .font(AppPalette.font(15))
+                        .font(VelaFont.bodyM)
                         .lineSpacing(3)
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 10)
                     VStack(alignment: .leading, spacing: 22) {
@@ -309,14 +306,13 @@ struct IntroTextQuestion: View {
                 VStack(alignment: .leading, spacing: 0) {
                     PremiumLabel(text: label, color: labelColor, size: 11)
                     Text(title)
-                        .font(AppPalette.headline(26, .bold))
-                        .pulseHeadline(26)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 12)
                     Text(subtitle)
-                        .font(AppPalette.font(15))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 10)
 
@@ -325,23 +321,23 @@ struct IntroTextQuestion: View {
 
                     if let hint {
                         HStack(spacing: 8) {
-                            Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold))
-                            Text(hint).font(AppPalette.font(13.5, .bold))
+                            Image(systemName: "arrow.right").font(.footnote)
+                            Text(hint).font(VelaFont.label)
                         }
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .foregroundStyle(VelaColor.accentRecovery)
                         .padding(.top, 14)
                     }
 
                     if !suggestions.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 6) {
-                                Image(systemName: "sparkle").font(.system(size: 10, weight: .bold))
-                                PremiumLabel(text: "Aus deinem Tag", color: AppPalette.fillSuccess, size: 10.5)
+                                Image(systemName: "sparkle").font(.caption2)
+                                PremiumLabel(text: "Aus deinem Tag", color: VelaColor.accentRecovery, size: 10.5)
                             }
-                            .foregroundStyle(AppPalette.fillSuccess)
+                            .foregroundStyle(VelaColor.accentRecovery)
                             FlowLayout(spacing: 8, lineSpacing: 8) {
                                 ForEach(suggestions, id: \.self) { suggestion in
-                                    IntroChip(title: suggestion.label, color: AppPalette.fillSuccess, plus: true) { insert(suggestion.text) }
+                                    IntroChip(title: suggestion.label, color: VelaColor.accentRecovery, plus: true) { insert(suggestion.text) }
                                 }
                             }
                         }
@@ -371,9 +367,9 @@ struct IntroTextQuestion: View {
 
     private var field: some View {
         ZStack(alignment: .bottomTrailing) {
-            TextField("", text: $text, prompt: Text("Ein Satz reicht …").foregroundColor(AppPalette.textMuted), axis: .vertical)
-                .font(AppPalette.font(17))
-                .foregroundStyle(AppPalette.textPrimary)
+            TextField("", text: $text, prompt: Text("Ein Satz reicht …").foregroundColor(VelaColor.textTertiary), axis: .vertical)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(4...9)
                 .focused($focused)
                 .padding(18)
@@ -386,10 +382,10 @@ struct IntroTextQuestion: View {
                     dictation.toggle()
                 } label: {
                     Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.fillSuccess)
+                        .font(.title3)
+                        .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.accentRecovery)
                         .frame(width: 46, height: 46)
-                        .background(AppPalette.fillSuccess.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
+                        .background(VelaColor.accentRecovery.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
                         .scaleEffect(pulse ? 1.1 : 1)
                         .animation(pulse ? .easeInOut(duration: 0.7).repeatForever(autoreverses: true) : .default, value: pulse)
                 }
@@ -398,8 +394,8 @@ struct IntroTextQuestion: View {
                 .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
             }
         }
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(focused ? VelaColor.focusRing : VelaColor.borderDefault, lineWidth: focused ? 1.5 : 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
     }
@@ -429,15 +425,8 @@ struct IntroPrimaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(AppPalette.font(16.5, .heavy))
-                .foregroundStyle(AppPalette.bgApp)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(AppPalette.fillSuccess, in: Capsule())
-        }
-        .buttonStyle(PlayfulPressStyle())
+        Button(title, action: action)
+            .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
     }
 }
 
@@ -446,47 +435,44 @@ struct IntroSecondaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(AppPalette.font(14.5, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        Button(title, action: action)
+            .buttonStyle(VelaButtonStyle(.tertiary, size: .medium, fullWidth: true))
     }
 }
 
-/// Fortschrittssegmente oben (Tagesrückblick, "Check-in nachholen") mit Knopf rechts ("Später").
+/// Fortschrittssegmente oben (Check-in, Tagesrückblick): erledigt Chalk, aktuell Chalk zur Hälfte, Rest leer; rechts
+/// ein runder Schließen-Knopf (bzw. Text, wenn `trailing` kein „Später“/„Schließen“ ist).
 struct IntroSegments: View {
     let count: Int
     let current: Int
-    var color: Color = AppPalette.accentBlue
+    var color: Color = VelaColor.accentRecovery
     let trailing: String
     let onTrailing: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 6) {
+        HStack(spacing: VelaSpace.s4) {
+            HStack(spacing: VelaSpace.s1) {
                 ForEach(0..<count, id: \.self) { index in
-                    Capsule()
-                        .fill(index < current ? Color.white.opacity(0.9) : (index == current ? color : Color.white.opacity(0.16)))
-                        .frame(height: 3)
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(VelaColor.bgPressed)
+                            Capsule()
+                                .fill(VelaColor.textPrimary)
+                                .frame(width: index < current ? proxy.size.width : (index == current ? proxy.size.width * 0.5 : 0))
+                        }
+                    }
+                    .frame(height: 4)
                 }
             }
-            .animation(.easeOut(duration: 0.3), value: current)
-            Button(action: onTrailing) {
-                Text(trailing)
-                    .font(AppPalette.font(13, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .background(Color.white.opacity(0.07), in: Capsule())
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+            .animation(VelaMotion.standard, value: current)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Schritt \(min(current + 1, count)) von \(count)")
+            if trailing == "Später" || trailing == "Schließen" {
+                VelaIconButton(icon: .close, label: trailing, action: onTrailing)
+            } else {
+                Button(trailing, action: onTrailing)
+                    .buttonStyle(VelaButtonStyle(.tertiary, size: .small))
             }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -503,7 +489,7 @@ struct IntroStatTile: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(value)
-                .font(AppPalette.font(17, .bold))
+                .font(VelaFont.titleS)
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
@@ -512,7 +498,7 @@ struct IntroStatTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 }

@@ -34,7 +34,8 @@ struct ScreenGlow: View {
     var colors: (Color, Color)? = nil
 
     var body: some View {
-        AppPalette.bgGradient
+        // Vela: flache Grundfläche ohne Verlauf.
+        VelaColor.bgBase
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -164,11 +165,10 @@ struct PremiumLabel: View {
     var color: Color = AppPalette.textSecondary
     var size: CGFloat = 11
 
-    /// Pulse-Label (H4): Montserrat Bold, Versalien, +15 % Laufweite.
+    /// Vela-Label: label (13, medium), keine Versalien.
     var body: some View {
-        Text(text.uppercased())
-            .font(AppPalette.headline(size, .bold))
-            .tracking(size * 0.15)
+        Text(text)
+            .font(size >= 12 ? VelaFont.label : VelaFont.labelRegular)
             .foregroundStyle(color)
     }
 }

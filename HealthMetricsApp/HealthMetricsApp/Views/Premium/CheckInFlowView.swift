@@ -20,11 +20,11 @@ struct CheckInFlowView: View {
 
     var body: some View {
         ZStack {
-            ScreenGlow(style: .checkIn)
+            VelaColor.bgBase.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
-                IntroSegments(count: Self.steps, current: step, color: AppPalette.fillSuccess, trailing: "Später", onTrailing: onClose)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
+                IntroSegments(count: Self.steps, current: step, color: VelaColor.accentRecovery, trailing: "Später", onTrailing: onClose)
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.top, VelaSpace.s2)
 
                 Group {
                     if step < 3 {
@@ -46,9 +46,9 @@ struct CheckInFlowView: View {
                     insertion: .opacity.combined(with: .offset(x: 24)),
                     removal: .opacity.combined(with: .offset(x: -24))
                 ))
-                .padding(.horizontal, 20)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
+                .padding(.horizontal, VelaLayout.margin)
+                .padding(.top, VelaSpace.s8)
+                .padding(.bottom, VelaSpace.s4)
             }
         }
         .contentShape(Rectangle())
@@ -74,42 +74,42 @@ struct CheckInFlowView: View {
 
     private var questionPage: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PremiumLabel(text: "Check-in · \(step + 1) von \(Self.steps)", color: AppPalette.fillSuccess, size: 11)
-            Text(pageTitle)
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
-                .foregroundStyle(AppPalette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            Text("Dein Gefühl ist der beste Abgleich zu deinen Messwerten.")
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Spacer(minLength: 24)
-            card
-            HStack {
-                Spacer()
-                Button { goTo(step + 1) } label: {
-                    HStack(spacing: 5) {
-                        Text(currentAnswer == nil ? "Überspringen" : "Weiter").font(AppPalette.font(14.5, .bold))
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
-                    }
-                    .foregroundStyle(currentAnswer == nil ? AppPalette.textSecondary : AppPalette.textPrimary)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Check-in · Frage \(step + 1) von \(Self.steps)")
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
+                    Text(pageTitle)
+                        .font(VelaFont.titleL)
+                        .tracking(VelaFont.tracking(forSize: 30))
+                        .foregroundStyle(VelaColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, VelaSpace.s2)
+                    Text("Deine Antwort fließt in die Erholung ein. Nach 14 Check-ins siehst du, was dir guttut.")
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, VelaSpace.s2)
+                    card
+                        .padding(.top, VelaSpace.s6)
                 }
-                .buttonStyle(.plain)
+                .padding(.bottom, VelaSpace.s4)
             }
-            .padding(.top, 8)
+            .scrollIndicators(.hidden)
+            VStack(spacing: VelaSpace.s1) {
+                IntroPrimaryButton(title: "Weiter") { goTo(step + 1) }
+                    .disabled(currentAnswer == nil)
+                IntroSecondaryButton(title: "Frage überspringen") { goTo(step + 1) }
+            }
+            .padding(.top, VelaSpace.s3)
         }
     }
 
     private var pageTitle: String {
         switch step {
-        case 0: return "Wie hast du geschlafen?"
-        case 1: return "Wie geht es deinem Körper?"
-        default: return "Wie ist dein Kopf heute?"
+        case 0: return "Wie erholt bist du aufgewacht?"
+        case 1: return "Wie fühlt sich dein Körper an?"
+        default: return "Wie ist deine Stimmung heute?"
         }
     }
 
@@ -118,29 +118,29 @@ struct CheckInFlowView: View {
         switch step {
         case 0:
             IntroQuestionCard(
-                label: "Schlaf", color: AppPalette.accentBlue, title: "Wie erholt bist du aufgewacht?",
+                label: "", color: VelaColor.accentRecovery, title: "",
                 options: CheckInOptions.sleepWords, selection: answers.sleepFeel, onPick: { value in answers.sleepFeel = value }
             ) {
-                chips(CheckInOptions.sleepNotes, selection: answers.sleepNotes, color: AppPalette.accentBlue, title: nil) { tag in
+                chips(CheckInOptions.sleepNotes, selection: answers.sleepNotes, color: VelaColor.accentRecovery, title: nil) { tag in
                     answers.sleepNotes = IntroSelection.toggled(answers.sleepNotes, tag)
                 }
             }
         case 1:
             IntroQuestionCard(
-                label: "Körper", color: AppPalette.fillSuccess, title: "Wie fühlt sich dein Körper an?",
+                label: "", color: VelaColor.accentRecovery, title: "",
                 options: CheckInOptions.fitWords, selection: answers.fit, onPick: { value in answers.fit = value }
             ) {
-                chips(CheckInOptions.sore, selection: answers.sore, color: AppPalette.fillSuccess, title: "Muskelkater?") { tag in
+                chips(CheckInOptions.sore, selection: answers.sore, color: VelaColor.accentRecovery, title: "Muskelkater?") { tag in
                     answers.sore = IntroSelection.toggled(answers.sore, tag, exclusive: CheckInOptions.soreNone)
                 }
             }
         default:
             IntroQuestionCard(
-                label: "Kopf", color: AppPalette.lilac, title: "Wie ist deine Stimmung heute?",
+                label: "", color: VelaColor.accentRecovery, title: "",
                 options: CheckInOptions.moodWords, selection: answers.mood, onPick: { value in answers.mood = value }
             ) {
                 let tension = answers.tension.map { CheckInOptions.tensionWords[$0] }
-                chips(CheckInOptions.tensionWords, selection: tension.map { [$0] } ?? [], color: AppPalette.lilac, title: "Angespannt?") { tag in
+                chips(CheckInOptions.tensionWords, selection: tension.map { [$0] } ?? [], color: VelaColor.accentRecovery, title: "Angespannt?") { tag in
                     let index = CheckInOptions.tensionWords.firstIndex(of: tag)
                     answers.tension = answers.tension == index ? nil : index
                 }
@@ -163,6 +163,6 @@ struct CheckInFlowView: View {
 
     private func goTo(_ newStep: Int) {
         guard newStep != step, newStep >= 0, newStep < Self.steps else { return }
-        withAnimation(.premium(0.32)) { step = newStep }
+        withAnimation(VelaMotion.standard) { step = newStep }
     }
 }
