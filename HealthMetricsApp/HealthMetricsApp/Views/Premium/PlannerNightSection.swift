@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Planer in der Nacht (Teil 13): ruhig und ohne Scrollen – atmende Mond-Kugel, Zeit bis zum Wecker,
+/// Planer in der Nacht (Teil 13): ruhig und ohne Scrollen – ruhiges Schlaf-Zeichen (Vela: keine Deko-Bewegung), Zeit bis zum Wecker,
 /// Wecker / Schlaf möglich / Bedarf, offene Abendpunkte (Tagesrückblick lässt sich kurz nachtragen) und
 /// der erste Punkt von morgen. Nur ein sanftes Einblenden, keine gestaffelten Animationen.
 struct PlannerNightSection: View {
@@ -28,22 +28,21 @@ struct PlannerNightSection: View {
                 NightMoon()
                     .padding(.bottom, 26)
                 Text("Zeit zu schlafen.")
-                    .font(AppPalette.headline(22, .bold))
-                    .pulseHeadline(22)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(sleepSentence(plan: plan, now: now))
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
                     .padding(.horizontal, 12)
 
-                HStack(spacing: 10) {
-                    tile(PremiumFormat.time(plan.wake), "Wecker", color: AppPalette.textPrimary)
-                    tile(PremiumFormat.duration(max(0, plan.wake.timeIntervalSince(max(now, plan.bedtime)))) + " h", "Schlaf möglich", color: AppPalette.accentBlue)
-                    tile(PremiumFormat.duration(plan.need) + " h", "Bedarf", color: AppPalette.textSecondary)
+                HStack(spacing: VelaSpace.s2) {
+                    tile(PremiumFormat.time(plan.wake), "Wecker", color: VelaColor.textPrimary)
+                    tile(PremiumFormat.duration(max(0, plan.wake.timeIntervalSince(max(now, plan.bedtime)))) + " h", "Schlaf möglich", color: VelaColor.accentRecovery)
+                    tile(PremiumFormat.duration(plan.need) + " h", "Bedarf", color: VelaColor.textSecondary)
                 }
                 .padding(.top, 22)
 
@@ -51,23 +50,18 @@ struct PlannerNightSection: View {
                     .padding(.top, 16)
 
                 if let footer = tomorrowFooter(now: now) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sun.max")
-                            .font(.system(size: 13, weight: .semibold))
-                        Text(footer)
-                            .font(AppPalette.font(13.5, .medium))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                    }
-                    .foregroundStyle(AppPalette.textMuted)
+                    Text(footer)
+                        .font(VelaFont.labelRegular)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(VelaColor.textTertiary)
                     .padding(.top, 18)
                 }
                 Spacer(minLength: 96)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, VelaLayout.margin)
             .frame(maxWidth: .infinity)
         }
-        .background(NightStars().allowsHitTesting(false))
         .opacity(appeared ? 1 : 0)
         .onAppear { withAnimation(.easeOut(duration: 0.6)) { appeared = true } }
     }
@@ -81,23 +75,23 @@ struct PlannerNightSection: View {
     }
 
     private func tile(_ value: String, _ label: String, color: Color) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: VelaSpace.s1) {
             Text(value)
-                .font(AppPalette.number(24, .bold))
+                .font(VelaFont.titleL)
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
-                .font(AppPalette.font(12, .semibold))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .padding(.vertical, VelaSpace.s4)
+        .velaSurface()
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Offene Abendpunkte
@@ -110,72 +104,40 @@ struct PlannerNightSection: View {
         // Fertig = Tag abgeschlossen (Ablauf zu Ende oder "Tag abschließen"), nicht schon bei ersten Antworten.
         let reviewDone = state.closed
         if routineComplete && reviewDone {
-            Text("Alles erledigt. Schlaf gut.")
-                .font(AppPalette.font(15, .semibold))
-                .foregroundStyle(AppPalette.textSecondary)
+            Text("✓ Alles erledigt. Schlaf gut.")
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-                .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .padding(.vertical, VelaSpace.s4)
+                .velaSurface()
         } else {
-            VStack(spacing: 0) {
-                HStack(spacing: 14) {
-                    Image(systemName: "checklist")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentBlue)
-                        .frame(width: 24)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Abendroutine")
-                            .font(AppPalette.font(15.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                        Text("\(done) von \(steps.count) erledigt")
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                    if routineComplete {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(AppPalette.bgApp)
-                            .frame(width: 30, height: 30)
-                            .background(AppPalette.accentBlue, in: Circle())
-                    }
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 64)
-
+            VelaListGroup {
+                VelaListRow("Abendroutine", subtitle: "\(done) von \(steps.count) erledigt", icon: routineComplete ? .check : .timer,
+                            iconColor: routineComplete ? VelaColor.stateHighText : nil)
                 // Erledigter Tagesrückblick verschwindet aus dem Planer.
                 if !reviewDone {
-                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 54)
-
-                    HStack(spacing: 14) {
-                        Image(systemName: "book.closed")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(AppPalette.accentBlue)
+                    VelaListDivider(inset: 52)
+                    HStack(spacing: VelaSpace.s3) {
+                        VelaIcon(name: .sleep, size: 20)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Tagesrückblick")
-                                .font(AppPalette.font(15.5, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                            Text("noch offen · 1 Min.")
-                                .font(AppPalette.font(12.5))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.bodyL)
+                                .foregroundStyle(VelaColor.textPrimary)
+                            Text("noch offen · 1 min")
+                                .font(VelaFont.caption)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                         Spacer(minLength: 0)
                         // Teil 17: derselbe geführte Ablauf wie im Abend-Intro, gespeichert beim logischen Vortag.
                         Button("Kurz nachtragen") { guidedReview?(day, .night) }
-                            .font(AppPalette.font(14, .bold))
-                            .foregroundStyle(AppPalette.accentBlue)
-                            .padding(.horizontal, 14)
-                            .frame(height: 40)
-                            .background(AppPalette.accentBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                            .buttonStyle(PlayfulPressStyle())
+                            .buttonStyle(VelaButtonStyle(.secondary, size: .small))
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 64)
+                    .padding(.horizontal, VelaSpace.s4)
+                    .frame(minHeight: 68)
                 }
             }
-            .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
         }
     }
 
@@ -207,59 +169,14 @@ struct PlannerNightSection: View {
     }
 }
 
-/// Mond-Kugel (132 pt), atmet langsam (6 s, 1 → 1,035).
+/// Ruhiges Schlaf-Zeichen: Tide-Ring mit Mond-Symbol, ohne Deko-Bewegung (Vela §2.6).
 private struct NightMoon: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.decorativeMotion) private var decorativeMotion
-
     var body: some View {
-        // Atmen (3 s hin, 3 s zurück) mit 30 Bildern/s; Mond samt Schein einmal gerastert und nur skaliert.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || scenePhase != .active || !decorativeMotion)) { context in
-            let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-            moon.scaleEffect(1 + 0.0175 * (1 - cos(2 * .pi * t / 6)))
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var moon: some View {
-        Circle()
-            .fill(RadialGradient(
-                colors: [Color(red: 0.92, green: 0.88, blue: 1), AppPalette.lilac, Color(red: 0.32, green: 0.24, blue: 0.55)],
-                center: UnitPoint(x: 0.38, y: 0.32), startRadius: 4, endRadius: 96
-            ))
-            .frame(width: 132, height: 132)
-            .padding(60)
-            .drawingGroup()
-            .padding(-60)
-    }
-}
-
-/// Vereinzelte, langsam funkelnde Sterne.
-private struct NightStars: View {
-    private static let stars: [(x: CGFloat, y: CGFloat, size: CGFloat, phase: Double)] = [
-        (0.10, 0.10, 2, 0.0), (0.56, 0.08, 2.5, 1.2), (0.82, 0.14, 1.5, 2.1), (0.72, 0.30, 2, 0.6),
-        (0.16, 0.36, 1.5, 1.7), (0.90, 0.40, 2, 2.6), (0.08, 0.58, 1.5, 0.9), (0.94, 0.62, 1.5, 1.5),
-    ]
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.decorativeMotion) private var decorativeMotion
-
-    var body: some View {
-        GeometryReader { proxy in
-            TimelineView(.animation(minimumInterval: 1.0 / 10, paused: reduceMotion || scenePhase != .active || !decorativeMotion)) { context in
-                let time = context.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    ForEach(Self.stars.indices, id: \.self) { index in
-                        let star = Self.stars[index]
-                        Circle()
-                            .fill(Color.white)
-                            .frame(width: star.size, height: star.size)
-                            .opacity(0.25 + 0.55 * (0.5 + 0.5 * sin(time * 0.9 + star.phase * 2)))
-                            .position(x: proxy.size.width * star.x, y: proxy.size.height * star.y)
-                    }
-                }
-            }
-        }
+        VelaIcon(name: .sleep, size: 40)
+            .foregroundStyle(VelaColor.accentRecovery)
+            .frame(width: 112, height: 112)
+            .background(VelaColor.stateHighTint, in: Circle())
+            .overlay(Circle().strokeBorder(VelaColor.normalBandEdge, lineWidth: 1))
+            .accessibilityHidden(true)
     }
 }
