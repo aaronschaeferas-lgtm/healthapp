@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Teil 12 · Frag AyriAI: Blatt von unten mit Leerzustand (Kugel + Vorschläge passend zur Lage),
+// Teil 12 · Frag AyriAI: Blatt von unten mit Leerzustand (Vorschläge passend zur Lage),
 // Unterhaltung (Frage rechts, Antwort links mit Mini-Grafik, Ursachen, Quellen, Folgefragen) und
 // Eingabeleiste mit Diktieren.
 
@@ -35,25 +35,16 @@ extension View {
     }
 }
 
-/// Runder 44-pt-Knopf mit kleiner Aurora-Kugel (Kopfzeile der Startseite, links neben den Einstellungen).
+/// Runder 44-pt-Knopf mit dem AyriAI-Zeichen (Orbit auf Tide-Tint).
 struct AskAyriButton: View {
     @Environment(\.askAyri) private var askAyri
 
     var body: some View {
-        Button { askAyri?() } label: {
-            // Statisch, damit die Startseite keine Dauer-Animation im Kopf hat.
-            AuroraOrb(size: 26, showsHalo: false, paused: true)
-                .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.06), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-                .contentShape(Circle())
-        }
-        .buttonStyle(PlayfulPressStyle())
-        .accessibilityLabel("Frag AyriAI")
+        VelaAyriButton { askAyri?() }
     }
 }
 
-/// Chip am Ende der Detailseiten: "✦ Frag AyriAI zu <Thema>" – der Seiten-Kontext ist vorausgefüllt.
+/// Chip am Ende der Detailseiten: "Frag AyriAI zu <Thema>" – der Seiten-Kontext ist vorausgefüllt.
 struct AskTopicChip: View {
     let topic: AskTopic
     @Environment(\.askAyri) private var askAyri
@@ -61,21 +52,14 @@ struct AskTopicChip: View {
     var body: some View {
         if let askAyri {
             Button { askAyri(topic) } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 13, weight: .bold))
+                HStack(spacing: VelaSpace.s2) {
+                    VelaIcon(name: .orbit, size: 18)
+                        .foregroundStyle(VelaColor.accentRecovery)
                     Text("Frag AyriAI zu \(topic.title)")
-                        .font(AppPalette.font(14.5, .bold))
                         .lineLimit(1)
                 }
-                .foregroundStyle(AppPalette.fillSuccess)
-                .padding(.horizontal, 18)
-                .frame(height: 48)
-                .background(Color.white.opacity(0.05), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-                .contentShape(Capsule())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaButtonStyle(.secondary, size: .medium))
             .frame(maxWidth: .infinity)
         }
     }
@@ -83,6 +67,9 @@ struct AskTopicChip: View {
 
 // MARK: - Blatt
 
+/// Vela · AyriAI-Blatt: Kopf (Orbit, „AyriAI“, Schließen), Chips „Thema · …“ (entfernbar) und „Letzte Fragen“,
+/// Unterhaltung (Frage rechts als Blase, Antwort als Text mit Ursachen ↑ ↓ –, Mini-Grafik, Quellen, Folgefragen) und
+/// die Eingabe mit Diktieren und Senden.
 struct AskAyriView: View {
     @ObservedObject var model: AskAyriModel
     let topic: AskTopic?
@@ -91,16 +78,21 @@ struct AskAyriView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @State private var showingHistory = false
+    @State private var topicCleared = false
     @FocusState private var inputFocused: Bool
 
     private static let bottomID = "ask-bottom"
 
+    /// Seiten-Kontext (Chip „Thema · …“), solange er nicht entfernt wurde.
+    private var activeTopic: AskTopic? { topicCleared ? nil : topic }
+
     var body: some View {
         VStack(spacing: 0) {
             header
+            chips
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: VelaSpace.s6) {
                         if model.messages.isEmpty {
                             emptyState
                         } else {
@@ -110,14 +102,14 @@ struct AskAyriView: View {
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.top, VelaSpace.s3)
+                    .padding(.bottom, VelaSpace.s4)
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: model.messages) { _, _ in
-                    withAnimation(PremiumMotion.ease(0.5)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+                    withAnimation(VelaMotion.standard(VelaMotion.slow)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
                 }
             }
             inputBar
@@ -129,68 +121,110 @@ struct AskAyriView: View {
             if dictation.isRecording { input = text }
         }
         .onDisappear { if dictation.isRecording { dictation.stop() } }
-        // Im Blatt öffnet ein langer Druck auf die Kugel nicht erneut das Blatt.
+        // Im Blatt öffnet ein Druck auf das Zeichen nicht erneut das Blatt.
         .environment(\.askAyri, nil)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(AppPalette.radiusSheet)
+        .presentationCornerRadius(VelaRadius.xxl)
         .presentationBackground {
-            AppPalette.surface
+            VelaColor.bgRaised
         }
     }
 
     // MARK: Kopf
 
     private var header: some View {
-        ZStack {
-            if !model.messages.isEmpty {
-                HStack(spacing: 8) {
-                    AuroraOrb(size: 26, showsHalo: false, paused: !model.isThinking)
-                    AyriAIWordmark(size: 14, showsIcon: false)
-                }
-                .transition(.opacity)
+        HStack(spacing: VelaSpace.s3) {
+            VelaIcon(name: .orbit, size: 24)
+                .foregroundStyle(VelaColor.accentRecovery)
+                .frame(width: 44, height: 44)
+                .background(VelaColor.stateHighTint, in: Circle())
+                .overlay(Circle().strokeBorder(VelaColor.normalBandEdge, lineWidth: 1))
+                .accessibilityHidden(true)
+            Text("AyriAI")
+                .font(VelaFont.titleL)
+                .foregroundStyle(VelaColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if model.isThinking {
+                VelaSpinner(size: 16, color: VelaColor.accentRecovery)
             }
-            HStack {
-                Spacer()
-                Button {
-                    withAnimation(PremiumMotion.ease(0.35)) { showingHistory.toggle() }
-                } label: {
-                    Image(systemName: showingHistory ? "xmark" : "clock.arrow.circlepath")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(showingHistory ? "Verlauf schließen" : "Letzte Fragen")
-                .opacity(model.recentQuestions.isEmpty ? 0 : 1)
-                .disabled(model.recentQuestions.isEmpty)
-            }
+            Spacer()
+            VelaIconButton(icon: .close, label: "Schließen") { dismiss() }
         }
-        .frame(height: 44)
-        .padding(.horizontal, 12)
-        .padding(.top, 16)
+        .padding(.horizontal, VelaLayout.margin)
+        .padding(.top, VelaSpace.s6)
+    }
+
+    /// „Thema · Erholung ×“ (nur vor der ersten Frage wirksam) und „Letzte Fragen“.
+    @ViewBuilder
+    private var chips: some View {
+        let showsTopic = activeTopic != nil && model.messages.isEmpty
+        if showsTopic || !model.recentQuestions.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: VelaSpace.s2) {
+                    if showsTopic, let activeTopic {
+                        Button {
+                            withAnimation(VelaMotion.standard) { topicCleared = true }
+                        } label: {
+                            HStack(spacing: VelaSpace.s2) {
+                                Text("Thema · \(activeTopic.title)")
+                                VelaIcon(name: .close, size: 12)
+                            }
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.stateHighText)
+                            .padding(.horizontal, VelaSpace.s4)
+                            .frame(height: 36)
+                            .background(VelaColor.stateHighTint, in: Capsule())
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(VelaPlainPressStyle())
+                        .accessibilityLabel("Thema \(activeTopic.title) entfernen")
+                    }
+                    if !model.recentQuestions.isEmpty {
+                        Button {
+                            withAnimation(VelaMotion.standard) { showingHistory.toggle() }
+                        } label: {
+                            Text(showingHistory ? "Schließen" : "Letzte Fragen")
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textSecondary)
+                                .padding(.horizontal, VelaSpace.s4)
+                                .frame(height: 36)
+                                .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(VelaPlainPressStyle())
+                    }
+                }
+                .padding(.horizontal, VelaLayout.margin)
+                .padding(.vertical, VelaSpace.s1)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.top, VelaSpace.s4)
+        }
     }
 
     private var historyList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PremiumLabel(text: "Letzte Fragen")
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
+            Text("Letzte Fragen")
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textSecondary)
+                .padding(.horizontal, VelaSpace.s4)
+                .padding(.vertical, VelaSpace.s3)
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(model.recentQuestions, id: \.self) { question in
+                    ForEach(Array(model.recentQuestions.enumerated()), id: \.offset) { index, question in
+                        if index > 0 { VelaListDivider() }
                         Button {
-                            withAnimation(PremiumMotion.ease(0.35)) { showingHistory = false }
+                            withAnimation(VelaMotion.standard) { showingHistory = false }
                             send(question)
                         } label: {
                             Text(question)
-                                .font(AppPalette.font(14.5, .medium))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 12)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .padding(.horizontal, VelaSpace.s4)
+                                .padding(.vertical, VelaSpace.s2)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -199,91 +233,79 @@ struct AskAyriView: View {
             }
             .frame(maxHeight: 360)
         }
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-        .padding(.horizontal, 16)
-        .padding(.top, 64)
+        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+        .padding(.horizontal, VelaLayout.margin)
+        .padding(.top, 128)
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     // MARK: Leerzustand
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            AuroraOrb(size: 84)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-            Text("Frag AyriAI")
-                .font(AppPalette.headline(24, .bold))
-                .pulseHeadline(24)
-                .foregroundStyle(AppPalette.textPrimary)
-            Text("Ich kenne deine Daten der letzten 90 Tage.")
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.bottom, 14)
-
-            VStack(spacing: 10) {
-                ForEach(Array(model.suggestions(for: topic).enumerated()), id: \.element.id) { index, suggestion in
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            Text("Ich kenne deine Daten der letzten 90 Tage. Frag mich etwas – oder nimm einen Vorschlag.")
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, VelaSpace.s2)
+            VStack(spacing: 0) {
+                ForEach(Array(model.suggestions(for: activeTopic).enumerated()), id: \.element.id) { index, suggestion in
+                    if index > 0 { VelaListDivider() }
                     Button { send(suggestion.text) } label: {
-                        HStack(spacing: 14) {
+                        HStack(spacing: VelaSpace.s3) {
                             Image(systemName: suggestion.icon)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(suggestion.color)
-                                .frame(width: 32, height: 32)
-                                .background(suggestion.color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                .font(.subheadline)
+                                .foregroundStyle(VelaColor.textSecondary)
+                                .frame(width: 24)
+                                .accessibilityHidden(true)
                             Text(suggestion.text)
-                                .font(AppPalette.font(15, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyL)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                            VelaIcon(name: .arrowUp, size: 14)
+                                .foregroundStyle(VelaColor.textTertiary)
+                                .rotationEffect(.degrees(45))
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-                        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .padding(.horizontal, VelaSpace.s4)
+                        .frame(minHeight: 56)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(PlayfulPressStyle(scale: 0.98))
+                    .buttonStyle(VelaRowButtonStyle())
                     .fadeUp(index + 1)
                 }
             }
+            .velaSurface()
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Unterhaltung
 
     @ViewBuilder
     private func messageView(_ message: AskMessage) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: VelaSpace.s5) {
             HStack {
                 Spacer(minLength: 56)
                 Text(message.question)
-                    .font(AppPalette.font(15, .medium))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .padding(.horizontal, VelaSpace.s4)
+                    .padding(.vertical, VelaSpace.s3)
+                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
 
-            HStack(alignment: .top, spacing: 10) {
-                // Avatare stehen still, nur die gerade denkende Antwort dreht sich.
-                AuroraOrb(size: 28, showsHalo: false, paused: !message.isPending)
-                    .padding(.top, 2)
+            Group {
                 switch message.state {
                 case .thinking:
                     ThinkingDots()
-                        .padding(.top, 10)
                 case .streaming(let text):
                     // Text erscheint, während AyriAI schreibt; Grafik, Ursachen und Folgefragen folgen am Ende.
-                    Text(text.replacingOccurrences(of: "**", with: ""))
-                        .font(AppPalette.font(15.5))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .lineSpacing(3)
+                    (Text(text.replacingOccurrences(of: "**", with: "")) + Text(" ▍").foregroundColor(VelaColor.accentRecovery))
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 4)
                 case .answer(let answer):
                     AskAnswerView(answer: answer, model: model, onFollowUp: { send($0) })
                 case .trainingLog(let log):
@@ -301,85 +323,66 @@ struct AskAyriView: View {
                         dismiss()
                     }
                 case .failed(let reason):
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: VelaSpace.s2) {
                         Text("AyriAI ist gerade nicht erreichbar")
-                            .font(AppPalette.font(15, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text(reason)
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                         Button("Erneut senden") { model.retry(message.id) }
-                            .font(AppPalette.font(14, .bold))
-                            .foregroundStyle(AppPalette.bgApp)
-                            .padding(.horizontal, 16)
-                            .frame(height: 40)
-                            .background(Color.white, in: Capsule())
-                            .buttonStyle(PlayfulPressStyle())
+                            .buttonStyle(VelaButtonStyle(.secondary, size: .medium))
+                            .padding(.top, VelaSpace.s1)
                     }
-                    .padding(.top, 4)
                 }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     // MARK: Eingabe
 
     private var inputBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let topic, model.messages.isEmpty {
-                // Seiten-Kontext ist vorausgefüllt.
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkle").font(.system(size: 10, weight: .bold))
-                    Text("Zu: \(topic.title)").font(AppPalette.font(12, .bold))
-                }
-                .foregroundStyle(topic.color)
-                .padding(.horizontal, 12)
-                .frame(height: 26)
-                .background(topic.color.opacity(0.12), in: Capsule())
-                .padding(.leading, 6)
-            }
-            HStack(spacing: 6) {
-                TextField("Frag etwas …", text: $input)
-                    .font(AppPalette.font(15.5))
-                    .foregroundStyle(AppPalette.textPrimary)
+        HStack(spacing: VelaSpace.s3) {
+            HStack(spacing: VelaSpace.s2) {
+                TextField("", text: $input, prompt: Text("Frag AyriAI …").foregroundStyle(VelaColor.textTertiary))
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .tint(VelaColor.focusRing)
                     .focused($inputFocused)
                     .submitLabel(.send)
                     .onSubmit { send(input) }
-                    .padding(.leading, 20)
-
                 if dictation.isAvailable {
                     Button { dictation.toggle() } label: {
-                        Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.textSecondary)
+                        VelaIcon(name: dictation.isRecording ? .stop : .mic, size: 20)
+                            .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.textSecondary)
                             .frame(width: 40, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
                 }
-
-                Button { send(input) } label: {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(AppPalette.bgApp)
-                        .frame(width: 44, height: 44)
-                        .background(Color.white, in: Circle())
-                }
-                .buttonStyle(PlayfulPressStyle())
-                .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking)
-                .opacity(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking ? 0.5 : 1)
-                .accessibilityLabel("Senden")
             }
-            .padding(6)
-            .frame(minHeight: 56)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            .padding(.leading, VelaSpace.s4)
+            .padding(.trailing, VelaSpace.s1)
+            .frame(minHeight: 52)
+            .background(VelaColor.bgSurface, in: Capsule())
+            .overlay(Capsule().strokeBorder(inputFocused ? VelaColor.focusRing : VelaColor.borderDefault, lineWidth: inputFocused ? 1.5 : 1))
+            let empty = input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking
+            Button { send(input) } label: {
+                VelaIcon(name: .arrowUp, size: 20)
+                    .foregroundStyle(VelaColor.textInverse)
+                    .frame(width: 52, height: 52)
+                    .background(VelaColor.actionPrimary, in: Circle())
+            }
+            .buttonStyle(VelaPlainPressStyle())
+            .disabled(empty)
+            .opacity(empty ? 0.4 : 1)
+            .accessibilityLabel("Senden")
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
+        .padding(.horizontal, VelaLayout.margin)
+        .padding(.top, VelaSpace.s2)
+        .padding(.bottom, VelaSpace.s3)
     }
 
     private func send(_ text: String) {
@@ -387,7 +390,7 @@ struct AskAyriView: View {
         guard !trimmed.isEmpty, !model.isThinking else { return }
         if dictation.isRecording { dictation.stop() }
         // Seiten-Kontext gilt für die erste Frage; Folgefragen bauen auf der Unterhaltung auf.
-        model.ask(trimmed, topic: model.messages.isEmpty ? topic : nil)
+        model.ask(trimmed, topic: model.messages.isEmpty ? activeTopic : nil)
         input = ""
         inputFocused = false
     }
@@ -401,74 +404,72 @@ private struct AskAnswerView: View {
     let onFollowUp: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: VelaSpace.s4) {
             // Ohne Einblenden: der Text stand während des Streamings schon da.
             Text(Self.styled(answer.text))
-                .font(AppPalette.font(15.5))
-                .foregroundStyle(AppPalette.textPrimary)
-                .lineSpacing(3)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if !answer.causes.isEmpty {
+                VStack(alignment: .leading, spacing: VelaSpace.s3) {
+                    ForEach(answer.causes) { cause in
+                        HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s3) {
+                            Image(systemName: cause.icon)
+                                .font(.subheadline)
+                                .foregroundStyle(VelaColor.accentRecovery)
+                                .frame(width: 20)
+                                .accessibilityHidden(true)
+                            Text(Self.styled(cause.text))
+                                .font(VelaFont.bodyL)
+                                .foregroundStyle(VelaColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .fadeUp(1)
+            }
+
+            if let closing = answer.closing {
+                Text(Self.styled(closing))
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .fadeUp(2)
+            }
 
             if let chart = answer.chart {
                 let points = model.series(metric: chart.metric, days: chart.days)
                 if points.count >= 2 {
                     AskChartView(chart: chart, points: points)
-                        .fadeUp(1)
+                        .fadeUp(3)
                 }
-            }
-
-            if !answer.causes.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(answer.causes) { cause in
-                        HStack(spacing: 12) {
-                            Image(systemName: cause.icon)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(AppPalette.lilac)
-                                .frame(width: 28, height: 28)
-                                .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            Text(cause.text)
-                                .font(AppPalette.font(14))
-                                .foregroundStyle(AppPalette.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
-                .fadeUp(2)
-            }
-
-            if let closing = answer.closing {
-                Text(Self.styled(closing))
-                    .font(AppPalette.font(15.5))
-                    .foregroundStyle(AppPalette.textPrimary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .fadeUp(3)
             }
 
             if !answer.sources.isEmpty {
-                Text("Quellen: " + answer.sources.joined(separator: ", "))
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                Text("Quellen · " + answer.sources.joined(separator: " · "))
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .fadeUp(4)
             }
 
             if !answer.followups.isEmpty {
                 // Folgefragen brechen in die nächste Zeile um, statt seitlich abgeschnitten zu werden.
-                FlowLayout(spacing: 8, lineSpacing: 8) {
+                FlowLayout(spacing: VelaSpace.s2, lineSpacing: VelaSpace.s2) {
                     ForEach(answer.followups, id: \.self) { question in
                         Button { onFollowUp(question) } label: {
                             Text(question)
-                                .font(AppPalette.font(13.5, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .frame(minHeight: 38)
-                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                                .padding(.horizontal, VelaSpace.s4)
+                                .padding(.vertical, VelaSpace.s2)
+                                .frame(minHeight: 44)
+                                .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                 }
                 .fadeUp(5)
@@ -476,7 +477,7 @@ private struct AskAnswerView: View {
         }
     }
 
-    /// `**…**` aus der Antwort fett in Gold (wichtigste Zahl).
+    /// `**…**` aus der Antwort hervorgehoben (Chalk, medium) – die wichtigste Zahl.
     static func styled(_ text: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         var string = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
@@ -484,14 +485,14 @@ private struct AskAnswerView: View {
             run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true ? run.range : nil
         }
         for range in strong {
-            string[range].foregroundColor = AppPalette.gold
-            string[range].font = AppPalette.font(15.5, .bold)
+            string[range].foregroundColor = VelaColor.textPrimary
+            string[range].font = Font.custom(VelaFontName.medium, size: 17, relativeTo: .body)
         }
         return string
     }
 }
 
-/// Mini-Grafik mit den App-eigenen Bausteinen: Balken (bis 14 Tage) bzw. Linie, hervorgehobene Tage gold.
+/// Mini-Grafik: Balken (bis 14 Tage) bzw. Linie, hervorgehobene Tage in Tide.
 private struct AskChartView: View {
     let chart: AskAnswer.Chart
     let points: [AskSeriesPoint]
@@ -518,32 +519,32 @@ private struct AskChartView: View {
         let minValue = values.min() ?? 0
         let useBars = chart.kind == .bars && points.count <= 14
 
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
             HStack {
                 Text("\(info.label) · letzte \(chart.days) Tage")
-                    .font(AppPalette.font(13, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                 Spacer()
                 Text("Ø " + PremiumFormat.fix(average, info.decimals) + (info.unit.isEmpty ? "" : " " + info.unit))
-                    .font(AppPalette.font(12.5, .bold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .monospacedDigit()
             }
 
             if useBars {
-                HStack(alignment: .bottom, spacing: 8) {
+                HStack(alignment: .bottom, spacing: VelaSpace.s2) {
                     ForEach(points.indices, id: \.self) { index in
                         let point = points[index]
                         let highlighted = isHighlighted(point)
-                        VStack(spacing: 6) {
-                            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                .fill(highlighted ? AppPalette.gold : info.color.opacity(0.55))
+                        VStack(spacing: VelaSpace.s1) {
+                            RoundedRectangle(cornerRadius: VelaRadius.xs, style: .continuous)
+                                .fill(highlighted ? VelaColor.accentRecovery : VelaColor.dataNeutral)
                                 .frame(height: max(6, 64 * CGFloat(point.value / maxValue)))
                                 .growY(delay: Double(index) * 0.03)
                             Text(PremiumFormat.weekdayShort(point.date))
-                                .font(AppPalette.font(11, highlighted ? .bold : .medium))
-                                .foregroundStyle(highlighted ? AppPalette.gold : AppPalette.textMuted)
+                                .font(VelaFont.micro)
+                                .foregroundStyle(highlighted ? VelaColor.textPrimary : VelaColor.textTertiary)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -563,10 +564,10 @@ private struct AskChartView: View {
                                 if index == 0 { path.move(to: position(index)) } else { path.addLine(to: position(index)) }
                             }
                         }
-                        .stroke(info.color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .stroke(VelaColor.accentRecovery, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         ForEach(points.indices.filter { isHighlighted(points[$0]) }, id: \.self) { index in
                             Circle()
-                                .fill(AppPalette.gold)
+                                .fill(VelaColor.textPrimary)
                                 .frame(width: 8, height: 8)
                                 .position(position(index))
                         }
@@ -575,30 +576,32 @@ private struct AskChartView: View {
                 .frame(height: 80)
             }
         }
-        .padding(14)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .padding(VelaSpace.s4)
+        .velaSurface()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(info.label), letzte \(chart.days) Tage, Durchschnitt \(PremiumFormat.fix(average, info.decimals)) \(info.unit)")
     }
 }
 
-/// Drei hüpfende lila Punkte, solange AyriAI nachdenkt.
+/// Drei ruhig pulsierende Tide-Punkte, solange AyriAI nachdenkt.
 private struct ThinkingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 6) {
+            HStack(spacing: VelaSpace.s2) {
                 ForEach(0..<3, id: \.self) { index in
-                    let phase = (time * 2.4 - Double(index) * 0.35).truncatingRemainder(dividingBy: 2)
-                    let lift = phase < 1 ? sin(phase * .pi) : 0
+                    let phase = (time * 1.6 - Double(index) * 0.3).truncatingRemainder(dividingBy: 2)
+                    let glow = phase < 1 ? sin(phase * .pi) : 0
                     Circle()
-                        .fill(AppPalette.lilac)
+                        .fill(VelaColor.accentRecovery)
                         .frame(width: 8, height: 8)
-                        .offset(y: -6 * lift)
-                        .opacity(0.5 + 0.5 * lift)
+                        .opacity(0.3 + 0.7 * glow)
                 }
             }
         }
-        .frame(height: 20)
+        .frame(height: 24)
         .accessibilityLabel("AyriAI denkt nach")
     }
 }
@@ -613,44 +616,34 @@ private struct AskGoalCard: View {
     let onCreate: () -> Void
 
     var body: some View {
-        let peach = AppPalette.accentCoral
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
             Text("Klingt nach einem Ziel! Ich plane dir die Wochen bis dahin – mit Einschätzung, Phasen und Schlüssel-Einheiten.")
-                .font(AppPalette.font(15.5))
-                .foregroundStyle(AppPalette.textPrimary)
-                .lineSpacing(3)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) {
-                Image(systemName: "flag")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(peach)
-                    .frame(width: 36, height: 36)
-                    .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            HStack(spacing: VelaSpace.s3) {
+                VelaIcon(name: .goal, size: 20)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Text(suggestion.summary)
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(VelaSpace.s4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .velaSurface()
             if suggestion.status == .created {
-                Label("Geöffnet im Tab Training", systemImage: "checkmark")
-                    .font(AppPalette.font(13.5, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                Text("✓ Geöffnet im Tab Training")
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.stateHighText)
             } else {
-                Button {
+                Button("Ziel anlegen") {
                     Feedback.play(.press)
                     onCreate()
-                } label: {
-                    Text("Ziel anlegen")
-                        .font(AppPalette.font(15, .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
-                        .padding(.horizontal, 18)
-                        .frame(height: 44)
-                        .background(peach, in: Capsule())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaButtonStyle(.primary, size: .medium))
             }
         }
-        .padding(.top, 4)
     }
 }
 
@@ -673,34 +666,34 @@ private struct AskTrainingLogCard: View {
         switch log.status {
         case .parsing:
             HStack(spacing: 10) {
-                ProgressView().tint(AppPalette.textSecondary)
+                VelaSpinner(size: 16, color: VelaColor.textSecondary)
                 Text("Ich lese dein Training …")
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             .padding(.top, 6)
         case .superseded:
             Text("Entwurf aktualisiert ↓")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
                 .padding(.top, 6)
         case .discarded:
             Text("Verworfen.")
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textTertiary)
                 .padding(.top, 6)
         case .saved:
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(.title3)
+                    .foregroundStyle(VelaColor.stateHighText)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Eingetragen")
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(summaryLine)
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             }
             .padding(.top, 4)
@@ -720,22 +713,22 @@ private struct AskTrainingLogCard: View {
         let minutes = Int((draft.duration / 60).rounded())
         return VStack(alignment: .leading, spacing: 14) {
             Text("So würde ich es eintragen:")
-                .font(AppPalette.font(15.5))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Image(systemName: draft.type.systemImage)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.body)
                         .foregroundStyle(color)
                         .frame(width: 40, height: 40)
-                        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(draft.name.isEmpty ? draft.type.label : draft.name)
-                            .font(AppPalette.font(17, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text("\(Self.dayFormatter.string(from: draft.start)) · \(PremiumFormat.time(draft.start))–\(PremiumFormat.time(draft.end)) · \(TrainingMath.clock(draft.duration))")
-                            .font(AppPalette.font(13))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                     }
                 }
                 if let km = draft.distanceKm {
@@ -745,96 +738,96 @@ private struct AskTrainingLogCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(draft.exercises) { exercise in
                             Text("\(exercise.name) · \(exercise.sets) × \(exercise.reps)\(exercise.kg.map { " · \(TrainingMath.kgText($0)) kg" } ?? "")")
-                                .font(AppPalette.font(13.5))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                     }
                 }
                 if let rpe = draft.rpe { detail("Intensität", "RPE \(rpe)") }
-                Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+                Rectangle().fill(VelaColor.borderSubtle).frame(height: 1)
                 if log.status == .loadingPulse {
                     HStack(spacing: 8) {
-                        ProgressView().tint(AppPalette.textSecondary)
+                        VelaSpinner(size: 16, color: VelaColor.textSecondary)
                         Text("Hole Pulswerte aus Google Health …")
-                            .font(AppPalette.font(13.5))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                     }
                 } else if beats.isEmpty {
                     Text("Keine Pulswerte für diesen Zeitraum – du kannst trotzdem eintragen, fehlende Werte lädt die App später nach.")
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     HStack(spacing: 8) {
-                        Image(systemName: "heart.fill").foregroundStyle(AppPalette.accentRed)
+                        Image(systemName: "heart.fill").foregroundStyle(VelaColor.accentStrain)
                         Text("Ø \(Int((beats.reduce(0, +) / Double(beats.count)).rounded())) · max \(Int(beats.max() ?? 0)) bpm")
-                            .font(AppPalette.font(14.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Spacer(minLength: 0)
                         Text(log.fromGoogle ? "Google Health" : "Apple Health")
-                            .font(AppPalette.font(11.5))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                     HeartRateLine(points: log.heartRates.map { HRPoint(t: $0.date, bpm: Int($0.bpm.rounded())) }, now: draft.end)
                         .frame(height: 54)
                     if log.coverage < 0.9 {
                         Text("Puls für ca. \(Int((log.coverage * Double(minutes)).rounded())) von \(minutes) Min. – Google Health hat den Rest evtl. noch nicht synchronisiert. Die App lädt ihn automatisch nach.")
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.gold)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.stateLowText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
             .padding(16)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(color.opacity(0.25), lineWidth: 1))
 
             if let hint = log.hint {
                 Text(hint)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             Text(draft.isValid
                  ? "Stimmt etwas nicht? Schreib es einfach, z. B. „Ende war 12:30“ oder „es waren 4 Sätze“."
                  : "Der Zeitraum passt noch nicht – schreib mir z. B. „von 10:10 bis 12:10“.")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button(action: onSave) {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy))
-                        Text("Eintragen").font(AppPalette.font(14.5, .bold))
+                        Image(systemName: "checkmark").font(.footnote)
+                        Text("Eintragen").font(VelaFont.bodyM)
                     }
-                    .foregroundStyle(AppPalette.bgApp)
+                    .foregroundStyle(VelaColor.textInverse)
                     .padding(.horizontal, 16)
                     .frame(height: 40)
-                    .background(Color.white, in: Capsule())
+                    .background(VelaColor.actionPrimary, in: Capsule())
                 }
                 .disabled(log.status != .ready || !draft.isValid)
                 .opacity(log.status == .ready && draft.isValid ? 1 : 0.5)
                 Button("Formular", action: onEdit)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .padding(.horizontal, 14)
                     .frame(height: 40)
-                    .background(Color.white.opacity(0.08), in: Capsule())
+                    .background(VelaColor.bgOverlay, in: Capsule())
                 Button("Verwerfen", action: onDiscard)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .padding(.horizontal, 8)
                     .frame(height: 40)
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
         .padding(.top, 2)
     }
 
     private func detail(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).font(AppPalette.font(13.5)).foregroundStyle(AppPalette.textMuted)
+            Text(label).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textTertiary)
             Spacer()
-            Text(value).font(AppPalette.font(14, .bold)).foregroundStyle(AppPalette.textPrimary)
+            Text(value).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
         }
     }
 }
