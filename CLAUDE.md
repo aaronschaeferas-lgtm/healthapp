@@ -72,6 +72,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   (MIT): Rig 1:1 (Blick, Blinzeln, Sprung mit Drehung, Hüpfen beim Arbeiten, Schlaf), Körper als 17 Schichten mit
   „smooth“-Schattierung (kein Fell). Im AyriAI-Blatt mittig im Leerzustand (`working`, solange AyriAI denkt);
   „Letzte Fragen“ und der 90-Tage-Satz sind dafür entfallen.
+- **Übergänge (entschieden, App folgt):** Tab-Wechsel = T4 „Kaskade“ (Blöcke steigen versetzt auf, dehnbare
+  Chalk-Linie in der Tab Bar), Seite öffnen = P1 „Karte wird Seite“ – Werte in DESIGN.md §2.6, Vorschläge auf
+  der Canvas-Tafel „03b · Übergänge“. Noch nicht in der App eingebaut.
 
 ## KI (AyriAI)
 

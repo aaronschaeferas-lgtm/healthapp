@@ -88,7 +88,9 @@ Pressed: Fläche eine Stufe heller + scale 0,98 (100 ms). Mehr als zwei Ebenen �
 Kurven: `standard` (0.2, 0, 0, 1) für Zustandswechsel, `enter` (0.05, 0.7, 0.1, 1), `exit` (0.3, 0, 0.8, 0.15), `sheet`-Spring (0.42 / 0.86).
 - **Zahlen zählen nicht hoch** (`AnimatedNumber` entfällt), sondern blenden über (`.contentTransition(.numericText())` ist erlaubt).
 - Keine Idle-Animationen, kein Pulsieren (Ausnahmen: Live-Puls-Punkt im Training schlägt im echten Takt; `VelaOrb`, solange AyriAI wirklich arbeitet, siehe §3), keine Parallax, kein `ScreenGlow`, kein `AuroraSweep`.
-- „Karte wird Seite“ bleibt als Übergang, mit `sheet`-Spring und ohne Blur.
+- **Tab-Wechsel = „Kaskade“ (T4, entschieden):** alter Inhalt blendet in 140 ms aus (standard), der neue blendet in 140 ms ein; danach steigen Titel, Hauptelement (Skala) und Karten je **10 pt** auf und blenden ein – **320 ms `enter`, Start nach 100 ms, je Block 40 ms versetzt** (höchstens die ersten 4 sichtbaren Blöcke, der Rest steht sofort). Tab Bar: **2-pt-Chalk-Linie** über dem aktiven Tab, die sich zum Ziel dehnt – vordere Kante 260 ms, hintere 380 ms (`sheet`-Kurve). Haptik: selection (§2.7). Nur beim Tab-Wechsel, nie beim Scrollen; erneutes Tippen auf den aktiven Tab scrollt nur nach oben.
+- **Seite öffnen = „Karte wird Seite“ (P1, entschieden):** die angetippte Karte wächst zur Seite (Rahmen und Radius 22 → Bildschirmecken), **440 ms `sheet`-Feder, ohne Blur**; die Kennzahl der Karte bleibt sichtbar und wandert an ihren Platz in der Seite (gleiches Element, `matchedGeometryEffect`; ab iOS 18 `.navigationTransition(.zoom)`). Seiteninhalt blendet ab 160 ms gestaffelt ein (8 pt, je 50 ms, 300 ms `enter`). Dahinter tritt die Ebene auf 96 % zurück und dunkelt um 45 % ab. Zurück: gleiche Bewegung rückwärts, Wischen vom Rand folgt dem Finger. Seiten ohne Herkunftskarte öffnen vorerst wie bisher.
+- Referenz: Tafel „03b · Übergänge“ im Vela-Design-System (alle acht Vorschläge, T4 und P1 markiert).
 - Reduce Motion: Bewegung → Crossfade 160 ms.
 
 ### 2.7 Haptik
