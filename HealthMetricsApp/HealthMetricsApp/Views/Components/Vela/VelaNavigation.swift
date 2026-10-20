@@ -20,6 +20,12 @@ struct VelaTabBar<ID: Hashable>: View {
     @Binding var selection: ID
     var onReselect: ((ID) -> Void)?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Linie über dem aktiven Tab (DESIGN.md §2.6 „Kaskade“): linke und rechte Kante in Tab-Einheiten. Beim Wechsel
+    /// läuft die vordere Kante voraus (260 ms), die hintere zieht nach (380 ms) – die Linie dehnt sich zum Ziel.
+    @State private var lineStart: CGFloat = 0
+    @State private var lineEnd: CGFloat = 0
+
     init(items: [VelaTabItem<ID>], selection: Binding<ID>, onReselect: ((ID) -> Void)? = nil) {
         self.items = items
         self._selection = selection
@@ -61,6 +67,25 @@ struct VelaTabBar<ID: Hashable>: View {
                 .accessibilityAddTraits(item.id == selection ? .isSelected : [])
             }
         }
+        .overlay(alignment: .topLeading) {
+            GeometryReader { proxy in
+                let slot = proxy.size.width / CGFloat(max(items.count, 1))
+                let half: CGFloat = 12
+                let left = slot * (min(lineStart, lineEnd) + 0.5) - half
+                let right = slot * (max(lineStart, lineEnd) + 0.5) + half
+                Capsule()
+                    .fill(VelaColor.textPrimary)
+                    .frame(width: right - left, height: 2)
+                    .offset(x: left, y: -2)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .onAppear {
+            lineStart = selectedIndex
+            lineEnd = selectedIndex
+        }
+        .onChange(of: selection) { _, _ in moveLine(to: selectedIndex) }
         .padding(.horizontal, VelaSpace.s2)
         .padding(.top, 2)
         .frame(height: VelaLayout.tabBarHeight, alignment: .top)
@@ -71,6 +96,27 @@ struct VelaTabBar<ID: Hashable>: View {
                 .overlay(alignment: .top) {
                     Rectangle().fill(VelaColor.borderSubtle).frame(height: 1)
                 }
+        }
+    }
+}
+
+extension VelaTabBar {
+    private var selectedIndex: CGFloat {
+        CGFloat(items.firstIndex { $0.id == selection } ?? 0)
+    }
+
+    private func moveLine(to target: CGFloat) {
+        guard !reduceMotion else {
+            lineStart = target
+            lineEnd = target
+            return
+        }
+        let movingRight = target > max(lineStart, lineEnd)
+        withAnimation(VelaMotion.glide(0.26)) {
+            if movingRight { lineEnd = target } else { lineStart = target }
+        }
+        withAnimation(VelaMotion.glide(0.38)) {
+            if movingRight { lineStart = target } else { lineEnd = target }
         }
     }
 }
@@ -289,6 +335,7 @@ struct VelaScreen<Header: View, Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header()
+                    .velaCascade(0)
                     .id(Self.topID)
                     .background(
                         GeometryReader { proxy in

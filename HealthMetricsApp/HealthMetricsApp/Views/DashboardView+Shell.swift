@@ -101,8 +101,9 @@ extension DashboardView {
                 .padding(.bottom, VelaSpace.s4)
         } content: {
             VStack(alignment: .leading, spacing: VelaLayout.gutter) {
-                ForEach(layouts.order(.body), id: \.self) { id in
+                ForEach(Array(layouts.order(.body).enumerated()), id: \.element) { index, id in
                     bodySection(id)
+                        .velaCascade(index + 1)
                 }
             }
             .padding(.horizontal, VelaLayout.margin)

@@ -328,6 +328,8 @@ enum VelaMotion {
     static func exit(_ d: Double = fast) -> Animation { .timingCurve(0.3, 0, 0.8, 0.15, duration: d) }
     static let sheet = Animation.spring(response: 0.42, dampingFraction: 0.86)
     static let press = Animation.spring(response: 0.25, dampingFraction: 0.9)
+    /// Gleiten (sheet-Kurve als Zeitkurve) – z. B. die Linie der Tab Bar.
+    static func glide(_ d: Double) -> Animation { .timingCurve(0.32, 0.72, 0, 1, duration: d) }
 
     /// Pressed-Skalierung
     static let pressedScale: CGFloat = 0.98

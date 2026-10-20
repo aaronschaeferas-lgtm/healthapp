@@ -12,7 +12,9 @@ extension DashboardView {
         visitedTabs.insert(target)
         // Ernährungsziele mit aktuellen Daten (Trainingstag, Verbrauch) – wie früher beim Öffnen der Seite.
         if target == .food { refreshNutritionGoals() }
-        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard) {
+        tabSwitchAt = Date()
+        // Vela „Kaskade“ (§2.6): kurzer Crossfade (140 ms), die Blöcke steigen danach versetzt auf.
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(0.14)) {
             tabRaw = target.rawValue
         }
     }
@@ -305,6 +307,7 @@ extension DashboardView {
         let prefix = tab.cardPrefix + "/"
         let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
         screenSource = source
+        screenOpenedAt = source == nil ? nil : Date()
 
         let animation: Animation = reduceMotion ? .easeInOut(duration: VelaMotion.fast) : (source == nil ? PremiumMotion.push : CardMotion.open)
         withAnimation(animation) { screen = target }
@@ -323,7 +326,8 @@ extension DashboardView {
     var rootRecede: (scale: CGFloat, opacity: Double) {
         let p = screenEdgeProgress
         if screenSource != nil {
-            return (0.92 + 0.08 * p, Double(p))
+            // „Karte wird Seite“: Heute tritt auf 96 % zurück und dunkelt um 45 % ab.
+            return (0.96 + 0.04 * p, 0.55 + 0.45 * Double(p))
         }
         return (0.96 + 0.04 * p, 0.6 + 0.4 * Double(p))
     }

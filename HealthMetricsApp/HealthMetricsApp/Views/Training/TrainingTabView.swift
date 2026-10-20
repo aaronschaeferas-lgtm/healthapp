@@ -93,11 +93,14 @@ struct TrainingTabView: View {
         } content: {
             VStack(alignment: .leading, spacing: VelaLayout.gutter) {
                 goalRows
+                    .velaCascade(1)
                 todayCard
+                    .velaCascade(2)
                 if let candidate = detection.openCandidates.first {
                     detectedRow(candidate, more: detection.openCandidates.count - 1)
                 }
                 weekCard
+                    .velaCascade(3)
                 templatesSection
                     .padding(.top, VelaSpace.s3)
                 recentSection

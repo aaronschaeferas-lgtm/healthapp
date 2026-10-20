@@ -76,6 +76,7 @@ extension DashboardView {
             )
             .cardFrame("today/screen-" + main.screen.id)
             .tourTarget(.todayFocus)
+            .velaCascade(1)
             .padding(.bottom, VelaSpace.s1)
 
             VStack(spacing: 10) {
@@ -85,6 +86,7 @@ extension DashboardView {
                     onGenerate: requestTodayBriefing,
                     onSetup: { openSettings(.calendar) }
                 )
+                .velaCascade(2)
                 HStack(alignment: .top, spacing: VelaLayout.gutter) {
                     ForEach(todayMain.others) { metric in
                         let value = todayValue(metric, focus: false)
@@ -92,6 +94,7 @@ extension DashboardView {
                             .cardFrame("today/screen-" + value.screen.id)
                     }
                 }
+                .velaCascade(3)
                 nowSlot(items)
                     .tourTarget(.nowSlot)
                 TodayGoalsCard(rows: todayGoalRows)

@@ -156,16 +156,22 @@ struct VelaDetailPage<Sections: View, DayContent: View>: View {
                         .tracking(VelaFont.tracking(forSize: 30))
                         .foregroundStyle(VelaColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
+                        .velaCascade(0)
                     VelaSegmented(items: ranges, selection: rangeBinding, title: { $0.label(nightly: nightly) })
-                    if range == .day, let dayContent {
-                        dayContent()
-                            .transition(.opacity)
-                    } else {
-                        readout(chart)
-                            .frame(minHeight: 100, alignment: .topLeading)
-                        chartView(chart)
-                            .id(range)
-                            .transition(.opacity)
+                        .velaCascade(1)
+                    Group {
+                        if range == .day, let dayContent {
+                            dayContent()
+                                .transition(.opacity)
+                        } else {
+                            readout(chart)
+                                .frame(minHeight: 100, alignment: .topLeading)
+                                .velaCascade(2)
+                            chartView(chart)
+                                .id(range)
+                                .transition(.opacity)
+                                .velaCascade(3)
+                        }
                     }
                     if range != .day || dayContent == nil, let band = series.normalBand, series.targetBand == nil {
                         HStack(spacing: VelaSpace.s2) {
@@ -186,6 +192,7 @@ struct VelaDetailPage<Sections: View, DayContent: View>: View {
                         sections()
                     }
                     .padding(.top, VelaSpace.s5)
+                    .velaCascade(4)
                 }
                 .padding(.horizontal, VelaLayout.margin)
                 .padding(.bottom, VelaSpace.s10)

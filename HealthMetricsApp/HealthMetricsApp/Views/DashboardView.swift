@@ -66,6 +66,9 @@ struct DashboardView: View {
     // Teil 12: Übergänge der Unterseiten.
     /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
     @State var screenSource: CGRect?
+    /// Zeitpunkt des letzten Tab-Wechsels bzw. der Öffnung aus einer Karte (Kaskade, DESIGN.md §2.6).
+    @State var tabSwitchAt: Date?
+    @State var screenOpenedAt: Date?
     /// Unterseite schiebt sich von rechts herein (Trends/Ziele der Ernährung).
     @State var screenFromTrailing = false
     /// Teil 21: AyriAge-Seite (Unterseite von Heute) nach dem Anpassen wieder auf den ersten Bereich.
@@ -294,6 +297,9 @@ struct DashboardView: View {
 
             if let screen {
                 premiumScreen(screen)
+                    // „Karte wird Seite“: Inhalt der Seite staffelt sich ab 160 ms ein.
+                    .environment(\.velaCascadeAt, screenOpenedAt)
+                    .environment(\.velaCascadeStyle, .page)
                     .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
                     // AyriAge-Seite anpassen: die Seite tritt zurück wie die Startseite.
                     .overlay {
@@ -582,13 +588,16 @@ struct DashboardView: View {
             }
             if visitedTabs.contains(.food) {
                 nutritionTab
+                    .velaCascade(0)
                     .modifier(RootVisibility(isActive: tab == .food))
             }
             if visitedTabs.contains(.day) {
                 dayTab
+                    .velaCascade(0)
                     .modifier(RootVisibility(isActive: tab == .day))
             }
         }
+        .environment(\.velaCascadeAt, tabSwitchAt)
         // Erster Start: nach der Start-Animation das Onboarding (danach nie wieder automatisch). Vela: Wer die App
         // schon kennt, sieht die neue Tour einmal nach dem Update.
         .onChange(of: launch) { _, mode in
@@ -735,9 +744,9 @@ private struct RootVisibility: ViewModifier {
         content
             // Ausgeblendete Bereiche bleiben aufgebaut, ihre Dauer-Animationen stehen aber still.
             .environment(\.decorativeMotion, parentMotion && isActive)
+            // Vela „Kaskade“: der Bereich blendet über, seine ersten Blöcke steigen nacheinander auf (`velaCascade`).
+            .environment(\.velaCascadeActive, isActive)
             .opacity(isActive ? 1 : 0)
-            // Teil 21: Inhalt blendet mit leichtem Zoom über (0,98 → 1).
-            .scaleEffect(isActive ? 1 : 0.98)
             .allowsHitTesting(isActive)
             .accessibilityHidden(!isActive)
             // Ausgeblendete Tabs melden keine Ziele der App-Tour (z. B. AyriAI-Knopf im Kopf jedes Tabs).

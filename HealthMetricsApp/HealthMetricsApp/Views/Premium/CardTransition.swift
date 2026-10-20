@@ -10,9 +10,9 @@ import SwiftUI
 // 2. Vom linken Rand wischen schließt interaktiv (`EdgeSwipeDismiss`).
 
 enum CardMotion {
-    /// Vela: "Karte wird Seite" mit der Sheet-Feder, zurück mit der Standardkurve (DESIGN.md §2.6).
+    /// Vela: "Karte wird Seite" mit der Sheet-Feder (440 ms), zurück mit derselben Bewegung (DESIGN.md §2.6).
     static let open = VelaMotion.sheet
-    static let close = VelaMotion.standard(VelaMotion.slow)
+    static let close = VelaMotion.sheet
 }
 
 // MARK: - Rahmen der Ausgangselemente
