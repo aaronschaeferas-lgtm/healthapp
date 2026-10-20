@@ -232,7 +232,16 @@ struct TodayAyriRow: View {
                     }
                 }
             }
+            // Metall-Rahmen (Chromatic = AyriAI): fließt, solange es für heute noch kein Briefing gibt, danach steht er.
+            .overlay {
+                VelaMetalBorder(preset: .chromatic, cornerRadius: VelaRadius.xl, animated: !hasBriefing)
+            }
         }
+    }
+
+    private var hasBriefing: Bool {
+        if case .briefing = state { return true }
+        return false
     }
 
     private var caption: String {

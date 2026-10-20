@@ -64,6 +64,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Dateikopf): `VelaOrb(state:size:tint:)`, 9 Zustände, Größen 64/32/20, steht bei Reduce Motion. Eingesetzt statt
   Spinnern bei KI-Arbeit (AyriAI-Blatt, Heute, Briefing, Essen erkennen, Kopf leeren, Wochenplan-Wünsche) und
   als „listening“ im Diktat-Knopf. Nur zeigen, solange die KI wirklich arbeitet.
+- **Metall-Rahmen:** `Views/Components/Vela/VelaMetal.swift` (`VelaMetalBorder(preset:cornerRadius:animated:)`) +
+  `VelaMetal.metal` (Port von Paper Shaders „liquidMetal“, Apache-2.0; Presets nach metal-fx, MIT). Shader als
+  ShapeStyle des Strichs, 15 fps, steht bei Reduce Motion/Stromsparen/Hintergrund. Einsatz: AyriAI-Briefing-Karte
+  auf Heute (`TodayAyriRow`), fließt nur ohne Briefing für den Tag.
 
 ## KI (AyriAI)
 
