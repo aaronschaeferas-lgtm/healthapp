@@ -353,7 +353,7 @@ struct DayReviewFlowView: View {
                 IntroStatTile(label: "Erholung", value: context.recovery, color: VelaColor.accentRecovery)
                 IntroStatTile(label: "Belastung", value: context.strain, color: VelaColor.accentStrain)
                 IntroStatTile(label: "Aktiv kcal", value: context.calories, color: VelaColor.accentStrain)
-                IntroStatTile(label: "Top 3", value: context.top3, color: AppPalette.age)
+                IntroStatTile(label: "Top 3", value: context.top3, color: VelaColor.mood)
             }
             .padding(.horizontal, 16)
             .padding(.top, 26)
@@ -373,11 +373,11 @@ struct DayReviewFlowView: View {
 
             VStack(spacing: 6) {
                 IntroQuestionCard(
-                    label: "Stimmung", color: AppPalette.age, title: "Wie war dein Tag insgesamt?",
+                    label: "Stimmung", color: VelaColor.mood, title: "Wie war dein Tag insgesamt?",
                     options: PlannerReviewCard.moodWords, style: .dots, selection: mood,
                     onPick: { value in mood = value }
                 ) {
-                    IntroChipSection(title: "Was hat den Tag geprägt?", tags: Self.tagOptions, selection: tags, color: AppPalette.age) { tag in
+                    IntroChipSection(title: "Was hat den Tag geprägt?", tags: Self.tagOptions, selection: tags, color: VelaColor.mood) { tag in
                         tags = IntroSelection.toggled(tags, tag)
                     }
                 }
@@ -433,8 +433,8 @@ struct DayReviewFlowView: View {
                     }
                     .padding(.horizontal, 13)
                     .frame(height: 36)
-                    .background(Color.white.opacity(0.05), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(VelaColor.bgRaised, in: Capsule())
+                    .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                 }
             }
             .padding(.top, 22)
@@ -499,7 +499,7 @@ struct DayReviewFlowView: View {
     private var summaryChips: [(text: String, color: Color)] {
         var chips: [(text: String, color: Color)] = []
         if let mood, mood >= 1, mood <= PlannerReviewCard.moodWords.count {
-            chips.append((text: "Stimmung: \(PlannerReviewCard.moodWords[mood - 1])", color: AppPalette.age))
+            chips.append((text: "Stimmung: \(PlannerReviewCard.moodWords[mood - 1])", color: VelaColor.mood))
         }
         if top3Total > 0 {
             chips.append((text: "Top 3: \(top3Done) von \(top3Total)", color: VelaColor.stateLowText))

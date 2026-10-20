@@ -10,8 +10,8 @@ struct MonthlyBudgetCard: View {
     @State private var isExpanded = false
 
     private static let categoryColors: [Color] = [
-        AppPalette.accentBlue, AppPalette.fillSuccess, AppPalette.accentCoral,
-        AppPalette.purple, AppPalette.gold, AppPalette.yellow,
+        VelaColor.accentRecovery, VelaColor.actionPrimary, VelaColor.accentStrain,
+        VelaColor.accentStrain, VelaColor.stateMid, VelaColor.stateMid,
     ]
 
     private func color(for index: Int) -> Color {
@@ -48,21 +48,21 @@ struct MonthlyBudgetCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.budgetCategories.isEmpty ? "Noch keine Kategorien" : "\(store.budgetCategories.count) Kategorien · \(eur(store.totalAllocated)) verplant")
-                            .font(AppPalette.body(13))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textTertiary)
                         Text("Monatsbudget")
-                            .font(AppPalette.display(20, weight: .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                     }
                     Spacer()
                     Image(systemName: "chevron.down")
-                        .font(AppPalette.display(15, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 18) {
@@ -76,8 +76,8 @@ struct MonthlyBudgetCard: View {
 
                     if store.budgetCategories.isEmpty {
                         Text("Noch keine Kategorien angelegt. Leg fest, wieviel Geld monatlich wohin fließen soll.")
-                            .font(AppPalette.body(13))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textTertiary)
                     } else {
                         VStack(spacing: 8) {
                             ForEach(Array(store.budgetCategories.enumerated()), id: \.element.id) { index, category in
@@ -99,10 +99,10 @@ struct MonthlyBudgetCard: View {
                         }
                     } label: {
                         Text("+ Kategorie")
-                            .font(AppPalette.body(13, weight: .semibold))
-                            .foregroundStyle(AppPalette.accentBlue)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.accentRecovery)
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                 }
                 .padding(.top, 18)
                 .transition(.playfulExpand)
@@ -135,8 +135,8 @@ private struct CategoryRow: View {
                     get: { category.name },
                     set: { store.updateCategory(category, name: $0) }
                 ))
-                .font(AppPalette.body(13.5, weight: .medium))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textPrimary)
 
                 Spacer()
 
@@ -150,17 +150,17 @@ private struct CategoryRow: View {
                         .keyboardType(.decimalPad)
                         .focused($amountFieldFocused)
                         .multilineTextAlignment(.trailing)
-                        .font(AppPalette.body(13.5, weight: .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .frame(width: 54)
                     Text("€")
-                        .font(AppPalette.body(12.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 .padding(.horizontal, 9)
                 .padding(.vertical, 7)
-                .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
 
                 Button {
                     withAnimation(.playful) {
@@ -168,11 +168,14 @@ private struct CategoryRow: View {
                     }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(AppPalette.body(11, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: 22, height: 22)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .accessibilityLabel("Kategorie löschen")
+                .buttonStyle(VelaPlainPressStyle())
             }
 
             HStack(spacing: 5) {
@@ -180,13 +183,13 @@ private struct CategoryRow: View {
                 Text("·")
                 Text("≈ \(weeklyText) / Woche")
             }
-            .font(AppPalette.body(11))
-            .foregroundStyle(AppPalette.textMuted)
+            .font(VelaFont.caption)
+            .foregroundStyle(VelaColor.textTertiary)
             .padding(.leading, 18)
         }
         .padding(12)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).stroke(VelaColor.dataBaseline, lineWidth: 1))
         .onAppear { amountText = plain(category.amount) }
         .onChange(of: amountFieldFocused) { _, isFocused in
             if !isFocused { commitAmount() }
@@ -242,7 +245,7 @@ private struct BudgetPieChartView: View {
                 }
 
                 guard !segments.isEmpty else {
-                    context.stroke(arcPath(fromDeg: 0, toDeg: 359.999), with: .color(AppPalette.fillControl), style: StrokeStyle(lineWidth: lineWidth))
+                    context.stroke(arcPath(fromDeg: 0, toDeg: 359.999), with: .color(VelaColor.borderDefault), style: StrokeStyle(lineWidth: lineWidth))
                     return
                 }
 
@@ -262,12 +265,12 @@ private struct BudgetPieChartView: View {
 
             VStack(spacing: 2) {
                 Text(centerValueText)
-                    .font(AppPalette.display(20, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(centerLabelText)
-                    .font(AppPalette.body(10))
+                    .font(VelaFont.micro)
                     .tracking(0.3)
-                    .foregroundStyle(AppPalette.textMuted)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: 100)
@@ -278,5 +281,5 @@ private struct BudgetPieChartView: View {
 #Preview {
     MonthlyBudgetCard(store: BudgetStore())
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }

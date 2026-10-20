@@ -34,8 +34,8 @@ enum GoalKind: String, Codable, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .run, .strength: return AppPalette.accentCoral
-        case .custom: return AppPalette.textPrimary
+        case .run, .strength: return VelaColor.accentStrain
+        case .custom: return VelaColor.textPrimary
         }
     }
 }
@@ -55,10 +55,10 @@ enum GoalPhase: String, Codable, CaseIterable {
 
     var color: Color {
         switch self {
-        case .build: return Color.white.opacity(0.4)
-        case .develop: return AppPalette.recoveryNeutral
-        case .specific: return AppPalette.accentCoral
-        case .taper: return AppPalette.textPrimary
+        case .build: return VelaColor.textTertiary
+        case .develop: return VelaColor.accentRecovery
+        case .specific: return VelaColor.accentStrain
+        case .taper: return VelaColor.textPrimary
         }
     }
 
@@ -109,8 +109,8 @@ struct GoalPlanSession: Codable, Identifiable, Equatable {
     static func color(kind: String) -> Color {
         switch kind {
         // Pulse: alles Training in Belastungsblau, Test und Wettkampf heben sich in Weiß ab.
-        case "test", "race": return AppPalette.textPrimary
-        default: return AppPalette.accentCoral
+        case "test", "race": return VelaColor.textPrimary
+        default: return VelaColor.accentStrain
         }
     }
 
@@ -366,9 +366,9 @@ enum GoalStatus {
 
     var color: Color {
         switch self {
-        case .ahead, .onTrack: return AppPalette.fillSuccess
-        case .close: return AppPalette.age
-        case .behind: return AppPalette.accentRed
+        case .ahead, .onTrack: return VelaColor.actionPrimary
+        case .close: return VelaColor.mood
+        case .behind: return VelaColor.statusCritical
         }
     }
 }
@@ -543,9 +543,9 @@ enum GoalMath {
 
         var color: Color {
             switch self {
-            case .easy: return AppPalette.fillSuccess
-            case .ambitious: return AppPalette.age
-            case .very: return AppPalette.accentRed
+            case .easy: return VelaColor.actionPrimary
+            case .ambitious: return VelaColor.mood
+            case .very: return VelaColor.statusCritical
             }
         }
     }

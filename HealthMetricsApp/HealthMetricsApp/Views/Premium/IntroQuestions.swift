@@ -218,7 +218,7 @@ struct IntroYesterdayQuestion: View {
     let onContinue: () -> Void
     let onNone: () -> Void
 
-    private let color = AppPalette.age
+    private let color = VelaColor.mood
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -496,7 +496,7 @@ struct IntroStatTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 }

@@ -331,7 +331,7 @@ private struct VelaDialogHost: View {
     var body: some View {
         ZStack {
             if let content = dialog {
-                Color.black.opacity(0.5)
+                VelaColor.scrim
                     .ignoresSafeArea()
                     .onTapGesture { dialog = nil }
                     .transition(.opacity)

@@ -111,7 +111,7 @@ struct DayCloseBrainStep: View {
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
         .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     // MARK: Zeilen
@@ -160,8 +160,8 @@ struct DayCloseBrainStep: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -321,7 +321,7 @@ struct DayCloseDictationField: View {
             }
         }
         .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         .onChange(of: dictation.transcript) { _, value in

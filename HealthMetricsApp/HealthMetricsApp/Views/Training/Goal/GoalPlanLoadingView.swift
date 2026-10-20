@@ -32,17 +32,17 @@ struct GoalPlanLoadingView: View {
     fileprivate static let popEase = GoalEase(0.34, 1.56, 0.64, 1)
     fileprivate static let outEase = GoalEase(0.16, 1, 0.3, 1)
     private static let popAnimation = VelaMotion.sheet
-    private static let ringColor = Color(hex: "#0B0B10")
+    private static let ringColor = VelaColor.bgBase
     private static let routeGradient = Gradient(stops: [
         .init(color: VelaColor.accentRecovery, location: 0),
         .init(color: VelaColor.accentRecovery, location: 0.5),
         .init(color: VelaColor.accentStrain, location: 0.8),
-        .init(color: AppPalette.age, location: 1),
+        .init(color: VelaColor.mood, location: 1),
     ])
     private static let flagGradient = Gradient(stops: [
-        .init(color: Color(hex: "#FFE7A8"), location: 0),
+        .init(color: VelaColor.textPrimary, location: 0),
         .init(color: VelaColor.stateLowText, location: 0.6),
-        .init(color: Color(hex: "#A87F22"), location: 1),
+        .init(color: VelaColor.stateMid, location: 1),
     ])
 
     private var weeks: Int { max(1, goal.weeks) }
@@ -145,7 +145,7 @@ struct GoalPlanLoadingView: View {
 
     private func drawRoute(_ context: GraphicsContext, frame: RouteFrame, t: Double) {
         let path = GoalRoute.shared.path(in: frame)
-        context.stroke(path, with: .color(Color.white.opacity(0.08)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 6]))
+        context.stroke(path, with: .color(VelaColor.borderDefault), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 6]))
         let progress = routeProgress(t)
         if progress > 0.001 {
             var glow = context
@@ -191,7 +191,7 @@ struct GoalPlanLoadingView: View {
                 ring.translateBy(x: center.x, y: center.y)
                 let ringScale = max(0.01, Self.popEase.value((local - 0.1) / 0.5))
                 ring.scaleBy(x: ringScale, y: ringScale)
-                ring.stroke(circle(.zero, radius + 6), with: .color(AppPalette.age), lineWidth: 1.5)
+                ring.stroke(circle(.zero, radius + 6), with: .color(VelaColor.mood), lineWidth: 1.5)
             }
 
             // Beschriftung seitlich (oben/links der Linie), verdeckt keinen Punkt.
@@ -229,7 +229,7 @@ struct GoalPlanLoadingView: View {
             Gradient(colors: [VelaColor.accentStrain.opacity(0.8 * opacity), VelaColor.accentStrain.opacity(0)]),
             center: point, startRadius: 0, endRadius: glowRadius
         ))
-        context.fill(circle(point, 6), with: .color(Color.white.opacity(opacity)))
+        context.fill(circle(point, 6), with: .color(VelaColor.textPrimary.opacity(opacity)))
     }
 
     /// Gold-Flagge mit zwei Ringen (Gold, dann Pfirsich) und der Pille "So, 6. Dez · 55:00".
@@ -315,8 +315,8 @@ struct GoalPlanLoadingView: View {
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(height: 26)
-        .background(Color.white.opacity(0.06), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+        .background(VelaColor.bgOverlay, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private var todayValue: String {
@@ -491,7 +491,7 @@ private struct GoalSpinner: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.1), lineWidth: 2)
+            Circle().stroke(VelaColor.borderDefault, lineWidth: 2)
             Circle()
                 .trim(from: 0, to: 0.25)
                 .stroke(VelaColor.accentRecovery, style: StrokeStyle(lineWidth: 2, lineCap: .round))

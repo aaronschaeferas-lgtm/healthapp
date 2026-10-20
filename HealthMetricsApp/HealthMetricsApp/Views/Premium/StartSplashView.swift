@@ -21,9 +21,9 @@ struct StartSplashView: View {
     }
 
     private static let arcs: [ArcSpec] = [
-        ArcSpec(radius: 62, visible: 0.28, period: 1.4, reverse: false, color: AppPalette.fillSuccess),
-        ArcSpec(radius: 76, visible: 0.22, period: 1.9, reverse: true, color: AppPalette.accentBlue),
-        ArcSpec(radius: 90, visible: 0.18, period: 2.6, reverse: false, color: AppPalette.accentCoral),
+        ArcSpec(radius: 62, visible: 0.28, period: 1.4, reverse: false, color: VelaColor.actionPrimary),
+        ArcSpec(radius: 76, visible: 0.22, period: 1.9, reverse: true, color: VelaColor.accentRecovery),
+        ArcSpec(radius: 90, visible: 0.18, period: 2.6, reverse: false, color: VelaColor.accentStrain),
     ]
 
     private static let expoOut = UnitBezier(0.16, 1, 0.3, 1)
@@ -42,7 +42,7 @@ struct StartSplashView: View {
 
                 ZStack {
                     // Pulse: Hintergrund-Verlauf statt Schwarz.
-                    AppPalette.bgGradient
+                    VelaColor.bgBase
                         .opacity(backdrop)
 
                     VStack(spacing: 30) {
@@ -60,15 +60,14 @@ struct StartSplashView: View {
                             .scaleEffect(orbPop(now))
                     }
                     .frame(width: 220, height: 220)
-                    // Wortmarke in Montserrat ExtraBold, Versalien mit weiter Laufweite.
+                    // Wortmarke in Geist, Versalien mit weiter Laufweite.
                     Text("Vela")
-                        .font(AppPalette.headline(34, .heavy))
+                        .font(VelaFont.titleL)
                         .textCase(.uppercase)
                         .tracking(34 * 0.3)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                     }
                     .scaleEffect(1 + 1.8 * exit)
-                    .blur(radius: 26 * exit)
                     .opacity(reduceMotion ? 1 - (exitAt == nil ? 0 : backdropFade(now)) : 1 - exit)
                     .offset(y: -300 * exit)
                     .position(x: proxy.size.width / 2, y: proxy.size.height * 0.42)

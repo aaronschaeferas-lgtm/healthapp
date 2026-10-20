@@ -23,9 +23,9 @@ struct DetectedWorkoutStack: View {
             ZStack(alignment: .top) {
                 if candidates.count > 1 {
                     // Angedeutete Karten dahinter.
-                    RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                        .fill(Color.white.opacity(0.03))
-                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.12), lineWidth: 1))
+                    RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                        .fill(VelaColor.bgRaised)
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.actionPrimary.opacity(0.12), lineWidth: 1))
                         .padding(.horizontal, 14)
                         .offset(y: 10)
                 }
@@ -60,20 +60,20 @@ struct DetectedWorkoutCard: View {
     @State private var drawn = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let green = AppPalette.fillSuccess
+    private static let green = VelaColor.actionPrimary
 
     private var type: WorkoutType { selected ?? candidate.type }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                Image(systemName: "scope").font(.system(size: 13, weight: .bold))
+                Image(systemName: "scope").font(.footnote.weight(.bold))
                 PremiumLabel(text: "Training erkannt", color: Self.green, size: 11)
                 Spacer()
                 if more > 0 {
                     Button(action: onNext) {
                         Text("+\(more) weitere")
-                            .font(AppPalette.font(12.5, .bold))
+                            .font(VelaFont.label)
                             .foregroundStyle(Self.green)
                             .padding(.horizontal, 10)
                             .frame(height: 28)
@@ -82,21 +82,21 @@ struct DetectedWorkoutCard: View {
                     .buttonStyle(.plain)
                 } else {
                     Text("nicht aufgezeichnet")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
             .foregroundStyle(Self.green)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(Self.dayText(candidate.start)) \(PremiumFormat.time(candidate.start)) – \(PremiumFormat.time(candidate.end)) · \(candidate.durationMinutes) Min.")
-                    .font(AppPalette.font(20, .heavy))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text(candidate.summary)
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -111,27 +111,27 @@ struct DetectedWorkoutCard: View {
                         Spacer()
                         Text(PremiumFormat.time(candidate.end))
                     }
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .monospacedDigit()
                 }
             } else {
                 HStack(spacing: 8) {
                     ForEach(candidate.signals.prefix(3), id: \.self) { signal in
                         Text(signal)
-                            .font(AppPalette.font(12.5, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .padding(.horizontal, 10)
                             .frame(height: 28)
-                            .background(Color.white.opacity(0.06), in: Capsule())
+                            .background(VelaColor.bgOverlay, in: Capsule())
                     }
                 }
             }
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("Was war es?")
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(options, id: \.self) { option in
@@ -141,14 +141,14 @@ struct DetectedWorkoutCard: View {
                             onAccept(.sonst)
                         } label: {
                             Label("Anderes", systemImage: "questionmark.circle")
-                                .font(AppPalette.font(14, .bold))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .padding(.horizontal, 14)
                                 .frame(height: 40)
-                                .background(Color.white.opacity(0.05), in: Capsule())
-                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                                .background(VelaColor.bgRaised, in: Capsule())
+                                .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                 }
                 .scrollIndicators(.hidden)
@@ -159,30 +159,30 @@ struct DetectedWorkoutCard: View {
                     onAccept(type)
                 } label: {
                     Label("Übernehmen", systemImage: "checkmark")
-                        .font(AppPalette.font(16, .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.bgBase)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .background(VelaColor.textPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 Button(action: onReject) {
                     Text("Kein Training")
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .padding(.horizontal, 18)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
         }
         .padding(20)
         .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+            VelaColor.bgSurface,
+            in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.green.opacity(0.28), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Self.green.opacity(0.28), lineWidth: 1))
         .onAppear {
             guard !drawn else { return }
             if reduceMotion { drawn = true } else { withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.2)) { drawn = true } }
@@ -213,15 +213,15 @@ struct DetectedWorkoutCard: View {
             Feedback.play(.select)
         } label: {
             Label(title, systemImage: option.systemImage)
-                .font(AppPalette.font(14, .bold))
-                .foregroundStyle(isSelected ? Self.green : AppPalette.textSecondary)
+                .font(VelaFont.label)
+                .foregroundStyle(isSelected ? Self.green : VelaColor.textSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, 14)
                 .frame(height: 40)
-                .background(isSelected ? Self.green.opacity(0.12) : Color.white.opacity(0.05), in: Capsule())
-                .overlay(Capsule().strokeBorder(isSelected ? Self.green.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1))
+                .background(isSelected ? Self.green.opacity(0.12) : VelaColor.bgRaised, in: Capsule())
+                .overlay(Capsule().strokeBorder(isSelected ? Self.green.opacity(0.6) : VelaColor.bgOverlay, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 
     /// "Heute", "Gestern" oder Wochentag.
@@ -239,7 +239,7 @@ struct DetectedPulseCurve: View {
     let start: Date
     let end: Date
     var progress: Double = 1
-    var color: Color = Color(hex: "#F59A8F")
+    var color: Color = VelaColor.stateLowText
 
     var body: some View {
         GeometryReader { proxy in

@@ -618,7 +618,7 @@ struct FocusStackView: View {
             // Hals zur Kopfzeile, nur solange die Schwelle nicht erreicht ist.
             if phase == .pulling {
                 Capsule()
-                    .fill(LinearGradient(colors: [AppPalette.accentBlue.opacity(0), AppPalette.accentBlue.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [VelaColor.accentRecovery.opacity(0), VelaColor.accentRecovery.opacity(0.7)], startPoint: .top, endPoint: .bottom))
                     .frame(width: 2, height: neck + 2)
                     .position(x: centerX, y: (neck + 2) / 2)
             }
@@ -663,7 +663,7 @@ struct FocusStackView: View {
     }
 
     private func groupColor(_ range: Range<Int>) -> Color {
-        sections.indices.contains(range.lowerBound) ? sections[range.lowerBound].color : AppPalette.accentBlue
+        sections.indices.contains(range.lowerBound) ? sections[range.lowerBound].color : VelaColor.accentRecovery
     }
 
     private func rail(step: CGFloat) -> some View {
@@ -674,7 +674,7 @@ struct FocusStackView: View {
         return VStack(spacing: 10) {
             if let active {
                 Text(activeTitle.uppercased())
-                    .font(AppPalette.font(10, .black))
+                    .font(VelaFont.micro)
                     .tracking(1.6)
                     .foregroundStyle(groupColor(active))
                     .fixedSize()
@@ -688,7 +688,7 @@ struct FocusStackView: View {
                     let isActive = index == current
                     let color = groupColor(all[index])
                     Capsule()
-                        .fill(isActive ? color : Color.white.opacity(0.28))
+                        .fill(isActive ? color : VelaColor.bgPressed)
                         .frame(width: 4, height: isActive ? min(30, step - 6) : 10)
                         .frame(width: 28, height: step)
                         .animation(VelaMotion.standard(VelaMotion.slow), value: isActive)
@@ -704,14 +704,14 @@ struct FocusStackView: View {
                     VStack(spacing: 0) {
                         ForEach(all.indices, id: \.self) { index in
                             Text(groupTitle(all[index]))
-                                .font(AppPalette.font(12, index == current ? .bold : .medium))
-                                .foregroundStyle(index == current ? groupColor(all[index]) : AppPalette.textSecondary)
+                                .font(VelaFont.sized(12, index == current ? .bold : .medium))
+                                .foregroundStyle(index == current ? groupColor(all[index]) : VelaColor.textSecondary)
                                 .fixedSize()
                                 .frame(height: step)
                         }
                     }
                     .padding(.horizontal, 12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     .offset(x: -44)
                     .transition(.opacity)
                 }
@@ -761,7 +761,7 @@ private struct RefreshLoadingRing: View {
             Circle()
                 .trim(from: 0, to: 0.32)
                 .stroke(
-                    AngularGradient(colors: [AppPalette.fillSuccess, AppPalette.accentBlue, AppPalette.lilac, AppPalette.fillSuccess], center: .center),
+                    AngularGradient(colors: [VelaColor.actionPrimary, VelaColor.accentRecovery, VelaColor.accentStrain, VelaColor.actionPrimary], center: .center),
                     style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
                 )
                 .frame(width: size, height: size)
@@ -813,7 +813,7 @@ struct PulseSectionScroll: View {
                     ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
                         VStack(alignment: .leading, spacing: 14) {
                             if showsLabels, !section.standalone {
-                                SectionLabel(text: section.title)
+                                VelaSectionTitle(title: section.title)
                             }
                             section.content
                         }

@@ -23,7 +23,7 @@ extension DashboardView {
     /// Fest unter der Begrüßung (scrollt nicht mit).
     var nextUpStrip: some View {
         let state = nextUpState
-        return NextUpStrip(state: state, pauseColor: activePause?.type.color ?? AppPalette.accentBlue) {
+        return NextUpStrip(state: state, pauseColor: activePause?.type.color ?? VelaColor.accentRecovery) {
             handleNextUp(state.action)
         }
         .padding(.horizontal, 20)

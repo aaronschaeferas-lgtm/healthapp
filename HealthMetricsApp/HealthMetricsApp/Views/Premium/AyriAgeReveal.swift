@@ -18,8 +18,8 @@ struct AyriAgeRevealHero: View {
     /// Bereich existiert, auch ausgeblendet weiter).
     @State private var settled = false
 
-    private static let champagne = AppPalette.textPrimary
-    private static let cream = Color(hex: "FFF6DE")
+    private static let champagne = VelaColor.textPrimary
+    private static let cream = VelaColor.textPrimary
     private static let numberSize: CGFloat = 104
 
     private var younger: Bool { bodyAge <= calendarAge }
@@ -61,11 +61,11 @@ struct AyriAgeRevealHero: View {
             if let weekDelta {
                 let better = weekDelta <= 0
                 Text("\(weekDelta <= 0 ? "−" : "+")\(PremiumFormat.fix(abs(weekDelta))) seit letzter Woche")
-                    .font(AppPalette.font(12, .bold))
-                    .foregroundStyle(better ? AppPalette.fillSuccess : AppPalette.gold)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(better ? VelaColor.actionPrimary : VelaColor.stateMid)
                     .padding(.horizontal, 10)
                     .frame(height: 24)
-                    .background((better ? AppPalette.fillSuccess : AppPalette.gold).opacity(0.1), in: Capsule())
+                    .background((better ? VelaColor.actionPrimary : VelaColor.stateMid).opacity(0.1), in: Capsule())
                     .padding(.top, 8)
                     .tourPop(t, 3.25)
             }
@@ -85,7 +85,6 @@ struct AyriAgeRevealHero: View {
                 .tourIn(t, 0.5)
                 .opacity(1 - out)
                 .offset(y: -8 * out)
-                .blur(radius: 4 * out)
         }
     }
 
@@ -132,13 +131,12 @@ struct AyriAgeRevealHero: View {
                         }
                     }
                     .offset(y: -CGFloat(strip.count - 1) * cell * CGFloat(e))
-                    .blur(radius: 2 * sin(.pi * p))
                     .frame(height: cell, alignment: .top)
                     .clipped()
                 }
             }
         }
-        .font(AppPalette.font(Self.numberSize, .ultraLight))
+        .font(VelaFont.sized(Self.numberSize, .ultraLight))
         .tracking(-6.2)
         .monospacedDigit()
         .foregroundStyle(Self.cream)
@@ -216,17 +214,17 @@ struct AyriAgeRevealHero: View {
     private var badge: some View {
         let difference = bodyAge - calendarAge
         let magnitude = abs(difference)
-        let color: Color = magnitude < 0.05 ? AppPalette.textSecondary : (difference < 0 ? AppPalette.fillSuccess : AppPalette.gold)
+        let color: Color = magnitude < 0.05 ? VelaColor.textSecondary : (difference < 0 ? VelaColor.actionPrimary : VelaColor.stateMid)
         let text = magnitude < 0.05
             ? "Genau dein Kalenderalter"
             : "\(PremiumFormat.fix(magnitude)) Jahre \(difference < 0 ? "jünger" : "älter") als dein Kalenderalter"
         return HStack(spacing: 7) {
             if magnitude >= 0.05 {
                 Image(systemName: difference < 0 ? "arrow.down" : "arrow.up")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.footnote.weight(.bold))
             }
             Text(text)
-                .font(AppPalette.font(14, .bold))
+                .font(VelaFont.label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -252,15 +250,15 @@ struct AyriAgeRevealHero: View {
                 ZStack(alignment: .leading) {
                     Capsule()
                         .fill(LinearGradient(stops: [
-                            .init(color: AppPalette.fillSuccess.opacity(0.5), location: 0),
+                            .init(color: VelaColor.actionPrimary.opacity(0.5), location: 0),
                             .init(color: Self.champagne.opacity(0.35), location: 0.45),
-                            .init(color: Color(hex: "E8B84B").opacity(0.35), location: 0.7),
-                            .init(color: Color(hex: "FF7A7A").opacity(0.4), location: 1),
+                            .init(color: VelaColor.stateMid.opacity(0.35), location: 0.7),
+                            .init(color: VelaColor.statusCritical.opacity(0.4), location: 1),
                         ], startPoint: .leading, endPoint: .trailing))
                         .frame(height: 8)
                         .scaleEffect(x: max(grow, 0.0001), y: 1, anchor: .leading)
                     Rectangle()
-                        .fill(AppPalette.textSecondary)
+                        .fill(VelaColor.textSecondary)
                         .frame(width: 2, height: 24)
                         .offset(x: width * calX - 1)
                         .opacity(grow)
@@ -273,7 +271,7 @@ struct AyriAgeRevealHero: View {
                     Circle()
                         .fill(Self.champagne)
                         .frame(width: 18, height: 18)
-                        .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
+                        .overlay(Circle().strokeBorder(VelaColor.bgBase, lineWidth: 3))
                         .offset(x: width * marker - 9)
                         .opacity(grow)
                 }
@@ -286,13 +284,13 @@ struct AyriAgeRevealHero: View {
                 Spacer()
                 (Text(PremiumFormat.fix(bodyAge)).bold().foregroundColor(Self.champagne)
                  + Text("  ·  ")
-                 + Text(PremiumFormat.fix(calendarAge)).bold().foregroundColor(AppPalette.textPrimary))
+                 + Text(PremiumFormat.fix(calendarAge)).bold().foregroundColor(VelaColor.textPrimary))
                 Spacer()
                 Text("\(Int(upper))")
             }
-            .font(AppPalette.font(11))
+            .font(VelaFont.caption)
             .monospacedDigit()
-            .foregroundStyle(AppPalette.textMuted)
+            .foregroundStyle(VelaColor.textTertiary)
             .tourIn(t, 3.4)
         }
     }

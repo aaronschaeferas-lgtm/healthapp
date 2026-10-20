@@ -6,12 +6,12 @@ enum MoodStyle {
 
     static func color(_ mood: Int?) -> Color {
         switch mood ?? 0 {
-        case 1: return AppPalette.accentRed
-        case 2: return AppPalette.gold
-        case 3: return AppPalette.age.opacity(0.45)
-        case 4: return AppPalette.age.opacity(0.72)
-        case 5: return AppPalette.age
-        default: return Color.white.opacity(0.04)
+        case 1: return VelaColor.statusCritical
+        case 2: return VelaColor.stateMid
+        case 3: return VelaColor.mood.opacity(0.45)
+        case 4: return VelaColor.mood.opacity(0.72)
+        case 5: return VelaColor.mood
+        default: return VelaColor.bgRaised
         }
     }
 
@@ -73,7 +73,7 @@ struct JournalScreen: View {
                 }
             }
         } sections: {
-            let color = AppPalette.age
+            let color = VelaColor.mood
             if query.trimmed.isEmpty {
                 FocusSection("Kalender", color: color) {
                     MonthCalendarCard(planner: planner, month: $month, onOpenEntry: onOpenEntry).fadeUp(0)
@@ -89,8 +89,8 @@ struct JournalScreen: View {
             VStack(spacing: 3) {
                 PremiumLabel(text: Self.monthTitle.string(from: month), size: 10)
                 Text("Journal")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
             }
             HStack {
                 IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück", action: onClose)
@@ -109,17 +109,17 @@ struct JournalScreen: View {
 
     private var searchField: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(AppPalette.textMuted)
+            Image(systemName: "magnifyingglass").foregroundStyle(VelaColor.textTertiary)
             TextField("Einträge und Tags durchsuchen", text: $query)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .focused($searchFocused)
                 .submitLabel(.search)
         }
         .padding(.horizontal, 16)
         .frame(height: 50)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
@@ -176,12 +176,12 @@ struct JournalScreen: View {
     private var moodTrendCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Was deine Stimmung hebt")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
             MoodRecoveryChart(points: weekPoints.map { (start: $0.start, mood: $0.mood, recovery: $0.recovery) })
                 .frame(height: 120)
-            ChartLegend(items: [("Stimmung", AppPalette.age), ("Erholung", AppPalette.fillSuccess)])
-            InsightBox(text: moodInsight, color: AppPalette.age)
+            ChartLegend(items: [("Stimmung", VelaColor.mood), ("Erholung", VelaColor.actionPrimary)])
+            InsightBox(text: moodInsight, color: VelaColor.mood)
         }
         .playfulCard()
     }
@@ -204,8 +204,8 @@ struct JournalScreen: View {
             SectionCaption(title: "Einträge", trailing: entries.isEmpty ? nil : "\(entries.count)")
             if entries.isEmpty {
                 Text(query.trimmed.isEmpty ? "Noch keine Einträge – schließe abends im Planer deinen Tag ab." : "Keine Treffer für „\(query.trimmed)“.")
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .padding(.horizontal, 4)
             } else {
                 GroupList {
@@ -234,30 +234,30 @@ struct JournalScreen: View {
                     .padding(.top, 4)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(Self.dayTitle(entry.date))
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(summary)
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if !tags.isEmpty {
                         FlowLayout(spacing: 6, lineSpacing: 6) {
                             ForEach(tags.prefix(4), id: \.self) { tag in
                                 Text(tag)
-                                    .font(AppPalette.font(12, .bold))
-                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .font(VelaFont.caption)
+                                    .foregroundStyle(VelaColor.textSecondary)
                                     .padding(.horizontal, 10)
                                     .frame(height: 26)
-                                    .background(Color.white.opacity(0.06), in: Capsule())
+                                    .background(VelaColor.bgOverlay, in: Capsule())
                             }
                         }
                     }
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(VelaColor.textTertiary)
                     .padding(.top, 4)
             }
             .padding(16)
@@ -299,27 +299,27 @@ private struct MonthCalendarCard: View {
             HStack(spacing: 8) {
                 Button { shift(-1) } label: { Image(systemName: "chevron.left").frame(width: 32, height: 44) }
                     .buttonStyle(.plain)
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Text(Self.monthName.string(from: month))
-                    .font(AppPalette.font(19, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Button { shift(1) } label: { Image(systemName: "chevron.right").frame(width: 32, height: 44) }
                     .buttonStyle(.plain)
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Spacer()
                 if streak > 0 {
                     HStack(spacing: 5) {
-                        Image(systemName: "flame").font(.system(size: 13, weight: .semibold))
-                        Text("\(streak) \(streak == 1 ? "Tag" : "Tage") in Folge").font(AppPalette.font(13.5, .bold))
+                        Image(systemName: "flame").font(.footnote.weight(.semibold))
+                        Text("\(streak) \(streak == 1 ? "Tag" : "Tage") in Folge").font(VelaFont.label)
                     }
-                    .foregroundStyle(AppPalette.age)
+                    .foregroundStyle(VelaColor.mood)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 6) {
                 ForEach(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], id: \.self) { label in
                     Text(label)
-                        .font(AppPalette.font(11.5, .bold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 ForEach(Array(days.enumerated()), id: \.offset) { _, day in
                     if let day {
@@ -330,13 +330,13 @@ private struct MonthCalendarCard: View {
                 }
             }
             HStack(spacing: 6) {
-                Text("Stimmung").font(AppPalette.font(12)).foregroundStyle(AppPalette.textMuted)
+                Text("Stimmung").font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
                 Spacer()
-                Text("schwer").font(AppPalette.font(12)).foregroundStyle(AppPalette.textMuted)
+                Text("schwer").font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
                 ForEach(1...5, id: \.self) { mood in
                     RoundedRectangle(cornerRadius: 3, style: .continuous).fill(MoodStyle.color(mood)).frame(width: 12, height: 12)
                 }
-                Text("super").font(AppPalette.font(12)).foregroundStyle(AppPalette.textMuted)
+                Text("super").font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
             }
         }
         .playfulCard()
@@ -364,14 +364,14 @@ private struct MonthCalendarCard: View {
             if hasEntry { onOpenEntry(CheckInDay.key(day)) }
         } label: {
             Text("\(Calendar.current.component(.day, from: day))")
-                .font(AppPalette.font(13.5, .bold))
-                .foregroundStyle(hasEntry && (mood ?? 3) >= 3 ? AppPalette.bgApp : (isFuture ? AppPalette.textMuted : AppPalette.textPrimary))
+                .font(VelaFont.label)
+                .foregroundStyle(hasEntry && (mood ?? 3) >= 3 ? VelaColor.bgBase : (isFuture ? VelaColor.textTertiary : VelaColor.textPrimary))
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .background(hasEntry ? MoodStyle.color(mood ?? 3) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(hasEntry ? MoodStyle.color(mood ?? 3) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
-                        .strokeBorder(AppPalette.textPrimary, lineWidth: isToday ? 2 : 0)
+                    RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
+                        .strokeBorder(VelaColor.textPrimary, lineWidth: isToday ? 2 : 0)
                 )
         }
         .buttonStyle(.plain)
@@ -414,14 +414,14 @@ private struct MoodRecoveryChart: View {
                 }
                 context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             }
-            line(points.map { $0.recovery.map { $0 / 100 } }, color: AppPalette.fillSuccess, fill: false)
-            line(points.map { $0.mood.map { ($0 - 1) / 4 } }, color: AppPalette.age, fill: true)
+            line(points.map { $0.recovery.map { $0 / 100 } }, color: VelaColor.actionPrimary, fill: false)
+            line(points.map { $0.mood.map { ($0 - 1) / 4 } }, color: VelaColor.mood, fill: true)
             if let selected {
                 let x = size.width * CGFloat(selected) / CGFloat(points.count - 1)
                 var guide = Path()
                 guide.move(to: CGPoint(x: x, y: 0))
                 guide.addLine(to: CGPoint(x: x, y: size.height))
-                context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
+                context.stroke(guide, with: .color(VelaColor.borderStrong), lineWidth: 1)
             }
         }
         .chartScrub($scrub)
@@ -432,8 +432,8 @@ private struct MoodRecoveryChart: View {
                     anchor: Double(selected) / Double(points.count - 1),
                     title: "Woche ab \(PremiumFormat.dayMonth(point.start))",
                     lines: [
-                        TooltipLine(text: "Stimmung \(point.mood.map { PremiumFormat.fix($0) } ?? "–")", color: AppPalette.age),
-                        TooltipLine(text: "Erholung \(point.recovery.map { "\(Int($0.rounded())) %" } ?? "–")", color: AppPalette.fillSuccess),
+                        TooltipLine(text: "Stimmung \(point.mood.map { PremiumFormat.fix($0) } ?? "–")", color: VelaColor.mood),
+                        TooltipLine(text: "Erholung \(point.recovery.map { "\(Int($0.rounded())) %" } ?? "–")", color: VelaColor.actionPrimary),
                     ],
                     yOffset: -26
                 )
@@ -463,7 +463,7 @@ struct JournalEntryScreen: View {
         PremiumFocusScaffold(glow: .review, onClose: onClose) {
             DetailHeader(title: JournalScreen.dayTitle(date), dateText: "Journal", onBack: onClose)
         } sections: {
-            let color = AppPalette.age
+            let color = VelaColor.mood
             FocusSection("Stimmung", color: color) { moodCard.fadeUp(0) }
             FocusSection("Eintrag", color: color) {
                 VStack(alignment: .leading, spacing: 16) {
@@ -487,21 +487,21 @@ struct JournalEntryScreen: View {
                 withAnimation(.premium(0.4)) { editing.toggle() }
             } label: {
                 Text(editing ? "Fertig" : "Bearbeiten")
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.bgBase)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
-                    .background(AppPalette.fillSuccess, in: Capsule())
+                    .background(VelaColor.actionPrimary, in: Capsule())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .fadeUp(3)
         } else if state.closed {
             HStack(spacing: 8) {
-                Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "lock.fill").font(.footnote.weight(.semibold))
                 Text("Tag abgeschlossen – dieser Eintrag ist final.")
-                    .font(AppPalette.font(13))
+                    .font(VelaFont.labelRegular)
             }
-            .foregroundStyle(AppPalette.textMuted)
+            .foregroundStyle(VelaColor.textTertiary)
             .frame(maxWidth: .infinity)
             .fadeUp(3)
         }
@@ -515,8 +515,8 @@ struct JournalEntryScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     PremiumLabel(text: "Stimmung")
                     Text(MoodStyle.word(state.mood))
-                        .font(AppPalette.font(22, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                 }
             }
             if editing && editable {
@@ -526,11 +526,11 @@ struct JournalEntryScreen: View {
                             planner.update(date) { $0.mood = mood }
                         } label: {
                             Text(MoodStyle.words[mood - 1])
-                                .font(AppPalette.font(12, .bold))
-                                .foregroundStyle(state.mood == mood ? AppPalette.textPrimary : AppPalette.textSecondary)
+                                .font(VelaFont.caption)
+                                .foregroundStyle(state.mood == mood ? VelaColor.textPrimary : VelaColor.textSecondary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 40)
-                                .background(state.mood == mood ? AppPalette.age.opacity(0.18) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                .background(state.mood == mood ? VelaColor.mood.opacity(0.18) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -540,11 +540,11 @@ struct JournalEntryScreen: View {
                 FlowLayout(spacing: 6, lineSpacing: 6) {
                     ForEach(tags, id: \.self) { tag in
                         Text(tag)
-                            .font(AppPalette.font(12, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .padding(.horizontal, 10)
                             .frame(height: 26)
-                            .background(Color.white.opacity(0.06), in: Capsule())
+                            .background(VelaColor.bgOverlay, in: Capsule())
                     }
                 }
             }
@@ -567,11 +567,11 @@ struct JournalEntryScreen: View {
     private func answer(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textSecondary)
             Text(text.trimmed.isEmpty ? "–" : text)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -580,11 +580,11 @@ struct JournalEntryScreen: View {
 
     private var editCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Was lief heute gut?").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
+            Text("Was lief heute gut?").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
             DebouncedTextField(placeholder: "Ein, zwei Sätze …", initial: state.good) { text in planner.update(date) { $0.good = text } }
-            Text("Wofür bist du dankbar?").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
+            Text("Wofür bist du dankbar?").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
             DebouncedTextField(placeholder: "Ein, zwei Sätze …", initial: state.grateful) { text in planner.update(date) { $0.grateful = text } }
-            Text("Was nimmst du dir für morgen vor?").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
+            Text("Was nimmst du dir für morgen vor?").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
             DebouncedTextField(placeholder: "Ein, zwei Sätze …", initial: state.tomorrow) { text in planner.update(date) { $0.tomorrow = text } }
         }
         .playfulCard()
@@ -597,13 +597,13 @@ struct JournalEntryScreen: View {
         let tasks = state.top3
         return VStack(alignment: .leading, spacing: 14) {
             Text("Tagesbilanz")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
             HStack(spacing: 8) {
-                MetricTile(label: "Erholung", value: recovery.map { "\(Int($0.rounded())) %" } ?? "–", valueColor: AppPalette.fillSuccess)
-                MetricTile(label: "Belastung", value: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–", valueColor: AppPalette.accentCoral)
-                MetricTile(label: "Schritte", value: strain?.steps.map { PremiumFormat.num($0) } ?? "–", valueColor: AppPalette.accentBlue)
-                MetricTile(label: "Top 3", value: tasks.isEmpty ? "–" : "\(tasks.filter(\.done).count)/\(tasks.count)", valueColor: AppPalette.age)
+                MetricTile(label: "Erholung", value: recovery.map { "\(Int($0.rounded())) %" } ?? "–", valueColor: VelaColor.actionPrimary)
+                MetricTile(label: "Belastung", value: strain.map { PremiumFormat.fix($0.strainScore) } ?? "–", valueColor: VelaColor.accentStrain)
+                MetricTile(label: "Schritte", value: strain?.steps.map { PremiumFormat.num($0) } ?? "–", valueColor: VelaColor.accentRecovery)
+                MetricTile(label: "Top 3", value: tasks.isEmpty ? "–" : "\(tasks.filter(\.done).count)/\(tasks.count)", valueColor: VelaColor.mood)
             }
         }
         .playfulCard()

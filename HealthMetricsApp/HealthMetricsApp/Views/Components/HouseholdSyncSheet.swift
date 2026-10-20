@@ -21,29 +21,32 @@ struct HouseholdSyncSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Haushalt teilen")
-                    .font(AppPalette.display(18, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(AppPalette.display(15, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textTertiary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .accessibilityLabel("Schließen")
+                .buttonStyle(VelaPlainPressStyle())
             }
 
             Text("Wer denselben Code einträgt, sieht dieselben Einkaufslisten, den Kühlschrank und das Budget. Der Code ist kein Passwort – frei wählbar, aber am besten nicht erratbar (z.B. \"Schaefer-Muenchen-42\").")
-                .font(AppPalette.body(12.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             TextField("Haushalts-Code", text: $draft)
-                .font(AppPalette.body(14))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textPrimary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
-                .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
 
@@ -55,24 +58,24 @@ struct HouseholdSyncSheet: View {
             } label: {
                 HStack(spacing: 8) {
                     if syncStore.isSyncing {
-                        ProgressView().tint(AppPalette.bgApp)
+                        ProgressView().tint(VelaColor.bgBase)
                     }
                     Text(syncStore.isSyncing ? "Synchronisiert…" : "Speichern & jetzt synchronisieren")
-                        .font(AppPalette.body(14, weight: .semibold))
+                        .font(VelaFont.label)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(VelaColor.actionPrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(syncStore.isSyncing || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
             Spacer(minLength: 0)
         }
         .padding(24)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(AppPalette.bgApp.ignoresSafeArea())
+        .background(VelaColor.bgBase.ignoresSafeArea())
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .onAppear { draft = syncStore.householdCode }
@@ -82,16 +85,16 @@ struct HouseholdSyncSheet: View {
     private var statusRow: some View {
         if let lastSyncError = syncStore.lastSyncError {
             Text(lastSyncError)
-                .font(AppPalette.body(12.5))
-                .foregroundStyle(AppPalette.danger)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.accentStrain)
         } else if let lastSyncDate = syncStore.lastSyncDate {
             Text("Zuletzt synchronisiert: \(Self.dateFormatter.string(from: lastSyncDate))")
-                .font(AppPalette.body(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
         } else if syncStore.isEnabled {
             Text("Noch nicht synchronisiert.")
-                .font(AppPalette.body(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
         }
     }
 }

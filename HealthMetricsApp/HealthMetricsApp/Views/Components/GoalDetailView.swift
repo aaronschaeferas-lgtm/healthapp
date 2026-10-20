@@ -175,11 +175,11 @@ struct GoalDetailView: View {
         ZStack {
             VStack(spacing: 2) {
                 Text(Self.dateFormatter.string(from: Date()).uppercased())
-                    .font(AppPalette.font(11, .semibold))
+                    .font(VelaFont.caption)
                     .tracking(0.8)
                     .foregroundStyle(GoalCardPalette.textMuted)
                 Text(accent.title)
-                    .font(AppPalette.font(17, .bold))
+                    .font(VelaFont.titleS)
                     .foregroundStyle(GoalCardPalette.textPrimary)
             }
             HStack {
@@ -203,7 +203,7 @@ struct GoalDetailView: View {
 
         return VStack(alignment: .leading, spacing: 16) {
             Text("AKTUELL")
-                .font(AppPalette.font(10.5, .semibold))
+                .font(VelaFont.micro)
                 .tracking(0.7)
                 .foregroundStyle(GoalCardPalette.textMuted)
 
@@ -211,15 +211,15 @@ struct GoalDetailView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(currentWeightKg.map { trendFormat($0, decimals: 1) } ?? "–")
-                            .font(AppPalette.font(36, .heavy))
+                            .font(VelaFont.titleL)
                             .foregroundStyle(GoalCardPalette.textPrimary)
                         Text("kg")
-                            .font(AppPalette.font(15, .medium))
+                            .font(VelaFont.bodyM)
                             .foregroundStyle(GoalCardPalette.textMuted)
                     }
                     if let monthComputed, abs(monthComputed.delta) > 0.05 {
                         Text("\(monthComputed.delta > 0 ? "+" : "−")\(trendFormat(abs(monthComputed.delta), decimals: 1)) kg im letzten Monat")
-                            .font(AppPalette.font(12.5, .medium))
+                            .font(VelaFont.labelRegular)
                             .foregroundStyle(accent.bright)
                     }
                 }
@@ -228,10 +228,10 @@ struct GoalDetailView: View {
                     .overlay {
                         VStack(spacing: 0) {
                             Text("\(Int((progress * 100).rounded()))%")
-                                .font(AppPalette.font(15, .heavy))
+                                .font(VelaFont.bodyM)
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                             Text("ZUM ZIEL")
-                                .font(AppPalette.font(7.5, .semibold))
+                                .font(VelaFont.micro)
                                 .tracking(0.4)
                                 .foregroundStyle(GoalCardPalette.textMuted)
                         }
@@ -256,13 +256,13 @@ struct GoalDetailView: View {
                     }
                     Text(isSavingWeight ? "Speichert…" : "Gewicht eintragen")
                 }
-                .font(AppPalette.font(15, .bold))
+                .font(VelaFont.bodyM)
                 .foregroundStyle(GoalCardPalette.background)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
-                .background(accent.buttonGradient, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(accent.buttonGradient, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(isSavingWeight)
         }
         .goalGlassCard()
@@ -274,24 +274,24 @@ struct GoalDetailView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Verlauf")
-                    .font(AppPalette.font(17, .heavy))
+                    .font(VelaFont.titleS)
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(TrendRange.allCases) { r in
                         Button { range = r } label: {
                             Text(r.label)
-                                .font(AppPalette.font(11.5, .medium))
+                                .font(VelaFont.caption)
                                 .foregroundStyle(r == range ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(r == range ? Color.white.opacity(0.1) : .clear, in: Capsule())
+                                .background(r == range ? VelaColor.bgOverlay : .clear, in: Capsule())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                 }
                 .padding(3)
-                .background(Color.white.opacity(0.05), in: Capsule())
+                .background(VelaColor.bgRaised, in: Capsule())
             }
 
             if let computed {
@@ -301,7 +301,7 @@ struct GoalDetailView: View {
                 HStack {
                     ForEach(Array(computed.points.enumerated()), id: \.offset) { _, point in
                         Text(trendAxisLabel(for: point.date, range: range))
-                            .font(AppPalette.font(10))
+                            .font(VelaFont.micro)
                             .foregroundStyle(GoalCardPalette.textMuted)
                             .frame(maxWidth: .infinity)
                     }
@@ -320,12 +320,12 @@ struct GoalDetailView: View {
                 Text(abs(computed.delta) < 0.3
                     ? "Dein Gewicht ist in diesem Zeitraum stabil geblieben."
                     : "Dein Gewicht hat sich in diesem Zeitraum um \(trendFormat(abs(computed.delta), decimals: 1)) kg verändert.")
-                    .font(AppPalette.font(13))
+                    .font(VelaFont.labelRegular)
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .lineSpacing(3)
             } else {
                 Text("Noch nicht genug Daten für diesen Zeitraum.")
-                    .font(AppPalette.font(13))
+                    .font(VelaFont.labelRegular)
                     .foregroundStyle(GoalCardPalette.textMuted)
                     .padding(.vertical, 20)
                     .frame(maxWidth: .infinity)
@@ -340,40 +340,40 @@ struct GoalDetailView: View {
     private var targetWeightCard: some View {
         HStack(spacing: 10) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+                RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
                     .fill(accent.tint)
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).stroke(accent.tintBorder, lineWidth: 1))
                 Image(systemName: "target")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(accent.bright)
             }
             .frame(width: 32, height: 32)
 
             Text("Zielgewicht")
-                .font(AppPalette.font(15, .bold))
+                .font(VelaFont.bodyM)
                 .foregroundStyle(GoalCardPalette.textPrimary)
 
             Spacer()
 
             Button { goalsStore.adjustTargetWeight(by: -0.5) } label: { stepperIcon("minus") }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             Text(trendFormat(goalsStore.targetWeightKg, decimals: 1) + " kg")
-                .font(AppPalette.font(14.5, .semibold))
+                .font(VelaFont.bodyM)
                 .foregroundStyle(GoalCardPalette.textPrimary)
                 .frame(minWidth: 66)
                 .multilineTextAlignment(.center)
             Button { goalsStore.adjustTargetWeight(by: 0.5) } label: { stepperIcon("plus") }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
         }
         .goalGlassCard()
     }
 
     private func stepperIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 12, weight: .bold))
+            .font(.footnote.weight(.bold))
             .foregroundStyle(GoalCardPalette.textPrimary)
             .frame(width: 26, height: 26)
-            .background(Color.white.opacity(0.08), in: Circle())
+            .background(VelaColor.bgOverlay, in: Circle())
     }
 
     /// Reverse-chronologische Liste aller Gewichtsmessungen mit Differenz zur jeweils vorherigen
@@ -384,7 +384,7 @@ struct GoalDetailView: View {
         if !measurements.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Messungen")
-                    .font(AppPalette.font(17, .heavy))
+                    .font(VelaFont.titleS)
                     .foregroundStyle(GoalCardPalette.textPrimary)
 
                 VStack(spacing: 0) {
@@ -394,15 +394,15 @@ struct GoalDetailView: View {
 
                         HStack {
                             Text(Self.measurementDateFormatter.string(from: entry.date))
-                                .font(AppPalette.font(13.5))
+                                .font(VelaFont.labelRegular)
                                 .foregroundStyle(GoalCardPalette.textMuted)
                             Spacer()
                             Text(trendFormat(entry.weight, decimals: 1) + " kg")
-                                .font(AppPalette.font(14, .semibold))
+                                .font(VelaFont.label)
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                             if let delta, abs(delta) > 0.05 {
                                 Text("\(delta > 0 ? "+" : "−")\(trendFormat(abs(delta), decimals: 1))")
-                                    .font(AppPalette.font(12, .medium))
+                                    .font(VelaFont.caption)
                                     .foregroundStyle(GoalCardPalette.textMuted)
                                     .frame(minWidth: 44, alignment: .trailing)
                             }
@@ -438,7 +438,7 @@ struct GoalDetailView: View {
 
         VStack(alignment: .leading, spacing: 16) {
             Text("HEUTE")
-                .font(AppPalette.font(10.5, .semibold))
+                .font(VelaFont.micro)
                 .tracking(0.7)
                 .foregroundStyle(GoalCardPalette.textMuted)
 
@@ -446,17 +446,17 @@ struct GoalDetailView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(trendFormat(today, decimals: decimals))
-                            .font(AppPalette.font(36, .heavy))
+                            .font(VelaFont.titleL)
                             .foregroundStyle(GoalCardPalette.textPrimary)
                         if !unit.isEmpty {
                             Text(unit)
-                                .font(AppPalette.font(15, .medium))
+                                .font(VelaFont.bodyM)
                                 .foregroundStyle(GoalCardPalette.textMuted)
                         }
                     }
                     if goal != nil {
                         Text(subtitle)
-                            .font(AppPalette.font(12.5))
+                            .font(VelaFont.labelRegular)
                             .foregroundStyle(GoalCardPalette.textMuted)
                     }
                 }
@@ -465,7 +465,7 @@ struct GoalDetailView: View {
                     AccentRingView(progress: progress, accent: accent, diameter: 78, lineWidth: 9)
                         .overlay {
                             Text("\(Int((progress * 100).rounded()))%")
-                                .font(AppPalette.font(15, .heavy))
+                                .font(VelaFont.bodyM)
                                 .foregroundStyle(GoalCardPalette.textPrimary)
                         }
                 }
@@ -484,24 +484,24 @@ struct GoalDetailView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Aktivität")
-                    .font(AppPalette.font(17, .heavy))
+                    .font(VelaFont.titleS)
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 HStack(spacing: 4) {
                     ForEach(ActivityMode.allCases) { mode in
                         Button { activityMode = mode } label: {
                             Text(mode.rawValue)
-                                .font(AppPalette.font(11.5, .medium))
+                                .font(VelaFont.caption)
                                 .foregroundStyle(mode == activityMode ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(mode == activityMode ? Color.white.opacity(0.1) : .clear, in: Capsule())
+                                .background(mode == activityMode ? VelaColor.bgOverlay : .clear, in: Capsule())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                 }
                 .padding(3)
-                .background(Color.white.opacity(0.05), in: Capsule())
+                .background(VelaColor.bgRaised, in: Capsule())
             }
 
             switch activityMode {
@@ -511,7 +511,7 @@ struct GoalDetailView: View {
                         .frame(height: 130)
                 } else {
                     Text("Noch keine stündlichen Schrittdaten für heute.")
-                        .font(AppPalette.font(13))
+                        .font(VelaFont.labelRegular)
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .padding(.vertical, 20)
                         .frame(maxWidth: .infinity)
@@ -522,7 +522,7 @@ struct GoalDetailView: View {
             case .month:
                 if monthlyStepBuckets.isEmpty {
                     Text("Noch nicht genug Daten für diesen Zeitraum.")
-                        .font(AppPalette.font(13))
+                        .font(VelaFont.labelRegular)
                         .foregroundStyle(GoalCardPalette.textMuted)
                         .padding(.vertical, 20)
                         .frame(maxWidth: .infinity)
@@ -544,17 +544,17 @@ struct GoalDetailView: View {
             ZStack {
                 Circle().fill(accent.tint)
                 Image(systemName: "flame.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(accent.bright)
             }
             .frame(width: 48, height: 48)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(currentStreak == 1 ? "1 Tag in Folge" : "\(currentStreak) Tage in Folge")
-                    .font(AppPalette.font(15.5, .bold))
+                    .font(VelaFont.bodyM)
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Text("Tagesziel von \(goalsStore.targetSteps) Schritten erreicht")
-                    .font(AppPalette.font(12.5))
+                    .font(VelaFont.labelRegular)
                     .foregroundStyle(GoalCardPalette.textMuted)
             }
             Spacer()
@@ -701,16 +701,16 @@ private struct GoalWeightChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text(Self.dateFormatter.string(from: entry.date))
-                .font(AppPalette.font(9.5, .semibold))
+                .font(VelaFont.micro)
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text(trendFormat(entry.value, decimals: 1) + " kg")
-                .font(AppPalette.font(12, .bold))
+                .font(VelaFont.caption)
                 .foregroundStyle(accent.bright)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 1))
         .fixedSize()
         .position(x: min(max(anchor.x, 34), max(size.width - 34, 34)), y: max(anchor.y - 24, 16))
         .allowsHitTesting(false)
@@ -774,7 +774,7 @@ private struct WeeklyBarChartView: View {
                             let isHighlighted = hoverIndex.map { $0 == index } ?? (index == points.count - 1)
                             VStack(spacing: 4) {
                                 Text(point.value > 0 ? trendFormat(point.value, decimals: decimals) : "")
-                                    .font(AppPalette.font(9, .medium))
+                                    .font(VelaFont.micro)
                                     .foregroundStyle(GoalCardPalette.textMuted)
                                     .fixedSize()
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -808,7 +808,7 @@ private struct WeeklyBarChartView: View {
             HStack(spacing: 10) {
                 ForEach(Array(points.enumerated()), id: \.offset) { index, point in
                     Text(labelFormatter?(point.date) ?? Self.dayFormatter.string(from: point.date))
-                        .font(AppPalette.font(10, hoverIndex == index ? .bold : .regular))
+                        .font(VelaFont.sized(10, hoverIndex == index ? .bold : .regular))
                         .foregroundStyle(hoverIndex == index ? GoalCardPalette.textPrimary : GoalCardPalette.textMuted)
                         .frame(maxWidth: .infinity)
                 }
@@ -824,16 +824,16 @@ private struct WeeklyBarChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text(labelFormatter == nil ? Self.tooltipDateFormatter.string(from: entry.date) : Self.dayFormatter.string(from: entry.date))
-                .font(AppPalette.font(9.5, .semibold))
+                .font(VelaFont.micro)
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text(trendFormat(entry.value, decimals: decimals))
-                .font(AppPalette.font(12, .bold))
+                .font(VelaFont.caption)
                 .foregroundStyle(accent.bright)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 1))
         .fixedSize()
         .position(x: min(max(anchorX, 34), max(size.width - 34, 34)), y: 16)
         .allowsHitTesting(false)
@@ -890,7 +890,7 @@ private struct HourlyStepsChartView: View {
             HStack {
                 ForEach([0, 6, 12, 18], id: \.self) { hour in
                     Text("\(hour) Uhr")
-                        .font(AppPalette.font(10))
+                        .font(VelaFont.micro)
                         .foregroundStyle(GoalCardPalette.textMuted)
                     if hour != 18 { Spacer() }
                 }
@@ -906,16 +906,16 @@ private struct HourlyStepsChartView: View {
 
         VStack(alignment: .leading, spacing: 1) {
             Text("\(entry.hour):00 Uhr")
-                .font(AppPalette.font(9.5, .semibold))
+                .font(VelaFont.micro)
                 .foregroundStyle(GoalCardPalette.textMuted)
             Text("\(Int(entry.steps.rounded())) Schritte")
-                .font(AppPalette.font(12, .bold))
+                .font(VelaFont.caption)
                 .foregroundStyle(accent.bright)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(GoalCardPalette.background, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 1))
         .fixedSize()
         .position(x: min(max(anchorX, 34), max(size.width - 34, 34)), y: 16)
         .allowsHitTesting(false)
@@ -937,5 +937,5 @@ private struct HourlyStepsChartView: View {
 #Preview("Vitalzeichen") {
     VitalzeichenCard(recoveryHistory: [])
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }

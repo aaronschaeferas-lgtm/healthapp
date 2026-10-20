@@ -37,7 +37,7 @@ struct AIFoodReviewView: View {
 
     private static let dotColors: [Color] = [
         NutritionPalette.accent, NutritionPalette.carbs, NutritionPalette.protein,
-        NutritionPalette.fat, AppPalette.accentBlue, AppPalette.lilac,
+        NutritionPalette.fat, VelaColor.accentRecovery, VelaColor.accentStrain,
     ]
 
     private func color(_ index: Int) -> Color { Self.dotColors[index % Self.dotColors.count] }
@@ -103,17 +103,17 @@ struct AIFoodReviewView: View {
     private var topBar: some View {
         HStack(spacing: 18) {
             Button("Abbrechen", action: onCancel)
-                .font(AppPalette.font(16, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(minHeight: 44)
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .symbolEffect(.pulse, isActive: state == .loading || loadingMore)
                 Text("AyriAI erkennt")
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
             }
-            .font(AppPalette.font(17, .bold))
+            .font(VelaFont.titleS)
             Spacer()
         }
         .padding(.top, 6)
@@ -146,20 +146,20 @@ struct AIFoodReviewView: View {
                 }
             }
             .frame(height: 330)
-            .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSheet, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: VelaRadius.xxl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xxl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         case .text(let text):
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "text.quote")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .padding(.top, 2)
                 Text("„\(text)“")
-                    .font(AppPalette.font(16).italic())
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM.italic())
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .nutritionCard(padding: 18, tint: AppPalette.fillSuccess)
+            .nutritionCard(padding: 18, tint: VelaColor.actionPrimary)
         }
     }
 
@@ -178,13 +178,13 @@ struct AIFoodReviewView: View {
         HStack(spacing: 7) {
             TagPulseDot(color: color, reduceMotion: reduceMotion)
             Text("\(item.label)\(item.isUncertain ? "?" : "") · ~\(PremiumFormat.num(item.grams)) \(item.unit)")
-                .font(AppPalette.font(13, .bold))
+                .font(VelaFont.label)
                 .foregroundStyle(.white)
                 .lineLimit(1)
         }
         .padding(.horizontal, 12)
         .frame(height: 32)
-        .background(Color.black.opacity(0.6), in: Capsule())
+        .background(VelaColor.scrim, in: Capsule())
         .overlay(Capsule().strokeBorder(color.opacity(0.5), lineWidth: 1))
     }
 
@@ -203,27 +203,27 @@ struct AIFoodReviewView: View {
         case .failed(let message):
             VStack(alignment: .leading, spacing: 14) {
                 Text(message)
-                    .font(AppPalette.font(15, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     Task { await analyze() }
                 } label: {
                     Text("Erneut versuchen")
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.bgBase)
                         .padding(.horizontal, 20)
                         .frame(height: 48)
                         .background(NutritionPalette.accent, in: Capsule())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
             .nutritionCard(padding: 18, tint: NutritionPalette.over)
         case .ready:
             if items.isEmpty {
                 Text("AyriAI hat nichts Essbares erkannt. Mit „+“ kannst du beschreiben, was du gegessen hast.")
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .nutritionCard(padding: 18)
             } else {
@@ -238,40 +238,40 @@ struct AIFoodReviewView: View {
                 PremiumLabel(text: "Erkannt")
                 Spacer()
                 Text("Mengen geschätzt · bitte prüfen")
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     if index > 0 {
-                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                     }
                     row(item, color: color(index))
                 }
                 if loadingMore {
-                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                    Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                     HStack(spacing: 10) {
-                        ProgressView().tint(AppPalette.fillSuccess)
-                        Text("AyriAI ergänzt …").font(AppPalette.font(14)).foregroundStyle(AppPalette.textSecondary)
+                        ProgressView().tint(VelaColor.actionPrimary)
+                        Text("AyriAI ergänzt …").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
                         Spacer()
                     }
                     .padding(.horizontal, 18)
                     .frame(height: 58)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
 
             let sum = totals
             HStack {
                 Text("Gesamt")
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Spacer()
-                (Text("\(PremiumFormat.num(sum.kcal)) kcal").foregroundColor(AppPalette.textPrimary).bold()
+                (Text("\(PremiumFormat.num(sum.kcal)) kcal").foregroundColor(VelaColor.textPrimary).bold()
                  + Text(" · P \(PremiumFormat.num(sum.protein)) · K \(PremiumFormat.num(sum.carbs)) · F \(PremiumFormat.num(sum.fat))")
-                    .foregroundColor(AppPalette.textSecondary))
-                    .font(AppPalette.font(14.5))
+                    .foregroundColor(VelaColor.textSecondary))
+                    .font(VelaFont.bodyM)
                     .monospacedDigit()
                     .rollingNumber(Int(sum.kcal.rounded()))
             }
@@ -283,8 +283,8 @@ struct AIFoodReviewView: View {
         HStack(spacing: 12) {
             Circle().fill(color).frame(width: 9, height: 9)
             Text(item.name + (item.isUncertain ? " ?" : ""))
-                .font(AppPalette.font(15.5, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(2)
             Spacer(minLength: 6)
             Button {
@@ -292,18 +292,18 @@ struct AIFoodReviewView: View {
                 editingID = item.id
             } label: {
                 Text("\(PremiumFormat.num(item.grams)) \(item.unit)")
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .accessibilityLabel("Menge von \(item.name) ändern")
             Text(PremiumFormat.num(item.kcal))
-                .font(AppPalette.font(15.5, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .monospacedDigit()
                 .frame(minWidth: 40, alignment: .trailing)
         }
@@ -325,25 +325,25 @@ struct AIFoodReviewView: View {
                 askingMore = true
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(VelaColor.textPrimary)
                     .frame(width: 58, height: 58)
-                    .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .accessibilityLabel("Posten ergänzen")
             Button(action: addAll) {
                 HStack(spacing: 8) {
-                    Image(systemName: "checkmark").font(.system(size: 16, weight: .bold))
+                    Image(systemName: "checkmark").font(.body.weight(.bold))
                     Text(items.count == 1 ? "1 Eintrag hinzufügen" : "\(items.count) Einträge hinzufügen")
-                        .font(AppPalette.font(16.5, .heavy))
+                        .font(VelaFont.titleS)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(items.isEmpty)
             .opacity(items.isEmpty ? 0.45 : 1)
         }
@@ -439,7 +439,7 @@ private struct AuroraSweep: View {
 
     var body: some View {
         LinearGradient(
-            colors: [.clear, AppPalette.lilac.opacity(0.35), AppPalette.accentBlue.opacity(0.25), .clear],
+            colors: [.clear, VelaColor.accentStrain.opacity(0.35), VelaColor.accentRecovery.opacity(0.25), .clear],
             startPoint: .top, endPoint: .bottom
         )
         .frame(height: 140)
@@ -464,10 +464,6 @@ private struct TagPulseDot: View {
             .fill(color)
             .frame(width: 9, height: 9)
             .opacity(dim ? 0.35 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
-            }
     }
 }
 
@@ -477,8 +473,8 @@ private struct SkeletonRow: View {
     @State private var dim = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-            .fill(Color.white.opacity(dim ? 0.03 : 0.07))
+        RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+            .fill((dim ? VelaColor.bgRaised : VelaColor.bgOverlay))
             .frame(height: 58)
             .onAppear {
                 guard !reduceMotion else { return }

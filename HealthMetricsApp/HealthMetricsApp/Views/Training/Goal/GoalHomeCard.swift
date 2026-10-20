@@ -11,15 +11,15 @@ struct GoalHomeCard: View {
 
     @ObservedObject private var weekPlans = WeekPlanStore.shared
 
-    private static let peach = AppPalette.accentCoral
+    private static let peach = VelaColor.accentStrain
 
     var body: some View {
         let _ = weekPlans.revision
-        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 Image(systemName: "flag")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.footnote.weight(.bold))
                     .foregroundStyle(Self.peach)
                 PremiumLabel(text: "Mein Ziel", color: Self.peach)
                 Spacer(minLength: 8)
@@ -28,21 +28,21 @@ struct GoalHomeCard: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(goal.title)
-                        .font(AppPalette.font(22, .bold))
+                        .font(VelaFont.titleM)
                         .tracking(-0.4)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     Text("\(goal.eventName) · \(GoalFormat.dayShort(goal.date)) · \(GoalText.countdown(goal.date))")
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 4)
                 VStack(alignment: .trailing, spacing: 2) {
                     PremiumLabel(text: GoalText.forecastLabel(goal.kind), size: 9.5)
                     Text(goal.prediction.map(goal.formatted) ?? "–")
-                        .font(AppPalette.number(32, .bold))
+                        .font(VelaFont.displayS)
                         .monospacedDigit()
                         .foregroundStyle(Self.peach)
                         .lineLimit(1)
@@ -56,10 +56,10 @@ struct GoalHomeCard: View {
         }
         .padding(20)
         .background(
-            AppPalette.surface,
+            VelaColor.bgSurface,
             in: shape
         )
-        .background(AppPalette.bgApp.opacity(0.55), in: shape)
+        .background(VelaColor.bgBase.opacity(0.55), in: shape)
         .overlay(shape.strokeBorder(Self.peach.opacity(0.22), lineWidth: 1))
         .contentShape(shape)
         .onTapGesture {
@@ -115,12 +115,12 @@ struct GoalStatusPill: View {
     var body: some View {
         let status = GoalText.paused ? nil : goal.status()
         let title = GoalText.paused ? "Pausiert" : (status?.title ?? (goal.kind == .run ? "Testlauf zuerst" : "Startwert folgt"))
-        let color = GoalText.paused ? AppPalette.textSecondary : (status?.color ?? AppPalette.lilac)
+        let color = GoalText.paused ? VelaColor.textSecondary : (status?.color ?? VelaColor.accentStrain)
         HStack(spacing: 6) {
             Image(systemName: GoalText.paused ? "pause.fill" : (status?.icon ?? "scope"))
-                .font(.system(size: 11, weight: .heavy))
+                .font(.caption2.weight(.heavy))
             Text(title)
-                .font(AppPalette.font(13, .heavy))
+                .font(VelaFont.label)
                 .lineLimit(1)
         }
         .foregroundStyle(color)
@@ -164,9 +164,9 @@ struct GoalProgressSection: View {
             Spacer()
             Text("W\(weeks)")
         }
-        .font(AppPalette.font(11, .semibold))
+        .font(VelaFont.caption)
         .monospacedDigit()
-        .foregroundStyle(AppPalette.textMuted)
+        .foregroundStyle(VelaColor.textTertiary)
         .lineLimit(1)
     }
 }
@@ -192,7 +192,7 @@ struct GoalPhaseBar: View {
     private func color(_ week: GoalPlanWeek, current: Int) -> Color {
         if week.n == current { return week.phase.color }
         if week.n < current { return week.phase.color.opacity(0.45) }
-        return Color.white.opacity(0.07)
+        return VelaColor.bgOverlay
     }
 }
 
@@ -216,8 +216,8 @@ struct GoalProgressChart: View {
 
     /// Kraft: grüne Linie, gestrichelte Plan-Linie aus den Wochenwerten, Ziellinie in Champagner.
     private var isStrength: Bool { goal.kind == .strength }
-    private var lineColor: Color { isStrength ? AppPalette.fillSuccess : AppPalette.accentCoral }
-    private var targetColor: Color { isStrength ? AppPalette.age : AppPalette.fillSuccess }
+    private var lineColor: Color { isStrength ? VelaColor.actionPrimary : VelaColor.accentStrain }
+    private var targetColor: Color { isStrength ? VelaColor.mood : VelaColor.actionPrimary }
 
     var body: some View {
         GeometryReader { proxy in
@@ -234,17 +234,17 @@ struct GoalProgressChart: View {
         ZStack(alignment: .topLeading) {
             ForEach(layout.deloads.indices, id: \.self) { index in
                 Rectangle()
-                    .fill(Color.white.opacity(0.045))
+                    .fill(VelaColor.bgRaised)
                     .frame(width: layout.deloads[index].width, height: layout.deloads[index].height)
                     .offset(x: layout.deloads[index].minX, y: layout.deloads[index].minY)
             }
             layout.ideal
-                .stroke(Color.white.opacity(isStrength ? 0.35 : 0.22), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: isStrength ? [4, 4] : [2, 4]))
+                .stroke((isStrength ? VelaColor.textDisabled : VelaColor.borderStrong), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: isStrength ? [4, 4] : [2, 4]))
             layout.target
                 .stroke(green.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             if let target = goal.targetValue {
                 Text(isStrength ? "\(goal.formatted(target)) · \(GoalFormat.dateShort(goal.date))" : "Ziel \(goal.formatted(target))")
-                    .font(AppPalette.font(11.5, .heavy))
+                    .font(VelaFont.caption)
                     .monospacedDigit()
                     .foregroundStyle(green)
                     .frame(width: size.width, alignment: .trailing)
@@ -258,7 +258,7 @@ struct GoalProgressChart: View {
                 Circle()
                     .fill(lineColor)
                     .frame(width: 11, height: 11)
-                    .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 2))
+                    .overlay(Circle().strokeBorder(VelaColor.bgBase, lineWidth: 2))
                     .position(last)
                     .opacity(drawn || reduceMotion ? 1 : 0)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.3).delay(1.3), value: drawn)
@@ -348,20 +348,20 @@ struct GoalSessionRow: View {
         let isToday = Calendar.current.isDateInToday(session.date)
         HStack(spacing: 14) {
             Image(systemName: GoalPlanSession.icon(kind: kind))
-                .font(.system(size: 17, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(color)
                 .frame(width: 44, height: 44)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(GoalText.dayLabel(session.date)) · \(session.template)")
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Text(subtitle)
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(2)
             }
             Spacer(minLength: 6)
@@ -371,17 +371,17 @@ struct GoalSessionRow: View {
                     onStart(session)
                 } label: {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 52, height: 52)
-                        .background(AppPalette.accentCoral, in: Circle())
+                        .background(VelaColor.accentStrain, in: Circle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 .accessibilityLabel("\(session.template) starten")
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
     }
 
     private var subtitle: String {

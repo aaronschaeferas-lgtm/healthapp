@@ -49,9 +49,8 @@ struct CustomFoodView: View {
                                 PremiumLabel(text: barcode, size: 10.5)
                             }
                             Text("Produkt anlegen")
-                                .font(AppPalette.headline(18, .bold))
-                                .pulseHeadline(18)
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.titleS)
+                                .foregroundStyle(VelaColor.textPrimary)
                         }
                         Spacer()
                         Color.clear.frame(width: 44, height: 44)
@@ -62,8 +61,8 @@ struct CustomFoodView: View {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "sparkles").foregroundStyle(NutritionPalette.estimate)
                             Text("Von AyriAI aus der Nährwerttabelle gelesen – bitte kurz prüfen.")
-                                .font(AppPalette.font(13.5))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .nutritionCard(padding: 14, tint: NutritionPalette.estimate)
@@ -74,8 +73,8 @@ struct CustomFoodView: View {
                         field("Marke (optional)", text: $brand, keyboard: .default)
                         Toggle(isOn: $isLiquid) {
                             Text("Getränk (Angaben je 100 ml)")
-                                .font(AppPalette.font(14.5, .semibold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                         }
                         .tint(NutritionPalette.accent)
                     }
@@ -111,13 +110,13 @@ struct CustomFoodView: View {
 
             Button(action: save) {
                 Text("Speichern")
-                    .font(AppPalette.font(16.5, .heavy))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.bgBase)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(!canSave)
             .opacity(canSave ? 1 : 0.45)
             .padding(.horizontal, 16)
@@ -149,17 +148,17 @@ struct CustomFoodView: View {
     private func field(_ title: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(AppPalette.font(12, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             TextField("", text: text)
                 .keyboardType(keyboard)
-                .font(AppPalette.font(17, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
                 .padding(.horizontal, 12)
                 .frame(height: 46)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
         }
     }
 

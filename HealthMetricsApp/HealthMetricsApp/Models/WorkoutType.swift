@@ -44,7 +44,7 @@ enum WorkoutType: String, CaseIterable, Identifiable, Codable, Hashable {
     }
 
     /// Pulse: Training ist Belastung – alle Arten in Belastungsblau, Unterscheidung über Icon und Name.
-    var color: Color { AppPalette.accentCoral }
+    var color: Color { VelaColor.accentStrain }
 
     /// Übungen/Sätze statt Distanz/Herzfrequenz.
     var isStrength: Bool { self == .kraft }

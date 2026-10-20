@@ -15,8 +15,8 @@ struct PlanTermInfoButton: View {
                 showing = true
             } label: {
                 Image(systemName: "info.circle")
-                    .font(.system(size: size, weight: .semibold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.symbol(size, .semibold))
+                    .foregroundStyle(VelaColor.textSecondary)
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }
@@ -40,11 +40,11 @@ private struct PlanTermList: View {
                 ForEach(terms) { term in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(term.title)
-                            .font(AppPalette.font(15, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text(term.text)
-                            .font(AppPalette.font(13.5))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

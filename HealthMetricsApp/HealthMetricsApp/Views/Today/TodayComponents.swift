@@ -534,3 +534,61 @@ struct TodaySkeleton: View {
         }
     }
 }
+
+// MARK: - Auswahl der Tagesform-Werte (aus der früheren Tagesform-Karte übernommen)
+
+/// Werte, die die Tagesform zeigen kann.
+enum TagesMetric: String, CaseIterable, Identifiable {
+    case recovery, dayForm, sleep, strain, hrv, restingHR, stress, respiratory, spo2, sleepDuration
+
+    var id: String { rawValue }
+
+    static let mainKey = "hm.tagesform.main"
+    static let listKey = "hm.tagesform.list"
+    /// Als großer Hauptwert wählbar.
+    static let mainOptions: [TagesMetric] = [.recovery, .dayForm, .sleep, .strain]
+    static let defaultList: [TagesMetric] = [.sleep, .strain, .hrv]
+
+    var title: String {
+        switch self {
+        case .recovery: return "Erholung"
+        case .dayForm: return "Tagesform"
+        case .sleep: return "Schlaf"
+        case .strain: return "Belastung"
+        case .hrv: return "HRV"
+        case .restingHR: return "Ruhepuls"
+        case .stress: return "Stress"
+        case .respiratory: return "Atemfrequenz"
+        case .spo2: return "SpO₂"
+        case .sleepDuration: return "Schlafdauer"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .recovery: return "bolt.heart"
+        case .dayForm: return "scope"
+        case .sleep, .sleepDuration: return "moon"
+        case .strain: return "flame"
+        case .hrv: return "waveform.path.ecg"
+        case .restingHR: return "heart"
+        case .stress: return "waveform.path"
+        case .respiratory: return "wind"
+        case .spo2: return "drop"
+        }
+    }
+
+    /// Liste aus dem gespeicherten Text ("sleep,strain,hrv"), ohne Hauptwert und Doppelte.
+    static func list(from raw: String, main: TagesMetric) -> [TagesMetric] {
+        var result: [TagesMetric] = []
+        for part in raw.split(separator: ",") {
+            if let metric = TagesMetric(rawValue: String(part)), metric != main, !result.contains(metric) {
+                result.append(metric)
+            }
+        }
+        for fallback in defaultList + allCases where result.count < 3 {
+            if fallback != main, !result.contains(fallback) { result.append(fallback) }
+        }
+        return Array(result.prefix(3))
+    }
+}

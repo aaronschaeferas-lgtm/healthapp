@@ -9,22 +9,25 @@ struct ShoppingListsCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Einkaufslisten")
-                    .font(AppPalette.display(20, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Button { store.addList() } label: {
                     Image(systemName: "plus")
-                        .font(AppPalette.body(17, weight: .medium))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .padding(6)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .accessibilityLabel("Liste hinzufügen")
+                .buttonStyle(VelaPlainPressStyle())
             }
 
             if store.lists.isEmpty {
                 Text("Noch keine Einkaufsliste angelegt.")
-                    .font(AppPalette.body(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             } else {
                 VStack(spacing: 16) {
                     ForEach(store.lists) { list in
@@ -48,15 +51,18 @@ private struct ShoppingListRow: View {
                     get: { list.name },
                     set: { store.renameList(list, to: $0) }
                 ))
-                .font(AppPalette.body(14, weight: .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textPrimary)
 
                 Button { store.deleteList(list) } label: {
                     Image(systemName: "trash")
-                        .font(AppPalette.body(13))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textTertiary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .accessibilityLabel("Liste löschen")
+                .buttonStyle(VelaPlainPressStyle())
             }
 
             VStack(spacing: 6) {
@@ -66,12 +72,12 @@ private struct ShoppingListRow: View {
                             get: { item.name },
                             set: { store.updateItem(item, in: list, name: $0) }
                         ))
-                        .font(AppPalette.body(13))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 7)
-                        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
 
                         TextField("", value: Binding(
                             get: { item.qty },
@@ -79,33 +85,39 @@ private struct ShoppingListRow: View {
                         ), format: .number)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.center)
-                        .font(AppPalette.body(13))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .frame(width: 38)
                         .padding(.vertical, 7)
-                        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
 
                         Button {
                             withAnimation(.playful) { store.markPurchased(item, in: list) }
                         } label: {
                             Image(systemName: "checkmark")
-                                .font(AppPalette.display(11, weight: .bold))
-                                .foregroundStyle(AppPalette.fillSuccess)
+                                .font(VelaFont.caption)
+                                .foregroundStyle(VelaColor.actionPrimary)
                                 .frame(width: 26, height: 26)
-                                .overlay(Circle().stroke(AppPalette.fillSuccess, lineWidth: 1.5))
+                                .overlay(Circle().stroke(VelaColor.actionPrimary, lineWidth: 1.5))
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .accessibilityLabel("Als gekauft markieren")
+                        .buttonStyle(VelaPlainPressStyle())
 
                         Button {
                             withAnimation(.playful) { store.removeItem(item, from: list) }
                         } label: {
                             Image(systemName: "xmark")
-                                .font(AppPalette.body(11, weight: .semibold))
-                                .foregroundStyle(AppPalette.textMuted)
+                                .font(VelaFont.caption)
+                                .foregroundStyle(VelaColor.textTertiary)
                                 .frame(width: 22, height: 22)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .accessibilityLabel("Artikel entfernen")
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
@@ -113,19 +125,19 @@ private struct ShoppingListRow: View {
 
             Button { store.addItem(to: list) } label: {
                 Text("+ Artikel")
-                    .font(AppPalette.body(11.5))
-                    .foregroundStyle(AppPalette.accentBlue)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.accentRecovery)
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
         .padding(14)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).stroke(VelaColor.dataBaseline, lineWidth: 1))
     }
 }
 
 #Preview {
     ShoppingListsCard(store: BudgetStore())
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }

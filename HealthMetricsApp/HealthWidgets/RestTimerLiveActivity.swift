@@ -16,14 +16,14 @@ struct RestTimerLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestTimerAttributes.self) { context in
             LockScreenRestTimerView(state: context.state)
-                .activityBackgroundTint(AppPalette.surface)
-                .activitySystemActionForegroundColor(AppPalette.textPrimary)
+                .activityBackgroundTint(VelaColor.bgSurface)
+                .activitySystemActionForegroundColor(VelaColor.textPrimary)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Image(systemName: "timer")
-                        .font(AppPalette.body(18))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.actionPrimary)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     countdownText(state: context.state, size: 15)
@@ -31,18 +31,18 @@ struct RestTimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Text("Pause · \(context.state.exerciseName)")
-                        .font(AppPalette.body(12, weight: .medium))
+                        .font(VelaFont.caption)
                         .foregroundStyle(.white)
                 }
             } compactLeading: {
                 Image(systemName: "timer")
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .foregroundStyle(VelaColor.actionPrimary)
             } compactTrailing: {
                 countdownText(state: context.state, size: 13)
                     .frame(width: 40)
             } minimal: {
                 Image(systemName: "timer")
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .foregroundStyle(VelaColor.actionPrimary)
             }
         }
     }
@@ -51,14 +51,14 @@ struct RestTimerLiveActivity: Widget {
     private func countdownText(state: RestTimerAttributes.ContentState, size: CGFloat) -> some View {
         if state.endDate > Date() {
             Text(timerInterval: Date()...state.endDate, countsDown: true)
-                .font(AppPalette.body(size, weight: .semibold))
+                .font(VelaFont.sized(size, .semibold))
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.fillSuccess)
+                .foregroundStyle(VelaColor.actionPrimary)
         } else {
             Text("0:00")
-                .font(AppPalette.body(size, weight: .semibold))
+                .font(VelaFont.sized(size, .semibold))
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.fillSuccess)
+                .foregroundStyle(VelaColor.actionPrimary)
         }
     }
 }
@@ -69,20 +69,20 @@ private struct LockScreenRestTimerView: View {
     var body: some View {
         HStack(spacing: 14) {
             ZStack {
-                Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
+                Circle().stroke(VelaColor.borderDefault, lineWidth: 4)
                 if state.endDate > Date() {
                     // ProgressView(timerInterval:) zeichnet die Restzeit bereits selbst als Text in die
                     // Ringmitte – ein zusätzlich darübergelegter eigener Text führte zu den überlagerten,
                     // ineinander verschwommenen Ziffern im Sperrbildschirm.
                     ProgressView(timerInterval: Date()...state.endDate, countsDown: true)
                         .progressViewStyle(.circular)
-                        .tint(AppPalette.fillSuccess)
-                        .font(AppPalette.display(9, weight: .semibold))
+                        .tint(VelaColor.actionPrimary)
+                        .font(VelaFont.micro)
                 } else {
                     Text("0:00")
-                        .font(AppPalette.display(9, weight: .semibold))
+                        .font(VelaFont.micro)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .foregroundStyle(VelaColor.actionPrimary)
                         .minimumScaleFactor(0.7)
                 }
             }
@@ -91,16 +91,16 @@ private struct LockScreenRestTimerView: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Pause · \(state.exerciseName)")
-                        .font(AppPalette.body(13, weight: .semibold))
+                        .font(VelaFont.label)
                         .foregroundStyle(.white)
                     Text("Läuft weiter, auch im Hintergrund")
-                        .font(AppPalette.body(11))
+                        .font(VelaFont.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 if state.endDate > Date() {
                     ProgressView(timerInterval: Date()...state.endDate, countsDown: true)
                         .progressViewStyle(.linear)
-                        .tint(AppPalette.fillSuccess)
+                        .tint(VelaColor.actionPrimary)
                 }
             }
         }

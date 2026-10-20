@@ -30,8 +30,8 @@ struct NutritionCard: View {
     }
 
     private var calorieColor: Color {
-        guard let current = todayCalories else { return AppPalette.accentBlue }
-        return current > goalStore.calorieGoal ? AppPalette.gold : AppPalette.accentBlue
+        guard let current = todayCalories else { return VelaColor.accentRecovery }
+        return current > goalStore.calorieGoal ? VelaColor.stateMid : VelaColor.accentRecovery
     }
 
     private func fmt(_ value: Double) -> String { "\(Int(value.rounded()))" }
@@ -53,21 +53,21 @@ struct NutritionCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(headerSubtitle)
-                            .font(AppPalette.body(13))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textTertiary)
                         Text("Ernährung")
-                            .font(AppPalette.display(20, weight: .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                     }
                     Spacer()
                     Image(systemName: "chevron.down")
-                        .font(AppPalette.display(15, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 20) {
@@ -90,33 +90,33 @@ struct NutritionCard: View {
     private var calorieSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("KALORIEN")
-                .font(AppPalette.body(11, weight: .semibold))
+                .font(VelaFont.caption)
                 .tracking(0.3)
-                .foregroundStyle(AppPalette.textMuted)
+                .foregroundStyle(VelaColor.textTertiary)
 
             // Großer Blickfang für den heutigen Wert – das war der eigentliche Kern der Anfrage
             // ("höhere Präsenz"), das Tagesziel tritt bewusst optisch dahinter zurück.
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(todayCalories.map(fmt) ?? "–")
-                        .font(AppPalette.display(40, weight: .bold))
+                        .font(VelaFont.titleL)
                         .foregroundStyle(calorieColor)
                     Text("KCAL HEUTE")
-                        .font(AppPalette.body(11))
+                        .font(VelaFont.caption)
                         .tracking(0.4)
-                        .foregroundStyle(AppPalette.textMuted)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 Spacer()
                 if let todayCalories {
                     let delta = todayCalories - goalStore.calorieGoal
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(delta > 0 ? "+\(fmt(delta)) kcal" : "\(fmt(-delta)) kcal")
-                            .font(AppPalette.body(15, weight: .semibold))
-                            .foregroundStyle(delta > 0 ? AppPalette.gold : AppPalette.fillSuccess)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(delta > 0 ? VelaColor.stateMid : VelaColor.actionPrimary)
                         Text(delta > 0 ? "ÜBER ZIEL" : "UNTER ZIEL")
-                            .font(AppPalette.body(10.5))
+                            .font(VelaFont.micro)
                             .tracking(0.3)
-                            .foregroundStyle(AppPalette.textMuted)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                 }
             }
@@ -133,8 +133,8 @@ struct NutritionCard: View {
                 CalorieWeekChart(points: last7Days, goal: goalStore.calorieGoal)
             } else {
                 Text("Noch nicht genug Kalorien-Daten aus Health für einen Wochenverlauf – trag Mahlzeiten in der Health-App oder einer verbundenen Ernährungs-App ein.")
-                    .font(AppPalette.body(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
         }
     }
@@ -145,9 +145,9 @@ struct NutritionCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("REZEPTE")
-                    .font(AppPalette.body(11, weight: .semibold))
+                    .font(VelaFont.caption)
                     .tracking(0.3)
-                    .foregroundStyle(AppPalette.textMuted)
+                    .foregroundStyle(VelaColor.textTertiary)
                 Spacer()
                 Button {
                     store.addRecipe()
@@ -156,16 +156,16 @@ struct NutritionCard: View {
                     }
                 } label: {
                     Text("+ Rezept")
-                        .font(AppPalette.body(12.5, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentBlue)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.accentRecovery)
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
 
             if store.recipes.isEmpty {
                 Text("Noch keine Rezepte angelegt. Leg Mahlzeiten mit Zutaten an – ausgewählte Rezepte landen direkt auf deiner Einkaufsliste.")
-                    .font(AppPalette.body(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             } else {
                 VStack(spacing: 8) {
                     ForEach(store.recipes) { recipe in
@@ -193,40 +193,40 @@ private struct CalorieGoalRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "flame.fill")
-                    .font(AppPalette.body(13, weight: .semibold))
+                    .font(VelaFont.label)
                     .foregroundStyle(color)
                 Text("Tagesziel")
-                    .font(AppPalette.body(13, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Text("\(targetText) kcal")
-                    .font(AppPalette.body(12.5, weight: .medium))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
 
             HStack(spacing: 8) {
                 ZStack(alignment: .leading) {
-                    Capsule().fill(AppPalette.fillControl)
+                    Capsule().fill(VelaColor.borderDefault)
                     Capsule().fill(color)
                         .scaleEffect(x: Statistics.clamp(progress, 0, 1), y: 1, anchor: .leading)
                 }
                 .frame(height: 6)
 
                 Button(action: onDecrement) { stepIcon("minus") }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                 Button(action: onIncrement) { stepIcon("plus") }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
             }
         }
     }
 
     private func stepIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(AppPalette.body(10, weight: .bold))
-            .foregroundStyle(AppPalette.textMuted)
+            .font(VelaFont.micro)
+            .foregroundStyle(VelaColor.textTertiary)
             .frame(width: 22, height: 22)
-            .background(AppPalette.surfaceAlt, in: Circle())
-            .overlay(Circle().stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthThin))
+            .background(VelaColor.bgRaised, in: Circle())
+            .overlay(Circle().stroke(VelaColor.dataBaseline, lineWidth: 0.75))
     }
 }
 
@@ -250,11 +250,11 @@ private struct CalorieWeekChart: View {
                 ForEach(Array(points.enumerated()), id: \.offset) { _, point in
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(point.value > goal ? AppPalette.gold : AppPalette.accentBlue)
+                            .fill(point.value > goal ? VelaColor.stateMid : VelaColor.accentRecovery)
                             .frame(height: max(3, CGFloat(point.value / maxValue) * 70))
                         Text(Self.dayFormatter.string(from: point.date))
-                            .font(AppPalette.body(10))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.micro)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -262,8 +262,8 @@ private struct CalorieWeekChart: View {
             .frame(height: 92, alignment: .bottom)
 
             Text("Blau: im Rahmen des Tagesziels · Gold: Tagesziel überschritten")
-                .font(AppPalette.body(10.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.micro)
+                .foregroundStyle(VelaColor.textTertiary)
         }
     }
 }
@@ -282,31 +282,34 @@ private struct RecipeRow: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(recipe.name)
-                        .font(AppPalette.body(13.5, weight: .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text("\(recipe.ingredients.count) Zutat\(recipe.ingredients.count == 1 ? "" : "en")")
-                        .font(AppPalette.body(11.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 Spacer()
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
-                        .font(AppPalette.body(12, weight: .medium))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: 26, height: 26)
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 Button {
                     withAnimation(.playful) {
                         store.deleteRecipe(recipe)
                     }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(AppPalette.body(11, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: 26, height: 26)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .accessibilityLabel("Rezept löschen")
+                .buttonStyle(VelaPlainPressStyle())
             }
 
             Button {
@@ -318,24 +321,24 @@ private struct RecipeRow: View {
                 }
             } label: {
                 Text(justAdded ? "Zur Einkaufsliste hinzugefügt ✓" : "🛒 Zutaten auf Einkaufsliste")
-                    .font(AppPalette.body(12.5, weight: .semibold))
-                    .foregroundStyle(justAdded ? AppPalette.fillSuccess : AppPalette.accentBlue)
+                    .font(VelaFont.label)
+                    .foregroundStyle(justAdded ? VelaColor.actionPrimary : VelaColor.accentRecovery)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                    .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(recipe.ingredients.isEmpty)
         }
         .padding(12)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusItem, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).stroke(VelaColor.dataBaseline, lineWidth: 1))
     }
 }
 
 #Preview {
     NutritionCard(store: BudgetStore(), goalStore: NutritionGoalStore(), strainHistory: [])
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }

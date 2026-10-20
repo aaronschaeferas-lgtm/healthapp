@@ -53,7 +53,7 @@ struct TrainingDetectionSettingsView: View {
                             divider
                             toggle("mappin.and.ellipse", VelaColor.accentRecovery, "Orte", "Ankunft an deinen Trainingsorten", \.usePlaces)
                             divider
-                            toggle("calendar", AppPalette.age, "Wochenplan", "geplante Einheiten erhöhen die Sicherheit", \.usePlan)
+                            toggle("calendar", VelaColor.mood, "Wochenplan", "geplante Einheiten erhöhen die Sicherheit", \.usePlan)
                         }
                         if motionDenied {
                             Text("Bewegung & Fitness ist für Vela Health aus. Ohne diese Erlaubnis erkennt die App nur über Puls, Orte und Wochenplan – einschalten unter Einstellungen → Datenschutz → Bewegung & Fitness.")
@@ -151,14 +151,14 @@ struct TrainingDetectionSettingsView: View {
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(store.settings.autoStart == auto ? Color.white.opacity(0.1) : .clear, in: Capsule())
+                        .background(store.settings.autoStart == auto ? VelaColor.bgOverlay : .clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(4)
-        .background(Color.white.opacity(0.04), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
     // MARK: Orte
@@ -314,12 +314,12 @@ struct TrainingDetectionSettingsView: View {
 
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) { content() }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 56)
+        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 56)
     }
 
     private func toggle(_ icon: String, _ color: Color, _ title: String, _ detail: String, _ key: WritableKeyPath<DetectionSettings, Bool>) -> some View {
@@ -415,7 +415,7 @@ struct PlaceEditView: View {
                         .foregroundStyle(VelaColor.textPrimary)
                         .padding(.horizontal, 14)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     HStack(spacing: 6) {
                         ForEach(TrainingPlace.Kind.allCases, id: \.self) { option in
@@ -425,7 +425,7 @@ struct PlaceEditView: View {
                                     .foregroundStyle(kind == option ? VelaColor.bgBase : VelaColor.textPrimary)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 40)
-                                    .background(kind == option ? Self.green : Color.white.opacity(0.06), in: Capsule())
+                                    .background(kind == option ? Self.green : VelaColor.bgOverlay, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -454,7 +454,7 @@ struct PlaceEditView: View {
                         Slider(value: $radius, in: 50...300, step: 10).tint(Self.green)
                     }
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     Button(action: useCurrentLocation) {
                         HStack(spacing: 10) {
@@ -483,7 +483,7 @@ struct PlaceEditView: View {
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 48)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         ForEach(Array(results.enumerated()), id: \.offset) { _, item in
                             Button {
                                 coordinate = item.placemark.coordinate
@@ -612,7 +612,7 @@ struct RejectedPatternsView: View {
                                 .accessibilityLabel("Muster löschen")
                             }
                             .frame(minHeight: 58)
-                            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                         }
                     }
                 }

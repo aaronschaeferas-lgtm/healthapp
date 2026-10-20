@@ -242,7 +242,6 @@ private struct PhaseSwap: ViewModifier {
         content
             .opacity(opacity)
             .offset(y: offset)
-            .blur(radius: blur)
     }
 }
 

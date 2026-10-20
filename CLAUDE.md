@@ -54,12 +54,12 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 - Wochenplanung: `Models/WeekPlan.swift`, `Services/WeekPlanner.swift`, `Views/Premium/WeekPlan/*`.
 - Ernährung (Teil 16): `Services/NutritionAI.swift`, `Models/Nutrition/*`.
 - Einstellungen: `Views/Premium/Settings/AppSettingsView.swift`, Werte in `Models/AppSettings.swift`.
-- **Design (Pulse):** Tokens in `Utilities/AppPalette.swift` (alte Namen, neue Werte: `fillSuccess` = Teal/Aktion,
-  `accentCoral` = Belastungsblau, `accentBlue` = Schlaf, `recoveryBand(score)` für Erholung, `zoneColors`),
-  Schrift `AppPalette.font` (Montserrat; ab 34 pt automatisch Barlow), `AppPalette.number` (Barlow),
-  `.pulseHeadline(size)` (Versalien + Laufweite). Bausteine `Views/Components/Pulse/PulseComponents.swift`
-  (`PulseButtonStyle`, `SectionLabel`, `PulseHeader`, `PulseNumber`, `ScoreRing`, `PulseChip`, `PulseSegment`,
-  `StatTile`, `PulseListRow`, `BandBar`, `DataSourceLine`). Hintergrund `ScreenGlow` = Pulse-Verlauf.
+- **Design (Vela):** Tokens in `Utilities/VelaTokens.swift` (+ `VelaTokens+Extras.swift`): `VelaColor`, `VelaFont`
+  (Geist, Text-Stile mit Dynamic Type; `VelaFont.sized/number/symbol` nur für layoutabhängige Größen), `VelaSpace`,
+  `VelaRadius`, `VelaMotion`, `VelaHaptic` (abspielen über `Feedback.vela`). Bausteine in `Views/Components/Vela/`.
+  Regeln: kein `Color(hex:)`, kein `Color.white.opacity`, kein `.font(.system(size:))` außerhalb der Tokens.
+  `AppPalette` gibt es nicht mehr (`AppPalette.swift` hält nur Karten-Modifier/Übergänge). Umstellhilfe:
+  `scripts/vela_restyle.py <dateien>`.
 
 ## KI (AyriAI)
 
@@ -115,8 +115,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Halten = `Feedback.holdRamp` → rigid, Satz fertig = rigid, Intervall-/Steigerungswechsel = 2 × medium),
   Bewegung auf `VelaMotion` (alle `timingCurve`/`spring` gemappt, `PremiumMotion`/`CardMotion`/`.premium` = Vela,
   keine Zahlen-Hochzähler, keine Dauer-Pulse außer Live-Puls/Spinner, Reduce Motion = 160 ms Crossfade).
-  Als Nächstes: Phase 6 (Aufräumen: Rest-`AppPalette`,
-  `Color(hex:)`, `Color.white.opacity`, `.font(.system(size:))`; Prüfliste je Screen).
+  Phase 6 erledigt: Altlasten auf null (Grep-Nachweis), `AppPalette`-Schicht und tote Dateien entfernt, keine
+  Unschärfe in Übergängen, Kontraste berechnet, 44 pt/VoiceOver nachgezogen – Bericht `docs/vela-phase6.md`.
+  **Vela-Overhaul abgeschlossen**; Feinschliff nach Rückmeldung.
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.

@@ -77,7 +77,7 @@ struct DayCloseTomorrowStep: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         // Ein Vorhaben, eine Zeile: Zeilenumbruch schließt die Tastatur.
@@ -114,8 +114,8 @@ struct DayCloseTomorrowStep: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private func losText(_ event: PlannerEvent) -> String? {
@@ -192,7 +192,7 @@ struct DayCloseTomorrowStep: View {
                     .environment(\.locale, Locale(identifier: "de_DE"))
                     .tint(VelaColor.accentStrain)
             }
-            Divider().overlay(Color.white.opacity(0.06))
+            Divider().overlay(VelaColor.borderSubtle)
             Toggle(isOn: Binding(get: { alarmOn }, set: setAlarm)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(WakeAlarm.isSystemAlarm ? "Wecker stellen" : "Weck-Mitteilung")
@@ -207,8 +207,8 @@ struct DayCloseTomorrowStep: View {
             .tint(VelaColor.accentStrain)
         }
         .padding(16)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private var footnote: String {

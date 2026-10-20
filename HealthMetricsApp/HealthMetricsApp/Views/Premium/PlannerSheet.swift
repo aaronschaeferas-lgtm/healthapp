@@ -42,7 +42,7 @@ struct PlannerSheetLayer<Content: View>: View {
     }
 
     private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: AppPalette.radiusSheet, topTrailingRadius: AppPalette.radiusSheet, style: .continuous)
+        UnevenRoundedRectangle(topLeadingRadius: VelaRadius.xxl, topTrailingRadius: VelaRadius.xxl, style: .continuous)
     }
 
     private func card(height: CGFloat, medium: CGFloat) -> some View {
@@ -55,8 +55,8 @@ struct PlannerSheetLayer<Content: View>: View {
         }
         .frame(height: height, alignment: .top)
         // Pulse: Sheet auf Surface 1 mit feiner Linie, Radius 24.
-        .background(shape.fill(AppPalette.surface))
-        .overlay(shape.stroke(AppPalette.border, lineWidth: 1))
+        .background(shape.fill(VelaColor.bgSurface))
+        .overlay(shape.stroke(VelaColor.borderDefault, lineWidth: 1))
         .clipShape(shape)
     }
 
@@ -65,19 +65,18 @@ struct PlannerSheetLayer<Content: View>: View {
     private var header: some View {
         VStack(spacing: 0) {
             Capsule()
-                .fill(Color.white.opacity(0.25))
+                .fill(VelaColor.bgPressed)
                 .frame(width: 40, height: 5)
                 .padding(.top, 8)
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(PremiumFormat.headerDate(now))
-                        .font(AppPalette.font(12.5, .medium))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                     Text("Dein Tag")
-                        .font(AppPalette.headline(22, .bold))
-                        .pulseHeadline(22)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                 }
                 Spacer(minLength: 6)
                 if let onReplan {
@@ -86,8 +85,8 @@ struct PlannerSheetLayer<Content: View>: View {
                         onReplan()
                     } label: {
                         Text("Neu planen")
-                            .font(AppPalette.font(12.5, .bold))
-                            .foregroundStyle(AppPalette.accentCoral)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.accentStrain)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -99,14 +98,14 @@ struct PlannerSheetLayer<Content: View>: View {
                     onClose()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(VelaColor.textPrimary)
                         .frame(width: 34, height: 34)
-                        .background(Color.white.opacity(0.08), in: Circle())
+                        .background(VelaColor.bgOverlay, in: Circle())
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 .accessibilityLabel("Schließen")
             }
             .padding(.leading, 20)
@@ -121,9 +120,9 @@ struct PlannerSheetLayer<Content: View>: View {
         let kind = phase.phase
         return HStack(spacing: 6) {
             Image(systemName: kind.icon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.footnote.weight(.semibold))
             Text("\(kind.label) · bis \(PremiumFormat.time(phase.until))")
-                .font(AppPalette.font(12, .bold))
+                .font(VelaFont.caption)
                 .monospacedDigit()
                 .lineLimit(1)
         }
@@ -247,36 +246,35 @@ struct BrainDumpQuickSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Kopf leeren")
-                    .font(AppPalette.headline(20, .bold))
-                    .pulseHeadline(20)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Button("Fertig") { dismiss() }
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .frame(minHeight: 44)
                     .buttonStyle(.plain)
             }
             Text("Alles, was gerade rumschwirrt – raus damit. Abends sortierst du es beim Tagesabschluss.")
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 10) {
                 TextField("Gedanke …", text: $text)
-                    .font(AppPalette.font(15.5))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .focused($focused)
                     .submitLabel(.done)
                     .onSubmit(add)
                 Button(action: add) {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(AppPalette.onAccent)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(VelaColor.textInverse)
                         .frame(width: 36, height: 36)
-                        .background(AppPalette.fillSuccess, in: Circle())
+                        .background(VelaColor.actionPrimary, in: Circle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 .disabled(text.trimmed.isEmpty)
                 .opacity(text.trimmed.isEmpty ? 0.4 : 1)
                 .accessibilityLabel("Hinzufügen")
@@ -284,8 +282,8 @@ struct BrainDumpQuickSheet: View {
             .padding(.leading, 16)
             .padding(.trailing, 8)
             .padding(.vertical, 8)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
 
             ScrollView {
                 VStack(spacing: 8) {
@@ -299,33 +297,33 @@ struct BrainDumpQuickSheet: View {
             .scrollIndicators(.hidden)
         }
         .padding(20)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgSurface.ignoresSafeArea())
         .onAppear { focused = true }
     }
 
     private func row(_ thought: PlannerThought) -> some View {
         HStack(spacing: 10) {
             Text(thought.text)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             Button("Morgen") {
                 planner.moveThoughtToTomorrow(thought)
                 onToast("Für morgen gemerkt")
             }
-            .font(AppPalette.font(13, .bold))
-            .foregroundStyle(AppPalette.fillSuccess)
+            .font(VelaFont.label)
+            .foregroundStyle(VelaColor.actionPrimary)
             .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .background(VelaColor.actionPrimary.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             .buttonStyle(.plain)
             Button {
                 planner.update { $0.thoughts.removeAll { $0.id == thought.id } }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(VelaColor.textTertiary)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
             }
@@ -335,8 +333,8 @@ struct BrainDumpQuickSheet: View {
         .padding(.leading, 16)
         .padding(.trailing, 6)
         .frame(minHeight: 54)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
     private func add() {

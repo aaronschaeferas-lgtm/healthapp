@@ -13,12 +13,15 @@ struct ExercisePickerSheet: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Übung hinzufügen")
-                    .font(AppPalette.display(18, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(AppPalette.display(16, weight: .semibold)).foregroundStyle(AppPalette.textMuted)
+                    Image(systemName: "xmark").font(VelaFont.bodyM).foregroundStyle(VelaColor.textTertiary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Schließen")
             }
             .padding(20)
 
@@ -26,12 +29,12 @@ struct ExercisePickerSheet: View {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 8) {
                         TextField("Übung suchen oder neu eintragen", text: $customName)
-                            .font(AppPalette.body(14))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
 
                         Button {
                             let trimmed = customName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -40,13 +43,13 @@ struct ExercisePickerSheet: View {
                             dismiss()
                         } label: {
                             Text("Hinzufügen")
-                                .font(AppPalette.body(13, weight: .semibold))
+                                .font(VelaFont.label)
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
-                                .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                .background(VelaColor.dataBaseline, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                         .disabled(customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
 
@@ -58,9 +61,9 @@ struct ExercisePickerSheet: View {
                         if !available.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text(template.name.uppercased())
-                                    .font(AppPalette.body(11, weight: .semibold))
+                                    .font(VelaFont.caption)
                                     .tracking(0.3)
-                                    .foregroundStyle(AppPalette.textMuted)
+                                    .foregroundStyle(VelaColor.textTertiary)
 
                                 VStack(spacing: 6) {
                                     ForEach(available, id: \.self) { name in
@@ -69,16 +72,16 @@ struct ExercisePickerSheet: View {
                                             dismiss()
                                         } label: {
                                             HStack {
-                                                Text(name).font(AppPalette.body(14)).foregroundStyle(AppPalette.textPrimary)
+                                                Text(name).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textPrimary)
                                                 Spacer()
-                                                Image(systemName: "plus").font(AppPalette.body(12, weight: .semibold)).foregroundStyle(AppPalette.accentBlue)
+                                                Image(systemName: "plus").font(VelaFont.caption).foregroundStyle(VelaColor.accentRecovery)
                                             }
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 12)
-                                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).stroke(AppPalette.ink, lineWidth: AppPalette.borderWidthItem))
+                                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).stroke(VelaColor.dataBaseline, lineWidth: 1))
                                         }
-                                        .buttonStyle(PlayfulPressStyle())
+                                        .buttonStyle(VelaPlainPressStyle())
                                     }
                                 }
                             }
@@ -89,7 +92,7 @@ struct ExercisePickerSheet: View {
                 .padding(.bottom, 20)
             }
         }
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(24)

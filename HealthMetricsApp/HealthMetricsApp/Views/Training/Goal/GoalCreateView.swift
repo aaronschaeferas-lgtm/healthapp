@@ -465,8 +465,8 @@ struct GoalFormView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? Self.peach.opacity(0.08) : Color.white.opacity(0.035), in: shape)
-            .overlay(shape.strokeBorder(selected ? Self.peach.opacity(0.85) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
+            .background(selected ? Self.peach.opacity(0.08) : VelaColor.bgRaised, in: shape)
+            .overlay(shape.strokeBorder(selected ? Self.peach.opacity(0.85) : VelaColor.bgOverlay, lineWidth: selected ? 1.5 : 1))
             .contentShape(shape)
         }
         .buttonStyle(VelaPlainPressStyle())
@@ -497,7 +497,7 @@ struct GoalFormView: View {
             case .strength: strengthTarget
             case .custom: customTarget
             }
-            Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
             dateRow
         }
         .playfulCard(padding: 18)
@@ -630,8 +630,8 @@ struct GoalFormView: View {
                 .foregroundStyle(VelaColor.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(height: 48)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
             bigStepper(
                 label: "Ziel",
                 value: GoalFormat.number(draft.customValue),
@@ -721,7 +721,7 @@ struct GoalFormView: View {
                 .foregroundStyle(selected ? VelaColor.bgBase : VelaColor.textSecondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
-                .background(selected ? Self.peach : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .background(selected ? Self.peach : VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(VelaPlainPressStyle())
@@ -881,8 +881,8 @@ struct GoalFormView: View {
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .background(Color.white.opacity(0.07), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .background(VelaColor.bgOverlay, in: Capsule())
+                .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
         .buttonStyle(VelaPlainPressStyle())
     }
@@ -937,7 +937,7 @@ struct GoalFormView: View {
                 .padding(.horizontal, 10)
                 .frame(minWidth: 44)
                 .frame(height: 40)
-                .background(selected ? Self.peach : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .background(selected ? Self.peach : VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(VelaPlainPressStyle())
@@ -991,11 +991,11 @@ struct GoalFormView: View {
     private func roundButton(_ icon: String, label: String, size: CGFloat = 50, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: size > 40 ? 17 : 14, weight: .semibold))
+                .font(VelaFont.symbol(size > 40 ? 17 : 14, .semibold))
                 .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: size, height: size)
-                .background(Color.white.opacity(0.06), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+                .background(VelaColor.bgOverlay, in: Circle())
+                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                 .frame(width: max(size, 44), height: max(size, 44))
                 .contentShape(Circle())
         }
@@ -1032,8 +1032,8 @@ private struct GoalDateSheet: View {
                         .submitLabel(.done)
                         .padding(.horizontal, 14)
                         .frame(height: 48)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                 }
                 Toggle(isOn: $draft.addToCalendar) {
                     VStack(alignment: .leading, spacing: 2) {

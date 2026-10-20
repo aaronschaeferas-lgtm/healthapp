@@ -25,13 +25,13 @@ enum AskTopic: Equatable {
 
     var color: Color {
         switch self {
-        case .sleep: return AppPalette.accentBlue
-        case .recovery: return AppPalette.fillSuccess
-        case .strain: return AppPalette.accentCoral
-        case .stress: return AppPalette.lilac
-        case .ayriAge: return AppPalette.age
-        case .exercise: return AppPalette.fillSuccess
-        case .briefing: return AppPalette.accentBlue
+        case .sleep: return VelaColor.accentRecovery
+        case .recovery: return VelaColor.actionPrimary
+        case .strain: return VelaColor.accentStrain
+        case .stress: return VelaColor.accentStrain
+        case .ayriAge: return VelaColor.mood
+        case .exercise: return VelaColor.actionPrimary
+        case .briefing: return VelaColor.accentRecovery
         }
     }
 }
@@ -365,24 +365,24 @@ final class AskAyriModel: ObservableObject {
             let week = dataStore.recoveryHistory.suffix(7)
             if let low = week.min(by: { $0.recoveryScore < $1.recoveryScore }), week.count >= 3 {
                 let day = Calendar.current.isDateInToday(low.date) ? "heute" : "am " + PremiumFormat.weekdayLong(low.date)
-                list.append(AskSuggestion(icon: "heart", color: AppPalette.fillSuccess, text: "Warum war meine Erholung \(day) so niedrig?"))
+                list.append(AskSuggestion(icon: "heart", color: VelaColor.actionPrimary, text: "Warum war meine Erholung \(day) so niedrig?"))
             }
         }
         if let training {
             let progress = ExerciseProgress.cached(store: training)
             if let stagnant = progress.first(where: { $0.status == .stagnant }) {
-                list.append(AskSuggestion(icon: "dumbbell", color: AppPalette.age, text: "Warum stagniert „\(stagnant.name)“?"))
+                list.append(AskSuggestion(icon: "dumbbell", color: VelaColor.mood, text: "Warum stagniert „\(stagnant.name)“?"))
             } else if let recent = progress.max(by: { ($0.last?.date ?? .distantPast) < ($1.last?.date ?? .distantPast) }) {
-                list.append(AskSuggestion(icon: "dumbbell", color: AppPalette.age, text: "Wie entwickelt sich „\(recent.name)“?"))
+                list.append(AskSuggestion(icon: "dumbbell", color: VelaColor.mood, text: "Wie entwickelt sich „\(recent.name)“?"))
             }
         }
         if let dataStore, dataStore.weeklySleepDebt() > 2 * 3600 {
-            list.append(AskSuggestion(icon: "moon", color: AppPalette.accentBlue, text: "Wie baue ich mein Schlafdefizit ab?"))
+            list.append(AskSuggestion(icon: "moon", color: VelaColor.accentRecovery, text: "Wie baue ich mein Schlafdefizit ab?"))
         } else {
-            list.append(AskSuggestion(icon: "moon", color: AppPalette.accentBlue, text: "Was kann ich heute für besseren Schlaf tun?"))
+            list.append(AskSuggestion(icon: "moon", color: VelaColor.accentRecovery, text: "Was kann ich heute für besseren Schlaf tun?"))
         }
         if let goals {
-            list.append(AskSuggestion(icon: "scalemass", color: AppPalette.accentCoral, text: "Bin ich auf Kurs zu \(PremiumFormat.fix(goals.targetWeightKg, goals.targetWeightKg.rounded() == goals.targetWeightKg ? 0 : 1)) kg?"))
+            list.append(AskSuggestion(icon: "scalemass", color: VelaColor.accentStrain, text: "Bin ich auf Kurs zu \(PremiumFormat.fix(goals.targetWeightKg, goals.targetWeightKg.rounded() == goals.targetWeightKg ? 0 : 1)) kg?"))
         }
 
         var seen = Set<String>()
@@ -450,20 +450,20 @@ final class AskAyriModel: ObservableObject {
 
     static func metricInfo(_ metric: String) -> (label: String, unit: String, decimals: Int, color: Color) {
         if metric.hasPrefix("e1rm:") {
-            return (String(metric.dropFirst(5)).trimmingCharacters(in: .whitespaces), "kg", 1, AppPalette.fillSuccess)
+            return (String(metric.dropFirst(5)).trimmingCharacters(in: .whitespaces), "kg", 1, VelaColor.actionPrimary)
         }
         switch metric {
-        case "recovery": return ("Erholung", "%", 0, AppPalette.fillSuccess)
-        case "hrv": return ("HRV", "ms", 0, AppPalette.fillSuccess)
-        case "rhr": return ("Ruhepuls", "bpm", 0, AppPalette.accentRed)
-        case "weight": return ("Gewicht", "kg", 1, AppPalette.accentCoral)
-        case "sleep": return ("Schlafleistung", "%", 0, AppPalette.accentBlue)
-        case "sleepHours": return ("Schlafdauer", "h", 1, AppPalette.accentBlue)
-        case "strain": return ("Belastung", "", 1, AppPalette.accentCoral)
-        case "steps": return ("Schritte", "", 0, AppPalette.accentBlue)
-        case "calories": return ("Kalorien", "kcal", 0, AppPalette.accentCoral)
-        case "stress": return ("Stress", "", 1, AppPalette.lilac)
-        default: return (metric, "", 0, AppPalette.accentBlue)
+        case "recovery": return ("Erholung", "%", 0, VelaColor.actionPrimary)
+        case "hrv": return ("HRV", "ms", 0, VelaColor.actionPrimary)
+        case "rhr": return ("Ruhepuls", "bpm", 0, VelaColor.statusCritical)
+        case "weight": return ("Gewicht", "kg", 1, VelaColor.accentStrain)
+        case "sleep": return ("Schlafleistung", "%", 0, VelaColor.accentRecovery)
+        case "sleepHours": return ("Schlafdauer", "h", 1, VelaColor.accentRecovery)
+        case "strain": return ("Belastung", "", 1, VelaColor.accentStrain)
+        case "steps": return ("Schritte", "", 0, VelaColor.accentRecovery)
+        case "calories": return ("Kalorien", "kcal", 0, VelaColor.accentStrain)
+        case "stress": return ("Stress", "", 1, VelaColor.accentStrain)
+        default: return (metric, "", 0, VelaColor.accentRecovery)
         }
     }
 

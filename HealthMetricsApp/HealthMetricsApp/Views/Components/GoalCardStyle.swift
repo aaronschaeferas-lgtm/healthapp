@@ -2,42 +2,42 @@ import SwiftUI
 
 /// Hilfstypen speziell für die "Ziele"-Karte (Gewicht/Schritte/Kalorien) und ihre Vollbild-
 /// Detailansichten (siehe `TrendCard`/`GoalDetailView` in TrendCard.swift). Die Farben/Radien selbst
-/// leben nicht mehr getrennt hier, sondern sind reine Aliase auf `AppPalette` (seit es nur noch ein
-/// einziges, dunkles App-Design gibt, siehe `AppPalette.swift` – vorher war das hier bewusst
+/// leben nicht mehr getrennt hier, sondern sind reine Aliase auf die Vela-Tokens (seit es nur noch ein
+/// einziges, dunkles App-Design gibt, siehe `VelaTokens.swift` – vorher war das hier bewusst
 /// theme-unabhängig, weil es neben "Verspielt" existierte).
 enum GoalCardPalette {
-    static var background: Color { AppPalette.bgApp }
-    static var textPrimary: Color { AppPalette.textPrimary }
-    static var textMuted: Color { AppPalette.textSecondary }
-    static var textFaint: Color { AppPalette.textMuted }
-    static var track: Color { AppPalette.fillControl }
+    static var background: Color { VelaColor.bgBase }
+    static var textPrimary: Color { VelaColor.textPrimary }
+    static var textMuted: Color { VelaColor.textSecondary }
+    static var textFaint: Color { VelaColor.textTertiary }
+    static var track: Color { VelaColor.borderDefault }
     static let tileRadius: CGFloat = 16
 
     /// Die drei Ziel-Kategorien mit ihrer jeweiligen Akzentfarbe (heller/dunkler Ton für die
     /// Verlaufsfüllung von Ringen/Balken/Button, siehe `.gradient`/`.buttonGradient`) – exakt dieselben
-    /// zwei Farbtöne, mit denen `AppPalette` auch die Recovery/Sleep/Strain-Ringe einfärbt.
+    /// zwei Farbtöne, mit denen die App auch die Recovery/Sleep/Strain-Ringe einfärbt.
     enum Accent: String, Identifiable, CaseIterable {
         case weight, steps, calories
         var id: String { rawValue }
 
         var bright: Color {
             switch self {
-            case .weight: return AppPalette.fillSuccess
-            case .steps: return AppPalette.accentBlue
-            case .calories: return AppPalette.accentCoral
+            case .weight: return VelaColor.actionPrimary
+            case .steps: return VelaColor.accentRecovery
+            case .calories: return VelaColor.accentStrain
             }
         }
         var dark: Color {
             switch self {
-            case .weight: return AppPalette.fillSuccessDark
-            case .steps: return AppPalette.accentBlueDark
-            case .calories: return AppPalette.accentCoralDark
+            case .weight: return VelaColor.actionPrimaryPressed
+            case .steps: return VelaColor.accentRecovery
+            case .calories: return VelaColor.accentStrain
             }
         }
         /// Für Balken/Ringe (dunkel → hell).
-        var gradient: LinearGradient { AppPalette.gradient(bright, dark) }
+        var gradient: LinearGradient { LinearGradient(colors: [bright, bright], startPoint: .leading, endPoint: .trailing) }
         /// Für den primären CTA-Button (hell → dunkel, andere Richtung als `.gradient` – 1:1 wie in der Vorlage).
-        var buttonGradient: LinearGradient { AppPalette.buttonGradient(bright, dark) }
+        var buttonGradient: LinearGradient { LinearGradient(colors: [bright, bright], startPoint: .topLeading, endPoint: .bottomTrailing) }
         var tint: Color { bright.opacity(0.14) }
         var tintBorder: Color { bright.opacity(0.35) }
 
@@ -74,7 +74,7 @@ func ratioGoalProgress(current: Double?, target: Double) -> Double {
 extension View {
     /// Alias auf `.playfulCard()` mit den Standardmaßen der Referenzvorlage – seit `PlayfulCardStyle`
     /// exakt an diese Vorlage angeglichen ist, gibt es keinen eigenen Karten-Stil mehr hier.
-    func goalGlassCard(radius: CGFloat = AppPalette.radiusCard, padding: CGFloat = 20) -> some View {
+    func goalGlassCard(radius: CGFloat = VelaRadius.xl, padding: CGFloat = 20) -> some View {
         playfulCard(padding: padding, cornerRadius: radius)
     }
 }
@@ -134,20 +134,20 @@ struct GoalStatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(AppPalette.font(9.5, .semibold))
+                .font(VelaFont.micro)
                 .tracking(0.6)
                 .foregroundStyle(GoalCardPalette.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(AppPalette.font(14.5, .bold))
+                .font(VelaFont.bodyM)
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
         .padding(.horizontal, 12)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: GoalCardPalette.tileRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: GoalCardPalette.tileRadius, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: GoalCardPalette.tileRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: GoalCardPalette.tileRadius, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 1))
     }
 }

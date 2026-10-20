@@ -125,7 +125,7 @@ func scrubIndex(_ position: Double?, count: Int) -> Int? {
 /// Eine Zeile im Tooltip (Wert in Kennzahlfarbe).
 struct TooltipLine: Hashable {
     let text: String
-    var color: Color = AppPalette.textPrimary
+    var color: Color = VelaColor.textPrimary
 }
 
 /// Kleine Wert-Blase über dem ausgewählten Abschnitt.
@@ -136,12 +136,12 @@ struct ChartTooltip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(AppPalette.font(10.5, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.micro)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(1)
             ForEach(lines, id: \.self) { line in
                 Text(line.text)
-                    .font(AppPalette.font(13.5, .bold))
+                    .font(VelaFont.label)
                     .foregroundStyle(line.color)
                     .monospacedDigit()
                     .lineLimit(1)
@@ -149,8 +149,8 @@ struct ChartTooltip: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         .fixedSize()
     }
 }

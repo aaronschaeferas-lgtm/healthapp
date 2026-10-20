@@ -14,15 +14,15 @@ enum ScreenGlowStyle {
 
     var colors: (Color, Color) {
         switch self {
-        case .home: return (AppPalette.fillSuccess.opacity(0.16), AppPalette.accentBlue.opacity(0.08))
-        case .sleep: return (AppPalette.accentBlue.opacity(0.18), AppPalette.lilac.opacity(0.08))
-        case .recovery: return (AppPalette.fillSuccess.opacity(0.18), AppPalette.accentBlue.opacity(0.08))
-        case .strain: return (AppPalette.accentCoral.opacity(0.16), AppPalette.accentRed.opacity(0.06))
-        case .stress: return (AppPalette.lilac.opacity(0.20), AppPalette.accentBlue.opacity(0.06))
-        case .review: return (AppPalette.fillSuccess.opacity(0.16), AppPalette.accentBlue.opacity(0.10))
-        case .checkIn: return (AppPalette.fillSuccess.opacity(0.14), AppPalette.accentBlue.opacity(0.08))
-        case .age: return (AppPalette.age.opacity(0.16), AppPalette.fillSuccess.opacity(0.08))
-        case .plannerMorning: return (AppPalette.accentCoral.opacity(0.16), AppPalette.age.opacity(0.10))
+        case .home: return (VelaColor.actionPrimary.opacity(0.16), VelaColor.accentRecovery.opacity(0.08))
+        case .sleep: return (VelaColor.accentRecovery.opacity(0.18), VelaColor.accentStrain.opacity(0.08))
+        case .recovery: return (VelaColor.actionPrimary.opacity(0.18), VelaColor.accentRecovery.opacity(0.08))
+        case .strain: return (VelaColor.accentStrain.opacity(0.16), VelaColor.statusCritical.opacity(0.06))
+        case .stress: return (VelaColor.accentStrain.opacity(0.20), VelaColor.accentRecovery.opacity(0.06))
+        case .review: return (VelaColor.actionPrimary.opacity(0.16), VelaColor.accentRecovery.opacity(0.10))
+        case .checkIn: return (VelaColor.actionPrimary.opacity(0.14), VelaColor.accentRecovery.opacity(0.08))
+        case .age: return (VelaColor.mood.opacity(0.16), VelaColor.actionPrimary.opacity(0.08))
+        case .plannerMorning: return (VelaColor.accentStrain.opacity(0.16), VelaColor.mood.opacity(0.10))
         }
     }
 }
@@ -146,15 +146,15 @@ struct IconCircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(VelaColor.textPrimary)
                 .rotationEffect(.degrees(rotation))
                 .frame(width: 44, height: 44)
-                .background(AppPalette.surface, in: Circle())
-                .overlay(Circle().strokeBorder(AppPalette.border, lineWidth: 1))
+                .background(VelaColor.bgSurface, in: Circle())
+                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                 .contentShape(Circle())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .accessibilityLabel(accessibilityLabel)
     }
 }
@@ -162,7 +162,7 @@ struct IconCircleButton: View {
 /// `.lbl` aus dem Briefing: 10,5 pt, fett, 0,14 em Laufweite, Großbuchstaben.
 struct PremiumLabel: View {
     let text: String
-    var color: Color = AppPalette.textSecondary
+    var color: Color = VelaColor.textSecondary
     var size: CGFloat = 11
 
     /// Vela-Label: label (13, medium), keine Versalien.
@@ -182,9 +182,8 @@ struct CardHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(AppPalette.headline(16, .bold))
-                .pulseHeadline(16)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if let trailing {
@@ -193,8 +192,8 @@ struct CardHeader: View {
                         .multilineTextAlignment(.trailing)
                 } else {
                     Text(trailing)
-                        .font(AppPalette.font(12.5, .medium))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .multilineTextAlignment(.trailing)
                 }
             }
@@ -206,27 +205,27 @@ struct CardHeader: View {
 /// `text` darf Markdown-Fettdruck (`**…**`) enthalten.
 struct InsightBox: View {
     let text: String
-    var color: Color = AppPalette.fillSuccess
+    var color: Color = VelaColor.actionPrimary
     var systemImage: String = "sparkles"
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(color)
                 .frame(width: 20)
                 .padding(.top, 1)
             Text(PremiumFormat.markdown(text))
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineSpacing(4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         // Pulse: Datenfarben nicht als Fläche – Surface 1, Farbe nur im Icon.
-        .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
+        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 }
 
@@ -234,9 +233,9 @@ struct InsightBox: View {
 struct MetricTile: View {
     let label: String
     let value: String
-    var valueColor: Color = AppPalette.textPrimary
+    var valueColor: Color = VelaColor.textPrimary
     var caption: String? = nil
-    var captionColor: Color = AppPalette.textSecondary
+    var captionColor: Color = VelaColor.textSecondary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -244,7 +243,7 @@ struct MetricTile: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(AppPalette.number(22, .bold))
+                .font(VelaFont.titleM)
                 .foregroundStyle(valueColor)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -252,7 +251,7 @@ struct MetricTile: View {
                 .rollingNumber(value)
             if let caption {
                 Text(caption)
-                    .font(AppPalette.font(11.5, .semibold))
+                    .font(VelaFont.caption)
                     .foregroundStyle(captionColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -267,7 +266,7 @@ struct SolidBar: View {
     let fraction: Double
     let color: Color
     var height: CGFloat = 4
-    var track: Color = Color.white.opacity(0.07)
+    var track: Color = VelaColor.bgOverlay
     var delay: Double = 0
 
     var body: some View {
@@ -300,9 +299,8 @@ struct RangeToggle: View {
                     withAnimation(.premium(0.35)) { selection = range }
                 } label: {
                     Text(range.label)
-                        .font(AppPalette.headline(11, .bold))
-                        .pulseHeadline(11)
-                        .foregroundStyle(selection == range ? Color.black : Color.white.opacity(0.72))
+                        .font(VelaFont.caption)
+                        .foregroundStyle(selection == range ? Color.black : VelaColor.textSecondary)
                         .padding(.horizontal, 12)
                         .frame(height: 32)
                         .background {
@@ -317,8 +315,8 @@ struct RangeToggle: View {
             }
         }
         .padding(4)
-        .background(Color.white.opacity(0.04), in: Capsule())
-        .overlay(Capsule().strokeBorder(AppPalette.line, lineWidth: 1))
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 }
 
@@ -371,9 +369,8 @@ struct DetailHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Text(title)
-                .font(AppPalette.headline(17, .bold))
-                .pulseHeadline(17)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
@@ -409,12 +406,12 @@ struct ToastOverlay: View {
             Spacer()
             if let message = center.message {
                 Text(message)
-                    .font(AppPalette.font(14, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 12)
-                    .background(AppPalette.surfaceAlt, in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                    .background(VelaColor.bgRaised, in: Capsule())
+                    .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                     .padding(.bottom, bottomPadding)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }

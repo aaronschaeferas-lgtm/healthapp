@@ -30,27 +30,27 @@ struct RecipeEditorView: View {
                         NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onDone)
                         Spacer()
                         Text(recipeID == nil ? "Neues Rezept" : "Rezept bearbeiten")
-                            .font(AppPalette.font(18, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Spacer()
                         Color.clear.frame(width: 44, height: 44)
                     }
                     .padding(.top, 6)
 
                     VStack(alignment: .leading, spacing: 14) {
-                        TextField("", text: $name, prompt: Text("Name, z. B. Hähnchen-Reis-Bowl").foregroundColor(AppPalette.textMuted))
-                            .font(AppPalette.font(18, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                        TextField("", text: $name, prompt: Text("Name, z. B. Hähnchen-Reis-Bowl").foregroundColor(VelaColor.textTertiary))
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .padding(.horizontal, 14)
                             .frame(height: 52)
-                            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         Stepper(value: $servings, in: 1...20, step: 1) {
                             HStack(spacing: 6) {
                                 Text("Portionen")
-                                    .font(AppPalette.font(15, .bold))
-                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .font(VelaFont.bodyM)
+                                    .foregroundStyle(VelaColor.textPrimary)
                                 Text(NutritionFormat.amount(servings))
-                                    .font(AppPalette.font(15, .heavy))
+                                    .font(VelaFont.bodyM)
                                     .foregroundStyle(NutritionPalette.accent)
                                     .monospacedDigit()
                             }
@@ -65,22 +65,22 @@ struct RecipeEditorView: View {
                         Spacer()
                         if !ingredients.isEmpty {
                             Text("\(PremiumFormat.num(draft.totalGrams)) g gesamt")
-                                .font(AppPalette.font(12.5))
-                                .foregroundStyle(AppPalette.textMuted)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textTertiary)
                         }
                     }
                     VStack(spacing: 0) {
                         ForEach(Array(ingredients.enumerated()), id: \.element.id) { index, item in
-                            if index > 0 { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 16) }
+                            if index > 0 { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 16) }
                             ingredientRow(item)
                         }
-                        if !ingredients.isEmpty { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+                        if !ingredients.isEmpty { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
                         Button {
                             picking = true
                         } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: "plus").font(.system(size: 15, weight: .bold))
-                                Text("Zutat hinzufügen").font(AppPalette.font(15.5, .bold))
+                                Image(systemName: "plus").font(.subheadline.weight(.bold))
+                                Text("Zutat hinzufügen").font(VelaFont.bodyM)
                                 Spacer()
                             }
                             .foregroundStyle(NutritionPalette.accent)
@@ -90,14 +90,14 @@ struct RecipeEditorView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
 
                     if recipeID != nil {
                         Button { confirmDelete = true } label: {
                             Text("Rezept löschen")
-                                .font(AppPalette.font(15, .bold))
-                                .foregroundStyle(AppPalette.accentRed)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.statusCritical)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
                     }
@@ -110,13 +110,13 @@ struct RecipeEditorView: View {
 
             Button(action: save) {
                 Text("Rezept sichern")
-                    .font(AppPalette.font(16.5, .heavy))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.bgBase)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(!canSave)
             .opacity(canSave ? 1 : 0.45)
             .padding(.horizontal, 16)
@@ -156,11 +156,11 @@ struct RecipeEditorView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Pro Portion")
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Spacer()
                 Text("\(PremiumFormat.num(portion.kcal)) kcal")
-                    .font(AppPalette.number(26, .bold))
+                    .font(VelaFont.titleM)
                     .foregroundStyle(NutritionPalette.accent)
                     .monospacedDigit()
                     .rollingNumber(Int(portion.kcal))
@@ -176,8 +176,8 @@ struct RecipeEditorView: View {
 
     private func macro(_ title: String, _ grams: Double, _ color: Color) -> some View {
         (Text("\(NutritionFormat.grams(grams)) g").foregroundColor(color).bold()
-         + Text(" \(title)").foregroundColor(AppPalette.textSecondary))
-            .font(AppPalette.font(13.5))
+         + Text(" \(title)").foregroundColor(VelaColor.textSecondary))
+            .font(VelaFont.labelRegular)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -187,24 +187,24 @@ struct RecipeEditorView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                 Text(item.amountText)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             Spacer(minLength: 8)
             Text("\(PremiumFormat.num(item.totals.kcal)) kcal")
-                .font(AppPalette.font(14.5, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .monospacedDigit()
             Button {
                 withAnimation(.premium(0.3)) { ingredients.removeAll { $0.id == item.id } }
             } label: {
                 Image(systemName: "minus.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.title3)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .frame(width: 36, height: 44)
             }
             .buttonStyle(.plain)
@@ -241,25 +241,24 @@ struct IngredientPickerView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            VelaColor.bgBase.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Button(selected == nil ? "Abbrechen" : "Zurück") {
                         if selected != nil { withAnimation(.premium(0.3)) { selected = nil } } else { onCancel() }
                     }
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
                     Text("Zutat")
-                        .font(AppPalette.headline(17, .bold))
-                        .pulseHeadline(17)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Spacer()
                     Button {
                         scanning = true
                     } label: {
                         Image(systemName: "barcode.viewfinder")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(NutritionPalette.accent)
                             .frame(width: 44, height: 44)
                     }
@@ -295,36 +294,36 @@ struct IngredientPickerView: View {
     private var searchStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(AppPalette.textSecondary)
-                TextField("", text: $query, prompt: Text("Zutat suchen").foregroundColor(AppPalette.textMuted))
-                    .font(AppPalette.font(16))
-                    .foregroundStyle(AppPalette.textPrimary)
+                Image(systemName: "magnifyingglass").foregroundStyle(VelaColor.textSecondary)
+                TextField("", text: $query, prompt: Text("Zutat suchen").foregroundColor(VelaColor.textTertiary))
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .focused($searchFocused)
                     .autocorrectionDisabled()
             }
             .padding(.horizontal, 14)
             .frame(height: 50)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
             ScrollView {
                 LazyVStack(spacing: 0) {
                     let items = results
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, food in
-                        if index > 0 { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+                        if index > 0 { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
                         Button { choose(food) } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(food.name)
-                                        .font(AppPalette.font(15.5, .bold))
-                                        .foregroundStyle(AppPalette.textPrimary)
+                                        .font(VelaFont.bodyM)
+                                        .foregroundStyle(VelaColor.textPrimary)
                                         .lineLimit(1)
                                     Text([food.brand ?? food.note, "\(PremiumFormat.num(food.kcal)) kcal / 100 \(food.baseUnit.name)"].compactMap { $0 }.joined(separator: " · "))
-                                        .font(AppPalette.font(12.5))
-                                        .foregroundStyle(AppPalette.textSecondary)
+                                        .font(VelaFont.labelRegular)
+                                        .foregroundStyle(VelaColor.textSecondary)
                                         .lineLimit(1)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(AppPalette.textMuted)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(VelaColor.textTertiary)
                             }
                             .padding(.vertical, 12)
                             .contentShape(Rectangle())
@@ -332,7 +331,7 @@ struct IngredientPickerView: View {
                         .buttonStyle(.plain)
                     }
                     if searching {
-                        ProgressView().tint(AppPalette.textSecondary).padding(.top, 14)
+                        ProgressView().tint(VelaColor.textSecondary).padding(.top, 14)
                     }
                 }
             }
@@ -377,28 +376,28 @@ struct IngredientPickerView: View {
             VStack(alignment: .leading, spacing: 3) {
                 if let brand = food.brand { PremiumLabel(text: brand) }
                 Text(food.name)
-                    .font(AppPalette.font(20, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
             }
             HStack(spacing: 10) {
                 TextField("", text: $amountText)
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
-                    .font(AppPalette.number(28, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .multilineTextAlignment(.center)
                     .frame(width: 120, height: 58)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(food.allUnits) { option in
                             Button { unit = option } label: {
                                 Text(option.name)
-                                    .font(AppPalette.font(13.5, .bold))
-                                    .foregroundStyle(unit == option ? AppPalette.bgApp : AppPalette.textPrimary)
+                                    .font(VelaFont.label)
+                                    .foregroundStyle(unit == option ? VelaColor.bgBase : VelaColor.textPrimary)
                                     .padding(.horizontal, 14)
                                     .frame(height: 38)
-                                    .background(unit == option ? NutritionPalette.accent : Color.white.opacity(0.07), in: Capsule())
+                                    .background(unit == option ? NutritionPalette.accent : VelaColor.bgOverlay, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -407,8 +406,8 @@ struct IngredientPickerView: View {
                 .scrollIndicators(.hidden)
             }
             Text("\(PremiumFormat.num(values.kcal)) kcal · P \(NutritionFormat.grams(values.protein)) · K \(NutritionFormat.grams(values.carbs)) · F \(NutritionFormat.grams(values.fat))")
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .monospacedDigit()
             Button {
                 guard amount > 0 else { return }
@@ -419,13 +418,13 @@ struct IngredientPickerView: View {
                 ))
             } label: {
                 Text("Zutat übernehmen")
-                    .font(AppPalette.font(16.5, .heavy))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.bgBase)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(amount <= 0)
             .opacity(amount > 0 ? 1 : 0.45)
             Spacer()

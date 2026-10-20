@@ -4,13 +4,13 @@ import SwiftUI
 
 enum NutritionPalette {
     // Pulse: Kalorien-Fortschritt Teal, Makros weiß in drei Deckkraft-Stufen (keine eigenen Datenfarben).
-    static let accent = AppPalette.fillSuccess
+    static let accent = VelaColor.actionPrimary
     static let protein = Color.white
-    static let carbs = Color.white.opacity(0.7)
-    static let fat = Color.white.opacity(0.45)
-    static let over = AppPalette.accentRed
+    static let carbs = VelaColor.textSecondary
+    static let fat = VelaColor.textTertiary
+    static let over = VelaColor.statusCritical
     /// Schätzungen von AyriAI.
-    static let estimate = AppPalette.gold
+    static let estimate = VelaColor.stateMid
 }
 
 /// Grundumsatz (Mifflin-St Jeor) und Verbrauch.
@@ -52,7 +52,7 @@ struct NutritionRing: View {
         let main = min(shown, 1)
         let over = max(0, min(shown - 1, 1))
         ZStack {
-            Circle().stroke(Color.white.opacity(0.07), lineWidth: lineWidth)
+            Circle().stroke(VelaColor.borderSubtle, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.0001, main))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -87,21 +87,21 @@ struct MacroBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
-                .font(AppPalette.font(13.5, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(VelaColor.bgOverlay)
                     Capsule()
                         .fill(value > target * 1.05 && target > 0 ? NutritionPalette.over : color)
                         .frame(width: proxy.size.width * min(1, shown))
                 }
             }
             .frame(height: 5)
-            (Text(NutritionFormat.grams(value)).foregroundColor(AppPalette.textPrimary).bold()
-             + Text(" / \(NutritionFormat.grams(target)) g").foregroundColor(AppPalette.textSecondary))
-                .font(AppPalette.font(13.5))
+            (Text(NutritionFormat.grams(value)).foregroundColor(VelaColor.textPrimary).bold()
+             + Text(" / \(NutritionFormat.grams(target)) g").foregroundColor(VelaColor.textSecondary))
+                .font(VelaFont.labelRegular)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -125,7 +125,7 @@ struct MealIcon: View {
 
     var body: some View {
         Image(systemName: meal.icon)
-            .font(.system(size: size * 0.36, weight: .semibold))
+            .font(VelaFont.symbol(size * 0.36, .semibold))
             .foregroundStyle(meal.color)
             .frame(width: size, height: size)
             .background(meal.color.opacity(0.12), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
@@ -199,10 +199,10 @@ struct NutritionWeekStrip: View {
         } label: {
             VStack(spacing: 6) {
                 Text(Self.weekday.string(from: date).replacingOccurrences(of: ".", with: ""))
-                    .font(AppPalette.font(12, .bold))
-                    .foregroundStyle(isSelected ? AppPalette.textPrimary : AppPalette.textSecondary)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(isSelected ? VelaColor.textPrimary : VelaColor.textSecondary)
                 ZStack {
-                    Circle().stroke(Color.white.opacity(0.1), lineWidth: 3.5)
+                    Circle().stroke(VelaColor.borderDefault, lineWidth: 3.5)
                     Circle()
                         .trim(from: 0, to: min(1, fraction))
                         .stroke(over ? NutritionPalette.over : NutritionPalette.accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
@@ -211,13 +211,13 @@ struct NutritionWeekStrip: View {
                 .frame(width: 26, height: 26)
                 .opacity(isFuture ? 0.35 : 1)
                 Text("\(Calendar.current.component(.day, from: date))")
-                    .font(AppPalette.font(11.5, .semibold))
+                    .font(VelaFont.caption)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textMuted)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(isSelected ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .background(isSelected ? VelaColor.bgOverlay : .clear, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -235,8 +235,8 @@ struct NutritionCardStyle: ViewModifier {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppPalette.surface, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.line, lineWidth: 1))
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 }
 
@@ -250,19 +250,19 @@ extension View {
 struct NutritionHeaderButton: View {
     let icon: String
     let label: String
-    var tint: Color = AppPalette.textPrimary
+    var tint: Color = VelaColor.textPrimary
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
                 .frame(width: 44, height: 44)
-                .background(AppPalette.surface, in: Circle())
-                .overlay(Circle().strokeBorder(AppPalette.border, lineWidth: 1))
+                .background(VelaColor.bgSurface, in: Circle())
+                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .accessibilityLabel(label)
     }
 }

@@ -16,7 +16,7 @@ struct TrainingFlowView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            VelaColor.bgBase.ignoresSafeArea()
             content
                 .transition(.opacity)
             if let burstColor {
@@ -118,7 +118,7 @@ struct TrainingPickerView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            ScreenGlow(colors: (AppPalette.fillSuccess.opacity(0.14), AppPalette.accentCoral.opacity(0.06)))
+            ScreenGlow(colors: (VelaColor.actionPrimary.opacity(0.14), VelaColor.accentStrain.opacity(0.06)))
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     header
@@ -145,12 +145,11 @@ struct TrainingPickerView: View {
             TimelineView(.everyMinute) { context in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Self.headerFormatter.string(from: context.date))
-                        .font(AppPalette.font(15, .semibold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                     Text("Training starten")
-                        .font(AppPalette.headline(26, .bold))
-                        .pulseHeadline(26)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                 }
             }
             Spacer()
@@ -173,10 +172,10 @@ struct TrainingPickerView: View {
     @ViewBuilder
     private var gpsPill: some View {
         switch location.status {
-        case .ready: TrainingStatusPill(text: "GPS bereit", icon: "location.circle", color: AppPalette.fillSuccess)
-        case .weak: TrainingStatusPill(text: "GPS schwach", icon: "location.circle", color: AppPalette.gold)
-        case .waiting: TrainingStatusPill(text: "GPS sucht …", icon: "location.circle", color: AppPalette.textSecondary)
-        case .denied: TrainingStatusPill(text: "Standort aus", icon: "location.slash", color: AppPalette.textMuted)
+        case .ready: TrainingStatusPill(text: "GPS bereit", icon: "location.circle", color: VelaColor.actionPrimary)
+        case .weak: TrainingStatusPill(text: "GPS schwach", icon: "location.circle", color: VelaColor.stateMid)
+        case .waiting: TrainingStatusPill(text: "GPS sucht …", icon: "location.circle", color: VelaColor.textSecondary)
+        case .denied: TrainingStatusPill(text: "Standort aus", icon: "location.slash", color: VelaColor.textTertiary)
         case .off: EmptyView()
         }
     }
@@ -220,37 +219,37 @@ struct TrainingPickerView: View {
         let color = session.type.color
         return VStack(alignment: .leading, spacing: 18) {
             HStack {
-                PremiumLabel(text: "Laut Wochenplan · heute", color: AppPalette.fillSuccess, size: 11)
+                PremiumLabel(text: "Laut Wochenplan · heute", color: VelaColor.actionPrimary, size: 11)
                 Spacer()
                 HStack(spacing: 5) {
-                    Image(systemName: "sparkle").font(.system(size: 11, weight: .bold))
-                    Text("AyriAI").font(AppPalette.font(13, .bold))
+                    Image(systemName: "sparkle").font(.caption2.weight(.bold))
+                    Text("AyriAI").font(VelaFont.label)
                 }
-                .foregroundStyle(AppPalette.textSecondary)
+                .foregroundStyle(VelaColor.textSecondary)
             }
             HStack(spacing: 16) {
                 Image(systemName: session.icon)
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(color)
                     .frame(width: 64, height: 64)
-                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: 1))
+                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(session.template)
-                        .font(AppPalette.font(28, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleL)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Text(parts.joined(separator: " · "))
-                        .font(AppPalette.font(14.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if !sentence.isEmpty {
                 Text(sentence)
-                    .font(AppPalette.font(15.5))
-                    .foregroundStyle(AppPalette.textPrimary.opacity(0.9))
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary.opacity(0.9))
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -265,22 +264,22 @@ struct TrainingPickerView: View {
                 }
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "play.fill").font(.system(size: 14, weight: .bold))
-                    Text("\(session.template) starten").font(AppPalette.font(17, .bold)).lineLimit(1)
+                    Image(systemName: "play.fill").font(.subheadline.weight(.bold))
+                    Text("\(session.template) starten").font(VelaFont.titleS).lineLimit(1)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(AppPalette.fillSuccess, in: Capsule())
+                .background(VelaColor.actionPrimary, in: Capsule())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
         .padding(22)
         .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+            VelaColor.bgSurface,
+            in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.28), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.actionPrimary.opacity(0.28), lineWidth: 1))
     }
 
     // MARK: Krafttraining
@@ -288,11 +287,11 @@ struct TrainingPickerView: View {
     private var strengthSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                PremiumLabel(text: "Krafttraining", color: AppPalette.textMuted, size: 12)
+                PremiumLabel(text: "Krafttraining", color: VelaColor.textTertiary, size: 12)
                 Spacer()
                 Button("Vorlagen bearbeiten") { showingTemplates = true }
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.actionPrimary)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                 ForEach(strengthTemplates) { template in
@@ -308,90 +307,90 @@ struct TrainingPickerView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Image(systemName: "dumbbell.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VelaColor.actionPrimary)
                         .frame(width: 46, height: 46)
-                        .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.25), lineWidth: 1))
+                        .background(VelaColor.actionPrimary.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.actionPrimary.opacity(0.25), lineWidth: 1))
                     Spacer()
                     Image(systemName: "play.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(VelaColor.actionPrimary)
                         .frame(width: 40, height: 40)
-                        .background(AppPalette.fillSuccess.opacity(0.12), in: Circle())
+                        .background(VelaColor.actionPrimary.opacity(0.12), in: Circle())
                 }
                 Spacer(minLength: 18)
                 Text(template.name)
-                    .font(AppPalette.font(20, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text("\(template.exerciseNames.count) Übungen")
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .padding(.top, 2)
                 Text(template.lastUsedAt.map { Self.relative($0) } ?? "noch nie")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .padding(.top, 2)
             }
             .padding(18)
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 
     private var freeCard: some View {
         Button { controller.startStrength(template: nil, store: store) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(VelaColor.textSecondary)
                     .frame(width: 46, height: 46)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 Spacer(minLength: 18)
                 Text("Frei")
-                    .font(AppPalette.font(20, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text("Übungen unterwegs hinzufügen")
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
             }
             .padding(18)
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 
     // MARK: Cardio
 
     private var cardioSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Cardio", color: AppPalette.textMuted, size: 12)
+            PremiumLabel(text: "Cardio", color: VelaColor.textTertiary, size: 12)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                 ForEach(WorkoutType.cardioTypes) { type in
                     Button { controller.showSetup(type) } label: {
                         HStack(spacing: 14) {
                             Image(systemName: type.systemImage)
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(type.color)
                                 .frame(width: 50, height: 50)
-                                .background(type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(type.color.opacity(0.25), lineWidth: 1))
+                                .background(type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(type.color.opacity(0.25), lineWidth: 1))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(type.label)
-                                    .font(AppPalette.font(17, .bold))
-                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .font(VelaFont.titleS)
+                                    .foregroundStyle(VelaColor.textPrimary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                                 Text(type.modeSubtitle)
-                                    .font(AppPalette.font(13))
-                                    .foregroundStyle(AppPalette.textMuted)
+                                    .font(VelaFont.labelRegular)
+                                    .foregroundStyle(VelaColor.textTertiary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                             }
@@ -399,10 +398,10 @@ struct TrainingPickerView: View {
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, minHeight: 80)
-                        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                 }
             }
         }
@@ -445,37 +444,37 @@ struct TrainingPickerView: View {
         parts.append("gleiche Einstellungen")
         let color = info.type.color
         return VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Wiederholen", color: AppPalette.textMuted, size: 12)
+            PremiumLabel(text: "Wiederholen", color: VelaColor.textTertiary, size: 12)
             HStack(spacing: 14) {
                 Image(systemName: info.type.systemImage)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(color)
                     .frame(width: 44)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(AppPalette.font(17, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(parts.joined(separator: " · "))
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Button { controller.beginCountdown(type: info.type, prefs: info.prefs) } label: {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 52, height: 52)
                         .background(color, in: Circle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 .accessibilityLabel("\(title) direkt starten")
             }
             .padding(16)
-            .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+            .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
         }
     }
 
@@ -483,34 +482,34 @@ struct TrainingPickerView: View {
 
     private var logCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Nachtragen", color: AppPalette.textMuted, size: 12)
+            PremiumLabel(text: "Nachtragen", color: VelaColor.textTertiary, size: 12)
             Button { controller.openLog() } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "sparkle")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(AppPalette.lilac)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(VelaColor.accentStrain)
                         .frame(width: 50, height: 50)
-                        .background(AppPalette.lilac.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(VelaColor.accentStrain.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Training nachtragen")
-                            .font(AppPalette.font(17, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text("Sag AyriAI, was du wann gemacht hast – Puls kommt aus Google Health.")
-                            .font(AppPalette.font(13))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 .padding(16)
-                .background(AppPalette.lilac.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.22), lineWidth: 1))
+                .background(VelaColor.accentStrain.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentStrain.opacity(0.22), lineWidth: 1))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
     }
 
@@ -546,8 +545,8 @@ struct TemplateManagerSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Vorlagen")
-                    .font(AppPalette.font(22, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 IconCircleButton(systemImage: "xmark", accessibilityLabel: "Schließen") { dismiss() }
             }
@@ -557,11 +556,11 @@ struct TemplateManagerSheet: View {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(template.name)
-                                    .font(AppPalette.font(16, .bold))
-                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .font(VelaFont.bodyM)
+                                    .foregroundStyle(VelaColor.textPrimary)
                                 Text(template.exerciseNames.joined(separator: " · "))
-                                    .font(AppPalette.font(12.5))
-                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .font(VelaFont.labelRegular)
+                                    .foregroundStyle(VelaColor.textSecondary)
                                     .lineLimit(2)
                             }
                             Spacer()
@@ -569,33 +568,33 @@ struct TemplateManagerSheet: View {
                                 withAnimation(.premium(0.3)) { store.deleteTemplate(template) }
                             } label: {
                                 Image(systemName: "trash")
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(AppPalette.accentRed)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VelaColor.statusCritical)
                                     .frame(width: 40, height: 40)
-                                    .background(AppPalette.accentRed.opacity(0.1), in: Circle())
+                                    .background(VelaColor.statusCritical.opacity(0.1), in: Circle())
                             }
-                            .buttonStyle(PlayfulPressStyle())
+                            .buttonStyle(VelaPlainPressStyle())
                             .accessibilityLabel("\(template.name) löschen")
                         }
                         .padding(14)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                     }
                 }
             }
             Button { showingNew = true } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "plus").font(.system(size: 15, weight: .bold))
-                    Text("Neue Vorlage").font(AppPalette.font(16, .bold))
+                    Image(systemName: "plus").font(.subheadline.weight(.bold))
+                    Text("Neue Vorlage").font(VelaFont.bodyM)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .background(VelaColor.actionPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
         .padding(20)
-        .background(AppPalette.bgApp.ignoresSafeArea())
+        .background(VelaColor.bgBase.ignoresSafeArea())
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showingNew) {

@@ -218,10 +218,10 @@ struct MealConfig: Codable, Hashable, Identifiable {
 
     var color: Color {
         switch id % 4 {
-        case 0: return AppPalette.age
-        case 1: return AppPalette.fillSuccess
-        case 2: return AppPalette.accentBlue
-        default: return AppPalette.accentRed
+        case 0: return VelaColor.mood
+        case 1: return VelaColor.actionPrimary
+        case 2: return VelaColor.accentRecovery
+        default: return VelaColor.statusCritical
         }
     }
 

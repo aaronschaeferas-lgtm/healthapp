@@ -40,32 +40,32 @@ struct RecipeSheetView: View {
                         dismiss()
                     } label: {
                         Text("Rezept bestätigen")
-                            .font(AppPalette.display(15, weight: .semibold))
-                            .foregroundStyle(AppPalette.surface)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.bgSurface)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(AppPalette.ink, in: RoundedRectangle(cornerRadius: 14))
+                            .background(VelaColor.dataBaseline, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
 
                     Button {
                         KeyboardDismiss.now()
                         store.addRecipeIngredientsToShoppingList(recipe)
                     } label: {
                         Text("🛒 Zutaten auf Einkaufsliste setzen")
-                            .font(AppPalette.display(15, weight: .semibold))
-                            .foregroundStyle(AppPalette.surface)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.bgSurface)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: 14))
+                            .background(VelaColor.actionPrimary, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                     .disabled(recipe.ingredients.isEmpty)
                 }
                 .padding(20)
             }
         }
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
         // Eigene, einmalige Toolbar für dieses Sheet (Sheets laufen in SwiftUI als eigener
         // Präsentationskontext, die zentrale Toolbar aus DashboardView reicht hier nicht hinein) –
         // v.a. für die mehrzeilige Anleitung, aus der sich die Tastatur sonst gar nicht schließen lässt.
@@ -86,14 +86,17 @@ struct RecipeSheetView: View {
                 get: { recipe.name },
                 set: { store.updateRecipe(recipe, name: $0) }
             ))
-            .font(AppPalette.display(18, weight: .bold))
-            .foregroundStyle(AppPalette.textPrimary)
+            .font(VelaFont.titleS)
+            .foregroundStyle(VelaColor.textPrimary)
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(AppPalette.display(16, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textTertiary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Schließen")
         }
         .padding(20)
     }
@@ -101,14 +104,14 @@ struct RecipeSheetView: View {
     private func ingredientsSection(for recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("ZUTATEN")
-                .font(AppPalette.body(11, weight: .semibold))
+                .font(VelaFont.caption)
                 .tracking(0.3)
-                .foregroundStyle(AppPalette.textMuted)
+                .foregroundStyle(VelaColor.textTertiary)
 
             if recipe.ingredients.isEmpty {
                 Text("Noch keine Zutaten hinzugefügt.")
-                    .font(AppPalette.body(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             } else {
                 VStack(spacing: 8) {
                     ForEach(recipe.ingredients) { ingredient in
@@ -117,25 +120,25 @@ struct RecipeSheetView: View {
                                 get: { ingredient.name },
                                 set: { store.updateIngredient(ingredient, in: recipe, name: $0) }
                             ))
-                            .font(AppPalette.body(13.5))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
-                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
 
                             TextField("Menge", text: Binding(
                                 get: { ingredient.amount },
                                 set: { store.updateIngredient(ingredient, in: recipe, amount: $0) }
                             ))
-                            .font(AppPalette.body(13.5))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .multilineTextAlignment(.center)
                             .frame(width: 84)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 8)
-                            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
 
                             Button {
                                 withAnimation(.playful) {
@@ -143,10 +146,13 @@ struct RecipeSheetView: View {
                                 }
                             } label: {
                                 Image(systemName: "xmark")
-                                    .font(AppPalette.body(11, weight: .semibold))
-                                    .foregroundStyle(AppPalette.textMuted)
+                                    .font(VelaFont.caption)
+                                    .foregroundStyle(VelaColor.textTertiary)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
                             }
-                            .buttonStyle(PlayfulPressStyle())
+                            .accessibilityLabel("Zutat entfernen")
+                            .buttonStyle(VelaPlainPressStyle())
                         }
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
@@ -159,31 +165,31 @@ struct RecipeSheetView: View {
                 }
             } label: {
                 Text("+ Zutat")
-                    .font(AppPalette.body(12.5, weight: .semibold))
-                    .foregroundStyle(AppPalette.accentBlue)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.accentRecovery)
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
     }
 
     private func instructionsSection(for recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("ANLEITUNG (OPTIONAL)")
-                .font(AppPalette.body(11, weight: .semibold))
+                .font(VelaFont.caption)
                 .tracking(0.3)
-                .foregroundStyle(AppPalette.textMuted)
+                .foregroundStyle(VelaColor.textTertiary)
 
             TextEditor(text: Binding(
                 get: { recipe.instructions },
                 set: { store.updateRecipe(recipe, instructions: $0) }
             ))
-            .font(AppPalette.body(13.5))
-            .foregroundStyle(AppPalette.textPrimary)
+            .font(VelaFont.labelRegular)
+            .foregroundStyle(VelaColor.textPrimary)
             .frame(minHeight: 120)
             .scrollContentBackground(.hidden)
             .padding(8)
-            .background(AppPalette.surfaceAlt, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(AppPalette.border, lineWidth: AppPalette.borderWidthThin))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(VelaColor.borderDefault, lineWidth: 0.75))
         }
     }
 }

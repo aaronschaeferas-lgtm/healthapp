@@ -36,8 +36,8 @@ struct RoutinesScreen: View {
                 VStack(spacing: 3) {
                     PremiumLabel(text: "Planer", size: 10)
                     Text("Einstellungen")
-                        .font(AppPalette.font(17, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                 }
                 HStack {
                     IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück", action: onClose)
@@ -45,16 +45,16 @@ struct RoutinesScreen: View {
                     Button(editing ? "Fertig" : "Sortieren") {
                         withAnimation(.premium(0.35)) { editing.toggle() }
                     }
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .frame(minHeight: 44)
                 }
             }
             .frame(minHeight: 48)
 
             Text("Tippe auf einen Eintrag, um ihn zu bearbeiten oder zu löschen. Mit „Sortieren“ änderst du die Reihenfolge.")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
 
@@ -98,8 +98,8 @@ struct RoutinesScreen: View {
     private var resetButton: some View {
         Button { confirmingReset = true } label: {
             Text("Listen auf Standard zurücksetzen")
-                .font(AppPalette.font(14.5, .bold))
-                .foregroundStyle(AppPalette.accentRed)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.statusCritical)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 50)
         }
@@ -113,33 +113,33 @@ struct RoutinesScreen: View {
         VStack(spacing: 0) {
             HStack {
                 Label("Abfahrt", systemImage: "figure.walk.departure")
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 DatePicker("", selection: departureBinding, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .environment(\.locale, Locale(identifier: "de_DE"))
             }
             .frame(minHeight: 52)
-            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
             stepperRow(title: "Wegzeit zum ersten Termin", value: "\(planner.routines.commuteMinutes) Min.") { delta in
                 planner.routines.commuteMinutes = max(0, min(120, planner.routines.commuteMinutes + delta * 5))
             }
-            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
             commuteModeRow
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
     /// Teil 22: Verkehrsmittel für den Los-Check ("16 Min. mit dem Rad").
     private var commuteModeRow: some View {
         HStack(spacing: 12) {
             Text("Unterwegs mit")
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
             Spacer()
             Menu {
                 ForEach(CommuteMode.allCases) { mode in
@@ -152,13 +152,13 @@ struct RoutinesScreen: View {
             } label: {
                 HStack(spacing: 6) {
                     if let mode = planner.routines.commuteMode {
-                        Image(systemName: mode.icon).font(.system(size: 13, weight: .semibold))
+                        Image(systemName: mode.icon).font(.footnote.weight(.semibold))
                     }
                     Text(planner.routines.commuteMode?.label ?? "Wählen")
-                        .font(AppPalette.font(15, .bold))
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .bold))
+                        .font(VelaFont.bodyM)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold))
                 }
-                .foregroundStyle(AppPalette.accentBlue)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .frame(minHeight: 44)
             }
         }
@@ -168,13 +168,13 @@ struct RoutinesScreen: View {
     private func stepperRow(title: String, value: String, change: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
             Spacer()
             stepButton("minus") { change(-1) }
             Text(value)
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.accentBlue)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .monospacedDigit()
                 .frame(minWidth: 64)
             stepButton("plus") { change(1) }
@@ -185,14 +185,14 @@ struct RoutinesScreen: View {
     private func stepButton(_ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.07), in: Circle())
+                .background(VelaColor.bgOverlay, in: Circle())
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 
     // MARK: Listen
@@ -203,7 +203,7 @@ struct RoutinesScreen: View {
             GroupList {
                 ForEach(Array(planner.routines.always.enumerated()), id: \.element.id) { index, item in
                     if index > 0 { GroupDivider(inset: 52) }
-                    row(icon: item.icon, title: item.label, subtitle: item.subtitle, subtitleColor: AppPalette.textMuted,
+                    row(icon: item.icon, title: item.label, subtitle: item.subtitle, subtitleColor: VelaColor.textTertiary,
                         index: index, count: planner.routines.always.count,
                         move: { offset in move(&planner.routines.always, index, offset) },
                         delete: { planner.routines.always.remove(at: index) },
@@ -216,10 +216,10 @@ struct RoutinesScreen: View {
 
     private static func conditionColor(_ condition: PackCondition) -> Color {
         switch condition {
-        case .training: return AppPalette.fillSuccess
-        case .rain: return AppPalette.accentBlue
-        case .meeting: return AppPalette.age
-        case .travel: return AppPalette.lilac
+        case .training: return VelaColor.actionPrimary
+        case .rain: return VelaColor.accentRecovery
+        case .meeting: return VelaColor.mood
+        case .travel: return VelaColor.accentStrain
         }
     }
 
@@ -239,8 +239,8 @@ struct RoutinesScreen: View {
                 addRow("Regel") { editor = PlannerEditorTarget(kind: .rule, itemID: nil) }
             }
             Text("Die App liest deinen Tag (Kalender, Training, Wetter) und packt passende Dinge automatisch in den Los-Check. Trainings erkennt sie an Wörtern wie „Training“, „Laufen“ oder den Namen deiner Vorlagen, Termine außer Haus an einem hinterlegten Ort.")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 4)
         }
@@ -261,7 +261,7 @@ struct RoutinesScreen: View {
             GroupList {
                 ForEach(Array(planner.routines.evening.enumerated()), id: \.element.id) { index, step in
                     if index > 0 { GroupDivider(inset: 52) }
-                    row(icon: step.icon, title: step.label, subtitle: Self.autoHint(step.auto), subtitleColor: AppPalette.accentBlue,
+                    row(icon: step.icon, title: step.label, subtitle: Self.autoHint(step.auto), subtitleColor: VelaColor.accentRecovery,
                         index: index, count: planner.routines.evening.count,
                         move: { offset in move(&planner.routines.evening, index, offset) },
                         delete: { planner.routines.evening.remove(at: index) },
@@ -278,7 +278,7 @@ struct RoutinesScreen: View {
             GroupList {
                 ForEach(Array(planner.routines.supplements.enumerated()), id: \.element.id) { index, supplement in
                     if index > 0 { GroupDivider(inset: 52) }
-                    row(icon: "pills", title: supplement.label, subtitle: supplement.morning ? "morgens" : "abends", subtitleColor: AppPalette.textMuted,
+                    row(icon: "pills", title: supplement.label, subtitle: supplement.morning ? "morgens" : "abends", subtitleColor: VelaColor.textTertiary,
                         index: index, count: planner.routines.supplements.count,
                         move: { offset in move(&planner.routines.supplements, index, offset) },
                         delete: { planner.routines.supplements.remove(at: index) },
@@ -302,16 +302,16 @@ struct RoutinesScreen: View {
     ) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(AppPalette.font(12.5, .semibold))
+                        .font(VelaFont.label)
                         .foregroundStyle(subtitleColor)
                 }
             }
@@ -320,15 +320,15 @@ struct RoutinesScreen: View {
                 HStack(spacing: 2) {
                     smallButton("arrow.up", enabled: index > 0) { move(-1) }
                     smallButton("arrow.down", enabled: index < count - 1) { move(1) }
-                    smallButton("trash", enabled: true, color: AppPalette.accentRed) {
+                    smallButton("trash", enabled: true, color: VelaColor.statusCritical) {
                         withAnimation(.premium(0.3)) { delete() }
                     }
                 }
                 .transition(.opacity)
             } else {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(VelaColor.textTertiary)
             }
         }
         .padding(.horizontal, 16)
@@ -338,11 +338,11 @@ struct RoutinesScreen: View {
         .accessibilityAddTraits(editing ? [] : .isButton)
     }
 
-    private func smallButton(_ icon: String, enabled: Bool, color: Color = AppPalette.textPrimary, action: @escaping () -> Void) -> some View {
+    private func smallButton(_ icon: String, enabled: Bool, color: Color = VelaColor.textPrimary, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(enabled ? color : AppPalette.textMuted.opacity(0.4))
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(enabled ? color : VelaColor.textTertiary.opacity(0.4))
                 .frame(width: 36, height: 44)
                 .contentShape(Rectangle())
         }
@@ -353,11 +353,11 @@ struct RoutinesScreen: View {
     private func addRow(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "plus").font(.system(size: 16, weight: .bold))
-                Text(title).font(AppPalette.font(15.5, .bold))
+                Image(systemName: "plus").font(.body.weight(.bold))
+                Text(title).font(VelaFont.bodyM)
                 Spacer()
             }
-            .foregroundStyle(AppPalette.fillSuccess)
+            .foregroundStyle(VelaColor.actionPrimary)
             .padding(.horizontal, 16)
             .frame(minHeight: 54)
             .contentShape(Rectangle())
@@ -491,21 +491,21 @@ struct RoutinesScreen: View {
     private func reminderRow(icon: String, title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(subtitle)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             Spacer(minLength: 6)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(AppPalette.fillSuccess)
+                .tint(VelaColor.actionPrimary)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 64)

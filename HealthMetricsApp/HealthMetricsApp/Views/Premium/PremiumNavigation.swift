@@ -109,14 +109,14 @@ struct DetailHero: View {
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         AnimatedNumber(value: value, decimals: decimals)
-                            .font(AppPalette.number(64, .bold))
-                            .foregroundStyle(value == nil ? AppPalette.textMuted : color)
+                            .font(VelaFont.displayL)
+                            .foregroundStyle(value == nil ? VelaColor.textTertiary : color)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         if let unit, value != nil {
                             Text(unit)
-                                .font(AppPalette.number(24, .semibold))
-                                .foregroundStyle(Color.white.opacity(0.56))
+                                .font(VelaFont.titleM)
+                                .foregroundStyle(VelaColor.textTertiary)
                         }
                     }
                 }
@@ -124,8 +124,8 @@ struct DetailHero: View {
                 .offset(y: -8)
 
                 Text(caption)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .frame(width: 220)
@@ -134,8 +134,8 @@ struct DetailHero: View {
             .frame(maxWidth: .infinity)
 
             Text(sentence)
-                .font(AppPalette.font(15, .semibold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
                 .frame(maxWidth: 300)
@@ -177,7 +177,7 @@ enum PremiumInsights {
     }
 
     static func recoveryZoneColor(_ value: Double) -> Color {
-        AppPalette.recoveryBand(value)
+        VelaColor.score(value)
     }
 
     static func strainStatus(_ value: Double?) -> String {

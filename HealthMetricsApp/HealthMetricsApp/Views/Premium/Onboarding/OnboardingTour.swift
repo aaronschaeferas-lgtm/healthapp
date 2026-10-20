@@ -190,8 +190,8 @@ private struct OnboardingWelcome: View {
                                 .foregroundStyle(VelaColor.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
-                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                         }
                         .buttonStyle(VelaPlainPressStyle())
                         Text("Jederzeit unter Einstellungen → Hilfe abrufbar.")
@@ -220,8 +220,8 @@ private struct OnboardingWelcome: View {
         }
         .padding(.horizontal, 13)
         .frame(height: 34)
-        .background(Color.white.opacity(0.05), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 }
 
@@ -347,7 +347,7 @@ private struct OnboardingSpotlight: View {
             HStack(spacing: 4) {
                 ForEach(0..<count, id: \.self) { dot in
                     Capsule()
-                        .fill(dot <= index ? VelaColor.textPrimary : Color.white.opacity(0.22))
+                        .fill(dot <= index ? VelaColor.textPrimary : VelaColor.bgPressed)
                         .frame(width: dot == index ? 18 : 6, height: 6)
                 }
                 Spacer()
@@ -378,7 +378,7 @@ private struct OnboardingSpotlight: View {
                 .environment(\.colorScheme, .dark)
                 .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).fill(Color(red: 24 / 255, green: 24 / 255, blue: 34 / 255).opacity(0.92)))
         }
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         // Wischen links/rechts auf der Karte = vor/zurück.
         .gesture(
             DragGesture(minimumDistance: 24)
@@ -454,15 +454,15 @@ private struct OnboardingReady: View {
                     VStack(spacing: 0) {
                         row(.goals, icon: "scope", color: VelaColor.accentRecovery, title: "Ziele festlegen",
                             subtitle: "Training pro Woche, Zielgewicht, Schritte", done: setup.goals)
-                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                         row(.sleep, icon: "alarm", color: VelaColor.accentRecovery, title: "Weckzeit & Schlafbedarf",
                             subtitle: "für Bettzeit und Abend-Intro", done: setup.sleep)
-                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
-                        row(.calendar, icon: "calendar", color: AppPalette.age, title: "Kalender verbinden",
+                        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
+                        row(.calendar, icon: "calendar", color: VelaColor.mood, title: "Kalender verbinden",
                             subtitle: "damit AyriAI um deine Termine plant", done: setup.calendar)
                     }
-                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
                     .tourIn(t, 0.6)

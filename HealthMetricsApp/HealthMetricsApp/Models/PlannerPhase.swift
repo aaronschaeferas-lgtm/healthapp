@@ -36,8 +36,8 @@ enum PlannerPhase: String, CaseIterable {
     var color: Color {
         switch self {
         // Pulse: Phasen neutral (Unterscheidung über Icon), die Nacht gehört zum Schlaf.
-        case .morning, .day, .evening: return AppPalette.textPrimary
-        case .night: return AppPalette.accentBlue
+        case .morning, .day, .evening: return VelaColor.textPrimary
+        case .night: return VelaColor.accentRecovery
         }
     }
 }

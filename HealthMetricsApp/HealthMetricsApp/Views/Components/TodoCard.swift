@@ -12,19 +12,22 @@ struct TodoCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Top 3 heute")
-                    .font(AppPalette.display(20, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Button {
                     isAdding = true
                     fieldFocused = true
                 } label: {
                     Image(systemName: "plus")
-                        .font(AppPalette.body(17, weight: .medium))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .padding(6)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .accessibilityLabel("Aufgabe hinzufügen")
+                .buttonStyle(VelaPlainPressStyle())
             }
             .padding(.bottom, 4)
 
@@ -37,22 +40,23 @@ struct TodoCard: View {
                     } label: {
                         ZStack {
                             Circle()
-                                .strokeBorder(item.isDone ? AppPalette.fillSuccess : AppPalette.textMuted, lineWidth: 1.5)
-                                .background(Circle().fill(item.isDone ? AppPalette.fillSuccess : .clear))
+                                .strokeBorder(item.isDone ? VelaColor.actionPrimary : VelaColor.textTertiary, lineWidth: 1.5)
+                                .background(Circle().fill(item.isDone ? VelaColor.actionPrimary : .clear))
                                 .frame(width: 20, height: 20)
                             if item.isDone {
                                 Image(systemName: "checkmark")
-                                    .font(AppPalette.display(10, weight: .bold))
-                                    .foregroundStyle(AppPalette.surface)
+                                    .font(VelaFont.micro)
+                                    .foregroundStyle(VelaColor.bgSurface)
                                     .transition(.playfulPop)
                             }
                         }
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .accessibilityLabel(item.isDone ? "Als offen markieren" : "Als erledigt markieren")
+                    .buttonStyle(VelaPlainPressStyle())
 
                     Text(item.text)
-                        .font(AppPalette.body(15))
-                        .foregroundStyle(item.isDone ? AppPalette.textMuted : AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(item.isDone ? VelaColor.textTertiary : VelaColor.textPrimary)
                         .strikethrough(item.isDone)
 
                     Spacer()
@@ -61,12 +65,15 @@ struct TodoCard: View {
                         store.delete(item)
                     } label: {
                         Image(systemName: "xmark")
-                            .font(AppPalette.display(10, weight: .bold))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.micro)
+                            .foregroundStyle(VelaColor.textTertiary)
                             .frame(width: 22, height: 22)
-                            .background(AppPalette.fillControl, in: Circle())
+                            .background(VelaColor.borderDefault, in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .accessibilityLabel("Aufgabe löschen")
+                    .buttonStyle(VelaPlainPressStyle())
                 }
                 .padding(.vertical, 11)
                 .overlay(alignment: .bottom) {
@@ -77,12 +84,12 @@ struct TodoCard: View {
             if isAdding {
                 HStack(spacing: 12) {
                     Circle()
-                        .strokeBorder(AppPalette.textMuted, lineWidth: 1.5)
+                        .strokeBorder(VelaColor.textTertiary, lineWidth: 1.5)
                         .frame(width: 20, height: 20)
 
                     TextField("Neues To-Do", text: $newText)
-                        .font(AppPalette.body(15))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .focused($fieldFocused)
                         .submitLabel(.done)
                         .onSubmit(commitNewItem)
@@ -106,5 +113,5 @@ struct TodoCard: View {
 #Preview {
     TodoCard(store: TodoStore())
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }

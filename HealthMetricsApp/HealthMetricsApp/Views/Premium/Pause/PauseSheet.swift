@@ -168,8 +168,8 @@ struct PauseSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(selected ? item.color.opacity(0.1) : Color.white.opacity(0.04), in: shape)
-        .overlay(shape.strokeBorder(selected ? item.color.opacity(0.85) : Color.white.opacity(0.08), lineWidth: selected ? 1.5 : 1))
+        .background(selected ? item.color.opacity(0.1) : VelaColor.bgRaised, in: shape)
+        .overlay(shape.strokeBorder(selected ? item.color.opacity(0.85) : VelaColor.bgOverlay, lineWidth: selected ? 1.5 : 1))
         .contentShape(shape)
     }
 
@@ -204,7 +204,7 @@ struct PauseSheet: View {
                     .foregroundStyle(VelaColor.textPrimary)
                     .padding(.horizontal, 14)
                     .frame(height: 46)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             }
             dayStrip
             HStack {
@@ -358,7 +358,7 @@ struct PauseSheet: View {
                             .foregroundStyle(on ? VelaColor.bgBase : VelaColor.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 46)
-                            .background(on ? type.color : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .background(on ? type.color : VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     }
                     .buttonStyle(VelaPlainPressStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -401,8 +401,8 @@ struct PauseSheet: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private func dateBinding(_ minutes: Binding<Int>) -> Binding<Date> {
@@ -443,13 +443,13 @@ struct PauseSheet: View {
                 let rows = PauseEffectRow.rows(for: type)
                 ForEach(Array(rows.enumerated()), id: \.element) { index, row in
                     if index > 0 {
-                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 56)
+                        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 56)
                     }
                     effectToggle(row)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
     }
 
@@ -674,9 +674,9 @@ enum PauseEffectRow: Hashable {
         case .calorieGoal: return VelaColor.accentStrain
         case .adaptiveTdee: return VelaColor.stateLowText
         case .reminders: return VelaColor.accentRecovery
-        case .sleepTimes: return AppPalette.age
+        case .sleepTimes: return VelaColor.mood
         case .detection: return VelaColor.accentRecovery
-        case .tour: return AppPalette.age
+        case .tour: return VelaColor.mood
         case .trends: return VelaColor.textSecondary
         }
     }

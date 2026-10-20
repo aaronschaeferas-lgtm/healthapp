@@ -60,16 +60,16 @@ struct PlannerDayContext {
                 guard let training else { return nil }
                 let text = item.label == routines.rules.first(where: { $0.condition == .training })?.label
                     ? "\(Self.shortTitle(training.title)) \(PremiumFormat.time(training.start))" : "Training"
-                return PackEntry(item: item, reason: (text, AppPalette.fillSuccess))
+                return PackEntry(item: item, reason: (text, VelaColor.actionPrimary))
             case .rain:
                 guard let rain = weather?.rainFrom else { return nil }
-                return PackEntry(item: item, reason: ("Regen \(Calendar.current.component(.hour, from: rain)) Uhr", AppPalette.accentBlue))
+                return PackEntry(item: item, reason: ("Regen \(Calendar.current.component(.hour, from: rain)) Uhr", VelaColor.accentRecovery))
             case .meeting:
                 guard let firstAway else { return nil }
-                return PackEntry(item: item, reason: ("Termin \(PremiumFormat.time(firstAway.start))", AppPalette.age))
+                return PackEntry(item: item, reason: ("Termin \(PremiumFormat.time(firstAway.start))", VelaColor.mood))
             case .travel:
                 guard travel != nil else { return nil }
-                return PackEntry(item: item, reason: ("Reise", AppPalette.textSecondary))
+                return PackEntry(item: item, reason: ("Reise", VelaColor.textSecondary))
             }
         }
     }
@@ -79,10 +79,10 @@ struct PlannerDayContext {
     /// Farbe eines Termins in der Zeitleiste.
     static func color(for event: PlannerEvent) -> Color {
         switch event.kind {
-        case .training: return AppPalette.fillSuccess
-        case .meeting: return AppPalette.age
-        case .travel: return AppPalette.textSecondary
-        case .other: return Color.white.opacity(0.4)
+        case .training: return VelaColor.actionPrimary
+        case .meeting: return VelaColor.mood
+        case .travel: return VelaColor.textSecondary
+        case .other: return VelaColor.textTertiary
         }
     }
 }

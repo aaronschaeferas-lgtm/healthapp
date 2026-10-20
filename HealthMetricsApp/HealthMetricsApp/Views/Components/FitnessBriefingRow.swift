@@ -50,27 +50,27 @@ struct FitnessBriefingRow: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "sparkle")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentBlue)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VelaColor.accentRecovery)
                         .frame(width: 20)
                     Text("Fitness-Briefing lesen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Spacer()
                     if let timeLabel {
                         Text(timeLabel)
-                            .font(AppPalette.font(13))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(VelaColor.textTertiary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            .buttonStyle(VelaPlainPressStyle())
             .accessibilityLabel(isExpanded ? "Fitness-Briefing zuklappen" : "Fitness-Briefing lesen")
 
             if isExpanded {
@@ -85,15 +85,15 @@ struct FitnessBriefingRow: View {
         VStack(alignment: .leading, spacing: 12) {
             if isGenerating {
                 HStack(spacing: 10) {
-                    ProgressView().tint(AppPalette.accentBlue)
+                    ProgressView().tint(VelaColor.accentRecovery)
                     Text("Dein Coach schaut sich deine Werte an…")
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             } else if let text = displayText {
                 Text(text)
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -101,18 +101,18 @@ struct FitnessBriefingRow: View {
                     Text(Calendar.current.isDateInToday(generatedAt)
                          ? "Erstellt \(PremiumFormat.time(generatedAt)) von AyriAI"
                          : "Erstellt am \(Self.longFormatter.string(from: generatedAt)) von AyriAI")
-                        .font(AppPalette.font(11.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 HStack {
                     // Teil 12: Nachfragen zum Briefing in Frag AyriAI.
                     if let askAyri {
                         Button { askAyri(.briefing(text)) } label: {
                             HStack(spacing: 4) {
-                                Text("Frag nach").font(AppPalette.font(13, .bold))
-                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                                Text("Frag nach").font(VelaFont.label)
+                                Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                             }
-                            .foregroundStyle(AppPalette.lilac)
+                            .foregroundStyle(VelaColor.accentStrain)
                             .frame(minHeight: 32)
                             .contentShape(Rectangle())
                         }
@@ -123,16 +123,16 @@ struct FitnessBriefingRow: View {
                 }
             } else {
                 Text("Lass dir von deinem KI-Coach ein kurzes Briefing zu Schlaf, Erholung und Belastung erstellen – mit Empfehlung für heute.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 generateButton(title: "Erstellen")
             }
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.accentRed)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.statusCritical)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -144,14 +144,14 @@ struct FitnessBriefingRow: View {
             generate()
         } label: {
             Text(title)
-                .font(AppPalette.font(12.5, .bold))
-                .foregroundStyle(AppPalette.accentBlue)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .padding(.horizontal, 14)
                 .frame(height: 32)
-                .background(AppPalette.accentBlue.opacity(0.12), in: Capsule())
-                .overlay(Capsule().strokeBorder(AppPalette.accentBlue.opacity(0.25), lineWidth: 1))
+                .background(VelaColor.accentRecovery.opacity(0.12), in: Capsule())
+                .overlay(Capsule().strokeBorder(VelaColor.accentRecovery.opacity(0.25), lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .disabled(isGenerating)
     }
 

@@ -172,21 +172,20 @@ struct FastingSetupView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            VelaColor.bgBase.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
                         Button("Abbrechen", action: onClose)
-                            .font(AppPalette.font(16, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textSecondary)
                         Spacer()
                         Text("Intervallfasten")
-                            .font(AppPalette.headline(17, .bold))
-                            .pulseHeadline(17)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Spacer()
                         Button(fasting.settings.enabled ? "Sichern" : "Starten", action: save)
-                            .font(AppPalette.font(16, .heavy))
+                            .font(VelaFont.bodyM)
                             .foregroundStyle(NutritionPalette.accent)
                     }
                     .frame(minHeight: 44)
@@ -200,21 +199,21 @@ struct FastingSetupView: View {
                     }
                     if ![16, 18].contains(fastHours) {
                         Stepper("Fasten: \(fastHours) Stunden", value: $fastHours, in: 12...22)
-                            .font(AppPalette.font(15, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .padding(14)
-                            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     }
 
                     PremiumLabel(text: "Essensfenster").padding(.top, 4)
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Beginnt um")
-                                .font(AppPalette.font(15, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Text("endet nach \(eatHours) h um \(PremiumFormat.time(windowStart.addingTimeInterval(Double(eatHours) * 3600)))")
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                         Spacer()
                         DatePicker("", selection: $windowStart, displayedComponents: .hourAndMinute)
@@ -222,25 +221,25 @@ struct FastingSetupView: View {
                             .tint(NutritionPalette.accent)
                     }
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     Toggle(isOn: $remind) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Erinnerung")
-                                .font(AppPalette.font(15, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Text("Zum Ende des Essensfensters")
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                     }
                     .tint(NutritionPalette.accent)
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     Text("Intervallfasten ist kein Muss – es hilft manchen, das Essen zu strukturieren. Bei Diabetes, in der Schwangerschaft oder mit Essstörungen bitte vorher ärztlich abklären.")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if fasting.settings.enabled {
@@ -250,8 +249,8 @@ struct FastingSetupView: View {
                             onClose()
                         } label: {
                             Text("Intervallfasten ausschalten")
-                                .font(AppPalette.font(15.5, .bold))
-                                .foregroundStyle(AppPalette.accentRed)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.statusCritical)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
                     }
@@ -278,19 +277,19 @@ struct FastingSetupView: View {
         } label: {
             VStack(spacing: 2) {
                 Text(title)
-                    .font(AppPalette.font(17, .heavy))
-                    .foregroundStyle(selected ? AppPalette.fillSuccess : AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(selected ? VelaColor.actionPrimary : VelaColor.textPrimary)
                 Text(subtitle)
-                    .font(AppPalette.font(12))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 64)
-            .background(selected ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
-                .strokeBorder(selected ? AppPalette.fillSuccess.opacity(0.5) : Color.white.opacity(0.07), lineWidth: 1))
+            .background(selected ? VelaColor.actionPrimary.opacity(0.1) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
+                .strokeBorder(selected ? VelaColor.actionPrimary.opacity(0.5) : VelaColor.bgOverlay, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 
     private func save() {

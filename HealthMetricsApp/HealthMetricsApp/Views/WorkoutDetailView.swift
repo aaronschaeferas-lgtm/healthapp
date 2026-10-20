@@ -121,22 +121,22 @@ struct WorkoutDetailView: View {
     // MARK: - Farben (1:1 aus der Vorlage)
 
     fileprivate enum Tone {
-        static let text = Color(hex: "#F2F2F5")
-        static let muted = Color(hex: "#A7A7B4")
-        static let faint = Color(hex: "#7A7A88")
-        static let good = Color(hex: "#5CF0C0")
-        static let bad = Color(hex: "#F59A8F")
-        static let coral = Color(hex: "#FDB27E")
-        static let purple = Color(hex: "#B79CF0")
-        static let blue = Color(hex: "#8FD4FF")
-        static let background = Color(hex: "#0A0A0D")
+        static let text = VelaColor.textPrimary
+        static let muted = VelaColor.textSecondary
+        static let faint = VelaColor.textTertiary
+        static let good = VelaColor.accentRecovery
+        static let bad = VelaColor.stateLowText
+        static let coral = VelaColor.accentStrain
+        static let purple = VelaColor.mood
+        static let blue = VelaColor.stateHighText
+        static let background = VelaColor.bgBase
         /// Farben der Übungen (Punkt, Satz-Markierung im Pulsverlauf, Span-Leiste).
-        static let exercises = ["#B79CF0", "#8FD4FF", "#5CF0C0", "#FDB27E", "#F59A8F"].map { Color(hex: $0) }
+        static let exercises = [VelaColor.mood, VelaColor.stateHighText, VelaColor.accentRecovery, VelaColor.accentStrain, VelaColor.stateLowText]
     }
 
     /// Die fünf Zonen der Vorlage (Grenzen = 50/60/70/80/90 % der maximalen Herzfrequenz, wie `HeartRateZone`).
     static let zoneNames = ["Regeneration", "Grundlage", "Aerob", "Schwelle", "Maximal"]
-    static let zoneColors: [Color] = AppPalette.zoneColors
+    static let zoneColors: [Color] = VelaColor.zones
 
     fileprivate func zoneIndex(for bpm: Double) -> Int {
         guard maxHeartRate > 0, let zone = HeartRateZoneCalculator.zone(forPercentOfMax: bpm / maxHeartRate) else { return 0 }
@@ -436,8 +436,8 @@ struct WorkoutDetailView: View {
 
     /// Farbe der Leiste rechts – passend zu den Lichthöfen im Hintergrund.
     private var sectionColor: Color {
-        if isStrength { return AppPalette.lilac }
-        return entry.type.group == .mobility ? AppPalette.accentBlue : AppPalette.accentCoral
+        if isStrength { return VelaColor.accentStrain }
+        return entry.type.group == .mobility ? VelaColor.accentRecovery : VelaColor.accentStrain
     }
 
     /// Hintergrund wie in der Vorlage: dunkle Fläche mit zwei farbigen Lichthöfen in der Akzentfarbe der
@@ -463,17 +463,18 @@ struct WorkoutDetailView: View {
         HStack(spacing: 10) {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.body.weight(.bold))
                     .foregroundStyle(Tone.text)
                     .frame(width: 44, height: 44)
                     .glassPill()
             }
-            .buttonStyle(PlayfulPressStyle())
+            .accessibilityLabel("Zurück")
+            .buttonStyle(VelaPlainPressStyle())
 
             VStack(spacing: 3) {
                 GlassLabel(Self.headerDateFormatter.string(from: entry.date))
                 Text(entry.title)
-                    .font(AppPalette.font(16, .heavy))
+                    .font(VelaFont.bodyM)
                     .foregroundStyle(Tone.text)
                     .lineLimit(1)
             }
@@ -508,7 +509,7 @@ struct WorkoutDetailView: View {
                 HStack(spacing: 6) {
                     Circle().fill(sourceIsApp ? Tone.good : Tone.muted).frame(width: 6, height: 6)
                     Text(sourceLabel)
-                        .font(AppPalette.font(10.5, .bold))
+                        .font(VelaFont.micro)
                         .foregroundStyle(sourceIsApp ? Tone.good : Tone.muted)
                 }
                 .padding(.horizontal, 10)
@@ -518,18 +519,18 @@ struct WorkoutDetailView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(hero.value)
-                    .font(AppPalette.font(52, .heavy))
+                    .font(VelaFont.titleL)
                     .foregroundStyle(Tone.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(hero.unit)
-                    .font(AppPalette.font(16, .bold))
+                    .font(VelaFont.bodyM)
                     .foregroundStyle(Tone.muted)
             }
             .padding(.top, 14)
 
             Text(hero.sub)
-                .font(AppPalette.font(13))
+                .font(VelaFont.labelRegular)
                 .foregroundStyle(Tone.muted)
                 .padding(.top, 8)
 
@@ -556,7 +557,7 @@ struct WorkoutDetailView: View {
         setInfos.compactMap { info in
             guard let start = info.start, let end = info.end else { return nil }
             let color = Tone.exercises[info.exerciseIndex % Tone.exercises.count]
-            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == info.exerciseIndex ? color.opacity(0.26) : Color.white.opacity(0.05))
+            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == info.exerciseIndex ? color.opacity(0.26) : VelaColor.bgRaised)
         }
     }
 
@@ -565,7 +566,7 @@ struct WorkoutDetailView: View {
             let infos = setInfos.filter { $0.exerciseIndex == index }
             guard let start = infos.compactMap(\.start).min(), let end = infos.compactMap(\.end).max() else { return nil }
             let color = Tone.exercises[index % Tone.exercises.count]
-            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == nil || selectedExercise == index ? color : Color.white.opacity(0.12))
+            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == nil || selectedExercise == index ? color : VelaColor.bgPressed)
         }
     }
 
@@ -601,7 +602,7 @@ struct WorkoutDetailView: View {
                     CardTitle("Herzfrequenz")
                     Spacer(minLength: 10)
                     Text(heartRateHint)
-                        .font(AppPalette.font(11))
+                        .font(VelaFont.caption)
                         .foregroundStyle(Tone.muted)
                 }
                 .padding(.bottom, 12)
@@ -615,7 +616,7 @@ struct WorkoutDetailView: View {
                 if isStrength && !exerciseSpans.isEmpty {
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.05))
+                            Capsule().fill(VelaColor.bgRaised)
                             ForEach(Array(exerciseSpans.enumerated()), id: \.offset) { _, span in
                                 let x0 = proxy.size.width * CGFloat(span.start.timeIntervalSince(interval.start) / interval.duration)
                                 let x1 = proxy.size.width * CGFloat(span.end.timeIntervalSince(interval.start) / interval.duration)
@@ -634,7 +635,7 @@ struct WorkoutDetailView: View {
                     Spacer()
                     Text(Self.time(interval.end))
                 }
-                .font(AppPalette.font(10))
+                .font(VelaFont.micro)
                 .foregroundStyle(Tone.faint)
                 .padding(.top, 8)
 
@@ -658,7 +659,7 @@ struct WorkoutDetailView: View {
                 CardTitle("Herzfrequenzzonen")
                 Spacer(minLength: 10)
                 Text("Max. HF \(Self.num(maxHeartRate)) bpm")
-                    .font(AppPalette.font(11))
+                    .font(VelaFont.caption)
                     .foregroundStyle(Tone.faint)
             }
             .padding(.bottom, 14)
@@ -670,18 +671,18 @@ struct WorkoutDetailView: View {
                     let upper = index == 4 ? Int(maxHeartRate.rounded()) : Int((maxHeartRate * zone.upperBoundPercent).rounded()) - 1
                     HStack(spacing: 10) {
                         Text("Z\(index + 1)")
-                            .font(AppPalette.font(11, .heavy))
+                            .font(VelaFont.caption)
                             .foregroundStyle(Self.zoneColors[index])
                             .frame(width: 30, alignment: .leading)
                         VStack(spacing: 5) {
                             HStack {
-                                Text(Self.zoneNames[index]).font(AppPalette.font(12, .semibold)).foregroundStyle(Tone.text)
+                                Text(Self.zoneNames[index]).font(VelaFont.caption).foregroundStyle(Tone.text)
                                 Spacer(minLength: 8)
-                                Text("\(lower)–\(upper) bpm").font(AppPalette.font(10.5)).foregroundStyle(Tone.faint)
+                                Text("\(lower)–\(upper) bpm").font(VelaFont.micro).foregroundStyle(Tone.faint)
                             }
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.06))
+                                    RoundedRectangle(cornerRadius: 4).fill(VelaColor.bgOverlay)
                                     RoundedRectangle(cornerRadius: 4).fill(Self.zoneColors[index])
                                         .frame(width: proxy.size.width * CGFloat(zoneDurations[index] / maxZone))
                                 }
@@ -689,8 +690,8 @@ struct WorkoutDetailView: View {
                             .frame(height: 8)
                         }
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text(Self.clock(zoneDurations[index])).font(AppPalette.font(13, .heavy)).foregroundStyle(Tone.text)
-                            Text("\(Int((zoneDurations[index] / max(totalZoneTime, 1) * 100).rounded())) %").font(AppPalette.font(10)).foregroundStyle(Tone.faint)
+                            Text(Self.clock(zoneDurations[index])).font(VelaFont.label).foregroundStyle(Tone.text)
+                            Text("\(Int((zoneDurations[index] / max(totalZoneTime, 1) * 100).rounded())) %").font(VelaFont.micro).foregroundStyle(Tone.faint)
                         }
                         .frame(width: 56, alignment: .trailing)
                     }
@@ -725,13 +726,13 @@ struct WorkoutDetailView: View {
                 CardTitle("Sätze & Gewichte")
                 Spacer(minLength: 10)
                 Text(flagCount > 0 ? "\(flagCount) Wert\(flagCount == 1 ? "" : "e") prüfen" : "Alle Werte bestätigt")
-                    .font(AppPalette.font(10.5, .bold))
+                    .font(VelaFont.micro)
                     .foregroundStyle(Tone.purple)
             }
             Text(setTimes.isEmpty
                 ? "Übungen, Sätze und Wiederholungen aus deinem Protokoll. Puls und Pause je Satz erscheinen, wenn du die Sätze während des Trainings abhakst."
                 : "Übungen, Sätze und Wiederholungen aus deinem Protokoll, der Puls je Satz aus der Aufzeichnung. Tippe auf eine Übung, um ihre Sätze im Pulsverlauf zu sehen.")
-                .font(AppPalette.font(12))
+                .font(VelaFont.caption)
                 .foregroundStyle(Tone.muted)
                 .lineSpacing(3)
                 .padding(.top, 6)
@@ -774,22 +775,22 @@ struct WorkoutDetailView: View {
                 HStack(spacing: 10) {
                     Circle().fill(color).frame(width: 9, height: 9)
                     Text(exercise.name)
-                        .font(AppPalette.font(14, .heavy))
+                        .font(VelaFont.label)
                         .foregroundStyle(Tone.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let previous {
                         let delta: Double = bodyweight ? Double(reps - previous.reps * previous.sets) : top - previous.kg
                         Text(Self.deltaLabel(delta, bodyweight: bodyweight))
-                            .font(AppPalette.font(12, .heavy))
+                            .font(VelaFont.caption)
                             .foregroundStyle(Self.deltaColor(delta))
                     }
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            .buttonStyle(VelaPlainPressStyle())
 
             Text(exerciseMeta(setCount: sets.count, reps: reps, volume: volume, top: top, topReps: topReps, bodyweight: bodyweight))
-                .font(AppPalette.font(11))
+                .font(VelaFont.caption)
                 .foregroundStyle(Tone.faint)
                 .padding(.leading, 19)
                 .padding(.top, 5)
@@ -797,7 +798,7 @@ struct WorkoutDetailView: View {
 
             setColumns(GlassLabel("Satz", size: 8), GlassLabel("Last", size: 8), GlassLabel("Puls max", size: 8), GlassLabel("Pause", size: 8))
             .padding(.bottom, 6)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
 
             ForEach(Array(sets.enumerated()), id: \.offset) { setIndex, set in
                 setRow(
@@ -808,8 +809,8 @@ struct WorkoutDetailView: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(selected ? color : Color.white.opacity(0.1), lineWidth: 1))
+        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).stroke(selected ? color : VelaColor.borderDefault, lineWidth: 1))
     }
 
     // Kleine Hilfsfunktionen für `exerciseCard` – als ein einziger verschachtelter Ausdruck war die Karte
@@ -846,36 +847,36 @@ struct WorkoutDetailView: View {
 
         VStack(alignment: .leading, spacing: 0) {
             setColumns(setNumberBadge(number), loadCell(loadText, showsPR: showsPR), Text(pulseText)
-                .font(AppPalette.font(12, .bold))
+                .font(VelaFont.caption)
                 .foregroundStyle(pulseColor), Text(restText)
-                .font(AppPalette.font(11.5))
+                .font(VelaFont.caption)
                 .foregroundStyle(Tone.muted))
             if set.isEstimated == true, let sessionID = session?.id {
                 confirmButton(setID: set.id, sessionID: sessionID)
             }
         }
         .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(VelaColor.bgRaised).frame(height: 1) }
     }
 
     private func setNumberBadge(_ number: Int) -> some View {
         Text("\(number)")
-            .font(AppPalette.font(10, .heavy))
+            .font(VelaFont.micro)
             .foregroundStyle(Tone.text)
             .frame(width: 20, height: 20)
-            .background(Color.white.opacity(0.08), in: Circle())
+            .background(VelaColor.bgOverlay, in: Circle())
     }
 
     private func loadCell(_ text: String, showsPR: Bool) -> some View {
         HStack(spacing: 6) {
             Text(text)
-                .font(AppPalette.font(13.5, .bold))
+                .font(VelaFont.label)
                 .foregroundStyle(Tone.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if showsPR {
                 Text("PR")
-                    .font(AppPalette.font(9, .heavy))
+                    .font(VelaFont.micro)
                     .foregroundStyle(Tone.good)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -889,11 +890,11 @@ struct WorkoutDetailView: View {
             withAnimation(.playfulQuick) { store.confirmSet(setID, in: sessionID) }
         } label: {
             Text("Werte aus letzter Einheit übernommen · Tippen zum Bestätigen")
-                .font(AppPalette.font(11, .bold))
+                .font(VelaFont.caption)
                 .foregroundStyle(Tone.coral)
                 .multilineTextAlignment(.leading)
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaPlainPressStyle())
         .padding(.leading, 34)
         .padding(.top, 7)
     }
@@ -924,7 +925,7 @@ struct WorkoutDetailView: View {
                 GlassLabel("Ø Puls", size: 8).frame(width: 52, alignment: .trailing)
             }
             .padding(.bottom, 6)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
 
             ForEach(Array(splits.enumerated()), id: \.offset) { index, split in
                 let isFastest = split.pace == fastest
@@ -932,12 +933,12 @@ struct WorkoutDetailView: View {
                 let width = slowest > fastest ? 0.55 + 0.45 * (slowest - split.pace) / (slowest - fastest) : 1
                 HStack(spacing: 10) {
                     Text(split.distanceMeters >= 999 ? "\(index + 1)" : Self.num(split.distanceMeters / 1000, 1))
-                        .font(AppPalette.font(12, .bold))
+                        .font(VelaFont.caption)
                         .foregroundStyle(Tone.muted)
                         .frame(width: 30, alignment: .leading)
                     GeometryReader { proxy in
                         Text(Self.clock(split.pace))
-                            .font(AppPalette.font(12, .heavy))
+                            .font(VelaFont.caption)
                             .foregroundStyle(isFastest ? Tone.background : Tone.text)
                             .padding(.horizontal, 10)
                             .frame(width: proxy.size.width * CGFloat(width), height: 24, alignment: .leading)
@@ -945,7 +946,7 @@ struct WorkoutDetailView: View {
                     }
                     .frame(height: 24)
                     Text(hr.isEmpty ? "–" : Self.num(Statistics.mean(hr)))
-                        .font(AppPalette.font(12, .bold))
+                        .font(VelaFont.caption)
                         .foregroundStyle(hr.isEmpty ? Tone.faint : Self.zoneColors[zoneIndex(for: Statistics.mean(hr))])
                         .frame(width: 52, alignment: .trailing)
                 }
@@ -995,16 +996,16 @@ struct WorkoutDetailView: View {
             ForEach(rows, id: \.label) { row in
                 VStack(spacing: 7) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(row.label).font(AppPalette.font(13, .bold)).foregroundStyle(Tone.text)
+                        Text(row.label).font(VelaFont.label).foregroundStyle(Tone.text)
                         Spacer()
-                        (Text(Self.num(row.value, 1)).font(AppPalette.font(15, .heavy)).foregroundColor(Tone.text)
-                            + Text(" · \(Self.effectStatus(row.value))").font(AppPalette.font(12)).foregroundColor(Tone.muted))
+                        (Text(Self.num(row.value, 1)).font(VelaFont.bodyM).foregroundColor(Tone.text)
+                            + Text(" · \(Self.effectStatus(row.value))").font(VelaFont.caption).foregroundColor(Tone.muted))
                     }
                     HStack(spacing: 4) {
                         ForEach(0..<5, id: \.self) { segment in
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.07))
+                                    RoundedRectangle(cornerRadius: 4).fill(VelaColor.bgOverlay)
                                     RoundedRectangle(cornerRadius: 4).fill(row.color)
                                         .frame(width: proxy.size.width * CGFloat(Statistics.clamp(row.value - Double(segment), 0, 1)))
                                 }
@@ -1065,8 +1066,8 @@ struct WorkoutDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             GlassLabel("Einordnung", color: Tone.good)
             Text(insight)
-                .font(AppPalette.font(13))
-                .foregroundStyle(Color(hex: "#D4D4DC"))
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -1081,10 +1082,10 @@ struct WorkoutDetailView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Zählt zum Wochenziel")
-                        .font(AppPalette.font(15, .semibold))
+                        .font(VelaFont.bodyM)
                         .foregroundStyle(Tone.text)
                     Text(countsTowardGoal ? "Wird auf dein Wochenziel angerechnet." : "Wird nicht mitgezählt.")
-                        .font(AppPalette.font(12.5))
+                        .font(VelaFont.labelRegular)
                         .foregroundStyle(Tone.muted)
                 }
                 Spacer()
@@ -1100,13 +1101,13 @@ struct WorkoutDetailView: View {
                 HStack {
                     GlassLabel("Intensität (RPE)")
                     Spacer()
-                    Text("\(rpe) / 10").font(AppPalette.font(14, .heavy)).foregroundStyle(Tone.text)
+                    Text("\(rpe) / 10").font(VelaFont.label).foregroundStyle(Tone.text)
                 }
             }
             if let note = session?.note, !note.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     GlassLabel("Notiz")
-                    Text(note).font(AppPalette.font(13)).foregroundStyle(Color(hex: "#D4D4DC"))
+                    Text(note).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textPrimary)
                 }
             }
 
@@ -1115,13 +1116,13 @@ struct WorkoutDetailView: View {
                     showingDeleteConfirm = true
                 } label: {
                     Text("Workout löschen")
-                        .font(AppPalette.font(15, .semibold))
-                        .foregroundStyle(AppPalette.accentRed)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.statusCritical)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .background(AppPalette.accentRed.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(VelaColor.statusCritical.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
         }
         .playfulCard(padding: 18)
@@ -1140,19 +1141,19 @@ struct WorkoutDetailView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "heart.text.square")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(coverage >= 0.9 ? Tone.good : Tone.coral)
                 VStack(alignment: .leading, spacing: 3) {
                     GlassLabel("Puls aus Google Health")
                     Text(coverage >= 0.9
                          ? "Vollständig für \(minutes) Min."
                          : "Puls für ca. \(Int((coverage * Double(minutes)).rounded())) von \(minutes) Min. – fehlende Werte werden automatisch nachgeladen, sobald Google Health sie hat.")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(Color(hex: "#D4D4DC"))
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let pulseRefreshNote {
                         Text(pulseRefreshNote)
-                            .font(AppPalette.font(12))
+                            .font(VelaFont.caption)
                             .foregroundStyle(Tone.muted)
                     }
                 }
@@ -1164,13 +1165,13 @@ struct WorkoutDetailView: View {
                     if refreshingPulse { ProgressView().tint(Tone.text) } else { Image(systemName: "arrow.clockwise") }
                     Text(refreshingPulse ? "Lade …" : "Puls neu laden")
                 }
-                .font(AppPalette.font(14, .bold))
+                .font(VelaFont.label)
                 .foregroundStyle(Tone.text)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(Color.white.opacity(0.08), in: Capsule())
+                .background(VelaColor.bgOverlay, in: Capsule())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .disabled(refreshingPulse)
         }
     }
@@ -1227,7 +1228,7 @@ private struct GlassLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(AppPalette.font(size, .bold))
+            .font(VelaFont.sized(size, .bold))
             .tracking(size * 0.13)
             .foregroundStyle(color)
             .lineLimit(1)
@@ -1240,7 +1241,7 @@ private struct CardTitle: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(AppPalette.font(15, .heavy))
+            .font(VelaFont.bodyM)
             .foregroundStyle(WorkoutDetailView.Tone.text)
     }
 }
@@ -1257,7 +1258,7 @@ private struct CenterStatBox: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(AppPalette.font(valueSize, .heavy))
+                .font(VelaFont.sized(valueSize, .heavy))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -1280,7 +1281,7 @@ private struct LeftStatBox: View {
         VStack(alignment: .leading, spacing: 5) {
             GlassLabel(label, size: 8.5)
             Text(value)
-                .font(AppPalette.font(17, .heavy))
+                .font(VelaFont.titleS)
                 .foregroundStyle(valueColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -1295,15 +1296,15 @@ private struct LeftStatBox: View {
 private extension View {
     func glassBox(radius: CGFloat) -> some View {
         background(Material.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
+            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(VelaColor.borderStrong, lineWidth: 1))
             .environment(\.colorScheme, .dark)
     }
 
     func glassPill() -> some View {
-        background(Color.white.opacity(0.08), in: Capsule())
+        background(VelaColor.bgOverlay, in: Capsule())
             .background(Material.ultraThinMaterial.opacity(0.6), in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
+            .overlay(Capsule().stroke(VelaColor.borderStrong, lineWidth: 1))
             .environment(\.colorScheme, .dark)
     }
 }
@@ -1411,7 +1412,7 @@ struct WorkoutHeartRateChart: View {
                         var line = Path()
                         line.move(to: CGPoint(x: 0, y: y(bound)))
                         line.addLine(to: CGPoint(x: size.width, y: y(bound)))
-                        context.stroke(line, with: .color(Color.white.opacity(0.1)), style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
+                        context.stroke(line, with: .color(VelaColor.borderDefault), style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
                     }
                     guard points.count >= 2 else { return }
                     let shading = GraphicsContext.Shading.linearGradient(gradient, startPoint: .zero, endPoint: CGPoint(x: 0, y: chartHeight))
@@ -1432,7 +1433,7 @@ struct WorkoutHeartRateChart: View {
 
                 ForEach(0..<5, id: \.self) { index in
                     Text("Z\(index + 1)")
-                        .font(AppPalette.font(9, .bold))
+                        .font(VelaFont.micro)
                         .foregroundStyle(zoneColors[index])
                         .position(x: width - 8, y: y(zoneBounds[index]) - 7)
                 }
@@ -1440,24 +1441,24 @@ struct WorkoutHeartRateChart: View {
                 if let scrub, let sample = nearestSample(to: interval.start.addingTimeInterval(interval.duration * scrub)) {
                     let point = CGPoint(x: x(sample.date, width: width), y: y(sample.bpm))
                     Rectangle()
-                        .fill(Color.white.opacity(0.3))
+                        .fill(VelaColor.textDisabled)
                         .frame(width: 1, height: chartHeight)
                         .position(x: point.x, y: chartHeight / 2)
                     Circle()
-                        .fill(AppPalette.textPrimary)
-                        .overlay(Circle().stroke(Color(hex: "#0A0A0D"), lineWidth: 2))
+                        .fill(VelaColor.textPrimary)
+                        .overlay(Circle().stroke(VelaColor.bgBase, lineWidth: 2))
                         .frame(width: 11, height: 11)
                         .position(point)
                 } else if let peak {
                     let point = CGPoint(x: x(peak.date, width: width), y: y(peak.bpm))
                     Circle()
-                        .fill(Color(hex: "#F59A8F"))
-                        .overlay(Circle().stroke(Color(hex: "#0A0A0D"), lineWidth: 2))
+                        .fill(VelaColor.stateLowText)
+                        .overlay(Circle().stroke(VelaColor.bgBase, lineWidth: 2))
                         .frame(width: 10, height: 10)
                         .position(point)
                     Text("\(Int(peak.bpm.rounded())) bpm")
-                        .font(AppPalette.font(10, .heavy))
-                        .foregroundStyle(Color(hex: "#F59A8F"))
+                        .font(VelaFont.micro)
+                        .foregroundStyle(VelaColor.stateLowText)
                         .fixedSize()
                         .position(x: Statistics.clamp(point.x, 28, width - 28), y: point.y - 14)
                 }
@@ -1484,7 +1485,7 @@ struct WorkoutHeartRateChart: View {
 
     private func zoneColor(for bpm: Double) -> Color {
         guard let zone = HeartRateZoneCalculator.zone(forPercentOfMax: bpm / max(maxHeartRate, 1)),
-              zoneColors.indices.contains(zone.rawValue - 1) else { return AppPalette.textPrimary }
+              zoneColors.indices.contains(zone.rawValue - 1) else { return VelaColor.textPrimary }
         return zoneColors[zone.rawValue - 1]
     }
 }

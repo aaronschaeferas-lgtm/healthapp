@@ -26,10 +26,10 @@ enum StressLevel: Int, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .calm: return AppPalette.recoveryNeutral
-        case .low: return AppPalette.lilac
-        case .medium: return AppPalette.gold
-        case .high: return AppPalette.accentRed
+        case .calm: return VelaColor.accentRecovery
+        case .low: return VelaColor.accentStrain
+        case .medium: return VelaColor.stateMid
+        case .high: return VelaColor.statusCritical
         }
     }
 }

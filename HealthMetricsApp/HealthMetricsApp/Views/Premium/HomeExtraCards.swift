@@ -22,15 +22,15 @@ struct HomeAgeCard: View {
         let values = self.values
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                PremiumLabel(text: "AyriAge", color: AppPalette.textSecondary, size: 11)
+                PremiumLabel(text: "AyriAge", color: VelaColor.textSecondary, size: 11)
                 Spacer()
                 Button(action: onOpen) {
                     HStack(spacing: 4) {
                         Text("Details")
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold))
                     }
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
@@ -46,8 +46,8 @@ struct HomeAgeCard: View {
         }
         .playfulCard(padding: 22)
         .overlay(
-            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                .strokeBorder(AppPalette.line, lineWidth: 1)
+            RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                .strokeBorder(VelaColor.borderSubtle, lineWidth: 1)
         )
     }
 
@@ -61,18 +61,18 @@ struct HomeAgeCard: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center, spacing: 16) {
                 Text(PremiumFormat.fix(result.bodyAge))
-                    .font(AppPalette.font(64, .ultraLight))
+                    .font(VelaFont.titleL)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(PremiumFormat.signed(delta, decimals: 1)) Jahre")
-                        .font(AppPalette.font(17, .bold))
-                        .foregroundStyle(younger ? AppPalette.fillSuccess : AppPalette.accentCoral)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(younger ? VelaColor.actionPrimary : VelaColor.accentStrain)
                     Text(younger ? "jünger als dein Kalenderalter" : "älter als dein Kalenderalter")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
@@ -82,46 +82,46 @@ struct HomeAgeCard: View {
                     ForEach(Array(strongest)) { factor in
                         HStack(spacing: 6) {
                             Image(systemName: Self.icon(factor.key))
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(factor.effect <= 0 ? AppPalette.accentCoral : AppPalette.textMuted)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(factor.effect <= 0 ? VelaColor.accentStrain : VelaColor.textTertiary)
                             Text("\(factor.label) \(PremiumFormat.signed(factor.effect, decimals: 1)) J.")
-                                .font(AppPalette.font(13, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textPrimary)
                         }
                         .padding(.horizontal, 12)
                         .frame(height: 34)
-                        .background(Color.white.opacity(0.06), in: Capsule())
+                        .background(VelaColor.bgOverlay, in: Capsule())
                     }
                 }
             }
             Text("Aktualisiert jeden Montag · zuletzt \(PremiumFormat.dayMonth(result.cutoff))")
-                .font(AppPalette.font(12))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textTertiary)
         }
     }
 
     private func empty(available: Int) -> some View {
         HStack(spacing: 14) {
             Image(systemName: "hourglass")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(.title3.weight(.medium))
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: 48, height: 48)
-                .background(AppPalette.textPrimary.opacity(0.1), in: Circle())
+                .background(VelaColor.textPrimary.opacity(0.1), in: Circle())
             VStack(alignment: .leading, spacing: 8) {
                 if birthDate == nil {
                     Text("Für dein AyriAge fehlt noch dein Geburtsdatum")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("Dein AyriAge berechnen wir, sobald 4 Wochen Daten vorliegen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: AppPalette.textPrimary, height: 5)
+                    SolidBar(fraction: Double(available) / Double(BodyAgeCalculator.minimumDays), color: VelaColor.textPrimary, height: 5)
                     Text("\(available) von \(BodyAgeCalculator.minimumDays) Tagen")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             }
         }
@@ -225,7 +225,7 @@ struct HomeDayCard: View {
     private var context: PlannerDayContext {
         PlannerDayContext(date: now, events: calendar.today, weather: weather.today, routines: planner.routines)
     }
-    private var color: Color { AppPalette.lilac }
+    private var color: Color { VelaColor.accentStrain }
 
     var body: some View {
         let context = self.context
@@ -238,9 +238,9 @@ struct HomeDayCard: View {
                 Button(action: onOpen) {
                     HStack(spacing: 4) {
                         Text("Planer")
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold))
                     }
-                    .font(AppPalette.font(14, .bold))
+                    .font(VelaFont.label)
                     .foregroundStyle(color)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -251,16 +251,16 @@ struct HomeDayCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(title(context))
-                    .font(AppPalette.font(21, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if !tasks.isEmpty {
                     Text("Top 3 · \(tasks.filter(\.done).count)/\(tasks.count)")
-                        .font(AppPalette.font(14, .bold))
+                        .font(VelaFont.label)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.age)
+                        .foregroundStyle(VelaColor.mood)
                         .fixedSize()
                 }
             }
@@ -269,14 +269,14 @@ struct HomeDayCard: View {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         if index > 0 {
-                            Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).padding(.leading, 58)
+                            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 58)
                         }
                         rowView(row)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
-                .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
             }
         }
         .playfulCard(padding: 22)
@@ -368,12 +368,12 @@ struct HomeDayCard: View {
             if let task = row.task {
                 Button { toggle(task) } label: {
                     ZStack {
-                        Circle().strokeBorder(Color.white.opacity(task.done ? 0 : 0.22), lineWidth: 1.5)
+                        Circle().strokeBorder((task.done ? Color.clear : VelaColor.borderStrong), lineWidth: 1.5)
                         if task.done {
                             Circle().fill(color)
                             Image(systemName: "checkmark")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(AppPalette.bgApp)
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(VelaColor.bgBase)
                         }
                     }
                     .frame(width: 28, height: 28)
@@ -384,7 +384,7 @@ struct HomeDayCard: View {
                 .accessibilityLabel(task.done ? "\(task.title) – erledigt" : "\(task.title) abhaken")
             } else {
                 Image(systemName: row.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(color)
                     .frame(width: 44, height: 44)
             }
@@ -392,17 +392,17 @@ struct HomeDayCard: View {
                 HStack(spacing: 6) {
                     if row.kind == .task {
                         Image(systemName: row.icon)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                     Text(row.title)
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                 }
                 Text(row.detail)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)

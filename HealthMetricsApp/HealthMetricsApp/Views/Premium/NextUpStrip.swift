@@ -173,14 +173,14 @@ struct NextUpState: Equatable {
 struct NextUpStrip: View {
     let state: NextUpState
     /// Farbe der Pause (nur im Pausen-Zustand).
-    var pauseColor: Color = AppPalette.accentBlue
+    var pauseColor: Color = VelaColor.accentRecovery
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Pulse: Aufforderungen (Tag planen/abschließen) in Teal, Los-Check als einzige Warnung rot.
-    private static let action = AppPalette.fillSuccess
-    private static let red = AppPalette.accentRed
+    private static let action = VelaColor.actionPrimary
+    private static let red = VelaColor.statusCritical
 
     var body: some View {
         Button {
@@ -196,7 +196,7 @@ struct NextUpStrip: View {
             .frame(maxWidth: .infinity)
             .contentShape(Capsule())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaPlainPressStyle())
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.key)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([state.label, state.title, state.subtitle, state.trailingTime.map { "Los um \($0)" }]
@@ -208,7 +208,7 @@ struct NextUpStrip: View {
         switch state.kind {
         case .losCheck: return Self.red
         case .planDay, .closeDay, .nothing: return Self.action
-        case .next, .afterClose: return AppPalette.textSecondary
+        case .next, .afterClose: return VelaColor.textSecondary
         case .pause: return pauseColor
         }
     }
@@ -219,21 +219,20 @@ struct NextUpStrip: View {
             VStack(alignment: .leading, spacing: 1) {
                 if let label = state.label {
                     Text(label)
-                        .font(AppPalette.headline(11, .bold))
-                        .pulseHeadline(11, tracking: 0.15)
+                        .font(VelaFont.caption)
                         .foregroundStyle(accent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
                 Text(state.title)
-                    .font(AppPalette.font(state.label == nil ? 15 : 14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.sized(state.label == nil ? 15 : 14.5, .bold))
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 if let subtitle = state.subtitle {
                     Text(subtitle)
-                        .font(AppPalette.font(12, .semibold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
             }
@@ -250,7 +249,7 @@ struct NextUpStrip: View {
 
     private var iconCircle: some View {
         Image(systemName: state.icon)
-            .font(.system(size: 17, weight: .semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(accent)
             .frame(width: 40, height: 40)
             .background(accent.opacity(iconFill), in: Circle())
@@ -268,7 +267,7 @@ struct NextUpStrip: View {
     private var trailing: some View {
         if let time = state.trailingTime {
             Text(time)
-                .font(AppPalette.number(22, .bold))
+                .font(VelaFont.titleM)
                 .monospacedDigit()
                 .foregroundStyle(Self.red)
         } else {
@@ -277,15 +276,15 @@ struct NextUpStrip: View {
                     TopRing(done: done, total: state.ringTotal)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(state.kind == .planDay || state.kind == .closeDay ? AppPalette.textPrimary : AppPalette.textMuted)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(state.kind == .planDay || state.kind == .closeDay ? VelaColor.textPrimary : VelaColor.textTertiary)
             }
         }
     }
 
     /// Surface 1 – fast deckend, die Leiste steht über scrollendem Inhalt.
     private var background: some View {
-        Capsule().fill(AppPalette.surface.opacity(0.97))
+        Capsule().fill(VelaColor.bgSurface.opacity(0.97))
     }
 
     private var border: Color {
@@ -293,7 +292,7 @@ struct NextUpStrip: View {
         case .planDay, .closeDay: return Self.action.opacity(0.45)
         case .losCheck: return Self.red.opacity(0.4)
         case .pause: return pauseColor.opacity(0.3)
-        default: return AppPalette.border
+        default: return VelaColor.borderDefault
         }
     }
 }
@@ -306,15 +305,15 @@ private struct TopRing: View {
     var body: some View {
         let fraction = total > 0 ? min(1, Double(done) / Double(total)) : 0
         ZStack {
-            Circle().stroke(Color.white.opacity(0.12), lineWidth: 3)
+            Circle().stroke(VelaColor.borderDefault, lineWidth: 3)
             Circle()
                 .trim(from: 0, to: fraction)
-                .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(VelaColor.actionPrimary, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(done)/\(total)")
-                .font(AppPalette.number(11, .bold))
+                .font(VelaFont.titleS)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
         }
         .frame(width: 30, height: 30)
     }

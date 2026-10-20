@@ -12,10 +12,10 @@ struct BudgetGaugeView: View {
 
     private var needleColor: Color {
         switch fraction {
-        case ..<0.6: return AppPalette.fillSuccess
-        case 0.6..<0.85: return AppPalette.gold
-        case 0.85...1: return AppPalette.accentCoral
-        default: return AppPalette.danger
+        case ..<0.6: return VelaColor.actionPrimary
+        case 0.6..<0.85: return VelaColor.stateMid
+        case 0.85...1: return VelaColor.accentStrain
+        default: return VelaColor.accentStrain
         }
     }
 
@@ -44,9 +44,9 @@ struct BudgetGaugeView: View {
 
                 // Grenzen bei 72°/27° entsprechen exakt 60 %/85 % über needleAngle = 180 - 180*fraction.
                 let bands: [(from: Double, to: Double, color: Color)] = [
-                    (180, 72, AppPalette.fillSuccess),
-                    (72, 27, AppPalette.gold),
-                    (27, 0, AppPalette.accentCoral),
+                    (180, 72, VelaColor.actionPrimary),
+                    (72, 27, VelaColor.stateMid),
+                    (27, 0, VelaColor.accentStrain),
                 ]
                 for band in bands {
                     context.stroke(arcPath(fromDeg: band.from, toDeg: band.to), with: .color(band.color), style: StrokeStyle(lineWidth: bandWidth, lineCap: .round))
@@ -59,12 +59,12 @@ struct BudgetGaugeView: View {
                 needlePath.addLine(to: needleEnd)
                 context.stroke(needlePath, with: .color(needleColor), style: StrokeStyle(lineWidth: 4, lineCap: .round))
 
-                context.fill(Path(ellipseIn: CGRect(x: center.x - 7, y: center.y - 7, width: 14, height: 14)), with: .color(AppPalette.textPrimary))
+                context.fill(Path(ellipseIn: CGRect(x: center.x - 7, y: center.y - 7, width: 14, height: 14)), with: .color(VelaColor.textPrimary))
             }
 
             Text("\(Int((fraction * 100).rounded())) % ausgegeben")
-                .font(AppPalette.body(11))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textTertiary)
         }
     }
 }
@@ -73,5 +73,5 @@ struct BudgetGaugeView: View {
     BudgetGaugeView(fraction: 0.62)
         .frame(width: 260, height: 130)
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }

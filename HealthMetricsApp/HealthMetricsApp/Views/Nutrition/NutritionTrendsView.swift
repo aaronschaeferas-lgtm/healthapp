@@ -84,9 +84,8 @@ struct NutritionTrendsView: View {
     private var header: some View {
         ZStack {
             Text("Ernährung · Trends")
-                .font(AppPalette.headline(19, .bold))
-                .pulseHeadline(19)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             HStack {
                 NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
                 Spacer()
@@ -102,18 +101,18 @@ struct NutritionTrendsView: View {
                     Feedback.play(.select)
                 } label: {
                     Text(option.title)
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(range == option ? AppPalette.textPrimary : AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(range == option ? VelaColor.textPrimary : VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 42)
-                        .background(range == option ? Color.white.opacity(0.1) : .clear, in: Capsule())
+                        .background(range == option ? VelaColor.bgOverlay : .clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(4)
-        .background(Color.white.opacity(0.04), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
     // MARK: Kalorien
@@ -124,23 +123,22 @@ struct NutritionTrendsView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Kalorien")
-                    .font(AppPalette.headline(19, .bold))
-                    .pulseHeadline(19)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 if let average {
-                    (Text("Ø ").foregroundColor(AppPalette.textSecondary)
-                     + Text(PremiumFormat.num(average)).foregroundColor(AppPalette.textPrimary).bold()
-                     + Text(" kcal").foregroundColor(AppPalette.textSecondary))
-                        .font(AppPalette.font(15))
+                    (Text("Ø ").foregroundColor(VelaColor.textSecondary)
+                     + Text(PremiumFormat.num(average)).foregroundColor(VelaColor.textPrimary).bold()
+                     + Text(" kcal").foregroundColor(VelaColor.textSecondary))
+                        .font(VelaFont.bodyM)
                         .monospacedDigit()
                 }
             }
             barChart(days, goal: goal)
                 .frame(height: 190)
             Text(rangeSentence(complete))
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .nutritionCard(padding: 20)
@@ -171,12 +169,12 @@ struct NutritionTrendsView: View {
                     path.move(to: CGPoint(x: 0, y: goalY))
                     path.addLine(to: CGPoint(x: proxy.size.width, y: goalY))
                 }
-                .stroke(Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.2, dash: [5, 5]))
+                .stroke(VelaColor.textTertiary, style: StrokeStyle(lineWidth: 1.2, dash: [5, 5]))
                 Text("Ziel \(PremiumFormat.num(goal))")
-                    .font(AppPalette.font(12, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .padding(.horizontal, 4)
-                    .background(Color(hex: "#15161B").opacity(0.8))
+                    .background(VelaColor.bgSurface.opacity(0.8))
                     .position(x: proxy.size.width - 42, y: max(8, goalY - 12))
 
                 axisLabels(days, barWidth: barWidth, gap: gap)
@@ -188,8 +186,8 @@ struct NutritionTrendsView: View {
     }
 
     private func color(_ day: Day) -> Color {
-        if day.isToday { return Color(hex: "#7A5A45") }
-        return day.over ? Color(hex: "#E86E6E") : Color(hex: "#E7A57A")
+        if day.isToday { return VelaColor.stateLowTint }
+        return day.over ? VelaColor.statusCritical : VelaColor.accentStrain
     }
 
     private func axisLabels(_ days: [Day], barWidth: CGFloat, gap: CGFloat) -> some View {
@@ -198,8 +196,8 @@ struct NutritionTrendsView: View {
             ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
                 if index % step == (days.count - 1) % step || days.count <= 7 {
                     Text(days.count <= 7 ? PremiumFormat.weekdayShort(day.date) : PremiumFormat.dayMonth(day.date))
-                        .font(AppPalette.font(12, day.isToday ? .heavy : .bold))
-                        .foregroundStyle(day.isToday ? AppPalette.textPrimary : AppPalette.textSecondary)
+                        .font(VelaFont.sized(12, day.isToday ? .heavy : .bold))
+                        .foregroundStyle(day.isToday ? VelaColor.textPrimary : VelaColor.textSecondary)
                         .fixedSize()
                         .frame(width: max(barWidth, 40))
                         .position(x: CGFloat(index) * (barWidth + gap) + barWidth / 2, y: 8)
@@ -239,22 +237,22 @@ struct NutritionTrendsView: View {
             tile(
                 "Ø Protein", value: empty ? "–" : "\(PremiumFormat.num(protein)) g",
                 caption: "Ziel \(PremiumFormat.num(target.protein)) · \(proteinHits)/\(complete.count) Tage erreicht",
-                color: empty ? AppPalette.textSecondary : (protein >= target.protein * 0.9 ? NutritionPalette.protein : NutritionPalette.estimate)
+                color: empty ? VelaColor.textSecondary : (protein >= target.protein * 0.9 ? NutritionPalette.protein : NutritionPalette.estimate)
             )
             tile(
                 "Ø Ballaststoffe", value: empty ? "–" : "\(PremiumFormat.num(fiber)) g",
                 caption: "Ziel \(PremiumFormat.num(target.fiber)) g" + (empty ? "" : (fiber < target.fiber * 0.7 ? " · zu wenig" : (fiber < target.fiber * 0.9 ? " · knapp" : " · gut"))),
-                color: empty ? AppPalette.textSecondary : (fiber < target.fiber * 0.7 ? NutritionPalette.over : (fiber < target.fiber * 0.9 ? NutritionPalette.estimate : NutritionPalette.protein))
+                color: empty ? VelaColor.textSecondary : (fiber < target.fiber * 0.7 ? NutritionPalette.over : (fiber < target.fiber * 0.9 ? NutritionPalette.estimate : NutritionPalette.protein))
             )
             tile(
                 "Ø Zucker", value: empty ? "–" : "\(PremiumFormat.num(sugar)) g",
                 caption: sugar <= target.sugarMax ? "unter \(PremiumFormat.num(target.sugarMax)) g – gut" : "unter \(PremiumFormat.num(target.sugarMax)) g wäre ideal",
-                color: empty ? AppPalette.textSecondary : (sugar <= target.sugarMax ? NutritionPalette.protein : (sugar <= target.sugarMax * 1.3 ? NutritionPalette.estimate : NutritionPalette.over))
+                color: empty ? VelaColor.textSecondary : (sugar <= target.sugarMax ? NutritionPalette.protein : (sugar <= target.sugarMax * 1.3 ? NutritionPalette.estimate : NutritionPalette.over))
             )
             tile(
                 "Ø Salz", value: empty ? "–" : "\(NutritionFormat.grams(salt)) g",
                 caption: "höchstens \(PremiumFormat.num(target.salt)) g",
-                color: empty ? AppPalette.textSecondary : (salt <= target.salt ? NutritionPalette.protein : (salt <= target.salt * 1.3 ? NutritionPalette.estimate : NutritionPalette.over))
+                color: empty ? VelaColor.textSecondary : (salt <= target.salt ? NutritionPalette.protein : (salt <= target.salt * 1.3 ? NutritionPalette.estimate : NutritionPalette.over))
             )
         }
     }
@@ -263,12 +261,12 @@ struct NutritionTrendsView: View {
         VStack(alignment: .leading, spacing: 6) {
             PremiumLabel(text: title, size: 10)
             Text(value)
-                .font(AppPalette.number(26, .bold))
+                .font(VelaFont.titleM)
                 .foregroundStyle(color)
                 .monospacedDigit()
             Text(caption)
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -285,9 +283,8 @@ struct NutritionTrendsView: View {
         let planned = Self.shares(protein: target.protein, carbs: target.carbs, fat: target.fat)
         return VStack(alignment: .leading, spacing: 14) {
             Text("Makro-Verteilung")
-                .font(AppPalette.headline(19, .bold))
-                .pulseHeadline(19)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             VStack(spacing: 6) {
                 shareBar(complete.isEmpty ? planned : actual, height: 10, opacity: complete.isEmpty ? 0.3 : 1)
                 shareBar(planned, height: 5, opacity: 0.4)
@@ -300,8 +297,8 @@ struct NutritionTrendsView: View {
                 legend(complete.isEmpty ? nil : actual.2, "Fett", NutritionPalette.fat)
             }
             Text("Oben: tatsächlich · unten blass: dein Ziel")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
         }
         .nutritionCard(padding: 20)
     }
@@ -327,8 +324,8 @@ struct NutritionTrendsView: View {
 
     private func legend(_ share: Double?, _ title: String, _ color: Color) -> some View {
         (Text(share.map { "\(Int(($0 * 100).rounded())) %" } ?? "– %").foregroundColor(color).bold()
-         + Text(" \(title)").foregroundColor(AppPalette.textSecondary))
-            .font(AppPalette.font(13.5))
+         + Text(" \(title)").foregroundColor(VelaColor.textSecondary))
+            .font(VelaFont.labelRegular)
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -347,23 +344,22 @@ struct NutritionTrendsView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Dein echter Verbrauch")
-                    .font(AppPalette.headline(19, .bold))
-                    .pulseHeadline(19)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Label("AyriAI", systemImage: "sparkles")
-                    .font(AppPalette.font(13.5, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.actionPrimary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(value.map { PremiumFormat.num(($0 / 10).rounded() * 10) } ?? "–")
-                    .font(AppPalette.font(48, .light))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
                 if let plan = goals.plan {
                     Text("kcal / Tag · berechnet waren \(PremiumFormat.num(plan.computedExpenditure))")
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -373,20 +369,20 @@ struct NutritionTrendsView: View {
                 HStack {
                     if let past = WeightTrend.value(points, at: twoWeeksAgo) {
                         Text("vor 14 Tagen · \(PremiumFormat.fix(past)) kg")
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .foregroundStyle(VelaColor.textSecondary)
                     }
                     Spacer()
                     if let now = points.last?.trend {
-                        (Text("Trend heute · ").foregroundColor(AppPalette.textSecondary)
+                        (Text("Trend heute · ").foregroundColor(VelaColor.textSecondary)
                          + Text("\(PremiumFormat.fix(now)) kg").foregroundColor(NutritionPalette.protein).bold())
                     }
                 }
-                .font(AppPalette.font(13))
+                .font(VelaFont.labelRegular)
                 .monospacedDigit()
             }
             Text(PremiumFormat.markdown(expenditureSentence(estimate, value: value)))
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -420,7 +416,7 @@ struct NutritionTrendsView: View {
                 ForEach(Array(points.enumerated()), id: \.offset) { _, point in
                     if let actual = point.actual {
                         Circle()
-                            .fill(Color.white.opacity(0.35))
+                            .fill(VelaColor.textDisabled)
                             .frame(width: 5, height: 5)
                             .position(x: x(point.date), y: y(actual))
                     }
@@ -453,32 +449,31 @@ struct NutritionTrendsView: View {
         let top = sums.values.sorted { $0.kcal > $1.kcal }.prefix(5)
         return VStack(alignment: .leading, spacing: 14) {
             Text("Größte Kalorienquellen")
-                .font(AppPalette.headline(19, .bold))
-                .pulseHeadline(19)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             if top.isEmpty {
                 Text("Noch keine Einträge in diesem Zeitraum.")
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             ForEach(Array(top.enumerated()), id: \.offset) { index, item in
                 HStack(spacing: 14) {
                     Text("\(index + 1)")
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: 16)
                     Text(item.name)
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(2)
                     Spacer(minLength: 8)
                     Text("\(PremiumFormat.num(item.kcal)) kcal")
-                        .font(AppPalette.font(14.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .monospacedDigit()
                     Text("\(Int((item.kcal / max(total, 1) * 100).rounded())) %")
-                        .font(AppPalette.font(13.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .monospacedDigit()
                         .frame(width: 40, alignment: .trailing)
                 }

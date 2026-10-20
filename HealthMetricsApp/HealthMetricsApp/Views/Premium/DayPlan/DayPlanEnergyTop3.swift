@@ -100,7 +100,7 @@ struct DayPlanEnergyStep: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(connecting)
@@ -130,9 +130,9 @@ struct DayPlanEnergyStep: View {
             }
             Spacer(minLength: 6)
             if let tight = row.tight {
-                pill(tight, color: AppPalette.age, background: AppPalette.age.opacity(0.14))
+                pill(tight, color: VelaColor.mood, background: VelaColor.mood.opacity(0.14))
             } else if let leave = row.leave {
-                pill(leave, color: VelaColor.textSecondary, background: Color.white.opacity(0.06))
+                pill(leave, color: VelaColor.textSecondary, background: VelaColor.bgOverlay)
             }
         }
         .frame(minHeight: 46)
@@ -187,7 +187,7 @@ enum DayPlanColors {
     static func event(_ kind: PlannerEvent.Kind, title: String) -> Color {
         if kind == .training { return VelaColor.accentRecovery }
         let lower = title.lowercased()
-        if lower.contains("essen") || lower.contains("dinner") || lower.contains("lunch") { return AppPalette.age }
+        if lower.contains("essen") || lower.contains("dinner") || lower.contains("lunch") { return VelaColor.mood }
         return VelaColor.accentRecovery
     }
 
@@ -447,7 +447,7 @@ struct DayPlanTop3Step: View {
             VelaColor.bgSurface,
             in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         .overlay(alignment: .topTrailing) {
             if isTop { stamp("Top 3", color: VelaColor.accentRecovery, angle: -8).opacity(Double(max(0, drag.width / Self.threshold))) }
         }
@@ -552,8 +552,8 @@ struct DayPlanTop3Step: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 168)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 
     private func addOwn() {
@@ -601,8 +601,8 @@ struct DayPlanTop3Step: View {
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 52)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     .contentShape(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -626,12 +626,12 @@ struct DayPlanTop3Step: View {
             let reminders = model.count(.reminder)
             if yesterday > 0 { chip("moon", VelaColor.accentRecovery, "Gestern · \(yesterday)") }
             if brain > 0 { chip("brain", VelaColor.accentRecovery, "Kopf leeren · \(brain)") }
-            if reminders > 0 { chip("alarm", AppPalette.age, "Erinnert · \(reminders)") }
+            if reminders > 0 { chip("alarm", VelaColor.mood, "Erinnert · \(reminders)") }
             if model.reminderAccess == .unknown {
                 Button {
                     Task { await model.connectReminders() }
                 } label: {
-                    chip("plus", AppPalette.age, "Erinnerungen einbeziehen", dashed: true)
+                    chip("plus", VelaColor.mood, "Erinnerungen einbeziehen", dashed: true)
                 }
                 .buttonStyle(VelaPlainPressStyle())
             }
@@ -650,8 +650,8 @@ struct DayPlanTop3Step: View {
         }
         .padding(.horizontal, 13)
         .frame(height: 36)
-        .background(Color.white.opacity(0.05), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(dashed ? 0.18 : 0.08), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder((dashed ? VelaColor.borderStrong : VelaColor.borderDefault), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
     }
 
     // MARK: Später mit Datum

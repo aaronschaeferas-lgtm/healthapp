@@ -18,7 +18,7 @@ struct DetectedWorkoutSheet: View {
     @State private var dragTick = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let green = AppPalette.fillSuccess
+    private static let green = VelaColor.actionPrimary
     private static let kinds: [WorkoutType] = [.kraft, .laufen, .rad, .hiit, .gehen, .sonst]
 
     private var total: TimeInterval { max(candidate.end.timeIntervalSince(candidate.start), 60) }
@@ -37,7 +37,7 @@ struct DetectedWorkoutSheet: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScreenGlow(colors: (Self.green.opacity(0.14), AppPalette.accentBlue.opacity(0.05)))
+            ScreenGlow(colors: (Self.green.opacity(0.14), VelaColor.accentRecovery.opacity(0.05)))
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
@@ -66,8 +66,8 @@ struct DetectedWorkoutSheet: View {
     private var header: some View {
         ZStack {
             Text("Training übernehmen")
-                .font(AppPalette.font(19, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             HStack {
                 NutritionHeaderButton(icon: "xmark", label: "Schließen", action: onClose)
                 Spacer()
@@ -81,7 +81,7 @@ struct DetectedWorkoutSheet: View {
                 PremiumLabel(text: "Art")
                 Spacer()
                 Text("Vorschlag: \(candidate.type.shortLabel) · \(Int((candidate.typeConfidence * 100).rounded())) %")
-                    .font(AppPalette.font(13.5, .semibold))
+                    .font(VelaFont.label)
                     .foregroundStyle(Self.green)
             }
             HStack(spacing: 6) {
@@ -93,20 +93,20 @@ struct DetectedWorkoutSheet: View {
                     } label: {
                         VStack(spacing: 6) {
                             Image(systemName: kind.systemImage)
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(.body.weight(.semibold))
                             Text(kind == .sonst ? "Sonst." : (kind == .rad ? "Rad" : kind.shortLabel))
-                                .font(AppPalette.font(12, .bold))
+                                .font(VelaFont.caption)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                         }
-                        .foregroundStyle(selected ? Self.green : AppPalette.textSecondary)
+                        .foregroundStyle(selected ? Self.green : VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: 70)
-                        .background(selected ? Self.green.opacity(0.12) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                            .strokeBorder(selected ? Self.green.opacity(0.7) : Color.white.opacity(0.07), lineWidth: selected ? 1.5 : 1))
+                        .background(selected ? Self.green.opacity(0.12) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                            .strokeBorder(selected ? Self.green.opacity(0.7) : VelaColor.bgOverlay, lineWidth: selected ? 1.5 : 1))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
@@ -119,12 +119,12 @@ struct DetectedWorkoutSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Zeitraum")
-                    .font(AppPalette.font(19, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Text("\(minutes) Min.")
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
@@ -132,44 +132,44 @@ struct DetectedWorkoutSheet: View {
                 let width = proxy.size.width
                 let height = proxy.size.height
                 ZStack(alignment: .topLeading) {
-                    Color.white.opacity(0.03)
+                    VelaColor.bgRaised
                     if candidate.heartRate.count >= 3 {
                         DetectedPulseCurve(points: candidate.heartRate, start: candidate.start, end: candidate.end)
                             .padding(.vertical, 18)
                     } else {
                         Text(candidate.signals.joined(separator: " · "))
-                            .font(AppPalette.font(13))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textTertiary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     // Abgedunkelt außerhalb der Auswahl.
-                    Rectangle().fill(Color.black.opacity(0.55))
+                    Rectangle().fill(VelaColor.scrim)
                         .frame(width: width * startFraction)
-                    Rectangle().fill(Color.black.opacity(0.55))
+                    Rectangle().fill(VelaColor.scrim)
                         .frame(width: width * (1 - endFraction))
                         .offset(x: width * endFraction)
-                    RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+                    RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
                         .strokeBorder(Self.green, lineWidth: 2.5)
                         .frame(width: max(24, width * (endFraction - startFraction)), height: height)
                         .offset(x: width * startFraction)
                     handle(width: width, height: height, isStart: true)
                     handle(width: width, height: height, isStart: false)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                 .coordinateSpace(name: "trim")
             }
             .frame(height: 170)
             HStack(spacing: 6) {
-                (Text("Start ").foregroundColor(AppPalette.textPrimary) + Text(PremiumFormat.time(start)).foregroundColor(AppPalette.textPrimary).bold())
+                (Text("Start ").foregroundColor(VelaColor.textPrimary) + Text(PremiumFormat.time(start)).foregroundColor(VelaColor.textPrimary).bold())
                 Spacer(minLength: 4)
                 Text("Griffe ziehen zum Kürzen")
-                    .foregroundStyle(AppPalette.textMuted)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
-                (Text("Ende ").foregroundColor(AppPalette.textPrimary) + Text(PremiumFormat.time(end)).foregroundColor(AppPalette.textPrimary).bold())
+                (Text("Ende ").foregroundColor(VelaColor.textPrimary) + Text(PremiumFormat.time(end)).foregroundColor(VelaColor.textPrimary).bold())
             }
-            .font(AppPalette.font(13.5))
+            .font(VelaFont.labelRegular)
             .monospacedDigit()
         }
         .nutritionCard(padding: 18)
@@ -241,7 +241,7 @@ struct DetectedWorkoutSheet: View {
             PremiumLabel(text: "Vorhandene Daten")
             VStack(spacing: 0) {
                 dataRow(
-                    "heart", AppPalette.accentRed, "Puls",
+                    "heart", VelaColor.statusCritical, "Puls",
                     avg.map { "Ø \($0) · max \(values.max() ?? $0) · Zonen" } ?? "keine Pulsdaten in diesem Zeitraum",
                     ok: avg != nil
                 )
@@ -252,42 +252,42 @@ struct DetectedWorkoutSheet: View {
                     ok: true
                 )
                 divider
-                dataRow("mappin.and.ellipse", AppPalette.accentBlue, "Ort", candidate.placeName ?? "kein Trainingsort", ok: candidate.placeName != nil)
+                dataRow("mappin.and.ellipse", VelaColor.accentRecovery, "Ort", candidate.placeName ?? "kein Trainingsort", ok: candidate.placeName != nil)
                 divider
                 if type == .kraft || type == .hiit {
-                    dataRow("waveform.path.ecg", AppPalette.textSecondary, "Distanz & GPS", "bei \(type.shortLabel) nicht nötig", ok: nil)
+                    dataRow("waveform.path.ecg", VelaColor.textSecondary, "Distanz & GPS", "bei \(type.shortLabel) nicht nötig", ok: nil)
                 } else if let distance, distance > 100 {
-                    dataRow("waveform.path.ecg", AppPalette.textSecondary, "Distanz & GPS", "ca. \(PremiumFormat.fix(distance / 1000, 2)) km aus dem Schrittzähler (geschätzt)", ok: true)
+                    dataRow("waveform.path.ecg", VelaColor.textSecondary, "Distanz & GPS", "ca. \(PremiumFormat.fix(distance / 1000, 2)) km aus dem Schrittzähler (geschätzt)", ok: true)
                 } else {
-                    dataRow("waveform.path.ecg", AppPalette.textSecondary, "Distanz & GPS", "keine Distanz – im Abschluss eintragbar", ok: nil)
+                    dataRow("waveform.path.ecg", VelaColor.textSecondary, "Distanz & GPS", "keine Distanz – im Abschluss eintragbar", ok: nil)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         }
     }
 
     private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 56)
+        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 56)
     }
 
     private func dataRow(_ icon: String, _ color: Color, _ title: String, _ detail: String, ok: Bool?) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(color)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(AppPalette.font(16, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                 Text(detail)
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             Image(systemName: ok == true ? "checkmark" : "minus")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(ok == true ? Self.green : AppPalette.textMuted)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(ok == true ? Self.green : VelaColor.textTertiary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -300,21 +300,21 @@ struct DetectedWorkoutSheet: View {
             HStack {
                 PremiumLabel(text: "Übungen")
                 Spacer()
-                Text("optional").font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textMuted)
+                Text("optional").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textTertiary)
             }
             HStack(spacing: 14) {
                 Image(systemName: "dumbbell.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(Self.green)
                     .frame(width: 44, height: 44)
-                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vorlage „\(template.name)“ übernehmen")
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text("\(template.exerciseNames.count) Übungen mit den Werten vom letzten Mal – danach anpassbar")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
@@ -323,12 +323,12 @@ struct DetectedWorkoutSheet: View {
                     .tint(Self.green)
             }
             .padding(16)
-            .background(Self.green.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
+            .background(Self.green.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
             if !useTemplate {
                 Text("Ohne Vorlage zählt die Einheit fürs Wochenziel, aber nicht für den Kraftverlauf.")
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
         }
     }
@@ -339,22 +339,22 @@ struct DetectedWorkoutSheet: View {
         VStack(spacing: 8) {
             Button(action: proceed) {
                 Text("Weiter zum Abschluss")
-                    .font(AppPalette.font(17, .heavy))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.bgBase)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(Color.white.opacity(0.95), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .background(VelaColor.textPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             Text("Danach wie gewohnt: Intensität, Notiz, Wochenziel")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
         }
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(
-            LinearGradient(colors: [AppPalette.bgApp.opacity(0), AppPalette.bgApp], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [VelaColor.bgBase.opacity(0), VelaColor.bgBase], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         )
     }

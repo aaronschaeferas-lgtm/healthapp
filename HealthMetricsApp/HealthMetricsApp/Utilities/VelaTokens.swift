@@ -127,6 +127,15 @@ enum VelaColor {
     static let sleepAwake = P.stone400
 
     /// Zustand eines 0–100-Scores
+    /// Stimmung/Anspannung (Check-in, Abend) – eigener Name, Wert wie `stateMid`.
+    static let mood = P.stone400
+
+    /// Zustandsfarbe zum optionalen Score; ohne Wert Tide.
+    static func score(_ score: Double?) -> Color {
+        guard let score else { return accentRecovery }
+        return state(for: score)
+    }
+
     static func state(for score: Double) -> Color {
         score >= 67 ? stateHigh : (score >= 34 ? stateMid : stateLow)
     }
@@ -169,6 +178,38 @@ enum VelaFont {
         case 30..<60: return -0.03 * size
         case 20..<30: return -0.02 * size
         default: return 0
+        }
+    }
+
+    // Größen, die sich aus dem Layout ergeben (Ringe, Live Activity, Avatare): fest, ohne Dynamic Type.
+    // Für alles mit fester Stufe gelten die Text-Stile oben.
+
+    /// Wörter in Geist; ab 34 pt als Kennzahl (`number`).
+    static func sized(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        if size >= 34 { return number(size, weight) }
+        return .custom(geistName(for: weight), fixedSize: size)
+    }
+
+    /// Zahlen in Geist: groß leicht (200–300), klein in der gewünschten Stärke.
+    static func number(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        if size >= 60 { return .custom(VelaFontName.ultraLight, fixedSize: size) }
+        if size >= 28 { return .custom(VelaFontName.light, fixedSize: size) }
+        return .custom(geistName(for: weight), fixedSize: size)
+    }
+
+    /// SF Symbol in einer aus dem Layout abgeleiteten Größe.
+    static func symbol(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .system(size: size, weight: weight)
+    }
+
+    /// Geist reicht bis SemiBold (600): kräftigere Schnitte werden zu SemiBold.
+    private static func geistName(for weight: Font.Weight) -> String {
+        switch weight {
+        case .ultraLight, .thin: return VelaFontName.ultraLight
+        case .light: return VelaFontName.light
+        case .medium: return VelaFontName.medium
+        case .semibold, .bold, .heavy, .black: return VelaFontName.semiBold
+        default: return VelaFontName.regular
         }
     }
 }

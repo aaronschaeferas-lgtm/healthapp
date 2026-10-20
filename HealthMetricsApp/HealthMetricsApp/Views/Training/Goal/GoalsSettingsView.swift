@@ -84,8 +84,8 @@ struct GoalsSettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         }
     }
 
@@ -120,7 +120,7 @@ struct GoalsSettingsView: View {
 
     private func archivedRow(_ goal: TrainingGoal) -> some View {
         let result = goal.result
-        let color = result?.achieved == true ? VelaColor.stateLowText : (result != nil ? Color(hex: "#C9CED6") : VelaColor.textTertiary)
+        let color = result?.achieved == true ? VelaColor.stateLowText : (result != nil ? VelaColor.textSecondary : VelaColor.textTertiary)
         return HStack(spacing: 14) {
             icon(result == nil ? "flag.slash" : "trophy.fill", color)
             VStack(alignment: .leading, spacing: 2) {

@@ -415,7 +415,7 @@ struct PlannerReviewCard: View {
                 }
                 FlowLayout(spacing: VelaSpace.s2, lineSpacing: VelaSpace.s2) {
                     ForEach(DayReviewFlowView.tagOptions, id: \.self) { tag in
-                        IntroChip(title: tag, selected: (state.tags ?? []).contains(tag), color: AppPalette.age) {
+                        IntroChip(title: tag, selected: (state.tags ?? []).contains(tag), color: VelaColor.mood) {
                             planner.update(day) { state in
                                 let next = IntroSelection.toggled(state.tags ?? [], tag)
                                 state.tags = next.isEmpty ? nil : next
@@ -442,7 +442,7 @@ struct PlannerReviewCard: View {
         } label: {
             VStack(spacing: VelaSpace.s2) {
                 Circle()
-                    .fill(isSelected ? AppPalette.age : VelaColor.dataNeutral)
+                    .fill(isSelected ? VelaColor.mood : VelaColor.dataNeutral)
                     .frame(width: dot, height: dot)
                     .frame(height: 30)
                 Text(Self.moodWords[mood - 1])

@@ -53,7 +53,7 @@ struct WeekPlanPlanStep: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 14) {
-                    legend(color: Color.white.opacity(0.2), text: "Termine")
+                    legend(color: VelaColor.bgPressed, text: "Termine")
                     legend(color: VelaColor.accentRecovery, text: "Training")
                 }
                 HStack(spacing: 12) {
@@ -137,7 +137,7 @@ struct WeekPlanPlanStep: View {
             }
             .padding(.vertical, 6)
             .frame(minHeight: 66)
-            Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgRaised).frame(height: 1)
         }
     }
 
@@ -198,13 +198,13 @@ private struct WeekPlanTimeline: View {
         GeometryReader { proxy in
             let width = proxy.size.width
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.04))
+                RoundedRectangle(cornerRadius: 4).fill(VelaColor.bgRaised)
                 ForEach(Array((busy?.slots ?? []).enumerated()), id: \.offset) { _, slot in
                     let x = position(slot.start) * width
                     let w = max(3, (position(slot.end) - position(slot.start)) * width)
                     let p = TourMotion.ease(t, delay: busyDelay, duration: 0.6)
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.16))
+                        .fill(VelaColor.bgPressed)
                         .frame(width: w)
                         .scaleEffect(x: max(0.001, p), y: 1, anchor: .leading)
                         .opacity(p)
@@ -237,7 +237,6 @@ private struct WeekPlanTimeline: View {
             .frame(width: w, height: 14)
             .scaleEffect(0.4 + 0.6 * e)
             .offset(x: x, y: -26 * (1 - e))
-            .blur(radius: blur)
             .opacity(raw <= 0 ? 0 : opacity)
     }
 }
@@ -368,7 +367,7 @@ struct WeekPlanWhyStep: View {
                     }
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.06))
+                            Capsule().fill(VelaColor.bgOverlay)
                             Capsule()
                                 .fill(color)
                                 .frame(width: proxy.size.width * CGFloat(row.fraction) * CGFloat(p))
@@ -406,7 +405,7 @@ struct WeekPlanWhyStep: View {
         if ["hart", "hintereinander", "erholung", "abstand", "48"].contains(where: { text.contains($0) }) { return ("bolt", VelaColor.accentStrain) }
         if ["schritt", "spazier"].contains(where: { text.contains($0) }) { return ("figure.walk", VelaColor.accentRecovery) }
         if ["gewicht", "kg", "muskel"].contains(where: { text.contains($0) }) { return ("scalemass", VelaColor.accentRecovery) }
-        if ["termin", "kalender", "frei", "abend", "puffer"].contains(where: { text.contains($0) }) { return ("calendar", AppPalette.age) }
+        if ["termin", "kalender", "frei", "abend", "puffer"].contains(where: { text.contains($0) }) { return ("calendar", VelaColor.mood) }
         return ("sparkle", VelaColor.accentRecovery)
     }
 }
@@ -458,12 +457,12 @@ struct WeekPlanAdjustStep: View {
         let sessions = plan.activeSessions
         return VStack(spacing: 0) {
             ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                if index > 0 { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+                if index > 0 { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
                 sessionRow(session)
             }
         }
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
     private func sessionRow(_ session: WeekPlan.Session) -> some View {
@@ -500,7 +499,7 @@ struct WeekPlanAdjustStep: View {
                         .foregroundStyle(VelaColor.textSecondary)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
-                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         .buttonStyle(VelaPlainPressStyle())
                     Image(systemName: "line.3.horizontal")
                         .font(.footnote)
@@ -559,8 +558,8 @@ struct WeekPlanAdjustStep: View {
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 38)
-                        .background(Color.white.opacity(0.05), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                        .background(VelaColor.bgRaised, in: Capsule())
+                        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                     }
                     .buttonStyle(VelaPlainPressStyle())
                     .disabled(model.pendingWish != nil)
@@ -575,13 +574,13 @@ struct WeekPlanAdjustStep: View {
         let calendarText = "\(plan.activeSessions.count) Termine" + (walks > 0 ? " + \(walks) \(walks == 1 ? "Spaziergang" : "Spaziergänge")" : "")
         return VStack(spacing: 0) {
             toggleRow("In Kalender eintragen", calendarText, isOn: $model.writesCalendar)
-            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
             toggleRow("Erinnerung 30 Min. vorher", "mit Vorlage zum direkten Starten", isOn: $model.reminds)
-            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
             toggleRow("Planer & Los-Check vorbereiten", "Sporttasche an Trainingstagen", isOn: $model.preparesPlanner)
         }
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
     private func toggleRow(_ title: String, _ subtitle: String, isOn: Binding<Bool>) -> some View {
@@ -650,7 +649,7 @@ private struct WeekPlanSessionEditor: View {
                                 }
                                 .foregroundStyle(selected ? VelaColor.bgBase : VelaColor.textPrimary)
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(selected ? VelaColor.textPrimary : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                                .background(selected ? VelaColor.textPrimary : VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }

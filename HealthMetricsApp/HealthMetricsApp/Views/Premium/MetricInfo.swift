@@ -258,10 +258,10 @@ struct InfoButton: View {
     var body: some View {
         Button { showing = true } label: {
             Image(systemName: "info.circle")
-                .font(.system(size: size * 0.5, weight: .semibold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.symbol(size * 0.5, .semibold))
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(width: size, height: size)
-                .background(Color.white.opacity(0.05), in: Circle())
+                .background(VelaColor.bgRaised, in: Circle())
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -288,12 +288,11 @@ struct MetricInfoSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     PremiumLabel(text: "So entsteht der Wert")
                     Text(info.title)
-                        .font(AppPalette.headline(22, .bold))
-                        .pulseHeadline(22)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(info.summary)
-                        .font(AppPalette.font(15))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -303,15 +302,15 @@ struct MetricInfoSheet: View {
                         PremiumLabel(text: "Deine Werte")
                         VStack(spacing: 0) {
                             ForEach(Array(values.enumerated()), id: \.element.id) { index, value in
-                                if index > 0 { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+                                if index > 0 { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
                                 HStack {
                                     Text(value.label)
-                                        .font(AppPalette.font(14))
-                                        .foregroundStyle(AppPalette.textSecondary)
+                                        .font(VelaFont.labelRegular)
+                                        .foregroundStyle(VelaColor.textSecondary)
                                     Spacer(minLength: 8)
                                     Text(value.value)
-                                        .font(AppPalette.font(14.5, .bold))
-                                        .foregroundStyle(AppPalette.textPrimary)
+                                        .font(VelaFont.bodyM)
+                                        .foregroundStyle(VelaColor.textPrimary)
                                         .monospacedDigit()
                                         .multilineTextAlignment(.trailing)
                                 }
@@ -319,8 +318,8 @@ struct MetricInfoSheet: View {
                             }
                         }
                         .padding(.horizontal, 14)
-                        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
                     }
                 }
 
@@ -334,10 +333,10 @@ struct MetricInfoSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in
                                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Circle().fill(AppPalette.textMuted).frame(width: 4, height: 4)
+                                    Circle().fill(VelaColor.textTertiary).frame(width: 4, height: 4)
                                     Text(line)
-                                        .font(AppPalette.font(14))
-                                        .foregroundStyle(AppPalette.textPrimary)
+                                        .font(VelaFont.labelRegular)
+                                        .foregroundStyle(VelaColor.textPrimary)
                                         .lineSpacing(3)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -350,6 +349,6 @@ struct MetricInfoSheet: View {
             .padding(.top, 8)
         }
         .scrollIndicators(.hidden)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgSurface.ignoresSafeArea())
     }
 }

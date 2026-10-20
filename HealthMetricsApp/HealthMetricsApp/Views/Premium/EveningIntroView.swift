@@ -44,7 +44,7 @@ struct EveningIntroView: View {
     @State private var choiceAt: Date?
 
     private static let lilac = VelaColor.accentRecovery
-    private static let gold = Color(hex: "E8B84B")
+    private static let gold = VelaColor.stateMid
 
     var body: some View {
         GeometryReader { proxy in
@@ -218,7 +218,6 @@ struct EveningIntroView: View {
             if !reduceMotion && fade < 1 {
                 AuroraOrb(size: 120)
                     .scaleEffect(orbScale * (1 - 0.1 * fade))
-                    .blur(radius: 6 * fade)
                     .opacity((pop <= 0 ? 0 : min(1, Self.spring.solve(pop) * 1.4)) * (1 - fade))
             }
             MoonView(mx: reduceMotion ? 0.78 : mx, clock: now.timeIntervalSince(start), animated: !reduceMotion)
@@ -227,7 +226,6 @@ struct EveningIntroView: View {
         }
         .frame(width: 120, height: 120)
         .scaleEffect(exitScale)
-        .blur(radius: exitBlur)
         .opacity(exitOpacity)
         .position(x: center.x + offset.width, y: center.y + offset.height)
         .allowsHitTesting(false)
@@ -277,7 +275,7 @@ struct EveningIntroView: View {
             GeometryReader { proxy in
                 let width = proxy.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.06)).frame(height: 6)
+                    Capsule().fill(VelaColor.bgOverlay).frame(height: 6)
                     Capsule()
                         .fill(LinearGradient(stops: [
                             .init(color: .white.opacity(0.25), location: 0),
@@ -293,7 +291,7 @@ struct EveningIntroView: View {
                         Circle()
                             .fill(point.color)
                             .frame(width: 12, height: 12)
-                            .overlay(Circle().strokeBorder(Color(hex: "0B0D1C"), lineWidth: 3).padding(-3))
+                            .overlay(Circle().strokeBorder(VelaColor.bgBase, lineWidth: 3).padding(-3))
                             .scaleEffect(pop <= 0 ? 0.6 : 0.6 + 0.4 * Self.spring.solve(pop))
                             .opacity(pop <= 0 ? 0 : min(1, Self.spring.solve(pop) * 1.4))
                             .offset(x: width * point.x - 6)
@@ -331,7 +329,7 @@ struct EveningIntroView: View {
         HStack(spacing: 8) {
             tile("Schritte", content.steps, VelaColor.accentRecovery).tourIn(m, 3.1)
             tile("Belastung", content.strain, VelaColor.accentStrain).tourIn(m, 3.22)
-            tile("Top 3", content.top3, AppPalette.age).tourIn(m, 3.34)
+            tile("Top 3", content.top3, VelaColor.mood).tourIn(m, 3.34)
         }
     }
 
@@ -346,8 +344,8 @@ struct EveningIntroView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private func choices(_ m: Double, now: Date) -> some View {
@@ -414,9 +412,9 @@ struct MoonView: View {
             ZStack {
                 Circle()
                     .fill(RadialGradient(stops: [
-                        .init(color: Color(hex: "FFFDF5"), location: 0),
-                        .init(color: Color(hex: "EAE4FF"), location: 0.45),
-                        .init(color: Color(hex: "B9B4E8"), location: 0.8),
+                        .init(color: VelaColor.textPrimary, location: 0),
+                        .init(color: VelaColor.textPrimary, location: 0.45),
+                        .init(color: VelaColor.mood, location: 0.8),
                     ], center: UnitPoint(x: 0.35, y: 0.35), startRadius: 0, endRadius: size * 0.75))
                 crater(x: 0.22, y: 0.30, d: 0.18)
                 crater(x: 0.40, y: 0.58, d: 0.12)

@@ -154,10 +154,10 @@ struct DayCloseTop3Step: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(row.task.done ? 0.035 : 0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-                .strokeBorder(row.task.done ? VelaColor.accentRecovery.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1)
+                .strokeBorder(row.task.done ? VelaColor.accentRecovery.opacity(0.25) : VelaColor.bgOverlay, lineWidth: 1)
         )
     }
 
@@ -213,8 +213,8 @@ struct DayCloseTop3Step: View {
             .foregroundStyle(color)
             .padding(.horizontal, 11)
             .frame(height: 34)
-            .background(Color.white.opacity(0.07), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .background(VelaColor.bgOverlay, in: Capsule())
+            .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -235,7 +235,7 @@ struct DayCloseTop3Step: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
     }
 
     private func hintCard(_ text: String) -> some View {

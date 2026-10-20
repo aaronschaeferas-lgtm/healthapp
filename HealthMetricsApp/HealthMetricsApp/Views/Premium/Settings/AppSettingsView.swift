@@ -208,7 +208,7 @@ struct AppSettingsView: View {
             divider
             row("waveform.path.ecg", VelaColor.accentRecovery, LayoutPage.body.settingsTitle, layouts.countText(.body)) { onCustomize(.body) }
             divider
-            row("hourglass", AppPalette.age, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
+            row("hourglass", VelaColor.mood, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
             divider
             row("checklist", VelaColor.accentRecovery, plannerLayout.settingsTitle, layouts.countText(plannerLayout)) { onCustomize(plannerLayout) }
         }
@@ -236,7 +236,7 @@ struct AppSettingsView: View {
 
     private var calendarGroup: some View {
         group("Kalender & AyriAI", footnote: "Termintitel aus: AyriAI sieht nur, wann du belegt bist – nicht, was du vorhast. AyriAI nutzt Gemini; antwortet Gemini nicht, springt Claude ein (falls hinterlegt).") {
-            row("calendar", AppPalette.age, "Kalender verbinden", calendarStatus) { connectCalendar() }
+            row("calendar", VelaColor.mood, "Kalender verbinden", calendarStatus) { connectCalendar() }
             divider
             toggleRow("lock", VelaColor.accentRecovery, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
             divider
@@ -293,7 +293,7 @@ struct AppSettingsView: View {
                 }
             ))
             divider
-            toggleRow("iphone.radiowaves.left.and.right", AppPalette.age, "Haptik", isOn: Binding(
+            toggleRow("iphone.radiowaves.left.and.right", VelaColor.mood, "Haptik", isOn: Binding(
                 get: { hapticsOn },
                 set: { value in
                     hapticsOn = value

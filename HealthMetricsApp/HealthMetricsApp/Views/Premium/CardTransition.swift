@@ -113,12 +113,12 @@ struct CardRevealModifier: ViewModifier, Animatable {
                 width: start.width + (end.width - start.width) * p,
                 height: start.height + (end.height - start.height) * p
             )
-            let radius = AppPalette.radiusCard * (1 - p)
+            let radius = VelaRadius.xl * (1 - p)
             let contentOpacity = min(1, max(0, (progress - 0.18) / 0.3))
             let surfaceOpacity = min(1, max(0, progress / 0.3))
 
             ZStack(alignment: .topLeading) {
-                AppPalette.surface
+                VelaColor.bgSurface
                     .opacity(surfaceOpacity)
                     .frame(width: rect.width, height: rect.height)
                     .position(x: rect.midX, y: rect.midY)

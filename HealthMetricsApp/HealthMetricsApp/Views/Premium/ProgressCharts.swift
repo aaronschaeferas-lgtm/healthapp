@@ -39,7 +39,7 @@ enum DevFormat {
 /// Schmale Linie ohne Achsen (Trend-Kacheln, Übungsliste). Zeichnet sich beim ersten Erscheinen von links.
 struct Sparkline: View {
     let values: [Double]
-    var color: Color = AppPalette.fillSuccess
+    var color: Color = VelaColor.actionPrimary
     var lineWidth: CGFloat = 2
 
     @State private var reveal: CGFloat = 0
@@ -86,7 +86,7 @@ struct ProgressLineChart: View {
     let values: [Double]
     let dates: [Date]
     let prFlags: [Bool]
-    var color: Color = AppPalette.fillSuccess
+    var color: Color = VelaColor.actionPrimary
     var height: CGFloat = 150
     var forecast: Double? = nil
     var showsAxis = false
@@ -98,7 +98,7 @@ struct ProgressLineChart: View {
     @State private var scrub: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let forecastColor = AppPalette.age
+    private static let forecastColor = VelaColor.mood
 
     /// Anzahl Plätze auf der x-Achse (Prognose belegt einen zusätzlichen).
     private var slots: Int { values.count + (forecast != nil ? 1 : 0) }
@@ -163,7 +163,7 @@ struct ProgressLineChart: View {
             var grid = Path()
             grid.move(to: CGPoint(x: 0, y: y))
             grid.addLine(to: CGPoint(x: size.width - axisInset, y: y))
-            context.stroke(grid, with: .color(Color.white.opacity(0.06)), lineWidth: 1)
+            context.stroke(grid, with: .color(VelaColor.borderSubtle), lineWidth: 1)
         }
         guard !values.isEmpty else { return }
         let points = values.enumerated().map { point($0.offset, value: $0.element, size: size) }
@@ -189,7 +189,7 @@ struct ProgressLineChart: View {
             dashed.addLine(to: target)
             context.stroke(dashed, with: .color(Self.forecastColor), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5]))
             let ring = Path(ellipseIn: CGRect(x: target.x - 5, y: target.y - 5, width: 10, height: 10))
-            context.fill(ring, with: .color(AppPalette.bgApp))
+            context.fill(ring, with: .color(VelaColor.bgBase))
             context.stroke(ring, with: .color(Self.forecastColor), lineWidth: 2)
         }
 
@@ -200,9 +200,9 @@ struct ProgressLineChart: View {
             let dot = Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2))
             if isPR || isSelected {
                 context.fill(dot, with: .color(color))
-                if isSelected { context.stroke(dot, with: .color(AppPalette.bgApp), lineWidth: 2) }
+                if isSelected { context.stroke(dot, with: .color(VelaColor.bgBase), lineWidth: 2) }
             } else {
-                context.fill(dot, with: .color(AppPalette.bgApp))
+                context.fill(dot, with: .color(VelaColor.bgBase))
                 context.stroke(dot, with: .color(color), lineWidth: 2)
             }
         }
@@ -211,7 +211,7 @@ struct ProgressLineChart: View {
             var guide = Path()
             guide.move(to: CGPoint(x: points[selected].x, y: 0))
             guide.addLine(to: CGPoint(x: points[selected].x, y: size.height))
-            context.stroke(guide, with: .color(Color.white.opacity(0.25)), lineWidth: 1)
+            context.stroke(guide, with: .color(VelaColor.borderStrong), lineWidth: 1)
         }
     }
 
@@ -224,8 +224,8 @@ struct ProgressLineChart: View {
                     let fraction = Double(step) / 4
                     let value = d.high - (d.high - d.low) * fraction
                     Text(format(value))
-                        .font(AppPalette.font(10.5, .medium))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.micro)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .monospacedDigit()
                         .position(x: proxy.size.width - 13, y: proxy.size.height * CGFloat(fraction) - 8)
                 }
@@ -251,8 +251,8 @@ struct ProgressLineChart: View {
                 Text("Prognose").frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .font(AppPalette.font(11, .medium))
-        .foregroundStyle(AppPalette.textMuted)
+        .font(VelaFont.caption)
+        .foregroundStyle(VelaColor.textTertiary)
         .padding(.trailing, axisInset)
     }
 }
@@ -276,13 +276,13 @@ struct FullWidthSegmented<Value: Hashable>: View {
                     withAnimation(.premium(0.32)) { selection = option.value }
                 } label: {
                     Text(option.label)
-                        .font(AppPalette.font(13, isActive ? .bold : .semibold))
-                        .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textSecondary)
+                        .font(VelaFont.sized(13, isActive ? .bold : .semibold))
+                        .foregroundStyle(isActive ? VelaColor.textPrimary : VelaColor.textSecondary)
                         .frame(maxWidth: .infinity)
                         .frame(height: height)
                         .background {
                             if isActive {
-                                Capsule().fill(Color.white.opacity(0.12))
+                                Capsule().fill(VelaColor.bgPressed)
                                     .matchedGeometryEffect(id: "segment", in: namespace)
                             }
                         }
@@ -293,8 +293,8 @@ struct FullWidthSegmented<Value: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Color.white.opacity(0.05), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         .appHaptic(.selection, trigger: selection)
     }
 }
@@ -306,7 +306,7 @@ struct StatusBadge: View {
 
     var body: some View {
         Text(text)
-            .font(AppPalette.font(10.5, .bold))
+            .font(VelaFont.micro)
             .foregroundStyle(color)
             .padding(.horizontal, 8)
             .frame(height: 20)

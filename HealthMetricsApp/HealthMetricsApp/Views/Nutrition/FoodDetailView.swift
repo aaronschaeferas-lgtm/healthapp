@@ -74,15 +74,15 @@ struct FoodDetailView: View {
                     PremiumLabel(text: brand, size: 10.5)
                 }
                 Text(food.name)
-                    .font(AppPalette.font(18, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
             .frame(maxWidth: .infinity)
             NutritionHeaderButton(
                 icon: store.isFavorite(food.id) ? "star.fill" : "star", label: "Favorit",
-                tint: store.isFavorite(food.id) ? AppPalette.gold : AppPalette.textPrimary
+                tint: store.isFavorite(food.id) ? VelaColor.stateMid : VelaColor.textPrimary
             ) {
                 store.toggleFavorite(food)
                 Feedback.play(.tick)
@@ -100,7 +100,7 @@ struct FoodDetailView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 22) {
                 ZStack {
-                    Circle().stroke(Color.white.opacity(0.07), lineWidth: 14)
+                    Circle().stroke(VelaColor.borderSubtle, lineWidth: 14)
                     ForEach(0..<3, id: \.self) { index in
                         let start = parts.prefix(index).reduce(0) { $0 + $1.0 } / total
                         let end = start + parts[index].0 / total
@@ -111,11 +111,11 @@ struct FoodDetailView: View {
                     }
                     VStack(spacing: 0) {
                         Text(NutritionFormat.kcal(n.kcal))
-                            .font(AppPalette.number(30, .bold))
+                            .font(VelaFont.displayS)
                             .monospacedDigit()
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .contentTransition(.numericText())
-                        Text("kcal").font(AppPalette.font(12, .bold)).foregroundStyle(AppPalette.textSecondary)
+                        Text("kcal").font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
                     }
                 }
                 .frame(width: 112, height: 112)
@@ -129,11 +129,11 @@ struct FoodDetailView: View {
             }
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: food.source == .ai ? "sparkle" : "checkmark.seal")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(food.source == .ai ? NutritionPalette.estimate : AppPalette.fillSuccess)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(food.source == .ai ? NutritionPalette.estimate : VelaColor.actionPrimary)
                 Text(sourceText)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(food.source == .ai ? NutritionPalette.estimate : AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(food.source == .ai ? NutritionPalette.estimate : VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -154,16 +154,16 @@ struct FoodDetailView: View {
     private func legend(_ title: String, _ grams: Double, _ share: Double, _ color: Color) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(title).font(AppPalette.font(13.5)).foregroundStyle(AppPalette.textSecondary)
+            Text(title).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
             Spacer(minLength: 4)
             Text("\(NutritionFormat.grams(grams)) g")
-                .font(AppPalette.font(14, .bold))
+                .font(VelaFont.label)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
             Text("\(Int((share * 100).rounded())) %")
-                .font(AppPalette.font(12.5))
+                .font(VelaFont.labelRegular)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textMuted)
+                .foregroundStyle(VelaColor.textTertiary)
                 .frame(width: 36, alignment: .trailing)
         }
     }
@@ -176,7 +176,7 @@ struct FoodDetailView: View {
 
     private var amountCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Menge").font(AppPalette.font(17, .bold)).foregroundStyle(AppPalette.textPrimary)
+            Text("Menge").font(VelaFont.titleS).foregroundStyle(VelaColor.textPrimary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(food.allUnits) { option in
@@ -185,14 +185,14 @@ struct FoodDetailView: View {
                             switchUnit(to: option)
                         } label: {
                             Text(option.name)
-                                .font(AppPalette.font(14, .bold))
-                                .foregroundStyle(selected ? NutritionPalette.accent : AppPalette.textSecondary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(selected ? NutritionPalette.accent : VelaColor.textSecondary)
                                 .padding(.horizontal, 14)
                                 .frame(height: 40)
-                                .background(selected ? NutritionPalette.accent.opacity(0.14) : Color.white.opacity(0.05), in: Capsule())
-                                .overlay(Capsule().strokeBorder(selected ? NutritionPalette.accent.opacity(0.6) : Color.white.opacity(0.08), lineWidth: 1))
+                                .background(selected ? NutritionPalette.accent.opacity(0.14) : VelaColor.bgRaised, in: Capsule())
+                                .overlay(Capsule().strokeBorder(selected ? NutritionPalette.accent.opacity(0.6) : VelaColor.bgOverlay, lineWidth: 1))
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                 }
             }
@@ -205,7 +205,7 @@ struct FoodDetailView: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.center)
                             .focused($amountFocused)
-                            .font(AppPalette.font(52, .light))
+                            .font(VelaFont.titleL)
                             .frame(width: 150)
                             .onSubmit(commitAmount)
                             .onChange(of: amountFocused) { _, focused in if !focused { commitAmount() } }
@@ -217,14 +217,14 @@ struct FoodDetailView: View {
                         } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 Text(NutritionFormat.amount(amount))
-                                    .font(AppPalette.font(52, .light))
+                                    .font(VelaFont.titleL)
                                     .monospacedDigit()
                                     .contentTransition(.numericText())
                                 Text(unit.isBase ? unit.name : "×")
-                                    .font(AppPalette.font(18, .bold))
-                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .font(VelaFont.titleS)
+                                    .foregroundStyle(VelaColor.textSecondary)
                             }
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .foregroundStyle(VelaColor.textPrimary)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Menge \(NutritionFormat.amount(amount)) \(unit.name), ändern")
@@ -236,8 +236,8 @@ struct FoodDetailView: View {
             }
             if !unit.isBase {
                 Text("= \(NutritionFormat.amount(grams)) \(food.isLiquid ? "ml" : "g")")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .frame(maxWidth: .infinity)
             }
             HStack(spacing: 8) {
@@ -247,13 +247,13 @@ struct FoodDetailView: View {
                         Feedback.play(.tick)
                     } label: {
                         Text(unit.isBase ? "\(Int(value)) \(unit.name)" : "\(NutritionFormat.amount(value))×")
-                            .font(AppPalette.font(14, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 40)
-                            .background(Color.white.opacity(amount == value ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .background((amount == value ? VelaColor.bgPressed : VelaColor.bgRaised), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                 }
             }
         }
@@ -266,13 +266,13 @@ struct FoodDetailView: View {
             Feedback.play(.tick)
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: 52, height: 52)
-                .background(Color.white.opacity(0.06), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .background(VelaColor.bgOverlay, in: Circle())
+                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .accessibilityLabel(icon == "plus" ? "Mehr" : "Weniger")
     }
 
@@ -304,8 +304,8 @@ struct FoodDetailView: View {
                 PremiumLabel(text: "Mahlzeit", size: 10.5)
                 Spacer()
                 Text(dayText)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             HStack(spacing: 6) {
                 ForEach(store.meals) { option in
@@ -315,15 +315,15 @@ struct FoodDetailView: View {
                         Feedback.play(.tick)
                     } label: {
                         Text(option.name)
-                            .font(AppPalette.font(13, .bold))
+                            .font(VelaFont.label)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                            .foregroundStyle(selected ? AppPalette.textPrimary : AppPalette.textSecondary)
+                            .foregroundStyle(selected ? VelaColor.textPrimary : VelaColor.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 40)
-                            .background(Color.white.opacity(selected ? 0.12 : 0.05), in: Capsule())
+                            .background((selected ? VelaColor.bgPressed : VelaColor.bgRaised), in: Capsule())
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                 }
             }
         }
@@ -343,7 +343,7 @@ struct FoodDetailView: View {
         let others = NutritionTotals.sum(store.entries(on: day).filter { $0.id != entry?.id })
         let n = nutrients
         return VStack(alignment: .leading, spacing: 14) {
-            Text("So passt es in deinen Tag").font(AppPalette.font(17, .bold)).foregroundStyle(AppPalette.textPrimary)
+            Text("So passt es in deinen Tag").font(VelaFont.titleS).foregroundStyle(VelaColor.textPrimary)
             fitBar("Kalorien", before: others.kcal, add: n.kcal, target: targets.kcal, unit: "", color: NutritionPalette.accent)
             fitBar("Protein", before: others.protein, add: n.protein, target: targets.protein, unit: " g", color: NutritionPalette.protein)
         }
@@ -353,19 +353,19 @@ struct FoodDetailView: View {
     private func fitBar(_ title: String, before: Double, add: Double, target: Double, unit: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text(title).font(AppPalette.font(13.5)).foregroundStyle(AppPalette.textSecondary)
+                Text(title).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
                 Spacer()
-                (Text("\(PremiumFormat.num(before)) → ").foregroundColor(AppPalette.textSecondary)
-                 + Text(PremiumFormat.num(before + add)).foregroundColor(AppPalette.textPrimary).bold()
-                 + Text(" / \(PremiumFormat.num(target))\(unit)").foregroundColor(AppPalette.textSecondary))
-                    .font(AppPalette.font(13.5))
+                (Text("\(PremiumFormat.num(before)) → ").foregroundColor(VelaColor.textSecondary)
+                 + Text(PremiumFormat.num(before + add)).foregroundColor(VelaColor.textPrimary).bold()
+                 + Text(" / \(PremiumFormat.num(target))\(unit)").foregroundColor(VelaColor.textSecondary))
+                    .font(VelaFont.labelRegular)
                     .monospacedDigit()
             }
             GeometryReader { proxy in
                 let width = proxy.size.width
                 let scale = max(target, before + add, 1)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(VelaColor.bgOverlay)
                     Capsule().fill(color.opacity(0.45))
                         .frame(width: width * CGFloat(min(1, (before + add) / scale)))
                     Capsule().fill(color)
@@ -384,9 +384,9 @@ struct FoodDetailView: View {
         let unitText = food.isLiquid ? "ml" : "g"
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Nährwerte").font(AppPalette.font(17, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text("Nährwerte").font(VelaFont.titleS).foregroundStyle(VelaColor.textPrimary)
                 Spacer()
-                Text("für \(NutritionFormat.amount(grams)) \(unitText)").font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textMuted)
+                Text("für \(NutritionFormat.amount(grams)) \(unitText)").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textTertiary)
             }
             .padding(.bottom, 10)
             row("Energie", "\(PremiumFormat.num(n.kcal * 4.184)) kJ / \(PremiumFormat.num(n.kcal)) kcal", bold: true)
@@ -408,17 +408,17 @@ struct FoodDetailView: View {
 
     private func row(_ title: String, _ value: String, bold: Bool = false, indent: Bool = false) -> some View {
         VStack(spacing: 0) {
-            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
             HStack {
                 Text(title)
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(indent ? AppPalette.textSecondary : AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(indent ? VelaColor.textSecondary : VelaColor.textPrimary)
                     .padding(.leading, indent ? 16 : 0)
                 Spacer()
                 Text(value)
-                    .font(AppPalette.font(14.5, bold && !indent ? .bold : .regular))
+                    .font(VelaFont.sized(14.5, bold && !indent ? .bold : .regular))
                     .monospacedDigit()
-                    .foregroundStyle(indent ? AppPalette.textSecondary : AppPalette.textPrimary)
+                    .foregroundStyle(indent ? VelaColor.textSecondary : VelaColor.textPrimary)
             }
             .frame(minHeight: 46)
         }
@@ -437,12 +437,12 @@ struct FoodDetailView: View {
                         onDone(false)
                     } label: {
                         Image(systemName: "trash")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(AppPalette.accentRed)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(VelaColor.statusCritical)
                             .frame(width: 58, height: 58)
-                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                     .accessibilityLabel("Löschen")
                     primaryButton("Speichern · \(PremiumFormat.num(nutrients.kcal)) kcal") {
                         store.update(entry, food: food, amount: amount, unit: unit, meal: meal)
@@ -465,14 +465,14 @@ struct FoodDetailView: View {
     private func primaryButton(_ title: String, icon: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .bold)) }
-                Text(title).font(AppPalette.font(16.5, .heavy)).lineLimit(1).minimumScaleFactor(0.75)
+                if let icon { Image(systemName: icon).font(.body.weight(.bold)) }
+                Text(title).font(VelaFont.titleS).lineLimit(1).minimumScaleFactor(0.75)
             }
-            .foregroundStyle(AppPalette.bgApp)
+            .foregroundStyle(VelaColor.bgBase)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
-            .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 }

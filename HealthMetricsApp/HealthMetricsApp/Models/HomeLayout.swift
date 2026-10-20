@@ -21,13 +21,13 @@ enum HomeSectionID: String, CaseIterable, Codable, Identifiable {
 
     var section: LayoutSection {
         switch self {
-        case .tagesform: return LayoutSection(rawValue, "Tagesform", "Erholung, Schlaf, Belastung · Briefing", "scope", AppPalette.fillSuccess, .arcs)
-        case .ziele: return LayoutSection(rawValue, "Ziele", "Schritte, Training, Gewicht", "drop", AppPalette.accentCoral, .bars)
-        case .vital: return LayoutSection(rawValue, "Vitalzeichen", "Ruhepuls, HRV, Atmung, SpO₂", "heart", AppPalette.accentBlue, .pulse)
-        case .training: return LayoutSection(rawValue, "Training", "Woche kompakt (alles Weitere im Tab)", "dumbbell", AppPalette.age, .weekBars)
-        case .ayriage: return LayoutSection(rawValue, "AyriAge", "Biologisches Alter · Details", "hourglass", AppPalette.gold, .number)
-        case .deintag: return LayoutSection(rawValue, "Dein Tag", "Nächster Termin & Top 3", "checklist", AppPalette.lilac, .lines)
-        case .ziel: return LayoutSection(rawValue, "Mein Ziel", "Countdown, Prognose, heute laut Plan", "flag", AppPalette.accentCoral, .chart)
+        case .tagesform: return LayoutSection(rawValue, "Tagesform", "Erholung, Schlaf, Belastung · Briefing", "scope", VelaColor.actionPrimary, .arcs)
+        case .ziele: return LayoutSection(rawValue, "Ziele", "Schritte, Training, Gewicht", "drop", VelaColor.accentStrain, .bars)
+        case .vital: return LayoutSection(rawValue, "Vitalzeichen", "Ruhepuls, HRV, Atmung, SpO₂", "heart", VelaColor.accentRecovery, .pulse)
+        case .training: return LayoutSection(rawValue, "Training", "Woche kompakt (alles Weitere im Tab)", "dumbbell", VelaColor.mood, .weekBars)
+        case .ayriage: return LayoutSection(rawValue, "AyriAge", "Biologisches Alter · Details", "hourglass", VelaColor.stateMid, .number)
+        case .deintag: return LayoutSection(rawValue, "Dein Tag", "Nächster Termin & Top 3", "checklist", VelaColor.accentStrain, .lines)
+        case .ziel: return LayoutSection(rawValue, "Mein Ziel", "Countdown, Prognose, heute laut Plan", "flag", VelaColor.accentStrain, .chart)
         }
     }
 }
@@ -100,7 +100,7 @@ enum LayoutPage: String, CaseIterable, Identifiable {
     }
 
     var catalog: [LayoutSection] {
-        let coral = AppPalette.accentCoral, green = AppPalette.fillSuccess, blue = AppPalette.accentBlue, age = AppPalette.age
+        let coral = VelaColor.accentStrain, green = VelaColor.actionPrimary, blue = VelaColor.accentRecovery, age = VelaColor.mood
         switch self {
         case .home:
             return HomeSectionID.allCases.map(\.section)

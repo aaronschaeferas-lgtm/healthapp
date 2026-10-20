@@ -76,7 +76,7 @@ struct DayPlanTimelineStep: View {
                         .monospacedDigit()
                         .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: Self.labelWidth - 8, alignment: .leading)
-                    Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1)
+                    Rectangle().fill(VelaColor.bgRaised).frame(height: 1)
                 }
                 .offset(y: CGFloat(hour - DayPlanner.firstHour) * Self.hourHeight - 6)
             }
@@ -158,7 +158,7 @@ struct DayPlanTimelineStep: View {
             } label: {
                 ZStack {
                     Circle()
-                        .strokeBorder(Color.white.opacity(block.accepted ? 0 : 0.3), lineWidth: 1.5)
+                        .strokeBorder((block.accepted ? Color.clear : VelaColor.borderStrong), lineWidth: 1.5)
                     if block.accepted {
                         Circle().fill(VelaColor.accentRecovery)
                         Image(systemName: "checkmark")
@@ -334,7 +334,7 @@ struct DayPlanBlockEditor: View {
             .foregroundStyle(VelaColor.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
         }
         .buttonStyle(VelaPlainPressStyle())
     }
@@ -420,12 +420,12 @@ struct DayPlanDoneStep: View {
                 .scaleEffect(ringA ? 2.2 : 0.5)
                 .opacity(ringA ? 0 : (popped && !reduceMotion ? 0.8 : 0))
             Circle()
-                .strokeBorder(AppPalette.age, lineWidth: 2)
+                .strokeBorder(VelaColor.mood, lineWidth: 2)
                 .scaleEffect(ringB ? 2.2 : 0.5)
                 .opacity(ringB ? 0 : (popped && !reduceMotion ? 0.8 : 0))
             Circle()
                 .fill(RadialGradient(
-                    colors: [Color(hex: "FFE3C4"), DayPlanFlowView.peach, Color(hex: "C9773F")],
+                    colors: [VelaColor.textPrimary, DayPlanFlowView.peach, VelaColor.accentStrain],
                     center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 64
                 ))
                 .overlay(
@@ -527,8 +527,8 @@ struct DayPlanDoneStep: View {
                         .foregroundStyle(VelaColor.textPrimary)
                         .padding(.horizontal, 13)
                         .frame(height: 30)
-                        .background(Color.white.opacity(0.05), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                        .background(VelaColor.bgRaised, in: Capsule())
+                        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                         .contextMenu {
                             Button(role: .destructive) {
                                 model.setBring(los.bring.filter { $0 != item })
@@ -545,7 +545,7 @@ struct DayPlanDoneStep: View {
                     .foregroundStyle(VelaColor.textSecondary)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .overlay(Capsule().strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 }
                 .buttonStyle(VelaPlainPressStyle())
             }

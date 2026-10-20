@@ -119,7 +119,7 @@ struct GoalEventCard: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
             }
         }
@@ -150,7 +150,7 @@ struct GoalEventCard: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
             }
         }
@@ -169,7 +169,7 @@ struct GoalResultCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popped = false
 
-    private var medal: Color { result.achieved ? VelaColor.stateLowText : Color(hex: "#C9CED6") }
+    private var medal: Color { result.achieved ? VelaColor.stateLowText : VelaColor.textSecondary }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
@@ -222,7 +222,7 @@ struct GoalResultCard: View {
             RadialGradient(colors: [medal.opacity(0.16), Color.clear], center: .top, startRadius: 0, endRadius: 260),
             in: shape
         )
-        .background(Color.white.opacity(0.03), in: shape)
+        .background(VelaColor.bgRaised, in: shape)
         .overlay(shape.strokeBorder(medal.opacity(0.35), lineWidth: 1))
         .overlay(alignment: .topTrailing) {
             Button(action: onDismiss) {
@@ -249,7 +249,7 @@ struct GoalResultCard: View {
             .foregroundStyle(VelaColor.bgBase)
             .frame(width: 76, height: 76)
             .background(
-                RadialGradient(colors: [Color.white.opacity(0.85), medal, medal.opacity(0.7)],
+                RadialGradient(colors: [VelaColor.textPrimary, medal, medal.opacity(0.7)],
                                center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 60),
                 in: Circle()
             )

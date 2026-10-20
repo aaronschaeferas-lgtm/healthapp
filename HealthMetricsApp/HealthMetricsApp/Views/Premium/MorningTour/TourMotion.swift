@@ -28,7 +28,6 @@ private struct TourTextIn: ViewModifier {
         return content
             .opacity(p)
             .offset(y: 16 * (1 - p))
-            .blur(radius: 8 * (1 - p))
     }
 }
 
@@ -58,7 +57,6 @@ struct TourBlurOut: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(1 - amount)
-            .blur(radius: 10 * amount)
     }
 }
 

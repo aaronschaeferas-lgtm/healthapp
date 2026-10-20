@@ -35,7 +35,7 @@ struct ColumnChart: View {
     var spacing: CGFloat = 16
     var cornerRadius: CGFloat = 9
     var reference: Double? = nil
-    var referenceColor: Color = AppPalette.accentBlue.opacity(0.55)
+    var referenceColor: Color = VelaColor.accentRecovery.opacity(0.55)
     var staggerStep: Double = 0.03
 
     @State private var scrub: Double?
@@ -68,8 +68,8 @@ struct ColumnChart: View {
                     ForEach(Array(columns.enumerated()), id: \.element.id) { index, column in
                         let isActive = selected.map { $0 == index } ?? column.isHighlighted
                         Text(column.label ?? "")
-                            .font(AppPalette.font(12, isActive ? .bold : .medium))
-                            .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textMuted)
+                            .font(VelaFont.sized(12, isActive ? .bold : .medium))
+                            .foregroundStyle(isActive ? VelaColor.textPrimary : VelaColor.textTertiary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .frame(maxWidth: .infinity)
@@ -90,7 +90,7 @@ struct ColumnChart: View {
                 title: column.tooltipTitle ?? column.label ?? "",
                 lines: [TooltipLine(
                     text: column.value == nil ? "Keine Daten" : (column.tooltipValue ?? PremiumFormat.fix(column.value ?? 0)),
-                    color: column.value == nil ? AppPalette.textMuted : AppPalette.textPrimary
+                    color: column.value == nil ? VelaColor.textTertiary : VelaColor.textPrimary
                 )]
             )
         }
@@ -106,7 +106,7 @@ struct ColumnChart: View {
                 .growY(delay: Double(index) * staggerStep)
         } else {
             RoundedRectangle(cornerRadius: min(cornerRadius, 2), style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(VelaColor.bgOverlay)
                 .frame(height: 4)
                 .frame(maxWidth: .infinity)
         }
@@ -157,8 +157,8 @@ struct DualColumnChart: View {
                 ForEach(Array(pairs.enumerated()), id: \.element.id) { index, pair in
                     let isActive = selected.map { $0 == index } ?? pair.isHighlighted
                     Text(pair.label)
-                        .font(AppPalette.font(12, isActive ? .bold : .medium))
-                        .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textMuted)
+                        .font(VelaFont.sized(12, isActive ? .bold : .medium))
+                        .foregroundStyle(isActive ? VelaColor.textPrimary : VelaColor.textTertiary)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -193,7 +193,7 @@ struct DualColumnChart: View {
                 .growY(delay: delay)
         } else {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(VelaColor.bgOverlay)
                 .frame(height: 4)
                 .frame(maxWidth: .infinity)
         }
@@ -210,8 +210,8 @@ struct ChartLegend: View {
                 HStack(spacing: 7) {
                     Circle().fill(items[index].color).frame(width: 8, height: 8)
                     Text(items[index].label)
-                        .font(AppPalette.font(12.5, .medium))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             }
             Spacer(minLength: 0)
@@ -245,8 +245,8 @@ struct CenterBar: View {
             }
         }
         .frame(height: height)
-        .background(Capsule().fill(Color.white.opacity(0.07)))
-        .overlay(Rectangle().fill(Color.white.opacity(0.3)).frame(width: 1, height: height + 8))
+        .background(Capsule().fill(VelaColor.bgOverlay))
+        .overlay(Rectangle().fill(VelaColor.textDisabled).frame(width: 1, height: height + 8))
         .overlay {
             // Praktisch genau auf dem Schnitt: ein Punkt statt eines unsichtbar kurzen Balkens.
             if abs(clamped) < 0.04 {
@@ -346,9 +346,9 @@ struct ZoneScale: View {
                 if let marker {
                     let x = width * CGFloat(Statistics.clamp((marker - range.lowerBound) / span, 0, 1))
                     Circle()
-                        .fill(AppPalette.textPrimary)
+                        .fill(VelaColor.textPrimary)
                         .frame(width: 22, height: 22)
-                        .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 3))
+                        .overlay(Circle().strokeBorder(VelaColor.bgBase, lineWidth: 3))
                         .offset(x: min(max(x - 11, -2), width - 20))
                 }
             }
@@ -363,7 +363,7 @@ struct ZoneScale: View {
 /// Liniendiagramm mit Verlaufsfläche und markiertem Tiefstwert (Herzfrequenz in der Nacht).
 struct LineAreaChart: View {
     let values: [Double]
-    var color: Color = AppPalette.accentRed
+    var color: Color = VelaColor.statusCritical
     var height: CGFloat = 120
     /// Beschriftung je Punkt (z.B. Uhrzeit) und Einheit für den Tooltip.
     var labels: [String] = []
@@ -406,14 +406,14 @@ struct LineAreaChart: View {
                 var guide = Path()
                 guide.move(to: CGPoint(x: point.x, y: 0))
                 guide.addLine(to: CGPoint(x: point.x, y: size.height))
-                context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
+                context.stroke(guide, with: .color(VelaColor.borderStrong), lineWidth: 1)
                 let marker = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
                 context.fill(marker, with: .color(color))
-                context.stroke(marker, with: .color(AppPalette.bgApp), lineWidth: 2)
+                context.stroke(marker, with: .color(VelaColor.bgBase), lineWidth: 2)
             } else if let lowIndex = values.firstIndex(of: minValue) {
                 let point = points[lowIndex]
                 let marker = Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12))
-                context.fill(marker, with: .color(AppPalette.bgApp))
+                context.fill(marker, with: .color(VelaColor.bgBase))
                 context.stroke(marker, with: .color(color), lineWidth: 2.5)
             }
         }
@@ -451,10 +451,10 @@ struct HypnogramBlocks: View {
     let end: Date
 
     private static let lanes: [(label: String, color: Color)] = [
-        ("Wach", AppPalette.sleepAwake),
-        ("REM", AppPalette.sleepREM),
-        ("Leicht", AppPalette.sleepLight),
-        ("Tief", AppPalette.sleepDeep),
+        ("Wach", VelaColor.sleepAwake),
+        ("REM", VelaColor.sleepREM),
+        ("Leicht", VelaColor.sleepCore),
+        ("Tief", VelaColor.sleepDeep),
     ]
 
     private static func lane(for stage: SleepStage) -> Int? {
@@ -493,8 +493,8 @@ struct HypnogramBlocks: View {
                 ForEach(Self.lanes.indices, id: \.self) { index in
                     let isActive = selectedSample.flatMap { Self.lane(for: $0.stage) } == index
                     Text(Self.lanes[index].label)
-                        .font(AppPalette.font(11, .bold))
-                        .foregroundStyle(isActive ? Self.lanes[index].color : AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(isActive ? Self.lanes[index].color : VelaColor.textTertiary)
                         .frame(height: 27, alignment: .center)
                 }
             }
@@ -521,7 +521,7 @@ struct HypnogramBlocks: View {
                     let x = size.width * CGFloat(scrub)
                     guide.move(to: CGPoint(x: x, y: 0))
                     guide.addLine(to: CGPoint(x: x, y: size.height))
-                    context.stroke(guide, with: .color(Color.white.opacity(0.3)), lineWidth: 1)
+                    context.stroke(guide, with: .color(VelaColor.borderStrong), lineWidth: 1)
                 }
             }
             .frame(height: 108)

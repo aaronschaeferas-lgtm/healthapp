@@ -17,6 +17,12 @@ enum VelaScoreState {
         }
     }
 
+    /// "Hoch", "Mittel", "Niedrig" – ohne Score "Offen".
+    static func name(_ score: Double?) -> String {
+        guard let score else { return "Offen" }
+        return VelaScoreState(score: score).word
+    }
+
     var word: String {
         switch self {
         case .low: return "Niedrig"

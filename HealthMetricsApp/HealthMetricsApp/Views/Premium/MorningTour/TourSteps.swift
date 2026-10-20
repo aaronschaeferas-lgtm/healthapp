@@ -391,7 +391,7 @@ struct TourVitalsStep: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : VelaColor.bgPressed, lineWidth: 1))
     }
 
@@ -423,7 +423,7 @@ struct TourVitalsStep: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(vital.isAbnormal ? Self.red.opacity(0.45) : VelaColor.bgPressed, lineWidth: 1))
     }
 }
@@ -461,7 +461,7 @@ struct TourDayStep: View {
                     let width = CGFloat((day.target.upperBound - day.target.lowerBound) / 21)
                     let grow = TourMotion.ease(t, delay: 1.1, duration: 1.0)
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.07)).frame(height: 12)
+                        Capsule().fill(VelaColor.bgOverlay).frame(height: 12)
                         RoundedRectangle(cornerRadius: 7, style: .continuous)
                             .fill(VelaColor.accentStrain.opacity(0.28))
                             .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -478,8 +478,8 @@ struct TourDayStep: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(18)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
             .padding(.top, 26)
             .tourIn(t, 0.8)
 
@@ -664,7 +664,7 @@ struct TourAnswerStep: View {
                         }
                         .padding(.horizontal, 13)
                         .frame(height: 36)
-                        .background(Color.white.opacity(0.05), in: Capsule())
+                        .background(VelaColor.bgRaised, in: Capsule())
                         .overlay(Capsule().strokeBorder(VelaColor.bgPressed, lineWidth: 1))
                     }
                 }
@@ -678,7 +678,7 @@ struct TourAnswerStep: View {
         case "blue": return VelaColor.accentRecovery
         case "green": return VelaColor.accentRecovery
         case "lilac": return VelaColor.accentRecovery
-        default: return AppPalette.age
+        default: return VelaColor.mood
         }
     }
 
@@ -867,7 +867,7 @@ struct TourMiniTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.bgPressed, lineWidth: 1))
     }
 }

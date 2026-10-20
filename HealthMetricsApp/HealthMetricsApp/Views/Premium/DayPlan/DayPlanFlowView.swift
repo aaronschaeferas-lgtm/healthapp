@@ -84,7 +84,7 @@ struct DayPlanFlowView: View {
                         .foregroundStyle(VelaColor.textSecondary)
                         .padding(.horizontal, 12)
                         .frame(height: 32)
-                        .background(Color.white.opacity(0.07), in: Capsule())
+                        .background(VelaColor.bgOverlay, in: Capsule())
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -96,8 +96,8 @@ struct DayPlanFlowView: View {
     }
 
     private func segmentColor(_ index: Int) -> Color {
-        if model.step >= 4 || index < model.step - 1 { return Color.white.opacity(0.9) }
-        return index == model.step - 1 ? Self.peach : Color.white.opacity(0.18)
+        if model.step >= 4 || index < model.step - 1 { return VelaColor.textPrimary }
+        return index == model.step - 1 ? Self.peach : VelaColor.bgPressed
     }
 }
 

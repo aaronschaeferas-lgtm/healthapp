@@ -59,25 +59,25 @@ struct TrainingAvatarCard: View {
             } label: {
                 HStack(spacing: 8) {
                     if let running = training.workout {
-                        Circle().fill(AppPalette.accentRed).frame(width: 9, height: 9)
+                        Circle().fill(VelaColor.statusCritical).frame(width: 9, height: 9)
                         TimelineView(.periodic(from: running.startedAt, by: 1)) { context in
                             Text("Training fortsetzen · \(TrainingMath.clock(running.activeTime(at: context.date)))")
-                                .font(AppPalette.font(16, .bold))
+                                .font(VelaFont.bodyM)
                                 .monospacedDigit()
                         }
                     } else {
                         Image(systemName: "play.fill")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                         Text("Training starten")
-                            .font(AppPalette.font(16, .bold))
+                            .font(VelaFont.bodyM)
                     }
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(AppPalette.fillSuccess, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .background(VelaColor.actionPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
         }
         .playfulCard()
         .fullScreenCover(item: $detailEntry) { entry in
@@ -96,13 +96,13 @@ struct TrainingAvatarCard: View {
             Spacer()
             Button(action: onOpenTraining) {
                 HStack(spacing: 4) {
-                    Text("Alle Workouts").font(AppPalette.font(13.5, .bold))
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                    Text("Alle Workouts").font(VelaFont.label)
+                    Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                 }
-                .foregroundStyle(AppPalette.fillSuccess)
+                .foregroundStyle(VelaColor.actionPrimary)
                 .frame(minHeight: 32)
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             InfoButton(info: .trainingWeek, size: 28)
                 .padding(.vertical, -6)
         }
@@ -114,28 +114,28 @@ struct TrainingAvatarCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     AnimatedNumber(value: Double(doneCount))
-                        .font(AppPalette.font(56, .ultraLight))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleL)
+                        .foregroundStyle(VelaColor.textPrimary)
                     if !goalHidden {
                         Text("/\(goal)")
-                            .font(AppPalette.number(26, .semibold))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                 }
                 Text(goalLine)
-                    .font(AppPalette.font(14, .semibold))
-                    .foregroundStyle(goalHidden ? (goalPause?.type.color ?? AppPalette.textSecondary) : AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(goalHidden ? (goalPause?.type.color ?? VelaColor.textSecondary) : VelaColor.textPrimary)
             }
             Spacer()
             HStack(spacing: 6) {
-                Image(systemName: "drop").font(.system(size: 12, weight: .bold))
-                Text(TrainingRank.name(doneCount: doneCount)).font(AppPalette.font(12, .bold))
+                Image(systemName: "drop").font(.footnote.weight(.bold))
+                Text(TrainingRank.name(doneCount: doneCount)).font(VelaFont.caption)
             }
-            .foregroundStyle(AppPalette.fillSuccess)
+            .foregroundStyle(VelaColor.actionPrimary)
             .padding(.horizontal, 12)
             .frame(height: 30)
-            .background(AppPalette.fillSuccess.opacity(0.1), in: Capsule())
-            .overlay(Capsule().strokeBorder(AppPalette.fillSuccess.opacity(0.22), lineWidth: 1))
+            .background(VelaColor.actionPrimary.opacity(0.1), in: Capsule())
+            .overlay(Capsule().strokeBorder(VelaColor.actionPrimary.opacity(0.22), lineWidth: 1))
         }
     }
 
@@ -151,26 +151,26 @@ struct TrainingAvatarCard: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).fill(Color.white.opacity(0.06))
+                RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).fill(VelaColor.bgOverlay)
                 Image(systemName: "dumbbell.fill")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             .frame(width: 52, height: 52)
 
             Text("Noch nichts erfasst")
-                .font(AppPalette.font(16, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
             Text("Starte dein erstes Training – Kraft aus einer Vorlage oder Cardio mit Live-Puls.")
-                .font(AppPalette.font(13.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22)
         .padding(.horizontal, 18)
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(Color.white.opacity(0.14)))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])).foregroundStyle(VelaColor.borderDefault))
     }
 
     /// Die Einheiten dieser Woche als gruppierte Liste (Antippen öffnet direkt die Detailseite).
@@ -179,14 +179,14 @@ struct TrainingAvatarCard: View {
         return VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 if index > 0 {
-                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 66)
+                    Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 66)
                 }
                 WorkoutMiniRow(entry: row) { detailEntry = row }
                     .cardSource("workout-\(row.id)", in: zoom)
             }
         }
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 }
 
@@ -213,40 +213,40 @@ private struct WorkoutMiniRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: entry.type.systemImage)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(entry.type.color)
                     .frame(width: 40, height: 40)
-                    .background(entry.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(entry.type.color.opacity(0.2), lineWidth: 1))
+                    .background(entry.type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(entry.type.color.opacity(0.2), lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                     Text(subtitle)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text("\(entry.durationMinutes) min")
-                    .font(AppPalette.font(14.5, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 64)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaPlainPressStyle())
     }
 }
 
 #Preview {
     TrainingAvatarCard(store: TrainingAvatarStore(), goalsStore: FitnessGoalsStore(), strainHistory: [], recoveryHistory: [], onOpenTraining: {})
         .padding()
-        .background(AppPalette.bgApp)
+        .background(VelaColor.bgBase)
 }
 
 /// Sieben Tageskacheln Mo–So (Startseite "Training" und Tab "Training", Teil 21): erledigte Tage in der Farbe
@@ -299,8 +299,8 @@ struct TrainingWeekStrip: View {
             ForEach(weekDayStates, id: \.label) { day in
                 VStack(spacing: 7) {
                     Text(day.label)
-                        .font(AppPalette.font(11, day.isToday ? .heavy : .semibold))
-                        .foregroundStyle(day.isToday ? AppPalette.textPrimary : AppPalette.textMuted)
+                        .font(VelaFont.sized(11, day.isToday ? .heavy : .semibold))
+                        .foregroundStyle(day.isToday ? VelaColor.textPrimary : VelaColor.textTertiary)
                     dayTile(day)
                         .frame(height: tileHeight)
                 }
@@ -311,10 +311,10 @@ struct TrainingWeekStrip: View {
 
     @ViewBuilder
     private func dayTile(_ day: DayState) -> some View {
-        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
         if let type = day.type {
             Image(systemName: type.systemImage)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(type.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(type.color.opacity(0.14), in: shape)
@@ -322,27 +322,27 @@ struct TrainingWeekStrip: View {
         } else if let planned = day.planned, day.isFuture || day.isToday {
             // Geplant, noch offen: gestrichelte Kapsel in Typ-Farbe; Ziel-Einheiten in Pfirsich mit Punkt.
             let goalKind = day.plannedGoalKind
-            let color = goalKind == nil ? planned.color : AppPalette.accentCoral
+            let color = goalKind == nil ? planned.color : VelaColor.accentStrain
             Image(systemName: goalKind.map { GoalPlanSession.icon(kind: $0) } ?? planned.systemImage)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(color.opacity(0.75))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(color.opacity(0.05), in: shape)
                 .overlay(shape.strokeBorder(color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                 .overlay(alignment: .bottom) {
                     if goalKind != nil {
-                        Circle().fill(AppPalette.accentCoral).frame(width: 5, height: 5).padding(.bottom, 5)
+                        Circle().fill(VelaColor.accentStrain).frame(width: 5, height: 5).padding(.bottom, 5)
                     }
                 }
                 .transition(.scale(scale: 0.5).combined(with: .opacity))
         } else if day.isToday {
-            PulsingDot(color: AppPalette.fillSuccess, size: 6)
+            PulsingDot(color: VelaColor.actionPrimary, size: 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(shape.strokeBorder(AppPalette.fillSuccess.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                .overlay(shape.strokeBorder(VelaColor.actionPrimary.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
         } else {
             shape
-                .fill(Color.white.opacity(0.035))
-                .overlay(shape.strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
+                .fill(VelaColor.bgRaised)
+                .overlay(shape.strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         }
     }
 }

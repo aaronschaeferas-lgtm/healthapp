@@ -92,7 +92,7 @@ enum WakeAlarm {
         }
         let attributes = AlarmAttributes<WakeAlarmMetadata>(
             presentation: AlarmPresentation(alert: alert),
-            tintColor: AppPalette.accentCoral
+            tintColor: VelaColor.accentStrain
         )
         let configuration = AlarmManager.AlarmConfiguration<WakeAlarmMetadata>.alarm(
             schedule: .fixed(date),

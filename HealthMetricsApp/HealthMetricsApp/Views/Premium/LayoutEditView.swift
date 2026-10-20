@@ -112,26 +112,25 @@ struct LayoutEditView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                PremiumLabel(text: page.caption.map { "Bearbeiten · \($0)" } ?? "Bearbeiten", color: AppPalette.fillSuccess, size: 10.5)
+                PremiumLabel(text: page.caption.map { "Bearbeiten · \($0)" } ?? "Bearbeiten", color: VelaColor.actionPrimary, size: 10.5)
                 Text(page.title)
-                    .font(AppPalette.headline(24, .bold))
-                    .pulseHeadline(24)
-                    .foregroundStyle(AppPalette.textPrimary)
-                (Text("Ziehen zum Sortieren · ") + Text("−").foregroundColor(AppPalette.textPrimary).bold() + Text(" zum Ausblenden"))
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
+                (Text("Ziehen zum Sortieren · ") + Text("−").foregroundColor(VelaColor.textPrimary).bold() + Text(" zum Ausblenden"))
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
             Spacer(minLength: 0)
             Button("Fertig", action: finish)
-                .font(AppPalette.font(14.5, .heavy))
-                .foregroundStyle(AppPalette.bgApp)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.bgBase)
                 .padding(.horizontal, 18)
                 .frame(height: 40)
-                .background(AppPalette.fillSuccess, in: Capsule())
+                .background(VelaColor.actionPrimary, in: Capsule())
                 .frame(minHeight: 44)
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
         }
     }
 
@@ -172,8 +171,8 @@ struct LayoutEditView: View {
             HStack(spacing: 12) {
                 // Griff: Ziehen sofort.
                 Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VelaColor.textTertiary)
                     .frame(width: 34, height: 60)
                     .contentShape(Rectangle())
                     .highPriorityGesture(
@@ -183,17 +182,17 @@ struct LayoutEditView: View {
                     )
                     .accessibilityHidden(true)
                 Image(systemName: item.icon)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(item.color)
                     .frame(width: 42, height: 42)
-                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(item.subtitle)
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -204,23 +203,23 @@ struct LayoutEditView: View {
             .padding(.trailing, 14)
             .frame(height: Self.tileHeight)
             .background(
-                AppPalette.surface,
-                in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+                VelaColor.bgSurface,
+                in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
             )
-            .background(AppPalette.bgApp.opacity(0.6), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(VelaColor.bgBase.opacity(0.6), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                    .strokeBorder(isDragged ? item.color.opacity(0.55) : Color.white.opacity(0.09), lineWidth: 1)
+                RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                    .strokeBorder(isDragged ? item.color.opacity(0.55) : VelaColor.bgOverlay, lineWidth: 1)
             )
             .overlay(alignment: .topLeading) {
                 if canRemove {
                     Button { remove(id) } label: {
                         Image(systemName: "minus")
-                            .font(.system(size: 12, weight: .heavy))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(.footnote.weight(.heavy))
+                            .foregroundStyle(VelaColor.textPrimary)
                             .frame(width: 26, height: 26)
-                            .background(Color(hex: "#3A3A42"), in: Circle())
-                            .overlay(Circle().strokeBorder(AppPalette.bgApp, lineWidth: 2))
+                            .background(VelaColor.bgPressed, in: Circle())
+                            .overlay(Circle().strokeBorder(VelaColor.bgBase, lineWidth: 2))
                             // Großzügige Trefferfläche, damit ein knapper Tipp das "−" noch erwischt.
                             .frame(width: 56, height: 56)
                             .contentShape(Rectangle())
@@ -236,7 +235,7 @@ struct LayoutEditView: View {
         .offset(y: appeared || reduceMotion ? 0 : -60)
         .opacity(appeared ? 1 : 0)
         .animation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.sheet.delay(0.08 * Double(index + 1)), value: appeared)
-        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         // Langer Druck auf der ganzen Kachel → ziehen.
         .gesture(
             LongPressGesture(minimumDuration: 0.3)
@@ -317,10 +316,10 @@ struct LayoutEditView: View {
         if !hidden.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    PremiumLabel(text: "Weitere Karten", color: AppPalette.textSecondary, size: 10.5)
+                    PremiumLabel(text: "Weitere Karten", color: VelaColor.textSecondary, size: 10.5)
                     Text("Tippen zum Hinzufügen")
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 .padding(.leading, 4)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 12) {
@@ -328,32 +327,32 @@ struct LayoutEditView: View {
                         Button { add(item.id) } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: item.icon)
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(item.color)
                                     .frame(width: 34, height: 34)
-                                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                    .background(item.color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                                 Text(item.title)
-                                    .font(AppPalette.font(14, .bold))
-                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .font(VelaFont.label)
+                                    .foregroundStyle(VelaColor.textPrimary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.8)
                                 Spacer(minLength: 0)
                                 Image(systemName: "plus")
-                                    .font(.system(size: 12, weight: .heavy))
-                                    .foregroundStyle(AppPalette.bgApp)
+                                    .font(.footnote.weight(.heavy))
+                                    .foregroundStyle(VelaColor.bgBase)
                                     .frame(width: 24, height: 24)
-                                    .background(AppPalette.fillSuccess, in: Circle())
+                                    .background(VelaColor.actionPrimary, in: Circle())
                             }
                             .padding(.horizontal, 12)
                             .frame(height: 64)
-                            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                             .overlay(
-                                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                                RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                                    .strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                             )
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                         .transition(.scale(scale: 0.7).combined(with: .opacity))
                         .accessibilityLabel("\(item.title) hinzufügen")
                     }
@@ -369,12 +368,12 @@ struct LayoutEditView: View {
     private var footer: some View {
         VStack(spacing: 12) {
             Text("\(order.count) von \(page.catalog.count) sichtbar")
-                .font(AppPalette.font(13))
+                .font(VelaFont.labelRegular)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textMuted)
+                .foregroundStyle(VelaColor.textTertiary)
             Button("Standard wiederherstellen") { confirmingReset = true }
-                .font(AppPalette.font(14.5, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(minHeight: 44)
                 .buttonStyle(.plain)
                 .disabled(order == page.defaultOrder)
@@ -420,9 +419,9 @@ private struct LayoutTilePreview: View {
         switch preview {
         case .arcs:
             HStack(spacing: 6) {
-                arc(AppPalette.fillSuccess, 0.65)
-                arc(AppPalette.accentBlue, 0.7)
-                arc(AppPalette.accentCoral, 0.47)
+                arc(VelaColor.actionPrimary, 0.65)
+                arc(VelaColor.accentRecovery, 0.7)
+                arc(VelaColor.accentStrain, 0.47)
             }
         case .bars:
             VStack(alignment: .leading, spacing: 7) {
@@ -442,7 +441,7 @@ private struct LayoutTilePreview: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(Array([18, 4, 26, 4, 22, 30, 4].enumerated()), id: \.offset) { _, height in
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(height > 4 ? color : Color.white.opacity(0.12))
+                        .fill(height > 4 ? color : VelaColor.bgPressed)
                         .frame(width: 6, height: CGFloat(height))
                 }
             }
@@ -450,7 +449,7 @@ private struct LayoutTilePreview: View {
             .padding(.bottom, 6)
         case .number:
             Text(numberText ?? "–")
-                .font(AppPalette.number(24, .bold))
+                .font(VelaFont.titleM)
                 .tracking(-0.6)
                 .monospacedDigit()
                 .foregroundStyle(color)
@@ -463,18 +462,18 @@ private struct LayoutTilePreview: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         case .timeline:
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.1)).frame(height: 3)
+                Capsule().fill(VelaColor.bgOverlay).frame(height: 3)
                 HStack(spacing: 6) {
                     Capsule().fill(color.opacity(0.5)).frame(width: 14, height: 9)
                     Capsule().fill(color).frame(width: 20, height: 9)
                     Capsule().fill(color.opacity(0.35)).frame(width: 12, height: 9)
                 }
                 .padding(.leading, 4)
-                Rectangle().fill(AppPalette.textPrimary).frame(width: 2, height: 22).offset(x: 30)
+                Rectangle().fill(VelaColor.textPrimary).frame(width: 2, height: 22).offset(x: 30)
             }
         case .ring:
             ZStack {
-                Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
+                Circle().stroke(VelaColor.borderDefault, lineWidth: 4)
                 Circle().trim(from: 0, to: 0.66).stroke(color, style: StrokeStyle(lineWidth: 4, lineCap: .round)).rotationEffect(.degrees(-90))
             }
             .frame(width: 30, height: 30)
@@ -484,27 +483,27 @@ private struct LayoutTilePreview: View {
                     HStack(spacing: 5) {
                         Circle()
                             .fill(row == 0 ? color : Color.clear)
-                            .overlay(Circle().strokeBorder(row == 0 ? Color.clear : Color.white.opacity(0.3), lineWidth: 1.2))
+                            .overlay(Circle().strokeBorder(row == 0 ? Color.clear : VelaColor.borderStrong, lineWidth: 1.2))
                             .frame(width: 8, height: 8)
-                        Capsule().fill(Color.white.opacity(row == 0 ? 0.18 : 0.3)).frame(width: CGFloat([34, 28, 38][row]), height: 5)
+                        Capsule().fill((row == 0 ? VelaColor.bgPressed : VelaColor.textDisabled)).frame(width: CGFloat([34, 28, 38][row]), height: 5)
                     }
                 }
             }
         case .note:
             VStack(alignment: .leading, spacing: 6) {
-                Capsule().fill(Color.white.opacity(0.3)).frame(width: 44, height: 4)
-                Capsule().fill(Color.white.opacity(0.22)).frame(width: 36, height: 4)
+                Capsule().fill(VelaColor.textDisabled).frame(width: 44, height: 4)
+                Capsule().fill(VelaColor.bgPressed).frame(width: 36, height: 4)
                 Capsule().fill(color.opacity(0.6)).frame(width: 24, height: 4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 8)
         case .moon:
             Image(systemName: "moon.stars.fill")
-                .font(.system(size: 22))
+                .font(.title2)
                 .foregroundStyle(color)
         case .sun:
             Image(systemName: "sunrise.fill")
-                .font(.system(size: 22))
+                .font(.title2)
                 .foregroundStyle(color)
         case .dots:
             HStack(spacing: 5) {
@@ -517,7 +516,7 @@ private struct LayoutTilePreview: View {
 
     private func arc(_ color: Color, _ fraction: CGFloat) -> some View {
         ZStack {
-            Circle().trim(from: 0, to: 0.75).stroke(Color.white.opacity(0.1), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            Circle().trim(from: 0, to: 0.75).stroke(VelaColor.borderDefault, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             Circle().trim(from: 0, to: 0.75 * fraction).stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
         .rotationEffect(.degrees(135))
@@ -527,7 +526,7 @@ private struct LayoutTilePreview: View {
     private func bar(_ fraction: CGFloat) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.08))
+                Capsule().fill(VelaColor.bgOverlay)
                 Capsule().fill(color).frame(width: proxy.size.width * fraction)
             }
         }
@@ -577,14 +576,14 @@ struct HomeEditPress: ViewModifier {
                 .overlay(alignment: .topLeading) {
                     if showsRing, let location {
                         ZStack {
-                            Circle().stroke(Color.white.opacity(0.18), lineWidth: 3)
+                            Circle().stroke(VelaColor.borderStrong, lineWidth: 3)
                             Circle()
                                 .trim(from: 0, to: progress)
                                 .stroke(Color.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                         }
                         .frame(width: 54, height: 54)
-                        .background(Color.black.opacity(0.25), in: Circle())
+                        .background(VelaColor.scrim, in: Circle())
                         .position(location)
                         .allowsHitTesting(false)
                         .transition(.opacity)

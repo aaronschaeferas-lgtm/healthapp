@@ -109,7 +109,7 @@ struct TrainingDevelopmentView: View {
                 .zIndex(2)
             }
         }
-        .background(AppPalette.bgApp.ignoresSafeArea())
+        .background(VelaColor.bgBase.ignoresSafeArea())
         // Frag AyriAI von der Übungsseite aus (Blatt muss von dieser Vollbild-Seite aus erscheinen).
         .askAyriPresenter()
     }
@@ -120,7 +120,7 @@ struct TrainingDevelopmentView: View {
         let current = entries.filter { $0.date >= periodStart && $0.date <= periodEnd }
         let previous = entries.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
         let progressList = exerciseProgress
-        let color = AppPalette.fillSuccess
+        let color = VelaColor.actionPrimary
 
         var list: [FocusSection] = [
             FocusSection("Trends", color: color) {
@@ -152,12 +152,12 @@ struct TrainingDevelopmentView: View {
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Trends")
-                    .font(AppPalette.font(22, .bold))
+                    .font(VelaFont.titleM)
                     .tracking(-0.4)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text("\(period.caption) im Vergleich zur Vorperiode")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             .padding(.horizontal, 4)
             .padding(.top, 8)
@@ -165,13 +165,13 @@ struct TrainingDevelopmentView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 TrendTile(
                     label: "Einheiten", value: "\(current.count)", unit: nil,
-                    values: buckets.map { Double($0.count) }, color: AppPalette.fillSuccess,
+                    values: buckets.map { Double($0.count) }, color: VelaColor.actionPrimary,
                     caption: previous.isEmpty && current.isEmpty ? "–" : (unitDelta == 0 ? "wie Vorperiode" : "\(unitDelta > 0 ? "+" : "−")\(abs(unitDelta)) ggü. Vorperiode"),
                     captionColor: deltaColor(Double(unitDelta))
                 )
                 TrendTile(
                     label: "Trainingszeit", value: DevFormat.hoursMinutes(minutes), unit: "h",
-                    values: buckets.map { Double($0.minutes) }, color: AppPalette.accentBlue,
+                    values: buckets.map { Double($0.minutes) }, color: VelaColor.accentRecovery,
                     caption: minutesPercent.map { DevFormat.signedPercent(Double($0)) } ?? "–",
                     captionColor: deltaColor(Double(minutesPercent ?? 0))
                 )
@@ -179,14 +179,14 @@ struct TrainingDevelopmentView: View {
                     label: "Kraftzuwachs",
                     value: strength.map { ($0.percent >= 0 ? "+" : "−") + "\(Int(abs($0.percent).rounded()))" } ?? "–",
                     unit: strength == nil ? nil : "%",
-                    values: strength?.curve ?? [], color: AppPalette.age,
+                    values: strength?.curve ?? [], color: VelaColor.mood,
                     caption: strength == nil ? "Noch keine Kraftdaten" : "Ø e1RM aller Übungen",
-                    captionColor: strength == nil ? AppPalette.textMuted : AppPalette.fillSuccess
+                    captionColor: strength == nil ? VelaColor.textTertiary : VelaColor.actionPrimary
                 )
                 TrendTile(
                     label: "Ø Dauer", value: current.isEmpty ? "–" : "\(average)", unit: current.isEmpty ? nil : "min",
                     values: buckets.compactMap { $0.count > 0 ? Double($0.minutes) / Double($0.count) : nil },
-                    color: AppPalette.accentCoral,
+                    color: VelaColor.accentStrain,
                     caption: previous.isEmpty || current.isEmpty ? "–" : (average == previousAverage ? "±0 min" : "\(average > previousAverage ? "+" : "−")\(abs(average - previousAverage)) min"),
                     captionColor: deltaColor(Double(average - previousAverage))
                 )
@@ -195,9 +195,9 @@ struct TrainingDevelopmentView: View {
     }
 
     private func deltaColor(_ delta: Double) -> Color {
-        if delta > 0 { return AppPalette.fillSuccess }
-        if delta < 0 { return AppPalette.accentCoral }
-        return AppPalette.textSecondary
+        if delta > 0 { return VelaColor.actionPrimary }
+        if delta < 0 { return VelaColor.accentStrain }
+        return VelaColor.textSecondary
     }
 
     /// Acht gleich lange Abschnitte des Zeitraums (Grundlage der Sparklines).
@@ -291,12 +291,12 @@ struct TrainingDevelopmentView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text(period == .oneYear ? "Einheiten pro Monat" : "Einheiten pro Woche")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Text("gestrichelt: Ziel")
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
 
             GeometryReader { geo in
@@ -308,9 +308,9 @@ struct TrainingDevelopmentView: View {
                     HStack(alignment: .bottom, spacing: spacing) {
                         ForEach(buckets) { bucket in
                             VStack(spacing: 3) {
-                                segment(bucket.mobility, color: AppPalette.accentBlue, unit: unit, radius: radius)
-                                segment(bucket.cardio, color: AppPalette.accentCoral, unit: unit, radius: radius)
-                                segment(bucket.kraft, color: AppPalette.fillSuccess.opacity(0.85), unit: unit, radius: radius)
+                                segment(bucket.mobility, color: VelaColor.accentRecovery, unit: unit, radius: radius)
+                                segment(bucket.cardio, color: VelaColor.accentStrain, unit: unit, radius: radius)
+                                segment(bucket.kraft, color: VelaColor.actionPrimary.opacity(0.85), unit: unit, radius: radius)
                             }
                             .frame(width: barWidth)
                             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -322,7 +322,7 @@ struct TrainingDevelopmentView: View {
 
                     Rectangle()
                         .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .foregroundStyle(Color.white.opacity(0.35))
+                        .foregroundStyle(VelaColor.textDisabled)
                         .frame(height: 1)
                         .offset(y: -CGFloat(goal) * unit)
                 }
@@ -336,9 +336,9 @@ struct TrainingDevelopmentView: View {
                         anchor: (Double(selected) + 0.5) / Double(buckets.count),
                         title: (period == .oneYear ? bucket.label : "Woche ab \(bucket.label)") + " · \(bucket.total)",
                         lines: [
-                            TooltipLine(text: "Kraft \(bucket.kraft)", color: AppPalette.fillSuccess),
-                            TooltipLine(text: "Cardio \(bucket.cardio)", color: AppPalette.accentCoral),
-                            TooltipLine(text: "Mobility \(bucket.mobility)", color: AppPalette.accentBlue),
+                            TooltipLine(text: "Kraft \(bucket.kraft)", color: VelaColor.actionPrimary),
+                            TooltipLine(text: "Cardio \(bucket.cardio)", color: VelaColor.accentStrain),
+                            TooltipLine(text: "Mobility \(bucket.mobility)", color: VelaColor.accentRecovery),
                         ],
                         yOffset: -10
                     )
@@ -352,11 +352,11 @@ struct TrainingDevelopmentView: View {
                     ForEach(buckets) { bucket in
                         VStack(spacing: 2) {
                             Text("\(bucket.total)")
-                                .font(AppPalette.font(13, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Text(bucket.label)
-                                .font(AppPalette.font(11))
-                                .foregroundStyle(AppPalette.textMuted)
+                                .font(VelaFont.caption)
+                                .foregroundStyle(VelaColor.textTertiary)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -373,14 +373,14 @@ struct TrainingDevelopmentView: View {
                         }
                     }
                 }
-                .font(AppPalette.font(11))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textTertiary)
             }
 
             HStack(spacing: 16) {
-                legend(AppPalette.fillSuccess, "Kraft")
-                legend(AppPalette.accentCoral, "Cardio")
-                legend(AppPalette.accentBlue, "Mobility")
+                legend(VelaColor.actionPrimary, "Kraft")
+                legend(VelaColor.accentStrain, "Cardio")
+                legend(VelaColor.accentRecovery, "Mobility")
             }
 
             InsightBox(text: weeklyInsight(current: current, previous: previous))
@@ -400,7 +400,7 @@ struct TrainingDevelopmentView: View {
     private func legend(_ color: Color, _ label: String) -> some View {
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 8, height: 8)
-            Text(label).font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+            Text(label).font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
         }
     }
 
@@ -468,30 +468,30 @@ struct TrainingDevelopmentView: View {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "dumbbell.fill")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .frame(width: 44, height: 44)
-                    .background(AppPalette.fillSuccess.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.actionPrimary.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Kraft · Fortschritt pro Übung")
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(active.isEmpty
                          ? "Noch keine Krafteinheiten \(period.within)"
                          : "\(active.count) Übungen · \(bests) \(bests == 1 ? "neuer Bestwert" : "neue Bestwerte")")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             .padding(18)
             .playfulCard(padding: 0)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaPlainPressStyle())
         .cardFrame("dev/strength")
     }
 
@@ -520,14 +520,14 @@ struct TrainingDevelopmentView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .padding(.horizontal, 4)
 
                             if active.isEmpty {
                                 Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
-                                    .font(AppPalette.font(14))
-                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .font(VelaFont.labelRegular)
+                                    .foregroundStyle(VelaColor.textSecondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .subTile(padding: 16)
                             } else {
@@ -579,7 +579,7 @@ struct TrainingDevelopmentView: View {
                 }
             }
         }
-        .background(AppPalette.bgApp.ignoresSafeArea())
+        .background(VelaColor.bgBase.ignoresSafeArea())
         // Vom linken Rand wischen = zurück (wie bei den übrigen Unterseiten).
         .simultaneousGesture(
             DragGesture(minimumDistance: 20, coordinateSpace: .global)
@@ -597,9 +597,9 @@ struct TrainingDevelopmentView: View {
         let rising = comparable.filter { $0.status == .best || $0.status == .rising }.count
         let stagnant = comparable.filter { $0.status == .stagnant }
         return HStack(spacing: 8) {
-            summaryTile(label: "Bestwerte", value: "\(bests)", suffix: nil, color: AppPalette.fillSuccess, caption: period.within)
-            summaryTile(label: "Steigend", value: "\(rising)", suffix: " / \(comparable.count)", color: AppPalette.textPrimary, caption: "Übungen")
-            summaryTile(label: "Stagniert", value: "\(stagnant.count)", suffix: nil, color: AppPalette.age,
+            summaryTile(label: "Bestwerte", value: "\(bests)", suffix: nil, color: VelaColor.actionPrimary, caption: period.within)
+            summaryTile(label: "Steigend", value: "\(rising)", suffix: " / \(comparable.count)", color: VelaColor.textPrimary, caption: "Übungen")
+            summaryTile(label: "Stagniert", value: "\(stagnant.count)", suffix: nil, color: VelaColor.mood,
                         caption: stagnant.first.map { $0.name } ?? "keine")
         }
     }
@@ -609,18 +609,18 @@ struct TrainingDevelopmentView: View {
             PremiumLabel(text: label, size: 9.5)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(value)
-                    .font(AppPalette.number(26, .bold))
+                    .font(VelaFont.titleM)
                     .foregroundStyle(color)
                 if let suffix {
                     Text(suffix)
-                        .font(AppPalette.font(13, .medium))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
             .monospacedDigit()
             Text(caption)
-                .font(AppPalette.font(11.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -631,14 +631,14 @@ struct TrainingDevelopmentView: View {
     private func chip(_ title: String, isActive: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(AppPalette.font(14, .bold))
-                .foregroundStyle(isActive ? AppPalette.fillSuccess : AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(isActive ? VelaColor.actionPrimary : VelaColor.textPrimary)
                 .padding(.horizontal, 18)
                 .frame(height: 40)
-                .background(isActive ? AppPalette.fillSuccess.opacity(0.12) : Color.white.opacity(0.05), in: Capsule())
-                .overlay(Capsule().strokeBorder(isActive ? AppPalette.fillSuccess.opacity(0.45) : Color.white.opacity(0.08), lineWidth: 1))
+                .background(isActive ? VelaColor.actionPrimary.opacity(0.12) : VelaColor.bgRaised, in: Capsule())
+                .overlay(Capsule().strokeBorder(isActive ? VelaColor.actionPrimary.opacity(0.45) : VelaColor.bgOverlay, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .appHaptic(.selection, trigger: isActive)
     }
 
@@ -657,12 +657,12 @@ struct TrainingDevelopmentView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(progress.name)
-                        .font(AppPalette.font(20, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     if !progress.subtitle.isEmpty {
                         Text(progress.subtitle)
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                     }
                 }
                 Spacer()
@@ -670,10 +670,10 @@ struct TrainingDevelopmentView: View {
                     openExercise(progress.name, from: "dev/details")
                 } label: {
                     HStack(spacing: 4) {
-                        Text("Details").font(AppPalette.font(14, .bold))
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                        Text("Details").font(VelaFont.label)
+                        Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                     }
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -687,17 +687,17 @@ struct TrainingDevelopmentView: View {
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(metric.format(last, bodyweight: progress.isBodyweight))
-                    .font(AppPalette.font(56, .ultraLight))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .contentTransition(.numericText())
                 Text(metric.unit(bodyweight: progress.isBodyweight))
-                    .font(AppPalette.font(15, .medium))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Spacer(minLength: 4)
                 if values.count >= 2 {
                     Text("\(delta >= 0 ? "+" : "−")\(metric.format(abs(delta), bodyweight: progress.isBodyweight))\(progress.isBodyweight || metric == .reps ? "" : " kg") · \(DevFormat.signedPercent(percent))")
-                        .font(AppPalette.font(13, .bold))
-                        .foregroundStyle(delta > 0 ? AppPalette.fillSuccess : (delta < 0 ? AppPalette.accentCoral : AppPalette.age))
+                        .font(VelaFont.label)
+                        .foregroundStyle(delta > 0 ? VelaColor.actionPrimary : (delta < 0 ? VelaColor.accentStrain : VelaColor.mood))
                         .monospacedDigit()
                 }
             }
@@ -713,8 +713,8 @@ struct TrainingDevelopmentView: View {
             .id("\(progress.name)-\(metric.rawValue)")
 
             HStack(spacing: 6) {
-                Circle().fill(AppPalette.fillSuccess).frame(width: 8, height: 8)
-                Text("Bestwert erreicht").font(AppPalette.font(12)).foregroundStyle(AppPalette.textSecondary)
+                Circle().fill(VelaColor.actionPrimary).frame(width: 8, height: 8)
+                Text("Bestwert erreicht").font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
             }
 
             HStack(alignment: .top, spacing: 10) {
@@ -722,8 +722,8 @@ struct TrainingDevelopmentView: View {
                     PremiumLabel(text: "Bester Satz", size: 9.5)
                     if let best = progress.heaviestSet {
                         Text("\(best.set.longText) · \(DevFormat.shortDate(best.date))")
-                            .font(AppPalette.font(14.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -735,11 +735,11 @@ struct TrainingDevelopmentView: View {
                     FlowLayout(spacing: 6, lineSpacing: 6) {
                         ForEach(Array((progress.last?.sets ?? []).enumerated()), id: \.offset) { _, set in
                             Text(set.shortText)
-                                .font(AppPalette.font(12.5, .semibold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .padding(.horizontal, 8)
                                 .frame(height: 26)
-                                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                     }
                 }
@@ -750,22 +750,22 @@ struct TrainingDevelopmentView: View {
             if let suggestion = progress.suggestion {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(AppPalette.age)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(VelaColor.mood)
                         .padding(.top, 2)
                     VStack(alignment: .leading, spacing: 5) {
-                        PremiumLabel(text: "Nächstes Mal", color: AppPalette.age, size: 10)
+                        PremiumLabel(text: "Nächstes Mal", color: VelaColor.mood, size: 10)
                         Text(suggestion.short)
-                            .font(AppPalette.font(14.5))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(16)
-                .background(AppPalette.age.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.age.opacity(0.2), lineWidth: 1))
+                .background(VelaColor.mood.opacity(0.08), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.mood.opacity(0.2), lineWidth: 1))
             }
         }
         .playfulCard()
@@ -776,7 +776,7 @@ struct TrainingDevelopmentView: View {
 
     private func exerciseRow(_ progress: ExerciseProgress, isSelected: Bool, action: @escaping () -> Void) -> some View {
         let status = progress.status
-        let statusColor: Color = status == .stagnant ? AppPalette.age : (status == .falling ? AppPalette.accentCoral : AppPalette.fillSuccess)
+        let statusColor: Color = status == .stagnant ? VelaColor.mood : (status == .falling ? VelaColor.accentStrain : VelaColor.actionPrimary)
         let percent = progress.change?.percent ?? 0
         let subtitle = progress.last.map { "\($0.topSet.longText) · \(PremiumFormat.weekdayShort($0.date))" } ?? ""
 
@@ -785,24 +785,24 @@ struct TrainingDevelopmentView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(progress.name)
-                            .font(AppPalette.font(15.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineLimit(1)
                         if let badge = status.badge {
                             StatusBadge(text: badge, color: statusColor)
                         }
                     }
                     Text(subtitle)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 6)
                 Sparkline(values: progress.recent.map(\.primaryValue), color: statusColor)
                     .frame(width: 76, height: 24)
                 Text(progress.sessions.count >= 2 ? DevFormat.signedPercent(percent) : "neu")
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(progress.sessions.count >= 2 ? statusColor : AppPalette.textMuted)
+                    .font(VelaFont.label)
+                    .foregroundStyle(progress.sessions.count >= 2 ? statusColor : VelaColor.textTertiary)
                     .monospacedDigit()
                     .frame(minWidth: 52, alignment: .trailing)
             }
@@ -812,7 +812,7 @@ struct TrainingDevelopmentView: View {
             .overlay(alignment: .leading) {
                 if isSelected {
                     Capsule()
-                        .fill(AppPalette.fillSuccess)
+                        .fill(VelaColor.actionPrimary)
                         .frame(width: 3)
                         .padding(.vertical, 12)
                         .transition(.opacity)
@@ -843,22 +843,22 @@ struct TrainingDevelopmentView: View {
                         } label: {
                             HStack(spacing: 14) {
                                 Image(systemName: "arrow.up")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(AppPalette.fillSuccess)
+                                    .font(.footnote.weight(.bold))
+                                    .foregroundStyle(VelaColor.actionPrimary)
                                     .frame(width: 34, height: 34)
-                                    .background(AppPalette.fillSuccess.opacity(0.12), in: Circle())
+                                    .background(VelaColor.actionPrimary.opacity(0.12), in: Circle())
                                 Text(entry.0)
-                                    .font(AppPalette.font(15, .semibold))
-                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .font(VelaFont.bodyM)
+                                    .foregroundStyle(VelaColor.textPrimary)
                                     .lineLimit(1)
                                 Spacer(minLength: 6)
                                 Text(entry.1.topSet.longText)
-                                    .font(AppPalette.font(14, .bold))
-                                    .foregroundStyle(AppPalette.textPrimary)
+                                    .font(VelaFont.label)
+                                    .foregroundStyle(VelaColor.textPrimary)
                                     .monospacedDigit()
                                 Text(DevFormat.weekdayDate(entry.1.date))
-                                    .font(AppPalette.font(12.5))
-                                    .foregroundStyle(AppPalette.textMuted)
+                                    .font(VelaFont.labelRegular)
+                                    .foregroundStyle(VelaColor.textTertiary)
                                     .frame(minWidth: 62, alignment: .trailing)
                             }
                             .padding(.horizontal, 18)
@@ -886,7 +886,7 @@ struct TrainingDevelopmentView: View {
     }
 
     private static func zoneColor(_ zone: HeartRateZone) -> Color {
-        AppPalette.zoneColors[max(0, min(4, zone.rawValue - 1))]
+        VelaColor.zones[max(0, min(4, zone.rawValue - 1))]
     }
 
     private var heartRateZonesCard: some View {
@@ -899,12 +899,12 @@ struct TrainingDevelopmentView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Herzfrequenzzonen")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Text("alle Workouts mit Puls")
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             if total > 0 {
                 GeometryReader { geo in
@@ -927,12 +927,12 @@ struct TrainingDevelopmentView: View {
                         HStack(spacing: 10) {
                             Circle().fill(Self.zoneColor(zone)).frame(width: 8, height: 8)
                             Text(Self.zoneLabel(zone))
-                                .font(AppPalette.font(13.5))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Spacer()
                             Text(DevFormat.longDuration(totals[zone] ?? 0))
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .monospacedDigit()
                         }
                         .frame(minHeight: 32)
@@ -940,8 +940,8 @@ struct TrainingDevelopmentView: View {
                 }
             } else {
                 Text("Noch keine Workouts mit Puls in diesem Zeitraum.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
         }
         .playfulCard()
@@ -965,19 +965,19 @@ private struct TrendTile: View {
             PremiumLabel(text: label, size: 9.5)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(AppPalette.number(28, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
                 if let unit {
                     Text(unit)
-                        .font(AppPalette.font(13, .medium))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             }
             Sparkline(values: values, color: color)
                 .frame(height: 34)
             Text(caption)
-                .font(AppPalette.font(12, .bold))
+                .font(VelaFont.caption)
                 .foregroundStyle(captionColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

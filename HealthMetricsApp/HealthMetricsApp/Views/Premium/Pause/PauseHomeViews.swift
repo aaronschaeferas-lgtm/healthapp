@@ -99,28 +99,28 @@ struct PauseBand: View {
     }
 
     private var full: some View {
-        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         return HStack(spacing: 14) {
             Image(systemName: pause.type.icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(color)
                 .frame(width: 46, height: 46)
-                .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(PauseText.bandTitle(pause, now: now))
-                    .font(AppPalette.font(16.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Text(PauseText.bandSubtitle(pause))
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
             Button { confirming = true } label: {
                 Text(pause.type == .sick ? "Wieder fit" : "Beenden")
-                    .font(AppPalette.font(14.5, .bold))
+                    .font(VelaFont.bodyM)
                     .foregroundStyle(color)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -129,7 +129,7 @@ struct PauseBand: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(AppPalette.surface, in: shape)
+        .background(VelaColor.bgSurface, in: shape)
         .overlay(alignment: .bottomLeading) {
             if let progress {
                 GeometryReader { proxy in
@@ -156,15 +156,15 @@ struct PauseBand: View {
     private var slim: some View {
         HStack(spacing: 10) {
             Image(systemName: pause.type.icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(color)
             Text(PauseText.weekendBand(pause))
-                .font(AppPalette.font(14, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textPrimary)
             Spacer(minLength: 6)
             Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(VelaColor.textTertiary)
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
@@ -262,9 +262,9 @@ struct PauseTodayCard: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Heute")
-                    .font(AppPalette.font(19, .bold))
+                    .font(VelaFont.titleM)
                     .tracking(-0.2)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 PremiumLabel(text: "Ohne Ziele", color: pause.type.color)
             }
@@ -278,19 +278,19 @@ struct PauseTodayCard: View {
                     tile("Kalorien", value: todayCalories.map { PremiumFormat.num($0) } ?? "–", note: caloriesNote,
                          color: GoalCardPalette.Accent.calories.bright)
                 }
-                .buttonStyle(PlayfulPressStyle(scale: 0.97))
+                .buttonStyle(VelaPlainPressStyle())
                 tile(
                     "Training", value: "\(todaySessions.count + todayDetected.count)×", note: trainingNote,
-                    color: AppPalette.fillSuccess
+                    color: VelaColor.actionPrimary
                 )
             }
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppPalette.lilac)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VelaColor.accentStrain)
                 Text(sentence)
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -301,21 +301,21 @@ struct PauseTodayCard: View {
         VStack(alignment: .leading, spacing: 4) {
             PremiumLabel(text: label)
             Text(value)
-                .font(AppPalette.number(24, .bold))
+                .font(VelaFont.titleM)
                 .foregroundStyle(color)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .rollingNumber(value)
             Text(note)
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
         .padding(12)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 }

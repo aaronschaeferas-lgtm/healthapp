@@ -51,7 +51,7 @@ struct WeekPlanFlowView: View {
                     .font(.subheadline)
                     .foregroundStyle(VelaColor.textPrimary)
                     .frame(width: 40, height: 40)
-                    .background(Color.white.opacity(0.07), in: Circle())
+                    .background(VelaColor.bgOverlay, in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -65,7 +65,7 @@ struct WeekPlanFlowView: View {
                         let isActive = step == model.step
                         let isPast = step.rawValue < model.step.rawValue
                         Capsule()
-                            .fill(isActive ? VelaColor.textPrimary : Color.white.opacity(isPast ? 0.45 : 0.18))
+                            .fill(isActive ? VelaColor.textPrimary : (isPast ? VelaColor.textTertiary : VelaColor.bgPressed))
                             .frame(width: isActive ? 22 : 6, height: 6)
                     }
                 }
@@ -282,7 +282,7 @@ private struct WeekPlanSpinner: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.12), lineWidth: 2)
+            Circle().stroke(VelaColor.borderDefault, lineWidth: 2)
             Circle()
                 .trim(from: 0, to: 0.25)
                 .stroke(VelaColor.accentRecovery, style: StrokeStyle(lineWidth: 2, lineCap: .round))
@@ -396,7 +396,7 @@ struct WeekPlanDoneStep: View {
                         .font(.footnote)
                         .foregroundStyle(VelaColor.bgBase)
                 } else {
-                    Circle().fill(Color.white.opacity(0.18))
+                    Circle().fill(VelaColor.bgPressed)
                 }
             }
             .frame(width: 30, height: 30)

@@ -306,10 +306,10 @@ struct MorningTourData {
             if let first = meetings.first {
                 var subtitle = "erster um \(PremiumFormat.time(first.start))"
                 if context.firstAway != nil { subtitle += " · Abfahrt \(PremiumFormat.time(context.departure))" }
-                rows.append(Row(id: "events", icon: "calendar", color: AppPalette.age,
+                rows.append(Row(id: "events", icon: "calendar", color: VelaColor.mood,
                                 title: "\(meetings.count) Termin\(meetings.count == 1 ? "" : "e")", subtitle: subtitle))
             } else {
-                rows.append(Row(id: "events", icon: "calendar", color: AppPalette.age, title: "Keine Termine", subtitle: "Ein freier Tag im Kalender"))
+                rows.append(Row(id: "events", icon: "calendar", color: VelaColor.mood, title: "Keine Termine", subtitle: "Ein freier Tag im Kalender"))
             }
         }
         if let weather = context.weather {

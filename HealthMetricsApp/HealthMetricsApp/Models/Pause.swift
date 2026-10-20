@@ -38,10 +38,10 @@ enum PauseType: String, Codable, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .weekend: return AppPalette.accentBlue
-        case .vacation: return AppPalette.age
-        case .sick: return Color(hex: "#F59AB5")
-        case .custom: return AppPalette.lilac
+        case .weekend: return VelaColor.accentRecovery
+        case .vacation: return VelaColor.mood
+        case .sick: return VelaColor.stateLowText
+        case .custom: return VelaColor.accentStrain
         }
     }
 

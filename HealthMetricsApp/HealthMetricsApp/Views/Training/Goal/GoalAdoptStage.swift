@@ -115,8 +115,8 @@ struct GoalAdoptStage: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.03), in: shape)
-        .overlay(shape.strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: shape)
+        .overlay(shape.strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         .overlay {
             if session != nil && !reduceMotion { LandingFlash(shape: shape) }
         }
@@ -124,7 +124,7 @@ struct GoalAdoptStage: View {
 
     private func tile(icon: String, color: Color, size: CGFloat) -> some View {
         Image(systemName: icon)
-            .font(.system(size: size * 0.42, weight: .semibold))
+            .font(VelaFont.symbol(size * 0.42, .semibold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
             .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
@@ -164,7 +164,7 @@ struct GoalAdoptStage: View {
                         .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 30, height: 30)
                         .background(
-                            RadialGradient(colors: [Color(hex: "#FFE7A8"), VelaColor.stateLowText, Color(hex: "#A87F22")],
+                            RadialGradient(colors: [VelaColor.textPrimary, VelaColor.stateLowText, VelaColor.stateMid],
                                            center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30),
                             in: Circle()
                         )

@@ -272,11 +272,10 @@ struct DashboardView: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         Color.clear.frame(height: bottomChromeHeight)
                     }
-                    // Im Bearbeiten-Modus tritt die Seite zurück (88 %, unscharf, abgedunkelt).
+                    // Im Bearbeiten-Modus tritt die Seite zurück (88 %, abgedunkelt).
                     .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
-                    .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
                     .overlay {
-                        Color.black.opacity(layoutEditing ? 0.55 : 0)
+                        VelaColor.scrim.opacity(layoutEditing ? 1 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }
@@ -297,9 +296,8 @@ struct DashboardView: View {
                 premiumScreen(screen)
                     .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
                     // AyriAge-Seite anpassen: die Seite tritt zurück wie die Startseite.
-                    .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
                     .overlay {
-                        Color.black.opacity(layoutEditing ? 0.55 : 0)
+                        VelaColor.scrim.opacity(layoutEditing ? 1 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }

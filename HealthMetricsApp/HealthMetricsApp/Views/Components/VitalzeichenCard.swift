@@ -106,9 +106,8 @@ struct VitalzeichenCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     PremiumLabel(text: "Letzte Nacht · Persönlicher Normalbereich")
                     Text("Vitalzeichen")
-                        .font(AppPalette.headline(18, .bold))
-                        .pulseHeadline(18)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                 }
                 Spacer(minLength: 8)
                 InfoButton(info: .vitals, size: 28)
@@ -186,11 +185,11 @@ enum VitalStatusState {
     func color(higherIsBetter: Bool?) -> Color {
         switch self {
         case .typical:
-            return AppPalette.fillSuccess
+            return VelaColor.actionPrimary
         case .high:
-            return higherIsBetter == true ? AppPalette.accentBlue : AppPalette.accentRed
+            return higherIsBetter == true ? VelaColor.accentRecovery : VelaColor.statusCritical
         case .low:
-            return higherIsBetter == false ? AppPalette.accentBlue : AppPalette.accentRed
+            return higherIsBetter == false ? VelaColor.accentRecovery : VelaColor.statusCritical
         }
     }
 }
@@ -229,46 +228,46 @@ private struct VitalTileView: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(today.map { trendFormat($0, decimals: key.decimals) } ?? "–")
-                        .font(AppPalette.font(24, .regular))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .monospacedDigit()
                         .rollingNumber(today)
                     Text(key.unit)
-                        .font(AppPalette.font(11))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
 
                 if let state {
                     HStack(spacing: 5) {
                         Image(systemName: state.icon)
-                            .font(.system(size: 10, weight: .heavy))
+                            .font(.caption2.weight(.heavy))
                         Text(state.label)
-                            .font(AppPalette.font(12, .bold))
+                            .font(VelaFont.caption)
                     }
                     .foregroundStyle(state.color(higherIsBetter: key.higherIsBetter))
                 } else {
                     Text("Noch keine Daten")
-                        .font(AppPalette.font(12, .medium))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             GeometryReader { proxy in
                 ZStack(alignment: .top) {
-                    Capsule().fill(Color.white.opacity(0.07))
+                    Capsule().fill(VelaColor.bgOverlay)
                         .frame(width: 6)
                     if let band = baselineStatus?.band {
                         Capsule()
-                            .fill(AppPalette.fillSuccess.opacity(0.32))
+                            .fill(VelaColor.actionPrimary.opacity(0.32))
                             .frame(width: 6, height: max(proxy.size.height * abs(position(band.lowerBound) - position(band.upperBound)), 4))
                             .offset(y: proxy.size.height * min(position(band.lowerBound), position(band.upperBound)))
                     }
                     if let today {
-                        let color = state?.color(higherIsBetter: key.higherIsBetter) ?? AppPalette.textMuted
+                        let color = state?.color(higherIsBetter: key.higherIsBetter) ?? VelaColor.textTertiary
                         Circle()
                             .strokeBorder(color, lineWidth: 3)
-                            .background(Circle().fill(AppPalette.bgApp))
+                            .background(Circle().fill(VelaColor.bgBase))
                             .frame(width: 14, height: 14)
                             .offset(y: proxy.size.height * position(today) - 7)
                     }
@@ -280,8 +279,8 @@ private struct VitalTileView: View {
         }
         .padding(14)
         .frame(minHeight: 96, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusInner, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
         .contentShape(Rectangle())
     }
 }

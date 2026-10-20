@@ -19,29 +19,29 @@ struct RoutineChoiceCard: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: icon ?? kind.icon)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(kind.accent)
                     .frame(width: 48, height: 48)
                     .background(kind.accent.opacity(0.18), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(displayTitle)
-                        .font(AppPalette.font(17, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(subtitle)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VelaColor.textPrimary)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 18)
-            .background(AppPalette.surface,
-                        in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(VelaColor.bgSurface,
+                        in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             .overlay {
                 if let sheen, sheen > 0, sheen < 1 {
                     GeometryReader { proxy in
@@ -52,13 +52,13 @@ struct RoutineChoiceCard: View {
                         ], startPoint: .leading, endPoint: .trailing)
                         .offset(x: proxy.size.width * CGFloat(-1 + 2 * sheen))
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                     .allowsHitTesting(false)
                 }
             }
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(kind.accent.opacity(0.35), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(kind.accent.opacity(0.35), lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaPlainPressStyle())
     }
 }
 
@@ -70,13 +70,13 @@ struct GlassDashboardButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 }

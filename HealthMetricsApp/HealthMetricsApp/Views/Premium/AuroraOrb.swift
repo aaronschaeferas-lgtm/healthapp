@@ -27,7 +27,7 @@ struct AuroraOrb: View {
                 .background {
                     if showsHalo {
                         Circle()
-                            .strokeBorder(AppPalette.fillSuccess.opacity(0.35 - 0.2 * breathe), lineWidth: 1)
+                            .strokeBorder(VelaColor.actionPrimary.opacity(0.35 - 0.2 * breathe), lineWidth: 1)
                             .frame(width: size * (1.28 + 0.1 * breathe), height: size * (1.28 + 0.1 * breathe))
                             .allowsHitTesting(false)
                     }
@@ -47,16 +47,16 @@ struct AuroraOrb: View {
     private func ring(angle: Double) -> some View {
         let width = max(2, size * 0.07)
         return ZStack {
-            Circle().fill(AppPalette.surface)
+            Circle().fill(VelaColor.bgSurface)
             Circle()
-                .strokeBorder(AppPalette.fillSuccess.opacity(0.18), lineWidth: width)
+                .strokeBorder(VelaColor.actionPrimary.opacity(0.18), lineWidth: width)
             Circle()
                 .trim(from: 0, to: 0.28)
-                .stroke(AppPalette.fillSuccess, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                .stroke(VelaColor.actionPrimary, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .padding(width / 2)
                 .rotationEffect(.degrees(angle - 90))
             Circle()
-                .fill(AppPalette.fillSuccess)
+                .fill(VelaColor.actionPrimary)
                 .frame(width: size * 0.16, height: size * 0.16)
         }
         .frame(width: size, height: size)
@@ -72,13 +72,13 @@ struct AyriAIWordmark: View {
         HStack(spacing: 7) {
             if showsIcon {
                 Image(systemName: "sparkle")
-                    .font(.system(size: size * 0.9, weight: .bold))
+                    .font(VelaFont.symbol(size * 0.9, .bold))
             }
             Text("AyriAI")
-                .font(AppPalette.font(size, .black))
+                .font(VelaFont.sized(size, .black))
                 .tracking(size * 0.02)
         }
         // Pulse: einfarbig Teal statt Verlauf.
-        .foregroundStyle(AppPalette.fillSuccess)
+        .foregroundStyle(VelaColor.actionPrimary)
     }
 }

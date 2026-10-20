@@ -86,19 +86,18 @@ struct IslandRing: View {
         return ZStack {
             ring(lineWidth: 3, angle: angle, fullOpacity: fullOpacity)
                 .frame(width: ringSize.width, height: ringSize.height)
-                .blur(radius: 7)
                 .opacity(glowOpacity)
             ring(lineWidth: 2, angle: angle, fullOpacity: fullOpacity)
                 .frame(width: ringSize.width, height: ringSize.height)
                 .opacity(ringOpacity)
-            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+            RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
                 .fill(Color.black)
                 .scaleEffect(x: scale.width, y: scale.height)
         }
     }
 
     private func ring(lineWidth: CGFloat, angle: Double, fullOpacity: Double) -> some View {
-        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         return ZStack {
             shape.strokeBorder(Self.spinGradient(angle), lineWidth: lineWidth)
             if fullOpacity > 0 {
@@ -115,10 +114,10 @@ struct IslandRing: View {
             gradient: Gradient(stops: [
                 .init(color: .clear, location: 0),
                 .init(color: .clear, location: 150.0 / 360),
-                .init(color: Color(hex: "B79CF0"), location: 210.0 / 360),
-                .init(color: Color(hex: "8FD4FF"), location: 260.0 / 360),
-                .init(color: Color(hex: "5CF0C0"), location: 310.0 / 360),
-                .init(color: Color(hex: "F4FFFB"), location: 350.0 / 360),
+                .init(color: VelaColor.mood, location: 210.0 / 360),
+                .init(color: VelaColor.stateHighText, location: 260.0 / 360),
+                .init(color: VelaColor.accentRecovery, location: 310.0 / 360),
+                .init(color: VelaColor.textPrimary, location: 350.0 / 360),
                 .init(color: .clear, location: 1)
             ]),
             center: .center,
@@ -130,7 +129,7 @@ struct IslandRing: View {
     private static func fullGradient(_ angle: Double) -> AngularGradient {
         AngularGradient(
             gradient: Gradient(colors: [
-                Color(hex: "5CF0C0"), Color(hex: "8FD4FF"), Color(hex: "B79CF0"), Color(hex: "FDB27E"), Color(hex: "5CF0C0")
+                VelaColor.accentRecovery, VelaColor.stateHighText, VelaColor.mood, VelaColor.accentStrain, VelaColor.accentRecovery
             ]),
             center: .center,
             angle: .degrees(angle - 90)

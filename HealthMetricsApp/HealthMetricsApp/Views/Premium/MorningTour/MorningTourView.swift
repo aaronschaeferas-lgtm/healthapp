@@ -447,7 +447,6 @@ struct MorningTourView: View {
         return GeometryReader { proxy in
             AuroraOrb(size: 120)
                 .scaleEffect(1 + 1.8 * e)
-                .blur(radius: 26 * e)
                 .opacity(reduceMotion ? 1 - progress : 1 - e)
                 .offset(y: reduceMotion ? 0 : -300 * e)
                 .position(x: proxy.size.width / 2, y: proxy.size.height * 0.42)

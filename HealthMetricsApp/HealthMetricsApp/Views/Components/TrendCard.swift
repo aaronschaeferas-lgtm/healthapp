@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Eigenständige Karte für die drei Fitness-Ziele (Gewicht/Schritte/Kalorien, siehe `FitnessGoalsStore`/
 /// `NutritionGoals`) – 1:1 im dunklen Karten-Look einer vom Nutzer bereitgestellten Referenzvorlage
-/// umgesetzt (siehe `GoalCardPalette.swift`), bewusst unabhängig vom sonstigen `AppPalette.theme`. Rein
+/// umgesetzt (siehe `GoalCardPalette.swift`), bewusst unabhängig vom sonstigen App-Design. Rein
 /// lesend mit Fortschrittsanzeige – die Zielwerte selbst bleiben in den Einstellungen editierbar
 /// (`AppSettingsView`), ebenso wie Schlaf-/Workout-Ziel, die HIER bewusst keine eigene Zeile mehr
 /// haben (nur noch in den Einstellungen sichtbar). Tippen auf eine Zeile öffnet die zugehörige
@@ -55,8 +55,7 @@ struct TrendCard: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Ziele")
-                    .font(AppPalette.headline(18, .bold))
-                    .pulseHeadline(18)
+                    .font(VelaFont.titleS)
                     .foregroundStyle(GoalCardPalette.textPrimary)
                 Spacer()
                 PremiumLabel(text: "Heute")
@@ -126,25 +125,25 @@ private struct GoalRow: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Image(systemName: accent.icon)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(accent.bright)
                     .frame(width: 34, height: 34)
-                    .background(accent.bright.opacity(0.10), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(accent.bright.opacity(0.10), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                 Text(accent.title)
-                    .font(AppPalette.font(15, .semibold))
+                    .font(VelaFont.bodyM)
                     .foregroundStyle(GoalCardPalette.textPrimary)
 
                 Spacer()
 
                 Text(currentText)
-                    .font(AppPalette.font(16, .bold))
+                    .font(VelaFont.bodyM)
                     .foregroundStyle(accent.bright)
                     .monospacedDigit()
                     .rollingNumber(currentText)
                 Text(targetText)
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
 
             AccentProgressBar(fraction: progress, accent: accent)

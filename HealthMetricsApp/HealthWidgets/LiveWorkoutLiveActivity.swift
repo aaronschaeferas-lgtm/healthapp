@@ -10,15 +10,15 @@ struct LiveWorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveWorkoutAttributes.self) { context in
             LockScreenLiveWorkoutView(attributes: context.attributes, state: context.state)
-                .activityBackgroundTint(AppPalette.surface)
-                .activitySystemActionForegroundColor(AppPalette.textPrimary)
+                .activityBackgroundTint(VelaColor.bgSurface)
+                .activitySystemActionForegroundColor(VelaColor.textPrimary)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Training", systemImage: "figure.mixed.cardio")
-                            .font(AppPalette.body(12, weight: .semibold))
-                            .foregroundStyle(AppPalette.fillSuccess)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.actionPrimary)
                         activeTime(context.attributes, context.state, size: 20)
                     }
                 }
@@ -26,8 +26,8 @@ struct LiveWorkoutLiveActivity: Widget {
                     if isResting(context.state) {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("Pause")
-                                .font(AppPalette.body(12, weight: .semibold))
-                                .foregroundStyle(AppPalette.accentCoral)
+                                .font(VelaFont.caption)
+                                .foregroundStyle(VelaColor.accentStrain)
                             restCountdown(context.state, size: 20)
                         }
                     } else if let bpm = context.state.heartRate {
@@ -36,20 +36,20 @@ struct LiveWorkoutLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Text(context.state.detail ?? context.attributes.workoutName)
-                        .font(AppPalette.body(12, weight: .medium))
+                        .font(VelaFont.caption)
                         .foregroundStyle(.white.opacity(0.7))
                         .lineLimit(1)
                 }
             } compactLeading: {
                 if let bpm = context.state.heartRate {
                     HStack(spacing: 3) {
-                        Image(systemName: "heart.fill").foregroundStyle(AppPalette.accentRed)
+                        Image(systemName: "heart.fill").foregroundStyle(VelaColor.statusCritical)
                         Text("\(bpm)").monospacedDigit().foregroundStyle(.white)
                     }
-                    .font(AppPalette.body(13, weight: .semibold))
+                    .font(VelaFont.label)
                 } else {
                     Image(systemName: "figure.mixed.cardio")
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .foregroundStyle(VelaColor.actionPrimary)
                 }
             } compactTrailing: {
                 if isResting(context.state) {
@@ -57,12 +57,12 @@ struct LiveWorkoutLiveActivity: Widget {
                         .frame(width: 44)
                 } else {
                     activeTime(context.attributes, context.state, size: 13)
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .foregroundStyle(VelaColor.actionPrimary)
                         .frame(width: 52)
                 }
             } minimal: {
                 Image(systemName: "heart.fill")
-                    .foregroundStyle(AppPalette.accentRed)
+                    .foregroundStyle(VelaColor.statusCritical)
             }
         }
     }
@@ -78,12 +78,12 @@ private func isResting(_ state: LiveWorkoutAttributes.ContentState) -> Bool {
 private func activeTime(_ attributes: LiveWorkoutAttributes, _ state: LiveWorkoutAttributes.ContentState, size: CGFloat) -> some View {
     if let paused = state.pausedSeconds {
         Text(clockText(paused))
-            .font(AppPalette.display(size, weight: .bold))
+            .font(VelaFont.sized(size, .bold))
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.7))
     } else {
         Text(state.timerStart ?? attributes.startDate, style: .timer)
-            .font(AppPalette.display(size, weight: .bold))
+            .font(VelaFont.sized(size, .bold))
             .monospacedDigit()
             .foregroundStyle(.white)
     }
@@ -98,10 +98,10 @@ private func clockText(_ seconds: Double) -> String {
 private func heartRateLabel(_ bpm: Int, size: CGFloat) -> some View {
     HStack(spacing: 4) {
         Image(systemName: "heart.fill")
-            .font(.system(size: size * 0.7))
-            .foregroundStyle(AppPalette.accentRed)
+            .font(VelaFont.symbol(size * 0.7))
+            .foregroundStyle(VelaColor.statusCritical)
         Text("\(bpm)")
-            .font(AppPalette.display(size, weight: .bold))
+            .font(VelaFont.sized(size, .bold))
             .monospacedDigit()
             .foregroundStyle(.white)
     }
@@ -111,9 +111,9 @@ private func heartRateLabel(_ bpm: Int, size: CGFloat) -> some View {
 private func restCountdown(_ state: LiveWorkoutAttributes.ContentState, size: CGFloat) -> some View {
     if let end = state.restEndDate, end > Date() {
         Text(timerInterval: Date()...end, countsDown: true)
-            .font(AppPalette.body(size, weight: .semibold))
+            .font(VelaFont.sized(size, .semibold))
             .monospacedDigit()
-            .foregroundStyle(AppPalette.accentCoral)
+            .foregroundStyle(VelaColor.accentStrain)
             .multilineTextAlignment(.trailing)
     }
 }
@@ -126,12 +126,12 @@ private struct LockScreenLiveWorkoutView: View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Label(attributes.workoutName, systemImage: "figure.mixed.cardio")
-                    .font(AppPalette.body(12, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.actionPrimary)
                     .lineLimit(1)
                 activeTime(attributes, state, size: 30)
                 Text(state.pausedSeconds != nil ? "Pausiert" : (state.detail ?? "Trainingszeit"))
-                    .font(AppPalette.body(11))
+                    .font(VelaFont.caption)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
             }
@@ -141,25 +141,25 @@ private struct LockScreenLiveWorkoutView: View {
             if isResting(state), let end = state.restEndDate {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(state.exerciseName.map { "Pause · \($0)" } ?? "Pause")
-                        .font(AppPalette.body(12, weight: .semibold))
-                        .foregroundStyle(AppPalette.accentCoral)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.accentStrain)
                         .lineLimit(1)
                     restCountdown(state, size: 26)
                     ProgressView(timerInterval: Date()...end, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                         .progressViewStyle(.linear)
-                        .tint(AppPalette.accentCoral)
+                        .tint(VelaColor.accentStrain)
                         .frame(width: 110)
                 }
             } else if let bpm = state.heartRate {
                 VStack(alignment: .trailing, spacing: 2) {
                     heartRateLabel(bpm, size: 28)
                     Text("bpm")
-                        .font(AppPalette.body(11))
+                        .font(VelaFont.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }
             } else {
                 Text("Läuft")
-                    .font(AppPalette.body(12, weight: .semibold))
+                    .font(VelaFont.caption)
                     .foregroundStyle(.white.opacity(0.6))
             }
         }

@@ -70,17 +70,17 @@ struct PlannerItemEditor: View {
         VStack(spacing: 0) {
             HStack {
                 Button("Abbrechen") { dismiss() }
-                    .font(AppPalette.font(15, .semibold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .frame(minHeight: 44)
                 Spacer()
                 Text(title)
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Button(isNew ? "Hinzufügen" : "Sichern") { onSave(draft) }
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(canSave ? AppPalette.fillSuccess : AppPalette.textMuted)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(canSave ? VelaColor.actionPrimary : VelaColor.textTertiary)
                     .disabled(!canSave)
                     .frame(minHeight: 44)
             }
@@ -122,11 +122,11 @@ struct PlannerItemEditor: View {
                     if let autoHint {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "sparkles")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(AppPalette.accentBlue)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(VelaColor.accentRecovery)
                             Text(autoHint)
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .subTile(padding: 14)
@@ -137,15 +137,15 @@ struct PlannerItemEditor: View {
                     if onDelete != nil {
                         Button { confirmingDelete = true } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: "trash").font(.system(size: 14, weight: .semibold))
-                                Text("Eintrag löschen").font(AppPalette.font(15, .bold))
+                                Image(systemName: "trash").font(.subheadline.weight(.semibold))
+                                Text("Eintrag löschen").font(VelaFont.bodyM)
                             }
-                            .foregroundStyle(AppPalette.accentRed)
+                            .foregroundStyle(VelaColor.statusCritical)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
-                            .background(AppPalette.accentRed.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .background(VelaColor.statusCritical.opacity(0.1), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         }
-                        .buttonStyle(PlayfulPressStyle())
+                        .buttonStyle(VelaPlainPressStyle())
                     }
                 }
                 .padding(20)
@@ -153,7 +153,7 @@ struct PlannerItemEditor: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgSurface.ignoresSafeArea())
         .confirmationDialog("„\(draft.name.trimmed)“ löschen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { onDelete?() }
             Button("Abbrechen", role: .cancel) {}
@@ -170,19 +170,19 @@ struct PlannerItemEditor: View {
     private var preview: some View {
         HStack(spacing: 14) {
             Image(systemName: kind == .supplement ? "pills" : draft.icon)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(.body.weight(.medium))
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(draft.name.trimmed.isEmpty ? namePlaceholder : draft.name)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(draft.name.trimmed.isEmpty ? AppPalette.textMuted : AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(draft.name.trimmed.isEmpty ? VelaColor.textTertiary : VelaColor.textPrimary)
                     .lineLimit(1)
                 if let subtitle = previewSubtitle {
                     Text(subtitle)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
             }
@@ -205,12 +205,12 @@ struct PlannerItemEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             PremiumLabel(text: title)
             content()
-                .font(AppPalette.font(16))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .padding(.horizontal, 16)
                 .frame(height: 50)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
     }
 
@@ -230,13 +230,13 @@ struct PlannerItemEditor: View {
                     } label: {
                         HStack {
                             Text(String(condition.label.prefix(1).uppercased() + condition.label.dropFirst()))
-                                .font(AppPalette.font(15, .semibold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Spacer()
                             if draft.condition == condition {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundStyle(AppPalette.fillSuccess)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(VelaColor.actionPrimary)
                             }
                         }
                         .padding(.horizontal, 16)
@@ -259,12 +259,12 @@ struct PlannerItemEditor: View {
                         withAnimation(.premium(0.2)) { draft.icon = icon }
                     } label: {
                         Image(systemName: icon)
-                            .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(selected ? AppPalette.fillSuccess : AppPalette.textSecondary)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(selected ? VelaColor.actionPrimary : VelaColor.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(selected ? AppPalette.fillSuccess.opacity(0.14) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(selected ? AppPalette.fillSuccess.opacity(0.5) : Color.white.opacity(0.06), lineWidth: 1))
+                            .background(selected ? VelaColor.actionPrimary.opacity(0.14) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(selected ? VelaColor.actionPrimary.opacity(0.5) : VelaColor.bgOverlay, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(icon)
