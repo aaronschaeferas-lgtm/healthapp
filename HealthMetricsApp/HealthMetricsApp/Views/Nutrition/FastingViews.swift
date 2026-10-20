@@ -19,86 +19,70 @@ struct FastingCard: View {
     }
 
     private var setupRow: some View {
-        Button(action: onSetup) {
-            HStack(spacing: 14) {
-                Image(systemName: "timer")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
-                    .frame(width: 26)
+        VelaCard(accessibilityHint: "Intervallfasten einrichten", action: onSetup) {
+            HStack(spacing: VelaSpace.s3) {
+                VelaIcon(name: .timer, size: 20)
+                    .foregroundStyle(VelaColor.textSecondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Intervallfasten")
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text("optional · z. B. 16:8 mit Timer und Erinnerung")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: VelaSpace.s2)
                 Text("Einrichten")
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
-            .nutritionCard(padding: 18)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
 
+    /// Titel „Fasten 16:8“ mit Status rechts, Zeitleiste des Tages (Essensfenster hell, jetzt als Strich),
+    /// Satz darunter und „Fasten starten/beenden“ · „Anpassen“.
     private func activeCard(now: Date) -> some View {
         let goal = Double(settings.fastHours) * 3600
         let fastingSince = settings.fastStart
         let elapsed = fastingSince.map { now.timeIntervalSince($0) } ?? 0
         let inWindow = settings.isInWindow(now)
-        let fraction = fastingSince != nil ? elapsed / goal : windowFraction(now)
         let reached = fastingSince != nil && elapsed >= goal
-        let color = fastingSince != nil ? (reached ? AppPalette.fillSuccess : AppPalette.fillSuccess) : NutritionPalette.accent
-        return HStack(spacing: 16) {
-            ZStack {
-                Circle().stroke(Color.white.opacity(0.08), lineWidth: 7)
-                Circle()
-                    .trim(from: 0, to: max(0.001, min(1, fraction)))
-                    .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Image(systemName: fastingSince != nil ? (reached ? "checkmark" : "moon.zzz") : "fork.knife")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(color)
-            }
-            .frame(width: 66, height: 66)
-            .animation(.premium(0.6), value: fraction)
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(fastingSince != nil ? "Fasten · \(Self.duration(elapsed))" : (inWindow ? "Essensfenster" : "Außerhalb des Fensters"))
-                        .font(AppPalette.font(16.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+        let status: String
+        if fastingSince != nil {
+            status = reached ? "✓ Ziel erreicht" : "Fasten · " + Self.duration(elapsed)
+        } else if inWindow {
+            status = "Fenster bis " + PremiumFormat.time(settings.windowEnd(after: now))
+        } else {
+            status = "Fenster ab " + WeekPlan.timeText(settings.windowStartMinutes)
+        }
+        return VelaCard {
+            VStack(alignment: .leading, spacing: VelaSpace.s3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Fasten " + settings.planTitle)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textPrimary)
+                    Spacer(minLength: VelaSpace.s2)
+                    Text(status)
+                        .font(VelaFont.bodyM)
                         .monospacedDigit()
-                    Text(settings.planTitle)
-                        .font(AppPalette.font(11.5, .bold))
-                        .foregroundStyle(AppPalette.fillSuccess)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(AppPalette.fillSuccess.opacity(0.12), in: Capsule())
+                        .foregroundStyle(reached ? VelaColor.stateHighText : VelaColor.textSecondary)
                 }
+                FastingDayLine(startMinutes: settings.windowStartMinutes, eatHours: settings.eatHours, now: now)
                 Text(subtitle(now: now, elapsed: elapsed, goal: goal, inWindow: inWindow))
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 14) {
+                HStack(spacing: VelaSpace.s3) {
                     Button(fastingSince != nil ? "Fasten beenden" : "Fasten starten") {
                         if fastingSince != nil { fasting.stop() } else { fasting.start() }
                         Feedback.play(fastingSince != nil && reached ? .success : .press)
                     }
-                    .font(AppPalette.font(14, .heavy))
-                    .foregroundStyle(fastingSince != nil ? AppPalette.textPrimary : NutritionPalette.accent)
+                    .buttonStyle(VelaButtonStyle(.secondary, size: .small))
                     Button("Anpassen", action: onSetup)
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .buttonStyle(VelaButtonStyle(.tertiary, size: .small))
                 }
-                .frame(minHeight: 36)
             }
-            Spacer(minLength: 0)
         }
-        .nutritionCard(padding: 18, tint: color)
     }
 
     private func subtitle(now: Date, elapsed: TimeInterval, goal: TimeInterval, inWindow: Bool) -> String {
@@ -124,6 +108,53 @@ struct FastingCard: View {
     static func duration(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds / 60))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Zeitleiste 0–24 Uhr: Essensfenster in Chalk (über Mitternacht in zwei Teilen), Rest leer, jetzt als Tide-Strich.
+private struct FastingDayLine: View {
+    let startMinutes: Int
+    let eatHours: Int
+    let now: Date
+
+    var body: some View {
+        let start = Double(startMinutes) / 1440
+        let length = Double(eatHours * 60) / 1440
+        let components = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let current = Double((components.hour ?? 0) * 60 + (components.minute ?? 0)) / 1440
+        VStack(spacing: VelaSpace.s1) {
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(VelaColor.bgPressed).frame(height: 6)
+                    Capsule()
+                        .fill(VelaColor.textPrimary)
+                        .frame(width: width * CGFloat(min(length, 1 - start)), height: 6)
+                        .offset(x: width * CGFloat(start))
+                    if start + length > 1 {
+                        Capsule()
+                            .fill(VelaColor.textPrimary)
+                            .frame(width: width * CGFloat(start + length - 1), height: 6)
+                    }
+                    Rectangle()
+                        .fill(VelaColor.accentRecovery)
+                        .frame(width: 2, height: 16)
+                        .offset(x: width * CGFloat(current) - 1)
+                }
+                .frame(height: 16)
+            }
+            .frame(height: 16)
+            HStack {
+                Text("0 Uhr")
+                Spacer()
+                Text("12")
+                Spacer()
+                Text("24")
+            }
+            .font(VelaFont.micro)
+            .foregroundStyle(VelaColor.textTertiary)
+        }
+        .accessibilityHidden(true)
     }
 }
 

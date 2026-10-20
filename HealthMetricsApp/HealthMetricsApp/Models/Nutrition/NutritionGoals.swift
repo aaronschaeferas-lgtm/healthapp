@@ -200,6 +200,12 @@ final class NutritionGoals: ObservableObject {
 
     /// +250 kcal an Trainingstagen des übernommenen Wochenplans, an Ruhetagen entsprechend weniger –
     /// die Wochensumme bleibt gleich.
+    /// Vela: Aufschlag eines Tages für Training (Trainingstag-Ausgleich + gutgeschriebenes Training), nur zur Anzeige.
+    func trainingExtra(on dayKey: String) -> Double {
+        if let pause = PauseCenter.pause(onDayKey: dayKey), pause.type == .sick, pause.effects.calorieGoal { return 0 }
+        return trainingDayAdjustment(dayKey) + (settings.creditTraining ? (trainingByDay[dayKey] ?? 0) : 0)
+    }
+
     func trainingDayAdjustment(_ dayKey: String) -> Double {
         guard settings.trainingDaysHigher, let date = CheckInDay.date(dayKey),
               let plan = WeekPlanStorage.load(containing: date), plan.adoptedAt != nil else { return 0 }

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Teil 16 · Tagesansicht "Ernährung" (`1_tag.png`): Tagesleiste, Hero mit Ring und Makros, AyriAI-Hinweis,
-/// Mahlzeiten-Karten mit Wischaktionen (links Löschen mit Rückgängig, rechts Verschieben) und die
-/// schwebende Leiste "Essen erfassen". Es gilt der logische Tag (Teil 13).
+/// Vela · Tab "Ernährung": Kopf mit Datum ‹ ›, „Noch übrig“ groß mit Strich-Meter, drei Makro-Meter (über Ziel →
+/// Ember), Erfassen-Leiste (Suche · Barcode · Kamera), AyriAI-Zeile, Mahlzeiten als gruppierte Liste mit Wischaktionen
+/// (links Verschieben, rechts Löschen mit Rückgängig) und die Fasten-Karte. Es gilt der logische Tag (Teil 13).
 struct NutritionView: View {
     @ObservedObject var store: NutritionStore
     @ObservedObject var goals: NutritionGoals
@@ -15,7 +15,7 @@ struct NutritionView: View {
     let onOpenGoals: () -> Void
     /// `nil` = als Tab (Teil 21): kein Zurück-Pfeil.
     let onClose: (() -> Void)?
-    /// Teil 21: Abstand der Erfassen-Leiste und des Inhalts zur Tab-Leiste darunter.
+    /// Teil 21: Abstand des Inhalts zur Tab-Leiste darunter.
     var bottomInset: CGFloat = 0
     /// Erneutes Tippen auf den Tab → zurück zu heute, nach oben.
     var scrollToTopToken = 0
@@ -51,18 +51,17 @@ struct NutritionView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScreenGlow(style: .strain)
+            VelaColor.bgBase.ignoresSafeArea()
             VStack(spacing: 0) {
                 header
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 4)
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.top, VelaSpace.s2)
+                    .padding(.bottom, VelaSpace.s2)
                 list
             }
-            bottomBar
             if let undo {
-                undoBanner(undo)
-                    .padding(.bottom, 92 + bottomInset)
+                undoToast(undo)
+                    .padding(.bottom, VelaSpace.s4 + bottomInset)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -96,7 +95,7 @@ struct NutritionView: View {
         .confirmationDialog("Verschieben nach", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }), presenting: moving) { entry in
             ForEach(store.meals.filter { $0.id != entry.meal }) { meal in
                 Button(meal.name) {
-                    withAnimation(.premium(0.3)) { store.move(entry.id, to: meal.id) }
+                    withAnimation(VelaMotion.standard) { store.move(entry.id, to: meal.id) }
                     Feedback.play(.tick)
                 }
             }
@@ -105,38 +104,54 @@ struct NutritionView: View {
             guard undo != nil else { return }
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
-            withAnimation(.premium(0.3)) { undo = nil }
+            withAnimation(VelaMotion.standard) { undo = nil }
         }
         .appHaptic(.impact(weight: .medium), trigger: removedTrigger)
     }
 
     // MARK: Kopf
 
-    /// Vela-Kopf: Datum als Untertitel (an anderen Tagen „Zurück zu heute“), Titel, Trends und Ziele (Übergang
-    /// bis Phase 4), AyriAI und Profil.
+    /// Vela-Kopf: Datum mit ‹ › als Untertitel (nach vorn höchstens bis heute), Titel, Trends und Ziele, AyriAI, Profil.
     private var header: some View {
-        VelaTabHeader(title: isToday ? "Ernährung" : dayTitle, extras: headerExtras) {
-            if isToday {
-                Text("Heute, " + dayTitleShort)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-            } else {
+        VelaTabHeader(title: "Ernährung", extras: headerExtras) {
+            HStack(spacing: VelaSpace.s1) {
+                dayButton(icon: .chevronLeft, label: "Vortag", enabled: true) { shiftDay(-1) }
                 Button {
-                    withAnimation(.premium(0.3)) { day = todayKey }
+                    guard !isToday else { return }
+                    withAnimation(VelaMotion.standard) { day = todayKey }
                     Feedback.play(.tick)
                 } label: {
-                    HStack(spacing: 2) {
-                        VelaIcon(name: .chevronLeft, size: 16)
-                        Text("Zurück zu heute")
-                    }
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .frame(minHeight: 20)
-                    .contentShape(Rectangle())
+                    Text(dayTitle)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .frame(minHeight: 28)
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint(isToday ? "" : "Zurück zu heute")
+                dayButton(icon: .chevronRight, label: "Nächster Tag", enabled: !isToday) { shiftDay(1) }
             }
+            .padding(.leading, -VelaSpace.s2)
         }
+    }
+
+    private func dayButton(icon: VelaIconName, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VelaIcon(name: icon, size: 16)
+                .foregroundStyle(enabled ? VelaColor.textSecondary : VelaColor.textDisabled)
+                .frame(width: 32, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
+    private func shiftDay(_ offset: Int) {
+        guard let date = CheckInDay.date(day), let target = Calendar.current.date(byAdding: .day, value: offset, to: date) else { return }
+        let key = CheckInDay.key(target)
+        guard key <= todayKey else { return }
+        withAnimation(VelaMotion.standard) { day = key }
+        Feedback.play(.tick)
     }
 
     private var headerExtras: [VelaHeaderExtra] {
@@ -155,11 +170,12 @@ struct NutritionView: View {
         CheckInDay.date(day).map { PremiumFormat.dayMonth($0) } ?? ""
     }
 
-    /// "Gestern" bzw. "Mo, 28. Sep".
+    /// "Heute, 18. Okt.", "Gestern, 17. Okt." bzw. "Mo, 28. Sep".
     private var dayTitle: String {
-        guard let date = CheckInDay.date(day), let today = CheckInDay.date(todayKey) else { return "Ernährung" }
+        guard let date = CheckInDay.date(day), let today = CheckInDay.date(todayKey) else { return "Heute" }
         let diff = Calendar.current.dateComponents([.day], from: date, to: today).day ?? 0
-        if diff == 1 { return "Gestern" }
+        if diff == 0 { return "Heute, " + PremiumFormat.dayMonth(date) }
+        if diff == 1 { return "Gestern, " + PremiumFormat.dayMonth(date) }
         return "\(PremiumFormat.weekdayShort(date)), \(PremiumFormat.dayMonth(date))"
     }
 
@@ -170,7 +186,7 @@ struct NutritionView: View {
             listContent
                 // Teil 21: Tab erneut getippt → zurück zu heute und nach oben.
                 .onChange(of: scrollToTopToken) { _, _ in
-                    withAnimation(.premium(0.4)) {
+                    withAnimation(VelaMotion.standard(VelaMotion.slow)) {
                         day = todayKey
                         proxy.scrollTo(Self.topRowID, anchor: .top)
                     }
@@ -182,24 +198,26 @@ struct NutritionView: View {
 
     private var listContent: some View {
         List {
-            NutritionWeekStrip(selected: $day, todayKey: todayKey, goal: { goals.targets(on: $0).kcal }) { store.totals(on: $0).kcal }
-                .plainNutritionRow(top: 6, bottom: 8)
+            focusBlock
+                .plainNutritionRow(top: VelaSpace.s2, bottom: VelaSpace.s4)
                 .id(Self.topRowID)
-            heroCard
-                .plainNutritionRow(top: 6, bottom: 6)
+            macroRow
+                .plainNutritionRow(top: 0, bottom: VelaSpace.s5)
+            captureBar
+                .plainNutritionRow(top: 0, bottom: VelaSpace.s2)
             if let hint {
-                hintCard(hint)
-                    .plainNutritionRow(top: 6, bottom: 6)
+                hintRow(hint)
+                    .plainNutritionRow(top: VelaSpace.s2, bottom: 0)
             }
             ForEach(store.meals) { meal in
                 mealSection(meal)
             }
             if isToday {
                 FastingCard(fasting: fasting) { fastingSetup = true }
-                    .plainNutritionRow(top: 18, bottom: 6)
+                    .plainNutritionRow(top: VelaSpace.s5, bottom: 0)
             }
             Color.clear
-                .frame(height: 110 + bottomInset)
+                .frame(height: VelaSpace.s8 + bottomInset)
                 .plainNutritionRow(top: 0, bottom: 0)
         }
         .listStyle(.plain)
@@ -208,11 +226,11 @@ struct NutritionView: View {
         .environment(\.defaultMinListRowHeight, 0)
     }
 
-    // MARK: Hero
+    // MARK: Fokus
 
-    private var heroCard: some View {
+    /// „Noch übrig“ groß, Strich-Meter gegessen/Ziel, darunter gegessen · verbraucht und Ziel · Trainingstag.
+    private var focusBlock: some View {
         let eaten = totals.kcal
-        let target = max(targets.kcal, 1)
         let remaining = targets.kcal - eaten
         // Teil 19: Urlaub/Eigene Pause → nur protokollieren (gegessen statt "übrig", keine Bewertung).
         let logOnly = PauseCenter.caloriesLogOnly(dayKey: day)
@@ -220,56 +238,43 @@ struct NutritionView: View {
         let burned = EnergyMath.burned(
             dayKey: day, todayKey: todayKey, weightKg: weightKg ?? 75, profile: profile, strainHistory: strainHistory
         )
-        return VStack(spacing: 20) {
-            ZStack {
-                NutritionRing(fraction: eaten / target, lineWidth: 14)
-                    .frame(width: 184, height: 184)
-                VStack(spacing: 2) {
-                    Text(PremiumFormat.num(logOnly ? eaten : abs(remaining)))
-                        .font(AppPalette.font(46, .light))
-                        .monospacedDigit()
-                        .foregroundStyle(over ? NutritionPalette.over : AppPalette.textPrimary)
-                        .rollingNumber(Int((logOnly ? eaten : remaining).rounded()))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    Text(logOnly ? "kcal gegessen" : (remaining >= 0 ? "kcal übrig" : "kcal über dem Ziel"))
-                        .font(AppPalette.font(13.5, .bold))
-                        .foregroundStyle(remaining >= 0 || logOnly ? AppPalette.textSecondary : NutritionPalette.over)
-                    Text(logOnly ? "nur protokolliert" : "Ziel \(PremiumFormat.num(targets.kcal))")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textMuted)
-                        .padding(.top, 2)
-                }
-                .frame(width: 140)
-                HStack {
-                    sideStat(value: eaten, label: "Gegessen", color: AppPalette.textPrimary, alignment: .leading)
-                    Spacer()
-                    sideStat(value: burned, label: "Verbraucht", color: AppPalette.accentCoral, alignment: .trailing)
-                }
+        let extra = goals.trainingExtra(on: day)
+        var goalText = logOnly ? "nur protokolliert" : "Ziel " + PremiumFormat.num(targets.kcal)
+        if !logOnly, extra >= 10 { goalText += " · Trainingstag +" + PremiumFormat.num(extra) }
+        var eatenText = PremiumFormat.num(eaten) + " gegessen"
+        if let burned { eatenText += " · " + PremiumFormat.num(burned) + " verbraucht" }
+        return VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            Text(logOnly ? "Gegessen" : (remaining >= 0 ? "Noch übrig" : "Über dem Ziel"))
+                .font(VelaFont.bodyL)
+                .foregroundStyle(over ? VelaColor.stateLowText : VelaColor.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s2) {
+                Text(PremiumFormat.num(logOnly ? eaten : abs(remaining)))
+                    .font(VelaFont.displayXL)
+                    .monospacedDigit()
+                    .foregroundStyle(over ? VelaColor.stateLowText : VelaColor.textPrimary)
+                    .rollingNumber(Int((logOnly ? eaten : remaining).rounded()))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("kcal")
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
-            .frame(height: 196)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(ringLabel(remaining: remaining, eaten: eaten))
-
-            HStack(alignment: .top, spacing: 14) {
-                MacroBar(title: "Protein", value: totals.protein, target: targets.protein, color: NutritionPalette.protein)
-                MacroBar(title: "Kohlenhydr.", value: totals.carbs, target: targets.carbs, color: NutritionPalette.carbs)
-                MacroBar(title: "Fett", value: totals.fat, target: targets.fat, color: NutritionPalette.fat)
+            VelaMeter(value: eaten, goal: max(targets.kcal, 1), ticks: 30, color: VelaColor.textPrimary,
+                      overflowColor: VelaColor.accentStrain, height: 20, gap: 3,
+                      accessibilityText: ringLabel(remaining: remaining, eaten: eaten))
+                .padding(.top, VelaSpace.s2)
+            HStack(alignment: .firstTextBaseline) {
+                Text(eatenText)
+                Spacer(minLength: VelaSpace.s2)
+                Text(goalText)
             }
-
-            Rectangle()
-                .fill(Color.white.opacity(0.07))
-                .frame(height: 1)
-
-            HStack(spacing: 8) {
-                footStat("Ballaststoffe", totals.fiber, "/ \(PremiumFormat.num(targets.fiber)) g")
-                Spacer(minLength: 4)
-                footStat("Zucker", totals.sugar, "g")
-                Spacer(minLength: 4)
-                footStat("Salz", totals.salt, "/ \(PremiumFormat.num(targets.salt)) g")
-            }
+            .font(VelaFont.labelRegular)
+            .monospacedDigit()
+            .foregroundStyle(VelaColor.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
-        .nutritionCard(padding: 20, tint: NutritionPalette.accent)
+        .accessibilityElement(children: .combine)
     }
 
     private func ringLabel(remaining: Double, eaten: Double) -> String {
@@ -280,32 +285,100 @@ struct NutritionView: View {
         return "\(Int((-remaining).rounded())) kcal über dem Ziel, " + eatenText
     }
 
-    private func sideStat(value: Double?, label: String, color: Color, alignment: HorizontalAlignment) -> some View {
-        VStack(alignment: alignment, spacing: 2) {
-            Text(value.map { PremiumFormat.num($0) } ?? "–")
-                .font(AppPalette.number(22, .bold))
+    /// Drei Makros (Wert / Ziel g, dünner Balken in Chalk; über Ziel → Wert in Ember) und Ballaststoffe, Zucker, Salz.
+    private var macroRow: some View {
+        VStack(alignment: .leading, spacing: VelaSpace.s3) {
+            HStack(alignment: .top, spacing: VelaSpace.s5) {
+                macro("Protein", value: totals.protein, target: targets.protein)
+                macro("Kohlenhydrate", value: totals.carbs, target: targets.carbs)
+                macro("Fett", value: totals.fat, target: targets.fat)
+            }
+            Text("Ballaststoffe \(NutritionFormat.grams(totals.fiber)) / \(PremiumFormat.num(targets.fiber)) g · Zucker \(NutritionFormat.grams(totals.sugar)) g · Salz \(NutritionFormat.grams(totals.salt)) / \(PremiumFormat.num(targets.salt)) g")
+                .font(VelaFont.caption)
                 .monospacedDigit()
-                .foregroundStyle(color)
-                .rollingNumber(Int((value ?? 0).rounded()))
+                .foregroundStyle(VelaColor.textTertiary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(label)
-                .font(AppPalette.font(12, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
         }
-        .frame(width: 76, alignment: alignment == .leading ? .leading : .trailing)
     }
 
-    private func footStat(_ title: String, _ value: Double, _ suffix: String) -> some View {
-        (Text(title + " ").foregroundColor(AppPalette.textSecondary)
-         + Text(NutritionFormat.grams(value)).foregroundColor(AppPalette.textPrimary).bold()
-         + Text(" " + suffix).foregroundColor(AppPalette.textSecondary))
-            .font(AppPalette.font(12.5))
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+    private func macro(_ title: String, value: Double, target: Double) -> some View {
+        let over = target > 0 && value > target * 1.05
+        let share = target > 0 ? min(value / target, 1) : 0
+        return VStack(alignment: .leading, spacing: VelaSpace.s1) {
+            Text(title)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(PremiumFormat.num(value))
+                    .font(VelaFont.titleM)
+                    .monospacedDigit()
+                    .foregroundStyle(over ? VelaColor.stateLowText : VelaColor.textPrimary)
+                Text("/ \(PremiumFormat.num(target)) g")
+                    .font(VelaFont.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(VelaColor.bgPressed)
+                    Capsule()
+                        .fill(over ? VelaColor.accentStrain : VelaColor.textPrimary)
+                        .frame(width: proxy.size.width * CGFloat(share))
+                }
+            }
+            .frame(height: 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title) \(Int(value.rounded())) von \(Int(target.rounded())) Gramm" + (over ? ", über dem Ziel" : ""))
+    }
+
+    // MARK: Erfassen
+
+    /// Suchfeld-Knopf „Essen erfassen“, Barcode (Secondary) und Kamera (Primary).
+    private var captureBar: some View {
+        let meal = isToday ? store.defaultMeal() : max(0, store.meals.count - 1)
+        return HStack(spacing: VelaSpace.s2) {
+            Button {
+                capture = CaptureRequest(meal: meal)
+                Feedback.play(.press)
+            } label: {
+                HStack(spacing: VelaSpace.s3) {
+                    VelaIcon(name: .search, size: 20)
+                    Text("Essen erfassen")
+                        .font(VelaFont.bodyL)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(VelaColor.textSecondary)
+                .padding(.horizontal, VelaSpace.s4)
+                .frame(height: 44)
+                .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(VelaPlainPressStyle())
+            Button {
+                Feedback.play(.press)
+                capture = CaptureRequest(meal: meal, start: .scan)
+            } label: {
+                VelaIcon(name: .barcode, size: 22)
+            }
+            .buttonStyle(VelaButtonStyle(.secondary, size: .icon))
+            .accessibilityLabel("Barcode scannen")
+            Button {
+                Feedback.play(.press)
+                capture = CaptureRequest(meal: meal, start: .photo)
+            } label: {
+                VelaIcon(name: .camera, size: 22)
+            }
+            .buttonStyle(VelaButtonStyle(.primary, size: .icon))
+            .accessibilityLabel("Foto erkennen")
+        }
     }
 
     // MARK: AyriAI-Hinweis (lokal)
@@ -361,19 +434,19 @@ struct NutritionView: View {
         return text
     }
 
-    private func hintCard(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppPalette.fillSuccess)
+    private func hintRow(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: VelaSpace.s3) {
+            VelaIcon(name: .orbit, size: 18)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .padding(.top, 2)
+                .accessibilityHidden(true)
             Text(PremiumFormat.markdown(text))
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textPrimary)
-                .lineSpacing(3)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        .nutritionCard(padding: 18, tint: AppPalette.fillSuccess)
+        .padding(.vertical, VelaSpace.s2)
     }
 
     // MARK: Mahlzeiten
@@ -386,7 +459,7 @@ struct NutritionView: View {
             .mealRow(position: entries.isEmpty && empty == nil ? .single : .first)
         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
             entryRow(entry)
-                .mealRow(position: index == entries.count - 1 ? .last : .middle)
+                .mealRow(position: index == entries.count - 1 && empty == nil ? .last : .middle)
         }
         if let empty {
             empty
@@ -394,50 +467,52 @@ struct NutritionView: View {
         }
     }
 
+    /// Kopf einer Mahlzeit: Name (+ „Schätzung“), Uhrzeit bzw. Vorschlag, kcal und „+“ zum Erfassen.
     private func mealHeader(_ meal: MealConfig, entries: [FoodEntry]) -> some View {
         let sum = NutritionTotals.sum(entries)
-        return HStack(spacing: 12) {
-            MealIcon(meal: meal, size: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+        let estimated = entries.contains { $0.source == .ai }
+        var detail = entries.isEmpty ? emptySubtitle(meal) : "P \(NutritionFormat.grams(sum.protein)) · K \(NutritionFormat.grams(sum.carbs)) · F \(NutritionFormat.grams(sum.fat))"
+        if let first = entries.first { detail = PremiumFormat.time(first.ts) + " · " + detail }
+        return HStack(spacing: VelaSpace.s3) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: VelaSpace.s2) {
                     Text(meal.name)
-                        .font(AppPalette.font(18, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
-                    if let first = entries.first {
-                        Text(PremiumFormat.time(first.ts))
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textMuted)
+                    if estimated {
+                        VelaBadge(.label("Schätzung"))
                     }
                 }
-                Text(entries.isEmpty ? emptySubtitle(meal) : "P \(NutritionFormat.grams(sum.protein)) · K \(NutritionFormat.grams(sum.carbs)) · F \(NutritionFormat.grams(sum.fat))")
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                Text(detail)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .monospacedDigit()
                     .lineLimit(1)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: VelaSpace.s2)
             Text(entries.isEmpty ? "–" : NutritionFormat.kcal(sum.kcal))
-                .font(AppPalette.font(18, .heavy))
+                .font(VelaFont.bodyL)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(entries.isEmpty ? VelaColor.textTertiary : VelaColor.textPrimary)
                 .rollingNumber(Int(sum.kcal.rounded()))
             Button {
                 capture = CaptureRequest(meal: meal.id)
                 Feedback.play(.press)
             } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(AppPalette.bgApp)
-                    .frame(width: 36, height: 36)
-                    .background(NutritionPalette.accent, in: Circle())
+                VelaIcon(name: .add, size: 18)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .frame(width: 32, height: 32)
+                    .background(VelaColor.bgRaised, in: Circle())
+                    .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .accessibilityLabel("\(meal.name) erfassen")
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, VelaSpace.s2)
+        .frame(minHeight: 60)
         .contentShape(Rectangle())
         .contextMenu { mealMenu(meal, entries: entries) }
     }
@@ -501,7 +576,7 @@ struct NutritionView: View {
         guard count > 0 else { return }
         Feedback.play(.success)
         if targetKey != day, dayOffset == 0 {
-            withAnimation(.premium(0.3)) { self.day = targetKey }
+            withAnimation(VelaMotion.standard) { self.day = targetKey }
         }
     }
 
@@ -510,39 +585,35 @@ struct NutritionView: View {
             editing = entry
             Feedback.play(.tick)
         } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
+            HStack(spacing: VelaSpace.s3) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: VelaSpace.s2) {
                         Text(entry.name)
-                            .font(AppPalette.font(16, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineLimit(1)
                         if let id = entry.foodId, store.isFavorite(id) {
-                            Image(systemName: "star.fill")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(NutritionPalette.estimate)
+                            Text("★")
+                                .font(VelaFont.caption)
+                                .foregroundStyle(VelaColor.textSecondary)
+                                .accessibilityLabel("Favorit")
                         }
                         if entry.source == .ai {
-                            Text("Schätzung")
-                                .font(AppPalette.font(10.5, .bold))
-                                .foregroundStyle(NutritionPalette.estimate)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(NutritionPalette.estimate.opacity(0.12), in: Capsule())
+                            VelaBadge(.label("Schätzung"))
                         }
                     }
                     Text(subtitle(entry))
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: VelaSpace.s2)
                 Text(NutritionFormat.kcal(entry.kcal))
-                    .font(AppPalette.font(16, .bold))
+                    .font(VelaFont.bodyM)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, VelaSpace.s3)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -563,7 +634,7 @@ struct NutritionView: View {
             } label: {
                 Label("Verschieben", systemImage: "arrow.left.arrow.right")
             }
-            .tint(AppPalette.accentBlue)
+            .tint(VelaColor.bgOverlay)
         }
     }
 
@@ -576,7 +647,7 @@ struct NutritionView: View {
         return "nur Kalorien"
     }
 
-    /// Leere Mahlzeit (nur heute): gestrige gleiche Mahlzeit kopieren oder ein Protein-Tipp für Snacks.
+    /// Leere Mahlzeit (nur heute): „Noch frei“ mit „Gestern kopieren“ oder ein Protein-Tipp für Snacks.
     private func emptyRow(_ meal: MealConfig) -> AnyView? {
         guard isToday, store.entries(on: day, meal: meal.id).isEmpty else { return nil }
         if let today = CheckInDay.date(day), let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) {
@@ -585,13 +656,19 @@ struct NutritionView: View {
             if !previous.isEmpty {
                 let kcal = NutritionTotals.sum(previous).kcal
                 return AnyView(
-                    Button {
-                        let count = store.copy(from: key, meal: meal.id, to: day, meal: meal.id)
-                        if count > 0 { Feedback.play(.success) }
-                    } label: {
-                        emptyLabel("Noch frei – **gestriges \(meal.name) kopieren** (\(PremiumFormat.num(kcal)) kcal)")
+                    HStack(spacing: VelaSpace.s3) {
+                        Text("Gestern: \(previous.map(\.name).prefix(3).joined(separator: ", ")) · \(PremiumFormat.num(kcal)) kcal")
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
+                            .lineLimit(2)
+                        Spacer(minLength: VelaSpace.s2)
+                        Button("Gestern kopieren") {
+                            let count = store.copy(from: key, meal: meal.id, to: day, meal: meal.id)
+                            if count > 0 { Feedback.play(.success) }
+                        }
+                        .buttonStyle(VelaButtonStyle(.secondary, size: .small))
                     }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, VelaSpace.s2)
                 )
             }
         }
@@ -602,27 +679,22 @@ struct NutritionView: View {
             Button {
                 capture = CaptureRequest(meal: meal.id)
             } label: {
-                emptyLabel("Tipp: Skyr 250 g = \(PremiumFormat.num(portion.kcal)) kcal, \(PremiumFormat.num(portion.protein)) g Protein")
+                HStack(alignment: .top, spacing: VelaSpace.s2) {
+                    VelaIcon(name: .orbit, size: 16)
+                        .foregroundStyle(VelaColor.accentRecovery)
+                        .padding(.top, 1)
+                    Text("Tipp: Skyr 250 g = \(PremiumFormat.num(portion.kcal)) kcal, \(PremiumFormat.num(portion.protein)) g Protein")
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, VelaSpace.s3)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         )
-    }
-
-    private func emptyLabel(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppPalette.fillSuccess)
-                .padding(.top, 1)
-            Text(PremiumFormat.markdown(text))
-                .font(AppPalette.font(13.5))
-                .foregroundStyle(AppPalette.textSecondary)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
     }
 
     // MARK: Bearbeiten
@@ -667,85 +739,32 @@ struct NutritionView: View {
     private func showUndo(_ text: String, _ entries: [FoodEntry]) {
         guard !entries.isEmpty else { return }
         removedTrigger += 1
-        withAnimation(.premium(0.3)) { undo = UndoState(text: text, entries: entries) }
+        withAnimation(VelaMotion.standard) { undo = UndoState(text: text, entries: entries) }
     }
 
-    private func undoBanner(_ state: UndoState) -> some View {
-        HStack(spacing: 12) {
+    private func undoToast(_ state: UndoState) -> some View {
+        HStack(spacing: VelaSpace.s3) {
             Text(state.text)
-                .font(AppPalette.font(14, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
-            Spacer(minLength: 8)
+            Spacer(minLength: VelaSpace.s2)
             Button {
                 for entry in state.entries { store.restore(entry) }
                 Feedback.play(.tick)
-                withAnimation(.premium(0.3)) { undo = nil }
+                withAnimation(VelaMotion.standard) { undo = nil }
             } label: {
                 Text("Rückgängig")
-                    .font(AppPalette.font(14, .heavy))
-                    .foregroundStyle(NutritionPalette.accent)
-                    .frame(minHeight: 44)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.stateHighText)
+                    .frame(minHeight: VelaLayout.hitTarget)
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 18)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-        .padding(.horizontal, 16)
-    }
-
-    // MARK: Untere Leiste
-
-    private var bottomBar: some View {
-        let meal = isToday ? store.defaultMeal() : max(0, store.meals.count - 1)
-        return HStack(spacing: 8) {
-            Button {
-                capture = CaptureRequest(meal: meal)
-                Feedback.play(.press)
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 17, weight: .bold))
-                    Text("Essen erfassen")
-                        .font(AppPalette.headline(14, .bold))
-                        .pulseHeadline(14)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .foregroundStyle(AppPalette.onAccent)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(NutritionPalette.accent, in: Capsule())
-            }
-            .buttonStyle(PlayfulPressStyle())
-            barButton("barcode", label: "Barcode scannen", tint: AppPalette.textPrimary) {
-                capture = CaptureRequest(meal: meal, start: .scan)
-            }
-            barButton("camera", label: "Foto erkennen", tint: AppPalette.textPrimary) {
-                capture = CaptureRequest(meal: meal, start: .photo)
-            }
-        }
-        .padding(8)
-        .background(AppPalette.surface.opacity(0.97), in: Capsule())
-        .overlay(Capsule().strokeBorder(AppPalette.border, lineWidth: 1))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8 + bottomInset)
-    }
-
-    private func barButton(_ icon: String, label: String, tint: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            Feedback.play(.press)
-            action()
-        } label: {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 56, height: 56)
-                .background(Color.white.opacity(0.08), in: Circle())
-        }
-        .buttonStyle(PlayfulPressStyle())
-        .accessibilityLabel(label)
+        .padding(.horizontal, VelaSpace.s4)
+        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+        .padding(.horizontal, VelaLayout.margin)
     }
 }
 
@@ -756,19 +775,19 @@ private enum MealRowPosition {
 }
 
 private extension View {
-    /// Zeile ohne eigenen Hintergrund (Leiste, Hero, Hinweis).
+    /// Zeile ohne eigenen Hintergrund (Fokus, Makros, Leiste, Hinweis).
     func plainNutritionRow(top: CGFloat, bottom: CGFloat) -> some View {
-        listRowInsets(EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16))
+        listRowInsets(EdgeInsets(top: top, leading: VelaLayout.margin, bottom: bottom, trailing: VelaLayout.margin))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }
 
-    /// Teil einer Mahlzeiten-Karte: Hintergrund mit oben/unten gerundeten Ecken, Trennlinie zwischen den
-    /// Zeilen, Abstand zur nächsten Karte unter der letzten Zeile.
+    /// Teil einer Mahlzeiten-Gruppe (Ebene 1): oben/unten gerundet, Trennlinie zwischen den Zeilen, Abstand zur
+    /// nächsten Gruppe über der ersten Zeile.
     func mealRow(position: MealRowPosition) -> some View {
         let roundTop = position == .single || position == .first
         let roundBottom = position == .single || position == .last
-        let radius: CGFloat = 24
+        let radius = VelaRadius.xl
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: roundTop ? radius : 0,
             bottomLeadingRadius: roundBottom ? radius : 0,
@@ -776,20 +795,21 @@ private extension View {
             topTrailingRadius: roundTop ? radius : 0,
             style: .continuous
         )
-        return listRowInsets(EdgeInsets(top: 0, leading: 32, bottom: 0, trailing: 26))
+        return listRowInsets(EdgeInsets(top: 0, leading: VelaLayout.margin + VelaSpace.s4, bottom: 0, trailing: VelaLayout.margin + VelaSpace.s2))
             .listRowSeparator(.hidden)
             .listRowBackground(
                 ZStack(alignment: .top) {
-                    shape.fill(Color.white.opacity(0.045))
+                    shape.fill(VelaColor.bgSurface)
                     if !roundTop {
                         Rectangle()
-                            .fill(Color.white.opacity(0.06))
+                            .fill(VelaColor.borderSubtle)
                             .frame(height: 1)
+                            .padding(.leading, VelaSpace.s4)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, roundTop ? 12 : 0)
+                .padding(.horizontal, VelaLayout.margin)
+                .padding(.top, roundTop ? VelaSpace.s3 : 0)
             )
-            .padding(.top, roundTop ? 12 : 0)
+            .padding(.top, roundTop ? VelaSpace.s3 : 0)
     }
 }
