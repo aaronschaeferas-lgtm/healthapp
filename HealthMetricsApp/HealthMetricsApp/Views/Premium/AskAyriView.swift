@@ -67,7 +67,8 @@ struct AskTopicChip: View {
 
 // MARK: - Blatt
 
-/// Vela · AyriAI-Blatt: Kopf (Orbit, „AyriAI“, Schließen), Chips „Thema · …“ (entfernbar) und „Letzte Fragen“,
+/// Vela · AyriAI-Blatt: Kopf (Orbit, „AyriAI“, Schließen), Chip „Thema · …“ (entfernbar), im Leerzustand mittig der
+/// Avatar (Ghost) über den Vorschlägen,
 /// Unterhaltung (Frage rechts als Blase, Antwort als Text mit Ursachen ↑ ↓ –, Mini-Grafik, Quellen, Folgefragen) und
 /// die Eingabe mit Diktieren und Senden.
 struct AskAyriView: View {
@@ -77,7 +78,6 @@ struct AskAyriView: View {
     @StateObject private var dictation = SpeechDictation()
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
-    @State private var showingHistory = false
     @State private var topicCleared = false
     @FocusState private var inputFocused: Bool
 
@@ -113,9 +113,6 @@ struct AskAyriView: View {
                 }
             }
             inputBar
-        }
-        .overlay(alignment: .top) {
-            if showingHistory { historyList }
         }
         .onChange(of: dictation.transcript) { _, text in
             if dictation.isRecording { input = text }
@@ -155,99 +152,41 @@ struct AskAyriView: View {
         .padding(.top, VelaSpace.s6)
     }
 
-    /// „Thema · Erholung ×“ (nur vor der ersten Frage wirksam) und „Letzte Fragen“.
+    /// „Thema · Erholung ×“ (nur vor der ersten Frage wirksam).
     @ViewBuilder
     private var chips: some View {
-        let showsTopic = activeTopic != nil && model.messages.isEmpty
-        if showsTopic || !model.recentQuestions.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: VelaSpace.s2) {
-                    if showsTopic, let activeTopic {
-                        Button {
-                            withAnimation(VelaMotion.standard) { topicCleared = true }
-                        } label: {
-                            HStack(spacing: VelaSpace.s2) {
-                                Text("Thema · \(activeTopic.title)")
-                                VelaIcon(name: .close, size: 12)
-                            }
-                            .font(VelaFont.label)
-                            .foregroundStyle(VelaColor.stateHighText)
-                            .padding(.horizontal, VelaSpace.s4)
-                            .frame(height: 36)
-                            .background(VelaColor.stateHighTint, in: Capsule())
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(VelaPlainPressStyle())
-                        .accessibilityLabel("Thema \(activeTopic.title) entfernen")
+        if let activeTopic, model.messages.isEmpty {
+            HStack {
+                Button {
+                    withAnimation(VelaMotion.standard) { topicCleared = true }
+                } label: {
+                    HStack(spacing: VelaSpace.s2) {
+                        Text("Thema · \(activeTopic.title)")
+                        VelaIcon(name: .close, size: 12)
                     }
-                    if !model.recentQuestions.isEmpty {
-                        Button {
-                            withAnimation(VelaMotion.standard) { showingHistory.toggle() }
-                        } label: {
-                            Text(showingHistory ? "Schließen" : "Letzte Fragen")
-                                .font(VelaFont.label)
-                                .foregroundStyle(VelaColor.textSecondary)
-                                .padding(.horizontal, VelaSpace.s4)
-                                .frame(height: 36)
-                                .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(VelaPlainPressStyle())
-                    }
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.stateHighText)
+                    .padding(.horizontal, VelaSpace.s4)
+                    .frame(height: 36)
+                    .background(VelaColor.stateHighTint, in: Capsule())
+                    .contentShape(Capsule())
                 }
-                .padding(.horizontal, VelaLayout.margin)
-                .padding(.vertical, VelaSpace.s1)
+                .buttonStyle(VelaPlainPressStyle())
+                .accessibilityLabel("Thema \(activeTopic.title) entfernen")
+                Spacer(minLength: 0)
             }
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, VelaLayout.margin)
             .padding(.top, VelaSpace.s4)
         }
-    }
-
-    private var historyList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Letzte Fragen")
-                .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textSecondary)
-                .padding(.horizontal, VelaSpace.s4)
-                .padding(.vertical, VelaSpace.s3)
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(model.recentQuestions.enumerated()), id: \.offset) { index, question in
-                        if index > 0 { VelaListDivider() }
-                        Button {
-                            withAnimation(VelaMotion.standard) { showingHistory = false }
-                            send(question)
-                        } label: {
-                            Text(question)
-                                .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textPrimary)
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .padding(.horizontal, VelaSpace.s4)
-                                .padding(.vertical, VelaSpace.s2)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .frame(maxHeight: 360)
-        }
-        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-        .padding(.horizontal, VelaLayout.margin)
-        .padding(.top, 128)
-        .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     // MARK: Leerzustand
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: VelaSpace.s3) {
-            Text("Ich kenne deine Daten der letzten 90 Tage. Frag mich etwas – oder nimm einen Vorschlag.")
-                .font(VelaFont.bodyL)
-                .foregroundStyle(VelaColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // AyriAI als Avatar, sofort beim Öffnen und mittig; Tippen lässt ihn hüpfen.
+            VelaBotAvatar(state: model.isThinking ? .working : .idle, size: 112)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom, VelaSpace.s2)
             VStack(spacing: 0) {
                 ForEach(Array(model.suggestions(for: activeTopic).enumerated()), id: \.element.id) { index, suggestion in

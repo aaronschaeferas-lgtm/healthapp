@@ -14,6 +14,10 @@ extension VelaColor {
     static let stressLevels: [Color] = [VelaPrimitive.ink4, VelaPrimitive.ember800, VelaPrimitive.ember600, VelaPrimitive.ember400]
     /// Zahl in der Zonen-Marke und auf Chalk-Flächen.
     static let onData = VelaPrimitive.ink0
+    /// Bot-Avatar „Ghost“ (AyriAI): Körper, Schattenseite der Schichten und Augen (aus bot-avatars).
+    static let botGhost = Color(velaHex: 0xF4F2FA)
+    static let botGhostFar = Color(velaHex: 0xD2CAED)
+    static let botInk = Color(velaHex: 0x1E1A33)
     /// Abdunklung unter Dialogen/Bearbeiten-Modus und Grund für Bedienelemente über dem Kamerabild.
     static let scrim = Color.black.opacity(0.55)
 }

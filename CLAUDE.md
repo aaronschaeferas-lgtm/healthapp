@@ -68,6 +68,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   `VelaMetal.metal` (Port von Paper Shaders „liquidMetal“, Apache-2.0; Presets nach metal-fx, MIT). Shader als
   ShapeStyle des Strichs, 15 fps, steht bei Reduce Motion/Stromsparen/Hintergrund. Einsatz: AyriAI-Briefing-Karte
   auf Heute (`TodayAyriRow`), fließt nur ohne Briefing für den Tag.
+- **AyriAI-Avatar:** `Views/Components/Vela/VelaBotAvatar.swift` = SwiftUI-Port des „ghost“ aus bot-avatars 0.2.2
+  (MIT): Rig 1:1 (Blick, Blinzeln, Sprung mit Drehung, Hüpfen beim Arbeiten, Schlaf), Körper als 17 Schichten mit
+  „smooth“-Schattierung (kein Fell). Im AyriAI-Blatt mittig im Leerzustand (`working`, solange AyriAI denkt);
+  „Letzte Fragen“ und der 90-Tage-Satz sind dafür entfallen.
 
 ## KI (AyriAI)
 
