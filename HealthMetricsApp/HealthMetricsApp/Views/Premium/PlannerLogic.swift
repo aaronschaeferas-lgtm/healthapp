@@ -101,15 +101,16 @@ struct DebouncedTextField: View {
 
     var body: some View {
         TextField(placeholder, text: $text, axis: .vertical)
-            .font(AppPalette.font(15))
-            .foregroundStyle(AppPalette.textPrimary)
+            .font(VelaFont.bodyL)
+            .foregroundStyle(VelaColor.textPrimary)
+            .tint(VelaColor.focusRing)
             .lineLimit(2...8)
-            .padding(14)
+            .padding(VelaSpace.s4)
             .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: dashed ? [5, 4] : []))
+                RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                    .strokeBorder(VelaColor.borderDefault, style: StrokeStyle(lineWidth: 1, dash: dashed ? [5, 4] : []))
             )
             .onAppear {
                 guard !loaded else { return }

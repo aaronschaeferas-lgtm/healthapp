@@ -300,7 +300,7 @@ private struct PlannerMorningSection: View {
     var body: some View {
         let context = self.context
         let openCount = context.allEntries.filter { state.checks[$0.id.uuidString] != true }.count
-        let color = AppPalette.accentCoral
+        let color = VelaColor.accentRecovery
         // Pulse: durchgehende Scroll-Seite statt Fokus-Spur.
         PulseSectionScroll(
             sections: (mode == .day ? daySections(context: context) : morningSections(context: context, openCount: openCount, color: color))
@@ -340,25 +340,27 @@ private struct PlannerMorningSection: View {
     }
 
     private func morningSections(context: PlannerDayContext, openCount: Int, color: Color) -> [FocusSection] {
-        // Los-Check, "Heute" (Zeitleiste) und Top 3 bilden einen gemeinsamen Bereich; die Packliste folgt.
+        // Los-Check (mit Checkliste), Top 3 und "Heute" (Zeitleiste) bilden einen gemeinsamen Bereich.
         var list: [FocusSection] = [
             FocusSection("Heute", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: VelaSpace.s6) {
                     // Erledigter Los-Check verschwindet aus dem Planer.
                     if state.departedAt == nil {
-                        losCheckCard(context).fadeUp(1)
+                        losCheckCard(context, openCount: openCount).fadeUp(1)
                     }
-                    timelineCard(context).fadeUp(2)
-                    top3Section.fadeUp(3)
+                    top3Section.fadeUp(2)
+                    timelineCard(context).fadeUp(3)
                 }
             }.keyed("heute"),
         ]
         if state.departedAt == nil {
+            // Packliste bearbeiten (die Punkte selbst stehen im Los-Check oben).
             list.append(FocusSection("Packliste", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
-                    packSection(context).fadeUp(4)
-                    goButton(openCount: openCount).fadeUp(5)
+                VelaListGroup {
+                    VelaListRow("Listen bearbeiten", subtitle: "Immer dabei · Heute zusätzlich kommt automatisch aus deinem Tag",
+                                icon: .settings, accessory: .chevron) { onOpen(.routines) }
                 }
+                .fadeUp(4)
             }.keyed("packliste"))
         }
         if !planner.routines.supplements.isEmpty {
@@ -370,47 +372,63 @@ private struct PlannerMorningSection: View {
 
     // MARK: Los-Check
 
-    private func losCheckCard(_ context: PlannerDayContext) -> some View {
+    /// Fokus-Block: „Los-Check · Abfahrt 10:10 zum Brunch“, Countdown groß, „2 von 4“, Checkliste mit Begründungen
+    /// (Training, Regen …) und „Alles dabei – los“. Chalk-Rand, solange die Abfahrt weniger als eine Stunde entfernt ist.
+    private func losCheckCard(_ context: PlannerDayContext, openCount: Int) -> some View {
         let entries = context.allEntries
         let done = entries.filter { state.checks[$0.id.uuidString] == true }.count
-        return VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 18) {
-                ProgressRing(done: done, total: entries.count, color: AppPalette.accentCoral, caption: "dabei")
-                VStack(alignment: .leading, spacing: 4) {
-                    PremiumLabel(text: "Los-Check", color: AppPalette.accentCoral, size: 11)
-                    Text("Abfahrt \(PremiumFormat.time(context.departure))")
-                        .font(AppPalette.font(22, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    TimelineView(.everyMinute) { timeline in
-                        Text(PlannerCountdown.text(to: context.departure, now: timeline.date))
-                            .font(AppPalette.font(15, .bold))
-                            .foregroundStyle(AppPalette.accentCoral)
+        return TimelineView(.everyMinute) { timeline in
+            let soon = context.departure.timeIntervalSince(timeline.date) < 3600
+            VStack(alignment: .leading, spacing: VelaSpace.s3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Los-Check · Abfahrt \(PremiumFormat.time(context.departure))" + departureTarget(context))
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .lineLimit(2)
+                    Spacer(minLength: VelaSpace.s2)
+                    Text("\(done) von \(entries.count)")
+                        .font(VelaFont.labelRegular)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.textSecondary)
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Text(PlannerCountdown.text(to: context.departure, now: timeline.date))
+                        .font(VelaFont.titleL)
+                        .foregroundStyle(VelaColor.textPrimary)
+                    Spacer(minLength: 0)
+                    InfoButton(info: .departure, size: 28)
+                }
+                if let today = weather.today, today.rainFrom == nil {
+                    Text(weatherText(today))
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
+                }
+                VStack(spacing: 0) {
+                    ForEach(entries, id: \.id) { entry in
+                        packRow(entry)
+                            .padding(.horizontal, -VelaSpace.s4)
                     }
                 }
-                Spacer(minLength: 0)
-            }
-            .overlay(alignment: .topTrailing) {
-                InfoButton(info: .departure, size: 28)
-                    .offset(x: 8, y: -8)
-            }
-            FlowLayout(spacing: 8, lineSpacing: 8) {
-                if let today = weather.today {
-                    chip(icon: today.symbol, color: AppPalette.accentBlue, text: weatherText(today))
+                Button {
+                    if openCount > 0 { confirmingGo = true } else { depart() }
+                } label: {
+                    Text(openCount == 0 ? "Alles dabei – los geht’s" : "Los")
                 }
-                if let training = context.training {
-                    chip(icon: "dumbbell", color: AppPalette.fillSuccess, text: "\(PlannerDayContext.shortTitle(training.title)) · \(PremiumFormat.time(training.start))")
-                }
-                if !context.timedEvents.isEmpty {
-                    chip(icon: "calendar", color: AppPalette.age, text: "\(context.timedEvents.count) Termin\(context.timedEvents.count == 1 ? "" : "e")")
-                }
+                .buttonStyle(VelaButtonStyle(openCount == 0 ? .primary : .secondary, fullWidth: true))
             }
+            .padding(VelaSpace.s5)
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                    .strokeBorder(soon ? VelaColor.textPrimary : VelaColor.borderSubtle, lineWidth: soon ? 1.5 : 1)
+            )
         }
-        .padding(22)
-        .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentCoral.opacity(0.18), lineWidth: 1))
+    }
+
+    /// " zum Brunch": erster Termin mit Ort nach der Abfahrt.
+    private func departureTarget(_ context: PlannerDayContext) -> String {
+        guard let event = context.timedEvents.first(where: { $0.kind == .meeting && $0.start >= context.departure }) else { return "" }
+        return " zum " + PlannerDayContext.shortTitle(event.title)
     }
 
     private func weatherText(_ weather: DayWeather) -> String {
@@ -420,23 +438,9 @@ private struct PlannerMorningSection: View {
         return "\(weather.temperature)° · \(weather.summary)"
     }
 
-    private func chip(icon: String, color: Color, text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(color)
-            Text(text)
-                .font(AppPalette.font(14, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-        }
-        .padding(.horizontal, 14)
-        .frame(height: 38)
-        .background(Color.white.opacity(0.06), in: Capsule())
-    }
-
     @ViewBuilder
     private func packSection(_ context: PlannerDayContext) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
             SectionCaption(title: "Immer dabei", trailing: "Listen bearbeiten") { onOpen(.routines) }
             GroupList {
                 ForEach(Array(context.alwaysEntries.enumerated()), id: \.element.id) { index, entry in
@@ -462,8 +466,6 @@ private struct PlannerMorningSection: View {
         let battery = isPhone ? DeviceBattery.percent.map { "Akku \($0) %" } : nil
         return CheckRow(
             isDone: state.checks[key] == true,
-            accent: AppPalette.fillSuccess,
-            icon: entry.item.icon,
             title: entry.item.label,
             subtitle: entry.item.subtitle ?? battery,
             pill: entry.reason
@@ -476,20 +478,13 @@ private struct PlannerMorningSection: View {
         Button {
             if openCount > 0 { confirmingGo = true } else { depart() }
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark").font(.system(size: 15, weight: .bold))
-                Text("Alles dabei – los geht's").font(AppPalette.font(17, .bold))
-            }
-            .foregroundStyle(AppPalette.bgApp)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(AppPalette.fillSuccess, in: Capsule())
+            Text("Alles dabei – los geht’s")
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
     }
 
     private func depart() {
-        withAnimation(.premium(0.45)) { planner.update { $0.departedAt = Date() } }
+        withAnimation(VelaMotion.standard) { planner.update { $0.departedAt = Date() } }
         showingLosCheck = false
         onToast("Schönen Tag!")
     }
@@ -503,8 +498,10 @@ private struct PlannerMorningSection: View {
         let title: String
         let subtitle: String?
         let color: Color
-        /// Teil 22: Los-Zeit bei Terminen mit Ort (rot, solange sie bevorsteht).
+        /// Teil 22: Los-Zeit bei Terminen mit Ort (solange sie bevorsteht).
         var leaveAt: Date? = nil
+        /// Schlafenszeit: hohler Punkt.
+        var hollow = false
     }
 
     private func timelineEntries(_ context: PlannerDayContext) -> [TimelineEntry] {
@@ -517,45 +514,33 @@ private struct PlannerMorningSection: View {
             let leaveAt = event.kind == .meeting
                 ? event.start.addingTimeInterval(-Double(planner.routines.commuteMinutes) * 60) : nil
             return TimelineEntry(id: event.id, start: event.start, end: event.end, title: event.title, subtitle: subtitle,
-                                 color: PlannerDayContext.color(for: event), leaveAt: leaveAt)
+                                 color: event.kind == .training ? VelaColor.accentStrain : VelaColor.dataNeutral, leaveAt: leaveAt)
         }
         // Teil 22: angenommene Vorschläge (Fokuszeit, Essen, Routinen) aus "Tag planen".
         for block in dayPlans.plan(for: Date()).blocks ?? [] where block.accepted {
             entries.append(TimelineEntry(
                 id: "block-" + block.id.uuidString, start: block.start, end: block.end,
-                title: block.title, subtitle: nil, color: DayPlanTimelineStep.style(block).color
+                title: block.title, subtitle: nil, color: VelaColor.accentRecovery
             ))
         }
         let plan = sleepPlan
         if Calendar.current.isDateInToday(plan.bedtime) || plan.bedtime > Date() {
             entries.append(TimelineEntry(
-                id: "sleep", start: plan.bedtime, end: nil, title: "Schlafenszeit",
-                subtitle: "Bedarf \(PremiumFormat.duration(plan.need)) h · Wecker \(PremiumFormat.time(plan.wake))",
-                color: AppPalette.accentBlue
+                id: "sleep", start: plan.bedtime, end: nil, title: "Bett",
+                subtitle: "Wecker \(PremiumFormat.time(plan.wake)) · Bedarf \(PremiumFormat.duration(plan.need)) h",
+                color: VelaColor.textSecondary, hollow: true
             ))
         }
         return entries.sorted { $0.start < $1.start }
     }
 
+    /// „Heute“: Uhrzeit links, senkrechte Linie mit Punkten (Termin neutral, Fokuszeit Tide, Training Ember,
+    /// Bett hohl), Jetzt-Linie in Chalk.
     private func timelineCard(_ context: PlannerDayContext) -> some View {
         let entries = timelineEntries(context)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Heute")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Button {
-                    if let url = URL(string: "calshow://") { UIApplication.shared.open(url) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "calendar").font(.system(size: 13))
-                        Text("Kalender").font(AppPalette.font(13.5, .medium))
-                    }
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
+        return VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            SectionCaption(title: "Heute", trailing: "Kalender") {
+                if let url = URL(string: "calshow://") { UIApplication.shared.open(url) }
             }
             if calendar.access == .denied {
                 calendarAccessRow
@@ -564,122 +549,133 @@ private struct PlannerMorningSection: View {
                 timelineList(entries, now: timeline.date)
             }
         }
-        .playfulCard()
     }
 
     private var calendarAccessRow: some View {
-        Button {
-            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "calendar.badge.exclamationmark").foregroundStyle(AppPalette.age)
-                Text("Kalenderzugriff erlauben, um Termine zu sehen")
-                    .font(AppPalette.font(13.5, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(AppPalette.textMuted)
+        VelaListGroup {
+            VelaListRow("Kalenderzugriff erlauben", subtitle: "um Termine zu sehen", icon: .calendar, accessory: .chevron) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
-            .subTile(padding: 12)
         }
-        .buttonStyle(.plain)
     }
 
     @ViewBuilder
     private func timelineList(_ entries: [TimelineEntry], now: Date) -> some View {
         let nowIndex = entries.firstIndex { $0.start > now } ?? entries.count
-        VStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if index == nowIndex { nowLine(now) }
                 timelineRow(entry, isPast: (entry.end ?? entry.start) < now, compactPast: mode == .day, now: now)
             }
             if nowIndex == entries.count { nowLine(now) }
         }
+        .background(alignment: .leading) {
+            Rectangle()
+                .fill(VelaColor.borderDefault)
+                .frame(width: 1)
+                .padding(.leading, 56 + 7)
+        }
     }
 
     private func nowLine(_ now: Date) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             Text(PremiumFormat.time(now))
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(AppPalette.accentRed)
-                .frame(width: 48, alignment: .leading)
-            Circle().fill(AppPalette.accentRed).frame(width: 8, height: 8)
-            Rectangle().fill(AppPalette.accentRed.opacity(0.6)).frame(height: 1)
+                .font(VelaFont.label)
+                .monospacedDigit()
+                .foregroundStyle(VelaColor.textPrimary)
+                .frame(width: 56, alignment: .leading)
+            Circle().fill(VelaColor.textPrimary).frame(width: 10, height: 10)
+                .padding(.leading, 2)
+            Rectangle().fill(VelaColor.textPrimary).frame(height: 1.5)
+                .padding(.leading, VelaSpace.s3)
         }
+        .frame(minHeight: 36)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Jetzt, \(PremiumFormat.time(now))")
     }
 
-    /// `compactPast` (Tag-Phase): Vergangenes mit 42 % Deckkraft, ohne Untertitel und mit Häkchen statt Endzeit.
+    /// `compactPast` (Tag-Phase): Vergangenes blass, ohne Untertitel und mit Haken statt Endzeit.
     private func timelineRow(_ entry: TimelineEntry, isPast: Bool, compactPast: Bool = false, now: Date = Date()) -> some View {
         let compact = isPast && compactPast
-        return HStack(alignment: .top, spacing: 10) {
+        let duration = entry.end.map { Self.durationText($0.timeIntervalSince(entry.start)) }
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(PremiumFormat.time(entry.start))
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
-                .frame(width: 48, alignment: .leading)
-                .padding(.top, 14)
-            HStack(alignment: .top, spacing: 12) {
-                Capsule().fill(entry.color).frame(width: 3)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title)
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let subtitle = entry.subtitle, !compact {
-                        Text(subtitle)
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 6)
-                if compact {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppPalette.textMuted)
-                } else if let leave = entry.leaveAt, leave > now {
-                    Text("Los \(PremiumFormat.time(leave))")
-                        .font(AppPalette.font(12, .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(AppPalette.accentRed)
-                } else if let end = entry.end {
-                    Text(PremiumFormat.time(end))
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .monospacedDigit()
+                .foregroundStyle(VelaColor.textSecondary)
+                .frame(width: 56, alignment: .leading)
+            Group {
+                if entry.hollow {
+                    Circle().strokeBorder(VelaColor.textSecondary, lineWidth: 1.5)
+                } else {
+                    Circle().fill(entry.color)
                 }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(entry.color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .frame(width: 8, height: 8)
+            .padding(.leading, 3)
+            .alignmentGuide(.firstTextBaseline) { dimension in dimension.height / 2 + 6 }
+            VStack(alignment: .leading, spacing: 2) {
+                (Text(entry.title).foregroundColor(VelaColor.textPrimary)
+                 + Text(duration.map { " · " + $0 } ?? "").foregroundColor(VelaColor.textSecondary))
+                    .font(VelaFont.bodyL)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle = entry.subtitle, !compact {
+                    Text(subtitle)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.leading, VelaSpace.s4)
+            Spacer(minLength: VelaSpace.s2)
+            if compact {
+                VelaIcon(name: .check, size: 14)
+                    .foregroundStyle(VelaColor.textTertiary)
+            } else if let leave = entry.leaveAt, leave > now {
+                Text("Los \(PremiumFormat.time(leave))")
+                    .font(VelaFont.label)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.stateLowText)
+            }
         }
+        .padding(.vertical, VelaSpace.s3)
         .opacity(isPast ? (compactPast ? 0.42 : 0.55) : 1)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "2 h", "45 min", "1:30 h".
+    private static func durationText(_ seconds: TimeInterval) -> String? {
+        let minutes = Int((seconds / 60).rounded())
+        guard minutes > 0 else { return nil }
+        if minutes < 60 { return "\(minutes) min" }
+        if minutes % 60 == 0 { return "\(minutes / 60) h" }
+        return String(format: "%d:%02d h", minutes / 60, minutes % 60)
     }
 
     // MARK: Top 3
 
     private var top3Section: some View {
         let tasks = state.top3
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            SectionCaption(title: "Top 3 heute", trailing: "+ Hinzufügen") {
+                withAnimation(VelaMotion.standard) { addingTask = true }
+                taskFieldFocused = true
+            }
             if let focus = preferences.activeWeekFocus() {
-                HStack(spacing: 6) {
-                    Image(systemName: "scope").font(.system(size: 11, weight: .bold))
+                HStack(spacing: VelaSpace.s2) {
+                    VelaIcon(name: .goal, size: 14)
                     Text("Wochenfokus: \(focus)")
-                        .font(AppPalette.font(12.5, .bold))
                         .lineLimit(1)
                 }
-                .foregroundStyle(AppPalette.accentBlue)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(AppPalette.accentBlue.opacity(0.1), in: Capsule())
-            }
-            SectionCaption(title: "Top 3 für heute", trailing: "+ Aufgabe") {
-                withAnimation(.premium(0.3)) { addingTask = true }
-                taskFieldFocused = true
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
             }
             GroupList {
                 if tasks.isEmpty && !addingTask {
                     Text("Was sind heute deine drei wichtigsten Dinge?")
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .padding(16)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textTertiary)
+                        .padding(VelaSpace.s4)
                 }
                 ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
                     if index > 0 { GroupDivider() }
@@ -687,35 +683,33 @@ private struct PlannerMorningSection: View {
                 }
                 if addingTask {
                     if !tasks.isEmpty { GroupDivider() }
-                    HStack(spacing: 10) {
+                    HStack(spacing: VelaSpace.s3) {
                         TextField("Neue Aufgabe", text: $newTaskTitle)
-                            .font(AppPalette.font(15.5, .semibold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyL)
+                            .foregroundStyle(VelaColor.textPrimary)
+                            .tint(VelaColor.focusRing)
                             .focused($taskFieldFocused)
                             .submitLabel(.done)
                             .onSubmit(addTask)
                         Button("Hinzufügen", action: addTask)
-                            .font(AppPalette.font(14, .bold))
-                            .foregroundStyle(AppPalette.age)
+                            .buttonStyle(VelaButtonStyle(.secondary, size: .small))
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 58)
+                    .padding(.horizontal, VelaSpace.s4)
+                    .frame(minHeight: 56)
                 }
             }
             if tasks.count > 3 {
-                HStack(spacing: 10) {
+                HStack(spacing: VelaSpace.s3) {
                     Text("Fokus auf drei – der Rest wandert nach morgen?")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
                     Spacer()
                     Button("Verschieben") {
                         for task in tasks.dropFirst(3) where !task.done { planner.moveTaskToTomorrow(task) }
                         onToast("Für morgen gemerkt")
                     }
-                    .font(AppPalette.font(13.5, .bold))
-                    .foregroundStyle(AppPalette.age)
+                    .buttonStyle(VelaButtonStyle(.tertiary, size: .small))
                 }
-                .padding(.horizontal, 4)
             }
         }
     }
@@ -723,8 +717,6 @@ private struct PlannerMorningSection: View {
     private func taskRow(_ task: PlannerTask) -> some View {
         CheckRow(
             isDone: task.done,
-            accent: AppPalette.age,
-            icon: "pencil",
             title: task.title,
             subtitle: taskSubtitle(task)
         ) {
@@ -746,10 +738,9 @@ private struct PlannerMorningSection: View {
 
     // MARK: Tag (Teil 13)
 
-    /// Tag-Phase: Als Nächstes, Zeitleiste mit Jetzt-Linie, Top 3, Körper, Notiz (+ offener Los-Check), Ausblick.
+    /// Tag-Phase: Als Nächstes, Top 3, Zeitleiste mit Jetzt-Linie, Aktionen, Körper, Notiz (+ offener Los-Check), Ausblick.
     private func daySections(context: PlannerDayContext) -> [FocusSection] {
-        let color = AppPalette.fillSuccess
-        // Teil 22: Als Nächstes, Top 3, Zeitleiste, Aktionen – danach wie bisher Körper, Notiz, Ausblick.
+        let color = VelaColor.accentRecovery
         var list: [FocusSection] = [
             FocusSection("Als Nächstes", color: color, standalone: true) { dayHeroCard(context).fadeUp(1) }.keyed("jetzt"),
             FocusSection("Top 3", color: color) { top3Section.fadeUp(2) }.keyed("top3"),
@@ -769,7 +760,7 @@ private struct PlannerMorningSection: View {
         }
         list += [
             FocusSection("Notiz", color: color) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: VelaSpace.s4) {
                     if state.departedAt == nil {
                         morningSummaryRow.fadeUp(5)
                     }
@@ -786,59 +777,43 @@ private struct PlannerMorningSection: View {
         context.timedEvents.filter { $0.end > now }.min { $0.start < $1.start }
     }
 
-    /// Teil 22 · "Als Nächstes": Termin, Los-Zeit (Termine mit Ort) und Wetter – Kalender-Blau mit Verlauf.
+    /// Teil 22 · "Als Nächstes": Termin mit Countdown bzw. „Jetzt · bis …“, Los-Zeit (Termine mit Ort) und Wetter.
     private func dayHeroCard(_ context: PlannerDayContext) -> some View {
-        let sky = AppPalette.accentBlue
-        return TimelineView(.everyMinute) { timeline in
+        TimelineView(.everyMinute) { timeline in
             let now = timeline.date
             let next = nextEvent(context, now: now)
-            HStack(spacing: 12) {
-                Image(systemName: next?.kind == .training ? "dumbbell" : (next == nil ? "moon" : "calendar"))
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(sky)
-                    .frame(width: 42, height: 42)
-                    .background(sky.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(sky.opacity(0.2), lineWidth: 1))
-                VStack(alignment: .leading, spacing: 2) {
+            VelaCard {
+                VStack(alignment: .leading, spacing: VelaSpace.s1) {
                     if let next {
-                        Text((next.start <= now
-                              ? "Jetzt · bis \(PremiumFormat.time(next.end))"
-                              : "Als Nächstes · \(PlannerCountdown.text(to: next.start, now: now))").uppercased())
-                            .font(AppPalette.font(11, .bold))
-                            .tracking(0.9)
-                            .foregroundStyle(sky)
+                        Text(next.start <= now
+                             ? "Jetzt · bis \(PremiumFormat.time(next.end))"
+                             : "Als Nächstes · \(PlannerCountdown.text(to: next.start, now: now))")
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                         Text("\(PremiumFormat.time(next.start)) \(next.title)")
-                            .font(AppPalette.font(16, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         if let detail = heroDetail(next, context: context, now: now) {
                             Text(detail)
-                                .font(AppPalette.font(12))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .lineLimit(1)
                         }
                     } else {
-                        Text("ALS NÄCHSTES")
-                            .font(AppPalette.font(11, .bold))
-                            .tracking(0.9)
-                            .foregroundStyle(sky)
+                        Text("Als Nächstes")
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                         Text("Nichts mehr geplant")
-                            .font(AppPalette.font(16, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text("Bett um \(PremiumFormat.time(sleepPlan.bedtime))")
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                     }
                 }
-                Spacer(minLength: 0)
             }
-            .padding(14)
-            .background(
-                AppPalette.surface,
-                in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-            )
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(sky.opacity(0.22), lineWidth: 1))
         }
     }
 
@@ -860,34 +835,11 @@ private struct PlannerMorningSection: View {
     private var morningSummaryRow: some View {
         let entries = context.allEntries
         let done = entries.filter { state.checks[$0.id.uuidString] == true }.count
-        return Button {
-            showingLosCheck = true
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "bag")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.accentCoral)
-                    .frame(width: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Los-Check nachholen")
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.accentCoral)
-                    Text("\(done) von \(entries.count) dabei")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+        return VelaListGroup {
+            VelaListRow("Los-Check nachholen", subtitle: "\(done) von \(entries.count) dabei", icon: .check, accessory: .chevron) {
+                showingLosCheck = true
             }
-            .padding(.horizontal, 18)
-            .frame(minHeight: 64)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
 
     /// Ausblick auf den Abend (nicht tippbar).
@@ -895,29 +847,23 @@ private struct PlannerMorningSection: View {
         let plan = sleepPlan
         let start = phaseInfo?.eveningStart ?? plan.bedtime.addingTimeInterval(-3 * 3600)
         let steps = planner.routines.evening.count
-        return HStack(spacing: 14) {
-            Image(systemName: "moon")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppPalette.accentBlue)
-                .frame(width: 44, height: 44)
-                .background(AppPalette.accentBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            VStack(alignment: .leading, spacing: 3) {
-                PremiumLabel(text: "Ab \(PremiumFormat.time(start))", color: AppPalette.accentBlue, size: 10.5)
-                Text("Abendroutine & Rückblick")
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text("\(steps) Punkt\(steps == 1 ? "" : "e") · Bett um \(PremiumFormat.time(plan.bedtime)) · Wecker \(PremiumFormat.time(plan.wake))")
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+        return VelaCard {
+            HStack(spacing: VelaSpace.s3) {
+                VelaIcon(name: .sleep, size: 22)
+                    .foregroundStyle(VelaColor.accentRecovery)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ab \(PremiumFormat.time(start)) · Abendroutine & Rückblick")
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textPrimary)
+                    Text("\(steps) Punkt\(steps == 1 ? "" : "e") · Bett um \(PremiumFormat.time(plan.bedtime)) · Wecker \(PremiumFormat.time(plan.wake))")
+                        .font(VelaFont.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.textSecondary)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
-        .padding(18)
-        .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.accentBlue.opacity(0.18), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
@@ -926,18 +872,17 @@ private struct PlannerMorningSection: View {
         let context = self.context
         let openCount = context.allEntries.filter { state.checks[$0.id.uuidString] != true }.count
         return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                losCheckCard(context)
-                packSection(context)
-                goButton(openCount: openCount)
+            VStack(alignment: .leading, spacing: VelaSpace.s4) {
+                losCheckCard(context, openCount: openCount)
+                SectionCaption(title: "Listen", trailing: "bearbeiten") { onOpen(.routines) }
             }
-            .padding(16)
-            .padding(.top, 12)
+            .padding(VelaLayout.margin)
+            .padding(.top, VelaSpace.s3)
         }
         .scrollIndicators(.hidden)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationBackground(AppPalette.bgApp)
+        .presentationBackground(VelaColor.bgRaised)
     }
 
     private func taskSubtitle(_ task: PlannerTask) -> String? {
@@ -954,10 +899,10 @@ private struct PlannerMorningSection: View {
     private func addTask() {
         let title = newTaskTitle.trimmed
         guard !title.isEmpty else {
-            withAnimation(.premium(0.3)) { addingTask = false }
+            withAnimation(VelaMotion.standard) { addingTask = false }
             return
         }
-        withAnimation(.premium(0.3)) {
+        withAnimation(VelaMotion.standard) {
             planner.update { $0.top3.append(PlannerTask(title: title)) }
             newTaskTitle = ""
             addingTask = false
@@ -968,54 +913,32 @@ private struct PlannerMorningSection: View {
 
     /// Supplements des Tages (nur sichtbar, wenn in den Routinen welche angelegt sind).
     private var bodyCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Für deinen Körper")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                ForEach(planner.routines.supplements) { supplement in
-                    supplementButton(supplement)
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            SectionCaption(title: "Für deinen Körper")
+            GroupList {
+                ForEach(Array(planner.routines.supplements.enumerated()), id: \.element.id) { index, supplement in
+                    if index > 0 { GroupDivider() }
+                    supplementRow(supplement)
                 }
             }
         }
-        .playfulCard()
     }
 
-    private func supplementButton(_ supplement: Supplement) -> some View {
+    private func supplementRow(_ supplement: Supplement) -> some View {
         let key = supplement.id.uuidString
-        let done = state.supplements[key] == true
-        return Button {
-            withAnimation(.premium(0.3)) { planner.update { $0.supplements[key] = !done } }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: done ? "checkmark" : "pills")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(done ? AppPalette.fillSuccess : AppPalette.textMuted)
-                Text(supplement.morning ? supplement.label : "\(supplement.label) · abends")
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(done ? AppPalette.textPrimary : (supplement.morning ? AppPalette.textPrimary : AppPalette.textSecondary))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(done ? AppPalette.fillSuccess.opacity(0.1) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(done ? AppPalette.fillSuccess.opacity(0.4) : Color.white.opacity(0.08), lineWidth: 1))
+        return CheckRow(isDone: state.supplements[key] == true, title: supplement.label,
+                        subtitle: supplement.morning ? nil : "abends") {
+            planner.update { $0.supplements[key] = !($0.supplements[key] ?? false) }
         }
-        .buttonStyle(PlayfulPressStyle())
     }
 
     private var noteCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Notiz für heute")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            SectionCaption(title: "Notiz für heute")
             DebouncedTextField(placeholder: "Was willst du heute nicht vergessen?", initial: state.note, minHeight: 96) { text in
                 planner.update { $0.note = text }
             }
             .id("note-" + CheckInDay.key(Date()))
         }
-        .playfulCard()
     }
 }

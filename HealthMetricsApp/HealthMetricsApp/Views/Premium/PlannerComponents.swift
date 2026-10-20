@@ -78,11 +78,11 @@ enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
 
 // MARK: - Abhak-Zeile
 
-/// Ganze Zeile ist ein Button (≥ 58 pt): Kreis 28 pt (offen: Rand, erledigt: gefüllt mit Häkchen und
-/// Schein), Icon, Titel, optional Untertitel und Begründungs-Pille rechts.
+/// Ganze Zeile ist ein Button (≥ 56 pt): Kreis 28 pt (offen: Linie, erledigt: Chalk mit Haken), optional Icon,
+/// Titel (erledigt durchgestrichen), Untertitel und Begründung rechts.
 struct CheckRow: View {
     let isDone: Bool
-    var accent: Color = AppPalette.fillSuccess
+    var accent: Color = VelaColor.actionPrimary
     var icon: String? = nil
     let title: String
     var subtitle: String? = nil
@@ -93,84 +93,85 @@ struct CheckRow: View {
 
     var body: some View {
         Button {
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { bounce = true }
+            withAnimation(VelaMotion.press) { bounce = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.7)) { bounce = false }
+                withAnimation(VelaMotion.press) { bounce = false }
             }
-            withAnimation(.premium(0.3)) { action() }
+            Feedback.play(.tick)
+            withAnimation(VelaMotion.standard) { action() }
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: VelaSpace.s3) {
                 circle
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(isDone ? AppPalette.textMuted : AppPalette.textSecondary)
+                        .font(.subheadline)
+                        .foregroundStyle(isDone ? VelaColor.textTertiary : VelaColor.textSecondary)
                         .frame(width: 20)
+                        .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(isDone ? AppPalette.textSecondary : AppPalette.textPrimary)
+                        .font(VelaFont.bodyL)
+                        .strikethrough(isDone, color: VelaColor.textTertiary)
+                        .foregroundStyle(isDone ? VelaColor.textTertiary : VelaColor.textPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 6)
+                Spacer(minLength: VelaSpace.s2)
                 if let pill {
                     ReasonPill(text: pill.text, color: pill.color)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(minHeight: 58)
+            .padding(.horizontal, VelaSpace.s4)
+            .padding(.vertical, VelaSpace.s2)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isDone ? .isSelected : [])
         .accessibilityLabel(title)
+        .accessibilityValue(isDone ? "erledigt" : "offen")
     }
 
     private var circle: some View {
         ZStack {
             Circle()
-                .strokeBorder(Color.white.opacity(isDone ? 0 : 0.22), lineWidth: 1.5)
+                .strokeBorder(VelaColor.borderStrong, lineWidth: 1.5)
+                .opacity(isDone ? 0 : 1)
             Circle()
                 .fill(accent)
                 .opacity(isDone ? 1 : 0)
-            Image(systemName: "checkmark")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(AppPalette.bgApp)
+            VelaIcon(name: .check, size: 14)
+                .foregroundStyle(VelaColor.textInverse)
                 .opacity(isDone ? 1 : 0)
         }
         .frame(width: 28, height: 28)
-        .scaleEffect(bounce ? (isDone ? 1.08 : 0.85) : 1)
+        .scaleEffect(bounce ? (isDone ? 1.08 : 0.9) : 1)
     }
 }
 
-/// Farbige Begründungs-Pille ("Pull 18:00", "Regen 17 Uhr").
+/// Begründung rechts in einer Zeile ("Training 18:00", "Regen ab 17 Uhr") – leise, ohne Fläche.
 struct ReasonPill: View {
     let text: String
     let color: Color
 
     var body: some View {
         Text(text)
-            .font(AppPalette.font(12, .bold))
-            .foregroundStyle(color)
+            .font(VelaFont.labelRegular)
+            .foregroundStyle(VelaColor.textSecondary)
             .lineLimit(1)
-            .padding(.horizontal, 10)
-            .frame(height: 24)
-            .background(color.opacity(0.12), in: Capsule())
             .fixedSize()
     }
 }
 
-/// Gruppierte Liste (`groupList`): Karte ohne Innenabstand, Zeilen mit eingerückten Trennlinien.
+/// Gruppierte Liste (Ebene 1): Karte ohne Innenabstand, Zeilen mit eingerückten Trennlinien.
 struct GroupList<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -178,51 +179,52 @@ struct GroupList<Content: View>: View {
         VStack(spacing: 0) {
             content()
         }
-        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .velaSurface()
     }
 }
 
 /// Trennlinie zwischen Zeilen einer `GroupList`.
 struct GroupDivider: View {
-    var inset: CGFloat = 58
+    var inset: CGFloat = 56
 
     var body: some View {
         Rectangle()
-            .fill(Color.white.opacity(0.06))
+            .fill(VelaColor.borderSubtle)
             .frame(height: 1)
             .padding(.leading, inset)
     }
 }
 
-/// Abschnitts-Kopf über einer Liste: Label links, optional Link/Text rechts.
+/// Abschnitts-Kopf über einer Liste: Titel links, optional Link/Text rechts.
 struct SectionCaption: View {
     let title: String
     var trailing: String? = nil
-    var trailingColor: Color = AppPalette.fillSuccess
+    var trailingColor: Color = VelaColor.textSecondary
     var trailingAction: (() -> Void)? = nil
 
     var body: some View {
-        HStack {
-            PremiumLabel(text: title)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textSecondary)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if let trailing {
                 if let trailingAction {
                     Button(trailing, action: trailingAction)
-                        .font(AppPalette.font(14, .bold))
+                        .font(VelaFont.label)
                         .foregroundStyle(trailingColor)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: VelaLayout.hitTarget)
+                        .buttonStyle(.plain)
                 } else {
                     Text(trailing)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 6)
+        .frame(minHeight: 28)
     }
 }
 
@@ -237,28 +239,28 @@ struct ProgressRing: View {
     var body: some View {
         let fraction = total > 0 ? Double(done) / Double(total) : 0
         ZStack {
-            Circle().stroke(Color.white.opacity(0.08), lineWidth: 7)
+            Circle().stroke(VelaColor.bgPressed, lineWidth: 6)
             Circle()
                 .trim(from: 0, to: CGFloat(fraction))
-                .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .stroke(VelaColor.textPrimary, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.6), value: fraction)
+                .animation(VelaMotion.standard(VelaMotion.slow), value: fraction)
             VStack(spacing: 0) {
                 Text("\(done)/\(total)")
-                    .font(AppPalette.number(26, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text(caption)
-                    .font(AppPalette.font(11, .bold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
         }
         .frame(width: size, height: size)
     }
 }
 
-/// Pillen-Umschalter (z.B. ☀ Morgen | ☾ Abend, 3 M | 6 M | 1 J).
+/// Umschalter (z.B. ☀ Morgen | ☾ Abend, 3 M | 6 M | 1 J) im Vela-Segment-Stil.
 struct PillSegmented<Value: Hashable>: View {
     struct Option: Identifiable {
         let value: Value
@@ -276,53 +278,51 @@ struct PillSegmented<Value: Hashable>: View {
             ForEach(options) { option in
                 let isActive = option.value == selection
                 Button {
-                    withAnimation(.premium(0.32)) { selection = option.value }
+                    withAnimation(VelaMotion.standard) { selection = option.value }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: VelaSpace.s1) {
                         if let icon = option.icon {
-                            Image(systemName: icon).font(.system(size: 13, weight: .semibold))
+                            Image(systemName: icon).font(.footnote)
                         }
-                        Text(option.label).font(AppPalette.font(13.5, .bold))
+                        Text(option.label).font(VelaFont.label)
                     }
-                    .foregroundStyle(isActive ? AppPalette.textPrimary : AppPalette.textSecondary)
-                    .padding(.horizontal, 12)
+                    .foregroundStyle(isActive ? VelaColor.textPrimary : VelaColor.textSecondary)
+                    .padding(.horizontal, VelaSpace.s3)
                     .frame(height: height - 8)
                     .background {
-                        if isActive { Capsule().fill(Color.white.opacity(0.12)) }
+                        if isActive { RoundedRectangle(cornerRadius: VelaRadius.sm, style: .continuous).fill(VelaColor.bgOverlay) }
                     }
-                    .contentShape(Capsule())
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }
         .padding(4)
-        .background(Color.white.opacity(0.05), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
     }
 }
 
-/// Kopf der Bereiche AyriAge/Planer im Startseiten-Stil: kleine Zeile, großer Titel, rechts Inhalt.
+/// Kopf im Tab-Stil: kleine Zeile, großer Titel, rechts Inhalt.
 struct RootHeader<Trailing: View>: View {
     let caption: String
     let title: String
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .center, spacing: VelaSpace.s3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
-                    .font(AppPalette.font(13, .medium))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Text(title)
-                    .font(AppPalette.headline(26, .bold))
-                    .pulseHeadline(26)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: VelaSpace.s2)
             trailing()
         }
-        .padding(.top, 12)
+        .padding(.top, VelaSpace.s3)
     }
 }

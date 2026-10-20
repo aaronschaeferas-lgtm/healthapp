@@ -193,41 +193,40 @@ struct PlannerActionsRow: View {
     let onCloseDay: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 6) {
-            tile("brain", AppPalette.fillSuccess, "Kopf leeren", onBrainDump)
+        HStack(spacing: VelaSpace.s2) {
+            tile("brain", "Kopf leeren", onBrainDump)
             if let onPlanWeek {
-                tile("calendar", AppPalette.accentBlue, "Woche planen", onPlanWeek)
+                tile("calendar", "Woche planen", onPlanWeek)
             }
-            tile("checklist", AppPalette.fillSuccess, "Routinen", onRoutines)
+            tile("checklist", "Routinen", onRoutines)
             if let onCloseDay {
-                tile("moon", AppPalette.accentBlue, "Abschließen", onCloseDay)
+                tile("moon", "Abschließen", onCloseDay)
             }
         }
     }
 
-    private func tile(_ icon: String, _ color: Color, _ title: String, _ action: @escaping () -> Void) -> some View {
+    private func tile(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View {
         Button {
             Feedback.play(.press)
             action()
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: VelaSpace.s2) {
                 Image(systemName: icon)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(color)
+                    .font(.body)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .frame(height: 22)
                 Text(title)
-                    .font(AppPalette.font(11.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+            .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.96))
+        .buttonStyle(VelaPlainPressStyle())
     }
 }
 
