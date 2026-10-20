@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Teil 16 · Essen erfassen (`2_erfassen.png`): Sheet mit Mahlzeit-Wahl, Suche (live: eigene Einträge und
+/// Vela · Sheet „Erfassen“ (Teil 16): Titel mit Mahlzeit-Wahl, Suche (live: eigene Einträge und
 /// Favoriten zuerst, dann Grundnahrungsmittel, dann Open Food Facts), den Aktionen Scannen/Foto/Schnell,
 /// "Beschreiben" über AyriAI, "Gestriges … kopieren" und den Tabs Zuletzt/Favoriten. "+" übernimmt die letzte Menge direkt (Haken, Haptik, Zähler
 /// im Fertig-Button), ein Tipp auf den Namen öffnet das Detail. Mehrere Einträge hintereinander, erst
@@ -156,27 +156,28 @@ struct FoodCaptureView: View {
 
     private var root: some View {
         ZStack {
-            ScreenGlow(style: .strain)
+            VelaColor.bgRaised.ignoresSafeArea()
             VStack(spacing: 0) {
                 topBar
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.top, VelaSpace.s5)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: VelaSpace.s4) {
                         searchField
                         if query.trimmed.isEmpty {
                             actionTiles
                             describeHint
-                            tabs
+                            VelaSegmented(items: Tab.allCases, selection: $tab, title: { $0.rawValue })
+                                .padding(.top, VelaSpace.s2)
                             copyYesterdayRow
                             tabContent
                         } else {
                             searchResults
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
-                    .padding(.bottom, 40)
+                    .padding(.horizontal, VelaLayout.margin)
+                    .padding(.top, VelaSpace.s4)
+                    .padding(.bottom, VelaSpace.s10)
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
@@ -188,126 +189,143 @@ struct FoodCaptureView: View {
         .task(id: query) { await searchRemote() }
     }
 
+    /// „Erfassen“ mit Mahlzeit-Wahl („zu Abendessen · heute ˅“), rechts Schließen bzw. „Fertig (n)“.
     private var topBar: some View {
-        HStack {
-            Button("Abbrechen", action: onClose)
-                .font(AppPalette.font(16, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
-                .frame(minHeight: 44)
-            Spacer()
-            Menu {
-                ForEach(store.meals) { option in
-                    Button {
-                        meal = option.id
-                    } label: {
-                        Label(option.name, systemImage: option.icon)
+        HStack(alignment: .top, spacing: VelaSpace.s3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Erfassen")
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Menu {
+                    ForEach(store.meals) { option in
+                        Button {
+                            meal = option.id
+                        } label: {
+                            Label(option.name, systemImage: option.icon)
+                        }
                     }
+                } label: {
+                    HStack(spacing: VelaSpace.s1) {
+                        Text("zu \(store.meal(meal).name) · \(dayLabel)")
+                        VelaIcon(name: .chevronRight, size: 14).rotationEffect(.degrees(90))
+                    }
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
+                    .frame(minHeight: 28)
+                    .contentShape(Rectangle())
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: store.meal(meal).icon).foregroundStyle(store.meal(meal).color)
-                    Text(store.meal(meal).name).foregroundStyle(AppPalette.textPrimary)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(AppPalette.textSecondary)
+                .accessibilityLabel("Mahlzeit: \(store.meal(meal).name)")
+            }
+            Spacer(minLength: VelaSpace.s2)
+            if addedCount > 0 {
+                Button(action: onClose) {
+                    Text("Fertig (\(addedCount))")
+                        .contentTransition(.numericText())
                 }
-                .font(AppPalette.font(16, .bold))
-                .padding(.horizontal, 16)
-                .frame(height: 40)
-                .background(Color.white.opacity(0.07), in: Capsule())
+                .buttonStyle(VelaButtonStyle(.primary, size: .medium))
+                .animation(VelaMotion.standard, value: addedCount)
+            } else {
+                VelaIconButton(icon: .close, label: "Schließen", action: onClose)
             }
-            Spacer()
-            Button(action: onClose) {
-                Text(addedCount > 0 ? "Fertig (\(addedCount))" : "Fertig")
-                    .font(AppPalette.font(16, .heavy))
-                    .foregroundStyle(NutritionPalette.accent)
-                    .contentTransition(.numericText())
-                    .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .animation(.premium(0.3), value: addedCount)
         }
     }
 
+    private var dayLabel: String {
+        guard let date = CheckInDay.date(day) else { return "" }
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "heute" }
+        if calendar.isDateInYesterday(date) { return "gestern" }
+        return PremiumFormat.dayMonth(date)
+    }
+
     private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppPalette.textSecondary)
-            TextField("", text: $query, prompt: Text("Lebensmittel, Marke oder Gericht").foregroundColor(AppPalette.textMuted))
-                .font(AppPalette.font(16))
-                .foregroundStyle(AppPalette.textPrimary)
+        HStack(spacing: VelaSpace.s3) {
+            VelaIcon(name: .search, size: 20)
+                .foregroundStyle(VelaColor.textSecondary)
+            TextField("", text: $query, prompt: Text("Lebensmittel, Marke oder Gericht").foregroundStyle(VelaColor.textTertiary))
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
+                .tint(VelaColor.focusRing)
                 .focused($searchFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
             if !query.isEmpty {
                 Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(AppPalette.textMuted)
+                    VelaIcon(name: .close, size: 16)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Suche leeren")
             }
-            if dictation.isAvailable {
-                Button {
-                    searchFocused = false
-                    dictation.toggle()
-                } label: {
-                    Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.textSecondary)
-                        .frame(width: 38, height: 38)
-                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
-            }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 6)
-        .frame(height: 54)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .padding(.leading, VelaSpace.s4)
+        .padding(.trailing, VelaSpace.s2)
+        .frame(height: 52)
+        .background(VelaColor.bgBase, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous)
+                .strokeBorder(searchFocused ? VelaColor.focusRing : VelaColor.borderDefault, lineWidth: searchFocused ? 1.5 : 1)
+        )
+        .animation(.easeOut(duration: VelaMotion.fast), value: searchFocused)
     }
 
+    /// Vier gleiche Kacheln: Barcode · Foto · Beschreiben (Diktat) · Schnell (kcal).
     private var actionTiles: some View {
-        HStack(spacing: 10) {
-            actionTile(icon: "barcode", title: "Scannen", subtitle: "Barcode", tint: NutritionPalette.accent) {
+        HStack(spacing: VelaSpace.s2) {
+            actionTile(title: "Barcode", label: "Barcode scannen") {
+                VelaIcon(name: .barcode, size: 22)
+            } action: {
                 searchFocused = false
                 scanning = true
             }
-            actionTile(icon: "camera", title: "Foto", subtitle: "AyriAI erkennt", tint: AppPalette.fillSuccess) {
+            actionTile(title: "Foto", label: "Foto erkennen") {
+                VelaIcon(name: .camera, size: 22)
+            } action: {
                 searchFocused = false
                 photoChoice = true
             }
-            actionTile(icon: "bolt", title: "Schnell", subtitle: "nur kcal & Makros", tint: AppPalette.age) {
+            actionTile(title: dictation.isRecording ? "Stopp" : "Beschreiben",
+                       label: dictation.isRecording ? "Diktieren beenden" : "Beschreiben") {
+                VelaIcon(name: dictation.isRecording ? .stop : .mic, size: 22)
+                    .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.textPrimary)
+            } action: {
+                if dictation.isAvailable {
+                    searchFocused = false
+                    dictation.toggle()
+                } else {
+                    searchFocused = true
+                }
+            }
+            actionTile(title: "Schnell", label: "Schnell erfassen, nur kcal und Makros") {
+                Text("kcal").font(VelaFont.titleS)
+            } action: {
                 path.append(.quick)
             }
         }
     }
 
-    private func actionTile(icon: String, title: String, subtitle: String, tint: Color, action: @escaping () -> Void) -> some View {
+    private func actionTile<Icon: View>(title: String, label: String, @ViewBuilder icon: () -> Icon,
+                                        action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(tint)
+            VStack(spacing: VelaSpace.s2) {
+                icon()
                     .frame(height: 26)
-                    .padding(.bottom, 6)
                 Text(title)
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Text(subtitle)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                    .font(VelaFont.labelRegular)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-            .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(tint.opacity(0.22), lineWidth: 1))
+            .foregroundStyle(VelaColor.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.97))
+        .buttonStyle(VelaPlainPressStyle())
+        .accessibilityLabel(label)
     }
 
     /// "Oder einfach beschreiben …" – Tipp setzt den Fokus ins Suchfeld.
@@ -315,27 +333,21 @@ struct FoodCaptureView: View {
         Button {
             searchFocused = true
         } label: {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+            HStack(alignment: .top, spacing: VelaSpace.s3) {
+                VelaIcon(name: .orbit, size: 18)
+                    .foregroundStyle(VelaColor.accentRecovery)
                     .padding(.top, 1)
-                (Text("Oder einfach beschreiben: ").foregroundColor(AppPalette.textSecondary)
-                 + Text("„2 Eier, Toast mit Butter und ein Cappuccino“").italic().foregroundColor(AppPalette.textPrimary))
-                    .font(AppPalette.font(14.5))
+                Text("Oder einfach beschreiben: „2 Eier, Toast mit Butter und ein Cappuccino“ – AyriAI schätzt die Werte.")
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(16)
-            .background(AppPalette.fillSuccess.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                    .strokeBorder(AppPalette.fillSuccess.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-            )
+            .padding(.vertical, VelaSpace.s1)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(.plain)
     }
 
     /// Mehrere Wörter, Zahlen oder Kommas → eher eine Beschreibung als ein Suchbegriff.
@@ -346,78 +358,22 @@ struct FoodCaptureView: View {
     }
 
     private var describeRow: some View {
-        Button {
-            searchFocused = false
-            path.append(.review(.text(query.trimmed)))
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(AppPalette.fillSuccess)
-                    .frame(width: 38, height: 38)
-                    .background(AppPalette.fillSuccess.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Mit AyriAI erfassen")
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Text("„\(query.trimmed)“")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(AppPalette.textMuted)
+        VelaListGroup {
+            VelaListRow("Mit AyriAI erfassen", subtitle: "„\(query.trimmed)“", icon: .orbit, iconColor: VelaColor.accentRecovery,
+                        accessory: .chevron) {
+                searchFocused = false
+                path.append(.review(.text(query.trimmed)))
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 62)
-            .background(AppPalette.fillSuccess.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.25), lineWidth: 1))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
     }
 
     private var customRow: some View {
-        Button {
-            searchFocused = false
-            path.append(.custom(query.trimmed))
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "square.and.pencil").foregroundStyle(NutritionPalette.accent)
-                Text("Eigenes Lebensmittel anlegen")
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer()
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 50)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
-    }
-
-    private var tabs: some View {
-        HStack(spacing: 4) {
-            ForEach(Tab.allCases, id: \.self) { option in
-                Button {
-                    withAnimation(.premium(0.25)) { tab = option }
-                } label: {
-                    Text(option.rawValue)
-                        .font(AppPalette.font(14, .bold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .foregroundStyle(tab == option ? AppPalette.textPrimary : AppPalette.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 38)
-                        .background(tab == option ? Color.white.opacity(0.1) : .clear, in: Capsule())
-                }
-                .buttonStyle(.plain)
+        VelaListGroup {
+            VelaListRow("Eigenes Lebensmittel anlegen", icon: .add, accessory: .chevron) {
+                searchFocused = false
+                path.append(.custom(query.trimmed))
             }
         }
-        .padding(4)
-        .background(Color.white.opacity(0.04), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private var emptyText: String {
@@ -440,19 +396,12 @@ struct FoodCaptureView: View {
             Button {
                 path.append(.recipe(nil))
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "plus").font(.system(size: 15, weight: .bold))
-                    Text("Rezept erstellen").font(AppPalette.font(15.5, .bold))
-                    Spacer()
+                HStack(spacing: VelaSpace.s2) {
+                    VelaIcon(name: .add, size: 18)
+                    Text("Rezept erstellen")
                 }
-                .foregroundStyle(NutritionPalette.accent)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 54)
-                .background(NutritionPalette.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(NutritionPalette.accent.opacity(0.25), lineWidth: 1))
-                .contentShape(Rectangle())
             }
-            .buttonStyle(PlayfulPressStyle(scale: 0.98))
+            .buttonStyle(VelaButtonStyle(.secondary, fullWidth: true))
             list(store.recipeFoods, emptyText: emptyText)
         case .meals:
             savedMealsList
@@ -462,66 +411,69 @@ struct FoodCaptureView: View {
     private var savedMealsList: some View {
         Group {
             if store.savedMeals.isEmpty {
-                Text(emptyText)
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 8)
+                emptyNote(emptyText)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(store.savedMeals.enumerated()), id: \.element.id) { index, saved in
-                        if index > 0 {
-                            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 16)
-                        }
+                        if index > 0 { VelaListDivider() }
                         savedMealRow(saved)
                     }
                 }
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+                .velaSurface()
             }
         }
     }
 
+    private func emptyNote(_ text: String) -> some View {
+        Text(text)
+            .font(VelaFont.bodyM)
+            .foregroundStyle(VelaColor.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, VelaSpace.s2)
+    }
+
+    /// „+“ rechts: Secondary, nach dem Tippen kurz Primary mit Haken.
+    private func addButton(added: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VelaIcon(name: added ? .check : .add, size: 20)
+                .foregroundStyle(added ? VelaColor.textInverse : VelaColor.textPrimary)
+                .frame(width: 44, height: 44)
+                .background(added ? VelaColor.actionPrimary : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(added ? .clear : VelaColor.borderDefault, lineWidth: 1))
+                .scaleEffect(added ? 1.05 : 1)
+        }
+        .buttonStyle(VelaPlainPressStyle())
+        .accessibilityLabel(label)
+    }
+
     private func savedMealRow(_ saved: SavedMeal) -> some View {
         let added = justAdded.contains(saved.id.uuidString)
-        return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
+        return HStack(spacing: VelaSpace.s3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(saved.name)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
-                Text(saved.items.prefix(4).map(\.name).joined(separator: ", "))
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                Text(saved.items.prefix(4).map(\.name).joined(separator: ", ") + " · \(PremiumFormat.num(saved.totals.kcal)) kcal")
+                    .font(VelaFont.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(PremiumFormat.num(saved.totals.kcal)) kcal")
-                .font(AppPalette.font(14.5, .bold))
-                .monospacedDigit()
-                .foregroundStyle(AppPalette.textSecondary)
-            Button {
+            addButton(added: added, label: "\(saved.name) hinzufügen") {
                 let count = store.add(savedMeal: saved, meal: meal, day: day)
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 addedCount += count
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = justAdded.insert(saved.id.uuidString) }
+                withAnimation(VelaMotion.standard) { _ = justAdded.insert(saved.id.uuidString) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                    withAnimation(.easeOut(duration: 0.25)) { _ = justAdded.remove(saved.id.uuidString) }
+                    withAnimation(.easeOut(duration: VelaMotion.base)) { _ = justAdded.remove(saved.id.uuidString) }
                 }
-            } label: {
-                Image(systemName: added ? "checkmark" : "plus")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(added ? AppPalette.bgApp : NutritionPalette.accent)
-                    .frame(width: 40, height: 40)
-                    .background(added ? AppPalette.fillSuccess : NutritionPalette.accent.opacity(0.14), in: Circle())
-                    .contentTransition(.symbolEffect(.replace))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(saved.name) hinzufügen")
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .frame(minHeight: 66)
+        .padding(.leading, VelaSpace.s4)
+        .padding(.trailing, VelaSpace.s3)
+        .frame(minHeight: 68)
         .contentShape(Rectangle())
         .contextMenu {
             Button(role: .destructive) { store.deleteSavedMeal(saved.id) } label: {
@@ -537,34 +489,15 @@ struct FoodCaptureView: View {
             let key = CheckInDay.key(yesterday)
             let previous = store.entries(on: key, meal: meal)
             if !previous.isEmpty {
-                Button {
-                    let count = store.copy(from: key, meal: meal, to: day, meal: meal)
-                    addedCount += count
-                    Feedback.play(.success)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "doc.on.doc")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(NutritionPalette.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Gestriges \(store.meal(meal).name) kopieren")
-                                .font(AppPalette.font(15.5, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
-                            Text(previous.prefix(3).map(\.name).joined(separator: ", ") + " · \(PremiumFormat.num(NutritionTotals.sum(previous).kcal)) kcal")
-                                .font(AppPalette.font(12.5))
-                                .foregroundStyle(AppPalette.textSecondary)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "plus").font(.system(size: 16, weight: .bold)).foregroundStyle(NutritionPalette.accent)
+                VelaListGroup {
+                    VelaListRow("Gestriges \(store.meal(meal).name) kopieren",
+                                subtitle: previous.prefix(3).map(\.name).joined(separator: ", ") + " · \(PremiumFormat.num(NutritionTotals.sum(previous).kcal)) kcal",
+                                icon: .add) {
+                        let count = store.copy(from: key, meal: meal, to: day, meal: meal)
+                        addedCount += count
+                        Feedback.play(.success)
                     }
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 62)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle(scale: 0.98))
             }
         }
     }
@@ -575,30 +508,34 @@ struct FoodCaptureView: View {
         let local = store.searchLocal(query)
         let localIDs = Set(local.map(\.id))
         let online = remote.filter { !localIDs.contains($0.id) }
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: VelaSpace.s4) {
             if looksLikeDescription {
                 describeRow
             }
             if !local.isEmpty {
-                list(local, emptyText: "")
+                VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                    VelaSectionTitle(title: "Eigene & Grundnahrungsmittel")
+                    list(local, emptyText: "")
+                }
             }
-            HStack(spacing: 8) {
-                PremiumLabel(text: "Markenprodukte", size: 10.5)
-                if searching { ProgressView().controlSize(.small).tint(AppPalette.textSecondary) }
-                Spacer()
-                Text("Open Food Facts").font(AppPalette.font(11.5)).foregroundStyle(AppPalette.textMuted)
-            }
-            .padding(.top, 4)
-            if offline {
-                Text("Wird gesucht, sobald du online bist.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-            } else if !online.isEmpty {
-                list(online, emptyText: "")
-            } else if !searching {
-                Text(local.isEmpty ? "Nichts gefunden. Probier einen anderen Begriff, beschreib es AyriAI oder leg es selbst an." : "Keine weiteren Markenprodukte.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+            VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                HStack(spacing: VelaSpace.s2) {
+                    Text("Markenprodukte")
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textSecondary)
+                    if searching { VelaSpinner(size: 14, color: VelaColor.textSecondary) }
+                    Spacer()
+                }
+                if offline {
+                    emptyNote("Wird gesucht, sobald du online bist.")
+                } else if !online.isEmpty {
+                    list(online, emptyText: "")
+                    Text("Produktdaten: Open Food Facts (ODbL)")
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
+                } else if !searching {
+                    emptyNote(local.isEmpty ? "Nichts gefunden. Probier einen anderen Begriff, beschreib es AyriAI oder leg es selbst an." : "Keine weiteren Markenprodukte.")
+                }
             }
             if !looksLikeDescription, query.trimmed.count >= 2 {
                 describeRow
@@ -633,84 +570,66 @@ struct FoodCaptureView: View {
     private func list(_ foods: [FoodItem], emptyText: String) -> some View {
         if foods.isEmpty {
             if !emptyText.isEmpty {
-                Text(emptyText)
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 8)
+                emptyNote(emptyText)
             }
         } else {
             VStack(spacing: 0) {
                 ForEach(Array(foods.enumerated()), id: \.element.id) { index, food in
-                    if index > 0 {
-                        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 16)
-                    }
+                    if index > 0 { VelaListDivider() }
                     row(food)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .velaSurface()
         }
     }
 
+    /// Name (★ Favorit, Schätzung, Rezept), „250 g · 158 kcal · 27 g Protein“, „+“ übernimmt die letzte Menge.
     private func row(_ food: FoodItem) -> some View {
         let last = store.lastAmount(for: food)
-        let kcal = food.nutrients(grams: last.amount * last.unit.grams).kcal
+        let nutrients = food.nutrients(grams: last.amount * last.unit.grams)
         let added = justAdded.contains(food.id)
-        return HStack(spacing: 12) {
+        return HStack(spacing: VelaSpace.s3) {
             Button { path.append(.food(food)) } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: VelaSpace.s2) {
                         Text(food.name)
-                            .font(AppPalette.font(15.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyL)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineLimit(1)
                         if store.isFavorite(food.id) {
-                            Image(systemName: "star").font(.system(size: 11, weight: .bold)).foregroundStyle(AppPalette.gold)
+                            Text("★").font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
                         }
                         if food.source == .ai {
-                            Image(systemName: "sparkle").font(.system(size: 10, weight: .bold)).foregroundStyle(NutritionPalette.estimate)
+                            VelaBadge(.label("Schätzung"))
                         }
                         if food.source == .recipe {
-                            Image(systemName: "fork.knife").font(.system(size: 10, weight: .bold)).foregroundStyle(NutritionPalette.accent)
+                            VelaBadge(.label("Rezept"))
                         }
                     }
-                    Text(Self.subtitle(food, amount: last.amount, unit: last.unit))
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                    Text(Self.subtitle(food, amount: last.amount, unit: last.unit)
+                         + " · \(PremiumFormat.num(nutrients.kcal)) kcal · \(NutritionFormat.grams(nutrients.protein)) g Protein")
+                        .font(VelaFont.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            Text("\(PremiumFormat.num(kcal)) kcal")
-                .font(AppPalette.font(14.5, .bold))
-                .monospacedDigit()
-                .foregroundStyle(AppPalette.textSecondary)
-            Button {
+            addButton(added: added, label: "\(food.name) hinzufügen") {
                 store.add(food: food, amount: last.amount, unit: last.unit, meal: meal, day: day)
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 addedCount += 1
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { _ = justAdded.insert(food.id) }
+                withAnimation(VelaMotion.standard) { _ = justAdded.insert(food.id) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                    withAnimation(.easeOut(duration: 0.25)) { _ = justAdded.remove(food.id) }
+                    withAnimation(.easeOut(duration: VelaMotion.base)) { _ = justAdded.remove(food.id) }
                 }
-            } label: {
-                Image(systemName: added ? "checkmark" : "plus")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(added ? AppPalette.bgApp : NutritionPalette.accent)
-                    .frame(width: 40, height: 40)
-                    .background(added ? AppPalette.fillSuccess : NutritionPalette.accent.opacity(0.14), in: Circle())
-                    .scaleEffect(added ? 1.08 : 1)
-                    .contentTransition(.symbolEffect(.replace))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(food.name) hinzufügen")
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .frame(minHeight: 66)
+        .padding(.leading, VelaSpace.s4)
+        .padding(.trailing, VelaSpace.s3)
+        .frame(minHeight: 68)
         .contextMenu {
             if food.source == .recipe {
                 Button { path.append(.recipe(food.id)) } label: { Label("Rezept bearbeiten", systemImage: "pencil") }
@@ -758,80 +677,50 @@ struct QuickAddView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScreenGlow(style: .strain)
+            VelaColor.bgRaised.ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onBack)
-                        Spacer()
-                        Text(entry == nil ? "Schnell erfassen" : "Eintrag bearbeiten")
-                            .font(AppPalette.font(18, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
-                        Spacer()
-                        Color.clear.frame(width: 44, height: 44)
-                    }
-                    .padding(.top, 6)
-                    VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: VelaSpace.s5) {
+                    VelaCompactHeader(title: entry == nil ? "Schnell erfassen" : "Eintrag bearbeiten", backTitle: "Zurück", onBack: onBack,
+                                      showsDivider: false)
+                        .padding(.horizontal, -VelaLayout.margin)
+                    Text(entry == nil ? "Schnell erfassen" : "Eintrag bearbeiten")
+                        .font(VelaFont.titleL)
+                        .foregroundStyle(VelaColor.textPrimary)
+                    VStack(alignment: .leading, spacing: VelaSpace.s3) {
                         field("Name (optional)", text: $name, keyboard: .default)
                         field("Kalorien (kcal)", text: $kcal, keyboard: .numberPad)
                             .focused($kcalFocused)
-                        HStack(spacing: 8) {
+                        HStack(spacing: VelaSpace.s2) {
                             field("Protein g", text: $protein, keyboard: .decimalPad)
                             field("Kohlenh. g", text: $carbs, keyboard: .decimalPad)
                             field("Fett g", text: $fat, keyboard: .decimalPad)
                         }
                     }
-                    .nutritionCard()
-                    HStack(spacing: 6) {
-                        ForEach(store.meals) { option in
-                            Button { selectedMeal = option.id } label: {
-                                Text(option.name)
-                                    .font(AppPalette.font(13, .bold))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                                    .foregroundStyle(selectedMeal == option.id ? AppPalette.textPrimary : AppPalette.textSecondary)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 40)
-                                    .background(Color.white.opacity(selectedMeal == option.id ? 0.12 : 0.05), in: Capsule())
-                            }
-                            .buttonStyle(PlayfulPressStyle())
-                        }
+                    VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                        Text("Mahlzeit")
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textSecondary)
+                        VelaSegmented(items: store.meals.map(\.id), selection: $selectedMeal, title: { store.meal($0).name })
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, VelaLayout.margin)
                 .padding(.bottom, 120)
             }
             .scrollDismissesKeyboard(.interactively)
 
-            HStack(spacing: 10) {
+            HStack(spacing: VelaSpace.s3) {
                 if let entry {
-                    Button {
+                    VelaIconButton(icon: .close, label: "Löschen", kind: .destructive) {
                         store.delete(entry.id)
                         onDone()
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(AppPalette.accentRed)
-                            .frame(width: 58, height: 58)
-                            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
                     }
-                    .buttonStyle(PlayfulPressStyle())
-                    .accessibilityLabel("Löschen")
                 }
-                Button(action: save) {
-                    Text(entry == nil ? "Hinzufügen" : "Speichern")
-                        .font(AppPalette.font(16.5, .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 58)
-                        .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                }
-                .buttonStyle(PlayfulPressStyle())
-                .disabled((value(kcal) ?? 0) <= 0)
-                .opacity((value(kcal) ?? 0) > 0 ? 1 : 0.45)
+                Button(entry == nil ? "Hinzufügen" : "Speichern", action: save)
+                    .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
+                    .disabled((value(kcal) ?? 0) <= 0)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(.horizontal, VelaLayout.margin)
+            .padding(.bottom, VelaSpace.s3)
         }
         .onAppear {
             guard !loaded else { return }
@@ -850,15 +739,17 @@ struct QuickAddView: View {
     }
 
     private func field(_ title: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(AppPalette.font(12, .bold)).foregroundStyle(AppPalette.textSecondary)
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            Text(title).font(VelaFont.label).foregroundStyle(VelaColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
             TextField("", text: text)
                 .keyboardType(keyboard)
-                .font(AppPalette.font(17, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
-                .padding(.horizontal, 12)
-                .frame(height: 46)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
+                .tint(VelaColor.focusRing)
+                .padding(.horizontal, VelaSpace.s3)
+                .frame(height: 52)
+                .background(VelaColor.bgBase, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
     }
 
