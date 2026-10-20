@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Übergänge</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--ink-0:#0A0B0D;--ink-1:#131417;--ink-2:#1A1B1F;--ink-3:#232429;
+--chalk:#F2F2EF;--text-2:#A4A7AD;--text-3:#8A8E96;--tide:#8FD0E2;--tide-300:#B9E3EE;--ember:#EE8A52;
+--border-subtle:rgba(255,255,255,.06);--border-default:rgba(255,255,255,.10);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--chalk);-webkit-font-smoothing:antialiased}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 2860px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--ink-0); display: flex; flex-direction: column; gap: 64px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3)">03b · Foundations · Entschieden: T4 + P1</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Übergänge</h1>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--text-2); text-wrap: pretty">Acht Vorschläge für die zwei Momente, die das Premiumgefühl tragen: der Wechsel zwischen den fünf Bereichen und das Öffnen einer Seite. Alle laufen in Schleife; „Bewegung reduzieren“ wird in der App jeweils zu einem 160-ms-Crossfade.</p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: var(--text-3)">Gewählt sind T4 und P1 (im Design-System verbindlich, App folgt); die übrigen bleiben als Referenz. Legende: ✓ passt zu den Bewegungsregeln (§2.6) · ◐ kleine Ausnahme · ⚠ größere Ausnahme. Tempo und Pause in den Tweaks.</p>
+</div>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Wechsel zwischen den Bereichen <span style="color: var(--text-3); font-weight: 400">· Heute ⇄ Training</span></h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 64px">
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none">
+<div style="position: absolute; inset: 0; {{ t1.a }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t1.a0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ t1.a1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t1.a2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t1.a3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div></div>
+<div style="position: absolute; inset: 0; {{ t1.b }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t1.b0 }}">Training</div>
+<div style="position: absolute; left: 16px; top: 84px; width: 208px; display: flex; justify-content: space-between; {{ t1.b1 }}">
+<span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--chalk); box-sizing: border-box"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span></div>
+<div style="position: absolute; left: 16px; top: 128px; width: 208px; height: 120px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t1.b2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Heute laut Plan</span><span style="position: absolute; left: 12px; top: 30px; font-size: 20px; font-weight: 400">Lauf · 8 km</span><span style="position: absolute; left: 12px; bottom: 12px; width: 92px; height: 32px; border-radius: 16px; background: var(--chalk)"></span></div>
+<div style="position: absolute; left: 16px; top: 260px; width: 208px; height: 136px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t1.b3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Woche</span><div style="position: absolute; left: 12px; right: 12px; bottom: 14px; height: 70px; display: flex; align-items: flex-end; gap: 8px"><span style="flex: 1; height: 40%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 70%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 55%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 90%; border-radius: 3px; background: var(--tide)"></span><span style="flex: 1; height: 30%; border-radius: 3px; background: var(--ink-3)"></span></div></div></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><span style="position: absolute; top: 6px; width: 5px; height: 5px; border-radius: 3px; background: var(--tide); {{ t1.ind }}"></span><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t1.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t1.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t1.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t1.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t1.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px; opacity: 0.55;">
+<span style="align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px 12px">nicht gewählt</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">T1 · Tab-Wechsel</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Ruhiger Wechsel</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Inhalt:</span> alter blendet in 120 ms aus und driftet 8 pt weg, neuer kommt 8 pt aus Laufrichtung, 240 ms (enter), 60 ms versetzt.</span><span><span style="color: var(--chalk)">Tab Bar:</span> Tide-Punkt gleitet zum neuen Tab (sheet-Feder, 420 ms).</span><span><span style="color: var(--chalk)">Gefühl:</span> leise, sicher, nie verwischt – nah an Apple Fitness.</span><span><span style="color: var(--chalk)">SwiftUI:</span> .transition(.asymmetric(…)) + matchedGeometryEffect für den Punkt.</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">✓ passt zu §2.6 (nur Tokens, kein Parallax)</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none">
+<div style="position: absolute; inset: 0; {{ t2.a }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t2.a0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ t2.a1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t2.a2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t2.a3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div></div>
+<div style="position: absolute; inset: 0; {{ t2.b }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t2.b0 }}">Training</div>
+<div style="position: absolute; left: 16px; top: 84px; width: 208px; display: flex; justify-content: space-between; {{ t2.b1 }}">
+<span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--chalk); box-sizing: border-box"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span></div>
+<div style="position: absolute; left: 16px; top: 128px; width: 208px; height: 120px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t2.b2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Heute laut Plan</span><span style="position: absolute; left: 12px; top: 30px; font-size: 20px; font-weight: 400">Lauf · 8 km</span><span style="position: absolute; left: 12px; bottom: 12px; width: 92px; height: 32px; border-radius: 16px; background: var(--chalk)"></span></div>
+<div style="position: absolute; left: 16px; top: 260px; width: 208px; height: 136px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t2.b3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Woche</span><div style="position: absolute; left: 12px; right: 12px; bottom: 14px; height: 70px; display: flex; align-items: flex-end; gap: 8px"><span style="flex: 1; height: 40%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 70%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 55%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 90%; border-radius: 3px; background: var(--tide)"></span><span style="flex: 1; height: 30%; border-radius: 3px; background: var(--ink-3)"></span></div></div></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t2.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t2.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t2.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t2.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t2.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px; opacity: 0.55;">
+<span style="align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px 12px">nicht gewählt</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">T2 · Tab-Wechsel</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Tiefenwechsel</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Inhalt:</span> alter sinkt auf 97 % und blendet aus (160 ms), neuer kommt von 103 % auf 100 % (280 ms, enter).</span><span><span style="color: var(--chalk)">Tab Bar:</span> aktives Symbol federt von 90 % auf 100 % mit leichtem Überschwingen.</span><span><span style="color: var(--chalk)">Gefühl:</span> räumlich, als stünden die Bereiche hintereinander.</span><span><span style="color: var(--chalk)">SwiftUI:</span> .scale + .opacity, Symbol mit spring(response 0,3, damping 0,6).</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">◐ leichte Federung im Symbol – Ausnahme zu „kein Überschwingen“</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none">
+<div style="position: absolute; inset: 0; {{ t3.a }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t3.a0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ t3.a1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t3.a2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t3.a3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div></div>
+<div style="position: absolute; inset: 0; {{ t3.b }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t3.b0 }}">Training</div>
+<div style="position: absolute; left: 16px; top: 84px; width: 208px; display: flex; justify-content: space-between; {{ t3.b1 }}">
+<span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--chalk); box-sizing: border-box"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span></div>
+<div style="position: absolute; left: 16px; top: 128px; width: 208px; height: 120px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t3.b2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Heute laut Plan</span><span style="position: absolute; left: 12px; top: 30px; font-size: 20px; font-weight: 400">Lauf · 8 km</span><span style="position: absolute; left: 12px; bottom: 12px; width: 92px; height: 32px; border-radius: 16px; background: var(--chalk)"></span></div>
+<div style="position: absolute; left: 16px; top: 260px; width: 208px; height: 136px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t3.b3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Woche</span><div style="position: absolute; left: 12px; right: 12px; bottom: 14px; height: 70px; display: flex; align-items: flex-end; gap: 8px"><span style="flex: 1; height: 40%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 70%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 55%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 90%; border-radius: 3px; background: var(--tide)"></span><span style="flex: 1; height: 30%; border-radius: 3px; background: var(--ink-3)"></span></div></div></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><span style="position: absolute; top: 0; height: 2px; border-radius: 1px; background: var(--chalk); {{ t3.ind }}"></span><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t3.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t3.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t3.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t3.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t3.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px; opacity: 0.55;">
+<span style="align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px 12px">nicht gewählt</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">T3 · Tab-Wechsel</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Gleitende Bereiche</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Inhalt:</span> Bereiche liegen nebeneinander: neuer schiebt ganz herein, alter weicht 30 % zurück und dunkelt ab (380 ms, sheet-Kurve).</span><span><span style="color: var(--chalk)">Tab Bar:</span> Chalk-Linie gleitet mit.</span><span><span style="color: var(--chalk)">Gefühl:</span> klar räumliche Ordnung Heute → Tag, wie Seiten in einem Buch.</span><span><span style="color: var(--chalk)">SwiftUI:</span> offset je Tab-Index, alter Inhalt mit .brightness(-0,1).</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">⚠ verschiebt viel Fläche, Versatz entspricht Parallax – Ausnahme zu §2.6</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none">
+<div style="position: absolute; inset: 0; {{ t4.a }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t4.a0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ t4.a1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t4.a2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t4.a3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div></div>
+<div style="position: absolute; inset: 0; {{ t4.b }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ t4.b0 }}">Training</div>
+<div style="position: absolute; left: 16px; top: 84px; width: 208px; display: flex; justify-content: space-between; {{ t4.b1 }}">
+<span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--tide)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--chalk); box-sizing: border-box"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span><span style="width: 22px; height: 22px; border-radius: 11px; background: var(--ink-3)"></span></div>
+<div style="position: absolute; left: 16px; top: 128px; width: 208px; height: 120px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t4.b2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Heute laut Plan</span><span style="position: absolute; left: 12px; top: 30px; font-size: 20px; font-weight: 400">Lauf · 8 km</span><span style="position: absolute; left: 12px; bottom: 12px; width: 92px; height: 32px; border-radius: 16px; background: var(--chalk)"></span></div>
+<div style="position: absolute; left: 16px; top: 260px; width: 208px; height: 136px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ t4.b3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Woche</span><div style="position: absolute; left: 12px; right: 12px; bottom: 14px; height: 70px; display: flex; align-items: flex-end; gap: 8px"><span style="flex: 1; height: 40%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 70%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 55%; border-radius: 3px; background: var(--ink-3)"></span><span style="flex: 1; height: 90%; border-radius: 3px; background: var(--tide)"></span><span style="flex: 1; height: 30%; border-radius: 3px; background: var(--ink-3)"></span></div></div></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><span style="position: absolute; top: 0; height: 2px; border-radius: 1px; background: var(--chalk); {{ t4.ind }}"></span><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t4.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t4.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t4.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t4.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ t4.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px;">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 500; color: var(--tide-300); background: #14252A; border-radius: 14px; padding: 5px 12px">✓ Gewählt · im Design-System</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">T4 · Tab-Wechsel</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Kaskade</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Inhalt:</span> kurzer Crossfade (140 ms), dann steigen Titel, Skala und Karten nacheinander 10 pt auf (je 40 ms Versatz, 320 ms enter).</span><span><span style="color: var(--chalk)">Tab Bar:</span> Linie dehnt sich zum Ziel und zieht das Ende nach (vorne 260 ms, hinten 380 ms).</span><span><span style="color: var(--chalk)">Gefühl:</span> lebendig und hochwertig, die Seite „baut sich auf“.</span><span><span style="color: var(--chalk)">SwiftUI:</span> .transition je Block mit .delay(Double(i) * 0,04), Linie mit zwei Kanten-Animationen.</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">◐ Kaskade nur beim Tab-Wechsel, nie beim Scrollen</span>
+</div>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Seiten und Blätter öffnen</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 64px">
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none"><div style="position: absolute; inset: 0; transform-origin: 50% 40%; {{ p1.base }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ p1.base0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ p1.base1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p1.base2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p1.base3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p1.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p1.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p1.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p1.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p1.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div></div><div style="position: absolute; inset: 0; background: #000; pointer-events: none; {{ p1.scrim }}"></div><div style="position: absolute; overflow: hidden; background: var(--ink-1); border: 1px solid var(--border-subtle); box-sizing: border-box; {{ p1.card }}">
+<span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); {{ p1.cardLabel }}">Schlaf</span>
+<span style="position: absolute; left: 12px; font-weight: 300; transform-origin: 0 0; {{ p1.cardNum }}">7:42</span>
+<div style="position: absolute; left: 16px; top: 44px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); {{ p1.p0 }}">‹ Heute</div>
+<div style="position: absolute; left: 16px; top: 66px; font-size: 17px; font-weight: 500; {{ p1.p0 }}">Schlaf</div>
+<div style="position: absolute; left: 16px; top: 172px; width: 208px; height: 110px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p1.p2 }}"><div style="position: absolute; left: 12px; right: 12px; top: 40px; height: 22px; border-radius: 4px; background: linear-gradient(90deg, var(--tide) 0 18%, #3E7486 18% 52%, #5E9FB3 52% 70%, #3E7486 70% 100%)"></div></div>
+<div style="position: absolute; left: 16px; top: 294px; width: 208px; height: 56px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p1.p3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Effizienz</span><span style="position: absolute; left: 12px; top: 26px; font-size: 16px">93 %</span></div>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px;">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 500; color: var(--tide-300); background: #14252A; border-radius: 14px; padding: 5px 12px">✓ Gewählt · im Design-System</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">P1 · Seite öffnen</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Karte wird Seite</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Bewegung:</span> die angetippte Karte wächst zur Seite (Rahmen, Radius 14 → 36), die Kennzahl bleibt und wandert an ihren Platz (440 ms, sheet-Feder).</span><span><span style="color: var(--chalk)">Rest:</span> Inhalt der Seite blendet 120 ms später gestaffelt ein, Heute tritt auf 96 % zurück.</span><span><span style="color: var(--chalk)">Gefühl:</span> die Zahl wird zum Thema – maximaler Zusammenhang.</span><span><span style="color: var(--chalk)">SwiftUI:</span> matchedGeometryEffect für Karte + Zahl, iOS 18: .navigationTransition(.zoom).</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">✓ Vela-Standard „Karte wird Seite“, ohne Blur</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none"><div style="position: absolute; inset: 0; transform-origin: 50% 40%; {{ p2.base }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ p2.base0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ p2.base1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p2.base2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p2.base3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p2.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p2.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p2.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p2.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p2.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div></div><div style="position: absolute; inset: 0; background: #000; pointer-events: none; {{ p2.scrim }}"></div><div style="position: absolute; inset: 0; background: var(--ink-0); {{ p2.page }}">
+<div style="position: absolute; left: 16px; top: 44px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); {{ p2.p0 }}">‹ Heute</div>
+<div style="position: absolute; left: 16px; top: 66px; font-size: 17px; font-weight: 500; {{ p2.p0 }}">Erholung</div>
+<div style="position: absolute; left: 16px; top: 98px; font-size: 64px; font-weight: 200; line-height: 64px; {{ p2.p1 }}">82</div>
+<div style="position: absolute; left: 16px; top: 172px; width: 208px; height: 110px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p2.p2 }}"><div style="position: absolute; left: 12px; right: 12px; bottom: 14px; height: 66px; display: flex; align-items: flex-end; gap: 6px"><span style="flex: 1; height: 50%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 65%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 45%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 80%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 60%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 72%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 88%; border-radius: 2px; background: var(--tide)"></span></div></div>
+<div style="position: absolute; left: 16px; top: 294px; width: 208px; height: 56px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p2.p3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">HRV</span><span style="position: absolute; left: 12px; top: 26px; font-size: 16px">58 ms</span></div>
+<div style="position: absolute; left: 16px; top: 362px; width: 208px; height: 56px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p2.p3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Ruhepuls</span><span style="position: absolute; left: 12px; top: 26px; font-size: 16px">51 bpm</span></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px; opacity: 0.55;">
+<span style="align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px 12px">nicht gewählt</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">P2 · Seite öffnen</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Schieben mit Tiefe</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Bewegung:</span> neue Seite schiebt von rechts herein (420 ms, sheet-Kurve), die alte weicht 25 % nach links, wird auf 96 % kleiner und dunkler.</span><span><span style="color: var(--chalk)">Zurück:</span> Wischen vom Rand folgt dem Finger, gleiche Kurve rückwärts.</span><span><span style="color: var(--chalk)">Gefühl:</span> vertrautes iOS-Muster, durch die Tiefe edler.</span><span><span style="color: var(--chalk)">SwiftUI:</span> eigener NavigationTransition oder offset + scaleEffect auf der Wurzel.</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">✓ für Seiten ohne Herkunftskarte (Einstellungen, Listen)</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none"><div style="position: absolute; inset: 0; transform-origin: 50% 40%; {{ p3.base }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ p3.base0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ p3.base1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p3.base2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p3.base3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p3.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p3.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p3.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p3.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p3.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div></div><div style="position: absolute; inset: 0; background: #000; pointer-events: none; {{ p3.scrim }}"></div><div style="position: absolute; inset: 0; background: var(--ink-0); {{ p3.page }}">
+<div style="position: absolute; left: 16px; top: 44px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); {{ p3.p0 }}">‹ Heute</div>
+<div style="position: absolute; left: 16px; top: 66px; font-size: 17px; font-weight: 500; {{ p3.p0 }}">Erholung</div>
+<div style="position: absolute; left: 16px; top: 98px; font-size: 64px; font-weight: 200; line-height: 64px; {{ p3.p1 }}">82</div>
+<div style="position: absolute; left: 16px; top: 172px; width: 208px; height: 110px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p3.p2 }}"><div style="position: absolute; left: 12px; right: 12px; bottom: 14px; height: 66px; display: flex; align-items: flex-end; gap: 6px"><span style="flex: 1; height: 50%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 65%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 45%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 80%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 60%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 72%; border-radius: 2px; background: var(--ink-3)"></span><span style="flex: 1; height: 88%; border-radius: 2px; background: var(--tide)"></span></div></div>
+<div style="position: absolute; left: 16px; top: 294px; width: 208px; height: 56px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p3.p3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">HRV</span><span style="position: absolute; left: 12px; top: 26px; font-size: 16px">58 ms</span></div>
+<div style="position: absolute; left: 16px; top: 362px; width: 208px; height: 56px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p3.p3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Ruhepuls</span><span style="position: absolute; left: 12px; top: 26px; font-size: 16px">51 bpm</span></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px; opacity: 0.55;">
+<span style="align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px 12px">nicht gewählt</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">P3 · Seite öffnen</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Aufsteigen</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Bewegung:</span> Seite steigt 40 pt auf und blendet ein (320 ms, enter), Titel und Kennzahl folgen mit 60 ms Versatz.</span><span><span style="color: var(--chalk)">Hintergrund:</span> dunkelt ab und sinkt auf 98 %.</span><span><span style="color: var(--chalk)">Gefühl:</span> ruhig und schnell, für Seiten, die nicht aus einer Karte kommen.</span><span><span style="color: var(--chalk)">SwiftUI:</span> .transition(.move(edge: .bottom).combined(with: .opacity)) mit kurzem Weg.</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">✓ passt zu §2.6</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 240px; height: 480px; border-radius: 36px; background: var(--ink-0); border: 1px solid var(--border-default); overflow: hidden; flex: none"><div style="position: absolute; inset: 0; transform-origin: 50% 40%; {{ p4.base }}">
+<div style="position: absolute; left: 16px; top: 44px; font-size: 17px; font-weight: 500; {{ p4.base0 }}">Heute</div>
+<div style="position: absolute; left: 50px; top: 82px; width: 140px; height: 140px; border-radius: 70px; border: 6px solid var(--ink-3); box-sizing: border-box; display: flex; align-items: center; justify-content: center; {{ p4.base1 }}">
+<div style="position: absolute; inset: -6px; border-radius: 70px; border: 6px solid transparent; border-top-color: var(--tide); border-right-color: var(--tide); transform: rotate(-20deg)"></div>
+<span style="font-size: 40px; font-weight: 200">82</span></div>
+<div style="position: absolute; left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p4.base2 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Schlaf</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300">7:42</span></div>
+<div style="position: absolute; left: 16px; top: 324px; width: 208px; height: 72px; border-radius: 14px; background: var(--ink-1); border: 1px solid var(--border-subtle); {{ p4.base3 }}"><span style="position: absolute; left: 12px; top: 10px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3)">Belastung</span><span style="position: absolute; left: 12px; top: 28px; font-size: 22px; font-weight: 300; color: var(--ember)">11,4</span></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 10px 6px 0; box-sizing: border-box; background: rgba(10,11,13,.94); border-top: 1px solid var(--border-subtle); display: flex"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p4.icon0 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Heute</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p4.icon1 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Körper</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p4.icon2 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Training</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p4.icon3 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Essen</span></div><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; {{ p4.icon4 }}"><span style="width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid currentColor; box-sizing: border-box"></span><span style="font-size: 8px">Tag</span></div></div></div><div style="position: absolute; inset: 0; background: #000; pointer-events: none; {{ p4.scrim }}"></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 400px; border-radius: 30px 30px 0 0; background: var(--ink-3); border-top: 1px solid var(--border-default); {{ p4.page }}">
+<span style="position: absolute; left: 102px; top: 8px; width: 36px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18)"></span>
+<div style="position: absolute; left: 16px; top: 30px; font-size: 17px; font-weight: 500; {{ p4.p0 }}">AyriAI</div>
+<div style="position: absolute; left: 96px; top: 70px; width: 48px; height: 52px; border-radius: 24px 24px 8px 8px; background: #F4F2FA; {{ p4.p1 }}"></div>
+<div style="position: absolute; left: 16px; top: 146px; width: 208px; height: 46px; border-radius: 12px; background: var(--ink-2); {{ p4.p2 }}"></div>
+<div style="position: absolute; left: 16px; top: 200px; width: 208px; height: 46px; border-radius: 12px; background: var(--ink-2); {{ p4.p3 }}"></div>
+<div style="position: absolute; left: 16px; top: 254px; width: 208px; height: 46px; border-radius: 12px; background: var(--ink-2); {{ p4.p4 }}"></div>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-top: 8px; opacity: 0.55;">
+<span style="align-self: flex-start; font-size: 12px; color: var(--text-3); border: 1px solid var(--border-default); border-radius: 14px; padding: 4px 12px">nicht gewählt</span>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--tide-300)">P4 · Blatt öffnen</span>
+<span style="font-size: 20px; line-height: 26px; font-weight: 500">Blatt mit Tiefe</span>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 19px; color: var(--text-2)"><span><span style="color: var(--chalk)">Bewegung:</span> Blatt fährt mit sheet-Feder hoch (480 ms, minimales Nachfedern), Inhalt staffelt sich ein.</span><span><span style="color: var(--chalk)">Dahinter:</span> die Seite schrumpft auf 94 %, bekommt Radius und dunkelt (Kartenstapel wie in iOS).</span><span><span style="color: var(--chalk)">Gefühl:</span> AyriAI und Erfassen fühlen sich wie eine eigene Ebene an.</span><span><span style="color: var(--chalk)">SwiftUI:</span> Systemblatt + scaleEffect/cornerRadius auf der Wurzel, solange es offen ist.</span></div>
+<span style="font-size: 12px; line-height: 18px; color: var(--text-3)">◐ Kartenstapel-Effekt neu im Design-System</span>
+</div>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Entscheidung</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 23px; color: var(--text-2)">
+<span><span style="color: var(--chalk)">Tab-Wechsel: T4 · Kaskade.</span> Crossfade 140 ms, dann Titel, Skala und Karten 10 pt aufsteigend, je 40 ms versetzt (320 ms, enter, Start nach 100 ms). Chalk-Linie über dem aktiven Tab: vordere Kante 260 ms, hintere 380 ms (sheet).</span>
+<span><span style="color: var(--chalk)">Seite öffnen: P1 · Karte wird Seite.</span> Karte wächst zur Seite (440 ms, sheet-Feder, Radius 22 → Bildschirm), die Kennzahl wandert an ihren Platz, Seiteninhalt ab 160 ms gestaffelt (je 50 ms), dahinter Rückzug auf 96 % + Abdunkeln 45 %.</span>
+<span>Seiten ohne Herkunftskarte öffnen vorerst wie bisher; Blätter bleiben Systemblätter.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Für alle gilt</h2>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 23px; color: var(--text-2)">
+<span>Unterbrechbar: Ein neuer Tipp übernimmt die laufende Bewegung, nichts muss erst zu Ende laufen.</span>
+<span>Haptik bleibt wie in §2.7: Tab-Wechsel = selection, Seiten ohne Haptik.</span>
+<span>Kein Blur, kein Glow; Tiefe nur über Größe, Helligkeit und Versatz.</span>
+</div>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"speed":{"editor":"range","default":1,"min":0.25,"max":2,"step":0.25},"paused":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2860}}'>
+var EASE = {
+  standard: 'cubic-bezier(0.2, 0, 0, 1)',
+  enter: 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+  exit: 'cubic-bezier(0.3, 0, 0.8, 0.15)',
+  sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  pop: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+  springSheet: 'cubic-bezier(0.32, 1.12, 0.36, 1)'
+};
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { phase: 0 };
+    this.tick = this.tick.bind(this);
+  }
+  componentDidMount() {
+    this.reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.timer = setTimeout(this.tick, 900);
+  }
+  componentWillUnmount() {
+    clearTimeout(this.timer);
+  }
+  tick() {
+    var k = 1 / Math.max(0.25, Number(this.props.speed ?? 1));
+    if (!this.props.paused) this.setState({ phase: this.state.phase ? 0 : 1 });
+    this.timer = setTimeout(this.tick, 2600 * k);
+  }
+  renderVals() {
+    var p = this.state.phase, k = 1 / Math.max(0.25, Number(this.props.speed ?? 1)), reduced = this.reduced;
+    function ms(v) { return Math.round(v * k) + 'ms'; }
+    function tr(list) {
+      if (reduced) return 'transition: opacity 160ms linear;';
+      return 'transition: ' + list.map(function (t) { return t[0] + ' ' + ms(t[1]) + ' ' + EASE[t[2]] + ' ' + ms(t[3] || 0); }).join(', ') + ';';
+    }
+    function st(css, transition) { return css + ' ' + transition; }
+    var none = '';
+    var tabX = [0, 1, 2, 3, 4].map(function (i) { return 6 + (228 / 5) * i + (228 / 5) / 2; });
+    function icons(active, extra) {
+      var o = {};
+      for (var i = 0; i < 5; i++) o['icon' + i] = 'color: ' + (i === active ? '#F2F2EF' : '#8A8E96') + '; transition: color 160ms linear;' + (extra ? extra(i === active) : '');
+      return o;
+    }
+    function blocks(prefix, visible, base) {
+      var o = {};
+      for (var i = 0; i < 4; i++) o[prefix + i] = base ? base(i, visible) : '';
+      return o;
+    }
+    var active = p ? 2 : 0, aVis = !p, bVis = !!p;
+
+    // T1 · Ruhiger Wechsel
+    var t1 = Object.assign({
+      a: aVis ? st('opacity: 1; transform: translateX(0);', tr([['opacity', 240, 'enter', 60], ['transform', 240, 'enter', 60]]))
+              : st('opacity: 0; transform: translateX(-8px);', tr([['opacity', 120, 'exit'], ['transform', 120, 'exit']])),
+      b: bVis ? st('opacity: 1; transform: translateX(0);', tr([['opacity', 240, 'enter', 60], ['transform', 240, 'enter', 60]]))
+              : st('opacity: 0; transform: translateX(8px);', tr([['opacity', 120, 'exit'], ['transform', 120, 'exit']])),
+      ind: 'left: ' + (tabX[active] - 2.5) + 'px; ' + tr([['left', 420, 'sheet']])
+    }, icons(active), blocks('a', aVis), blocks('b', bVis));
+
+    // T2 · Tiefenwechsel
+    var t2 = Object.assign({
+      a: aVis ? st('opacity: 1; transform: scale(1);', tr([['opacity', 280, 'enter', 80], ['transform', 280, 'enter', 80]]))
+              : st('opacity: 0; transform: scale(0.97);', tr([['opacity', 160, 'exit'], ['transform', 160, 'exit']])),
+      b: bVis ? st('opacity: 1; transform: scale(1);', tr([['opacity', 280, 'enter', 80], ['transform', 280, 'enter', 80]]))
+              : st('opacity: 0; transform: scale(1.03);', tr([['opacity', 160, 'exit'], ['transform', 160, 'exit']]))
+    }, icons(active, function (on) { return ' transform: scale(' + (on ? 1 : 0.9) + '); ' + (reduced ? '' : 'transition: color 160ms linear, transform ' + ms(300) + ' ' + EASE.pop + ';'); }), blocks('a', aVis), blocks('b', bVis));
+
+    // T3 · Gleitende Bereiche
+    var t3 = Object.assign({
+      a: st('transform: translateX(' + (aVis ? 0 : -30) + '%); opacity: ' + (aVis ? 1 : 0.35) + ';', tr([['transform', 380, 'sheet'], ['opacity', 380, 'sheet']])),
+      b: st('transform: translateX(' + (bVis ? 0 : 100) + '%); opacity: 1;', tr([['transform', 380, 'sheet']])),
+      ind: 'left: ' + (tabX[active] - 12) + 'px; width: 24px; ' + tr([['left', 380, 'sheet']])
+    }, icons(active), blocks('a', aVis), blocks('b', bVis));
+
+    // T4 · Kaskade (Linie dehnt sich: vordere Kante schnell, hintere langsam)
+    function cascade(i, visible) {
+      return visible ? st('opacity: 1; transform: translateY(0);', tr([['opacity', 320, 'enter', 100 + i * 40], ['transform', 320, 'enter', 100 + i * 40]]))
+                     : st('opacity: 0; transform: translateY(10px);', tr([['opacity', 120, 'exit'], ['transform', 120, 'exit']]));
+    }
+    var movingRight = !!p, l = tabX[active] - 12, r = 240 - (tabX[active] + 12);
+    var t4 = Object.assign({
+      a: st('opacity: ' + (aVis ? 1 : 0) + ';', tr([['opacity', 140, 'standard']])),
+      b: st('opacity: ' + (bVis ? 1 : 0) + ';', tr([['opacity', 140, 'standard']])),
+      ind: 'left: ' + l + 'px; right: ' + r + 'px; ' + tr(movingRight ? [['right', 260, 'sheet'], ['left', 380, 'sheet']] : [['left', 260, 'sheet'], ['right', 380, 'sheet']])
+    }, icons(active), blocks('a', aVis, cascade), blocks('b', bVis, cascade));
+
+    var open = !!p;
+    function stagger(prefix, count, base) {
+      var o = {};
+      for (var i = 0; i < count; i++) {
+        o[prefix + i] = open ? st('opacity: 1; transform: translateY(0);', tr([['opacity', 300, 'enter', base + i * 50], ['transform', 300, 'enter', base + i * 50]]))
+                             : st('opacity: 0; transform: translateY(8px);', tr([['opacity', 120, 'exit'], ['transform', 120, 'exit']]));
+      }
+      return o;
+    }
+    var baseBlocks = blocks('base', true);
+
+    // P1 · Karte wird Seite
+    var p1 = Object.assign({
+      base: st('transform: scale(' + (open ? 0.96 : 1) + ');', tr([['transform', 440, 'sheet']])),
+      scrim: st('opacity: ' + (open ? 0.45 : 0) + ';', tr([['opacity', 440, 'sheet']])),
+      card: st(open ? 'left: 0; top: 0; width: 240px; height: 480px; border-radius: 36px;' : 'left: 16px; top: 240px; width: 208px; height: 72px; border-radius: 14px;',
+               tr([['left', 440, 'sheet'], ['top', 440, 'sheet'], ['width', 440, 'sheet'], ['height', 440, 'sheet'], ['border-radius', 440, 'sheet']])),
+      cardLabel: st('opacity: ' + (open ? 0 : 1) + ';', tr([['opacity', 120, 'standard']])),
+      cardNum: st(open ? 'top: 98px; left: 16px; font-size: 22px; transform: scale(2.9);' : 'top: 28px; left: 12px; font-size: 22px; transform: scale(1);',
+                  tr([['top', 440, 'sheet'], ['left', 440, 'sheet'], ['transform', 440, 'sheet']]))
+    }, baseBlocks, icons(0), stagger('p', 4, 160));
+
+    // P2 · Schieben mit Tiefe
+    var p2 = Object.assign({
+      base: st('transform: translateX(' + (open ? -25 : 0) + '%) scale(' + (open ? 0.96 : 1) + ');', tr([['transform', 420, 'sheet']])),
+      scrim: st('opacity: ' + (open ? 0.4 : 0) + ';', tr([['opacity', 420, 'sheet']])),
+      page: st('transform: translateX(' + (open ? 0 : 100) + '%); box-shadow: -1px 0 0 rgba(255,255,255,.08);', tr([['transform', 420, 'sheet']]))
+    }, baseBlocks, icons(0), blocks('p', open));
+
+    // P3 · Aufsteigen
+    var p3 = Object.assign({
+      base: st('transform: scale(' + (open ? 0.98 : 1) + ');', tr([['transform', 320, 'enter']])),
+      scrim: st('opacity: ' + (open ? 0.5 : 0) + ';', tr([['opacity', 320, 'enter']])),
+      page: open ? st('opacity: 1; transform: translateY(0);', tr([['opacity', 320, 'enter'], ['transform', 320, 'enter']]))
+                 : st('opacity: 0; transform: translateY(40px);', tr([['opacity', 160, 'exit'], ['transform', 160, 'exit']]))
+    }, baseBlocks, icons(0), stagger('p', 4, 60));
+
+    // P4 · Blatt mit Tiefe
+    var p4 = Object.assign({
+      base: st('transform: scale(' + (open ? 0.94 : 1) + '); border-radius: ' + (open ? 28 : 0) + 'px; overflow: hidden;', tr([['transform', 480, 'sheet'], ['border-radius', 480, 'sheet']])),
+      scrim: st('opacity: ' + (open ? 0.5 : 0) + ';', tr([['opacity', 300, 'standard']])),
+      page: st('transform: translateY(' + (open ? 0 : 100) + '%);', tr([['transform', 480, open ? 'springSheet' : 'sheet']]))
+    }, baseBlocks, icons(0), stagger('p', 5, 180));
+
+    return { t1: t1, t2: t2, t3: t3, t4: t4, p1: p1, p2: p2, p3: p3, p4: p4 };
+  }
+}
+</script>
+</body>
+</html>

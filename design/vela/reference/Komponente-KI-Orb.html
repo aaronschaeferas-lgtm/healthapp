@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – KI-Orb</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;
+--color-tide-300:#B9E3EE;--color-tide-400:#8FD0E2;--color-tide-900:#14252A;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 2120px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">05b · Komponenten</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">KI-Orb</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Der gepunktete Orb zeigt, dass AyriAI gerade arbeitet – und woran. Er ersetzt Spinner bei allen KI-Vorgängen und ist der Ladescreen der App. Er läuft nur, solange wirklich etwas passiert; im Ruhezustand gibt es ihn nicht.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Neun Zustände</h2>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">Vorschau: Größe 64, doppelt dargestellt · daneben 20</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{ states }}" as="item" hint-placeholder-count="9">
+<div style="border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); box-sizing: border-box; padding: 24px; display: flex; gap: 24px; align-items: center">
+<div style="width: 128px; height: 128px; flex: none; border-radius: 16px; background: var(--color-bg-base); display: flex; align-items: center; justify-content: center">
+<canvas ref="{{ item.bigRef }}" role="img" aria-label="{{ item.label }}" style="width: 128px; height: 128px; display: block"></canvas>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 8px">
+<canvas ref="{{ item.smallRef }}" aria-hidden="true" style="width: 20px; height: 20px; display: block"></canvas>
+<span style="font-family: var(--font-mono); font-size: 13px; color: var(--color-tide-300)">.{{ item.key }}</span>
+</div>
+<span style="font-size: 15px; line-height: 22px; color: var(--color-text-primary)">{{ item.what }}</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">{{ item.use }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Größen</h2>
+<div style="border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); box-sizing: border-box; padding: 32px; display: flex; gap: 40px; align-items: flex-end">
+<sc-for list="{{ sizes }}" as="item" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center">
+<canvas ref="{{ item.ref }}" role="img" aria-label="{{ item.label }}" style="display: block"></canvas>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary)">{{ item.name }}</span>
+<span style="font-size: 12px; line-height: 16px; color: var(--color-text-tertiary); text-align: center; max-width: 120px">{{ item.use }}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-text-primary)">20 · im Text</span> neben einer Statuszeile („AyriAI denkt nach“).</span>
+<span><span style="color: var(--color-text-primary)">32 · kompakt</span> im Chat und in Knöpfen (Diktat).</span>
+<span><span style="color: var(--color-text-primary)">64 · Avatar</span> als eigenständiges Zeichen.</span>
+<span><span style="color: var(--color-text-primary)">160 · Ladescreen</span> = Preset 64 mit scale 2,5, verlustfrei als Vektor.</span>
+<span>Die Größen sind eigene Abstimmungen (Punktzahl, Punktgröße, Tempo), kein reiner Zoom.</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Einsatz in der App</h2>
+<div style="display: flex; flex-direction: column; font-size: 14px; line-height: 20px">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-default); font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)"><span>Stelle</span><span>Zustand</span><span>Größe</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Ladescreen (Kaltstart)</span><span style="font-family: var(--font-mono); font-size: 13px">searching</span><span style="font-family: var(--font-mono); font-size: 13px">160</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>AyriAI-Blatt: Antwort wird gedacht</span><span style="font-family: var(--font-mono); font-size: 13px">breathing</span><span style="font-family: var(--font-mono); font-size: 13px">32</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>AyriAI-Kopf, solange sie arbeitet</span><span style="font-family: var(--font-mono); font-size: 13px">working</span><span style="font-family: var(--font-mono); font-size: 13px">20</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Training nachtragen: lesen / Puls holen</span><span style="font-family: var(--font-mono); font-size: 13px">solving · connecting</span><span style="font-family: var(--font-mono); font-size: 13px">20</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Heute, Briefing-Zeile</span><span style="font-family: var(--font-mono); font-size: 13px">breathing</span><span style="font-family: var(--font-mono); font-size: 13px">20</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Essen erkennen / ergänzen</span><span style="font-family: var(--font-mono); font-size: 13px">searching · composing</span><span style="font-family: var(--font-mono); font-size: 13px">20</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Kopf leeren: AyriAI sortiert</span><span style="font-family: var(--font-mono); font-size: 13px">weaving</span><span style="font-family: var(--font-mono); font-size: 13px">32</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Wochenplan: Wunsch wird umgesetzt</span><span style="font-family: var(--font-mono); font-size: 13px">shaping</span><span style="font-family: var(--font-mono); font-size: 13px">20</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Diktat läuft (Mikrofon-Knopf)</span><span style="font-family: var(--font-mono); font-size: 13px">listening</span><span style="font-family: var(--font-mono); font-size: 13px">32</span></div>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Regeln</h2>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-text-primary)">Nur bei echter Arbeit.</span> Der Orb erscheint, wenn eine KI-Anfrage läuft, und verschwindet mit dem Ergebnis. Nie als Dekoration, nie im Ruhezustand.</span>
+<span><span style="color: var(--color-text-primary)">Zustand = Tätigkeit.</span> Der Zustand beschreibt, was AyriAI gerade tut (suchen, sortieren, zuhören), nicht wie wichtig es ist.</span>
+<span><span style="color: var(--color-text-primary)">Immer mit Text.</span> Neben dem Orb steht, was passiert („AyriAI sortiert …“). Ausnahme: Ladescreen und Diktat-Knopf.</span>
+<span><span style="color: var(--color-text-primary)">Farbe Tide.</span> AyriAI ist in Tide getönt; die Tiefenstaffelung der Punkte bleibt erhalten. Ohne Tönung neutral Chalk.</span>
+<span><span style="color: var(--color-text-primary)">Bewegung reduzieren:</span> festes Bild (t = 0,6), keine Animation. VoiceOver liest den Zustand („AyriAI hört zu“).</span>
+<span><span style="color: var(--color-text-primary)">Höchstens ein Orb pro Ansicht.</span> Mehrere gleichzeitige Vorgänge teilen sich einen.</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">SwiftUI</h2>
+<div style="border-radius: 16px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); box-sizing: border-box; padding: 24px; font-family: var(--font-mono); font-size: 13px; line-height: 22px; color: var(--color-text-secondary); white-space: pre-wrap">VelaOrb(
+    state: .searching,        // 9 Zustände
+    size: .avatar,            // .inline 20 · .compact 32 · .avatar 64
+    tint: VelaColor.accentRecovery,
+    scale: 2.5                // optional, z. B. Ladescreen
+)</div>
+<span style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Datei: Views/Components/Vela/VelaOrb.swift · Canvas + TimelineView, Geometrie und Presets 1:1 aus thinking-orbs 0.3.2 (libraries.dev/orbs), MIT © 2026 Jakub Antalik.</span>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tint":{"editor":"color","default":"#8FD0E2","options":["#8FD0E2","#F2F2EF","#EE8A52"]},"speed":{"editor":"range","default":1,"min":0.25,"max":2,"step":0.25},"$preview":{"width":1440,"height":2120}}'>
+// Orb-Geometrie: Port von thinking-orbs 0.3.2 – MIT License, Copyright (c) 2026 Jakub Antalik.
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+// documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+// the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+// to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above
+// copyright notice and this permission notice shall be included in all copies or substantial portions of the
+// Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+
+var ORB = (function () {
+  function frac(x) { return x - Math.floor(x); }
+  function lerp(a, b, f) { return a + (b - a) * f; }
+  function hashD(a, b) { var h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); }
+  function vnoise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = hashD(xi, yi), b = hashD(xi + 1, yi), c = hashD(xi, yi + 1), d = hashD(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  function fibDir(i, n) {
+    var golden = Math.PI * (3 - Math.sqrt(5)), y = 1 - 2 * (i + 0.5) / n, rad = Math.sqrt(1 - y * y), a = i * golden;
+    return [rad * Math.cos(a), y, rad * Math.sin(a)];
+  }
+  function angleDelta(a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a - b)); }
+  function makeProj(yaw, tilt, cx, cy, scale) {
+    var st = Math.sin(tilt), ct = Math.cos(tilt), sy = Math.sin(yaw), cyw = Math.cos(yaw);
+    return function (x, y, z) {
+      var x1 = x * cyw + z * sy, z1 = -x * sy + z * cyw, y1 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+      return [cx + x1 * scale, cy - y1 * scale, z2];
+    };
+  }
+  function rsOf(size, pow) { return Math.pow(size / 300, pow); }
+  function v(o, k, d) { return o[k] == null ? d : o[k]; }
+  function finalize(dots, lines, rMin) {
+    var m = rMin == null ? 0.3 : rMin, out = [];
+    for (var i = 0; i < dots.length; i++) { var d = dots[i]; if ((d.a == null ? 1 : d.a) < 0.02) continue; d.r = Math.max(m, d.r); out.push(d); }
+    out.sort(function (a, b) { return a.z - b.z; });
+    return { dots: out, lines: lines.filter(function (l) { return (l.a == null ? 1 : l.a) >= 0.02; }) };
+  }
+  function ghost(n, R, rs, pt) {
+    var out = [];
+    for (var i = 0; i < n; i++) { var d = fibDir(i, n), p = pt(d[0] * R, d[1] * R, d[2] * R), depth = (p[2] / R + 1) / 2;
+      out.push({ x: p[0], y: p[1], z: p[2], r: 0.8 * rs, white: 0.78, a: 0.1 + 0.22 * depth }); }
+    return out;
+  }
+  function globe(size, t, o) {
+    var spin = 0.5, radius = size / 2 * 0.82, tilt = 0.4 + 0.06 * Math.sin(t * 0.35);
+    var pt = makeProj(t * spin, tilt, size / 2, size / 2, radius), scan = t * (spin + (1.7 - spin) * v(o, 'scanMul', 1));
+    var rs = rsOf(size, v(o, 'rsPow', 0.6)), dim = v(o, 'dimBase', 1), dots = [], lat = v(o, 'latRings', 17), lonD = v(o, 'lonDensity', 44);
+    for (var li = 0; li <= lat; li++) {
+      var la = -Math.PI / 2 + li / lat * Math.PI, cl = Math.cos(la), sl = Math.sin(la), n = Math.max(1, Math.round(Math.abs(cl) * lonD));
+      for (var lj = 0; lj < n; lj++) {
+        var lon = lj / n * 2 * Math.PI, p = pt(cl * Math.cos(lon), sl, cl * Math.sin(lon)), depth = (p[2] + 1) / 2;
+        var d = angleDelta(lon + t * spin, scan), boost = Math.exp(-(d * d) / 0.18) * Math.max(0, p[2]);
+        dots.push({ x: p[0], y: p[1], z: p[2], r: (v(o, 'rBase', 0.6) + v(o, 'rDepth', 1.7) * depth + v(o, 'rBoost', 1) * boost) * rs,
+          white: v(o, 'inkFar', 0.62) - v(o, 'inkSpan', 0.54) * depth, a: dim + (1 - dim) * Math.min(1, boost) });
+      }
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  function orbits(size, t, o) {
+    var R = size / 2 * 0.82, pt = makeProj(t * 0.12, 0.3, size / 2, size / 2, 1), rs = rsOf(size, v(o, 'rsPow', 0.6)), dots = [];
+    var orbitN = v(o, 'orbitN', 12), ghostN = v(o, 'ghostN', 40), parts = v(o, 'particles', 3);
+    for (var orb = 0; orb < orbitN; orb++) {
+      var h1 = hashD(orb, 1.7), h2 = hashD(orb, 5.2), h3 = hashD(orb, 8.9), ro = R * (0.45 + 0.52 * h1), th = h1 * 2 * Math.PI, phi = Math.acos(2 * h2 - 1);
+      var nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th), ux = -ny, uy = nx, uz = 0;
+      var ul = Math.max(1e-6, Math.sqrt(ux * ux + uy * uy)); ux /= ul; uy /= ul;
+      var vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux, sp = (0.25 + 0.55 * h3) * (h3 > 0.5 ? 1 : -1);
+      var at = function (a) { return pt((ux * Math.cos(a) + vx * Math.sin(a)) * ro, (uy * Math.cos(a) + vy * Math.sin(a)) * ro, (uz * Math.cos(a) + vz * Math.sin(a)) * ro); };
+      for (var k = 0; k < ghostN; k++) { var p = at(k / ghostN * 2 * Math.PI), dp = (p[2] / ro + 1) / 2;
+        dots.push({ x: p[0], y: p[1], z: p[2], r: v(o, 'ghostR', 0.9) * rs, white: 0.72, a: v(o, 'ghostA', 0.5) * (0.4 + 0.6 * dp) }); }
+      for (var m = 0; m < parts; m++) { var q = at(t * sp + m / parts * 2 * Math.PI + h2 * 6), dq = (q[2] / ro + 1) / 2;
+        dots.push({ x: q[0], y: q[1], z: q[2], r: (v(o, 'partR', 1.2) + v(o, 'partRDepth', 1.6) * dq) * rs, white: 0.3 - 0.22 * dq }); }
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  function makeMoves(count) {
+    var moves = [];
+    for (var i = 0; i < count; i++) {
+      var axis = Math.min(2, Math.floor(hashD(i, 2.3) * 3)), lo = -1 + 0.5 * Math.min(3, Math.floor(hashD(i, 5.9) * 4));
+      moves.push({ axis: axis, lo: lo, hi: lo + 0.5, ang: (hashD(i, 7.7) < 0.5 ? 1 : -1) * Math.PI / 2 });
+    }
+    return moves;
+  }
+  function solveCycle(time, count, slotDur, rest) {
+    var cyc = 2 * count * slotDur + rest, tc = time % cyc, amount = [], active = -1, i;
+    for (i = 0; i < count; i++) amount.push(0);
+    if (tc < 2 * count * slotDur) {
+      var slot = Math.floor(tc / slotDur), p = (tc - slot * slotDur) / slotDur, cl = Math.min(1, p / 0.7), ep = 1 - Math.pow(1 - cl, 3);
+      if (slot < count) { for (i = 0; i < slot; i++) amount[i] = 1; amount[slot] = ep; active = slot; }
+      else { var u = 2 * count - 1 - slot; for (i = 0; i < u; i++) amount[i] = 1; amount[u] = 1 - ep; active = u; }
+    }
+    return { amount: amount, active: active };
+  }
+  function rubik(size, t, o) {
+    var R = size / 2 * 0.82, pt = makeProj(t * 0.55, 0.35 + 0.1 * Math.sin(t * 0.9), size / 2, size / 2, R), rs = rsOf(size, v(o, 'rsPow', 0.6));
+    var mc = v(o, 'moveCount', 14), moves = makeMoves(mc), sc = solveCycle(t, mc, 0.42, 1.2), dots = [], lat = v(o, 'latRings', 15), lonD = v(o, 'lonDensity', 40);
+    for (var li = 0; li <= lat; li++) {
+      var la = -Math.PI / 2 + li / lat * Math.PI, cl = Math.cos(la), sl = Math.sin(la), n = Math.max(1, Math.round(Math.abs(cl) * lonD));
+      for (var lj = 0; lj < n; lj++) {
+        var lon = lj / n * 2 * Math.PI, x = cl * Math.cos(lon), y = sl, z = cl * Math.sin(lon), inA = false;
+        for (var i = 0; i < moves.length; i++) {
+          if (sc.amount[i] <= 0) continue;
+          var mv = moves[i], c = mv.axis === 0 ? x : mv.axis === 1 ? y : z;
+          if (c < mv.lo || c >= mv.hi) continue;
+          if (i === sc.active) inA = true;
+          var a = mv.ang * sc.amount[i], ca = Math.cos(a), sa = Math.sin(a), t2;
+          if (mv.axis === 0) { t2 = y * ca - z * sa; z = y * sa + z * ca; y = t2; }
+          else if (mv.axis === 1) { t2 = x * ca + z * sa; z = -x * sa + z * ca; x = t2; }
+          else { t2 = x * ca - y * sa; y = x * sa + y * ca; x = t2; }
+        }
+        var p = pt(x, y, z), depth = (p[2] + 1) / 2;
+        dots.push({ x: p[0], y: p[1], z: p[2], r: (v(o, 'rBase', 0.6) + v(o, 'rDepth', 1.7) * depth + (inA ? v(o, 'rActive', 0.3) : 0)) * rs,
+          white: v(o, 'inkFar', 0.62) - v(o, 'inkSpan', 0.54) * depth - (inA ? 0.14 : 0) });
+      }
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  function wave(size, t, o) {
+    var R = size / 2 * 0.874, pt = makeProj(t * 0.18, 0.38, size / 2, size / 2, 1), rs = rsOf(size, v(o, 'rsPow', 0.6)), dots = [], rings = v(o, 'rings', 15), lonD = v(o, 'lonDensity', 40);
+    for (var ri = 0; ri <= rings; ri++) {
+      var la = -Math.PI / 2 + ri / rings * Math.PI, cl = Math.cos(la), sl = Math.sin(la);
+      var w = 0.62 * Math.sin(t * 2.1 - ri * 0.52) + 0.38 * Math.sin(t * 1.27 + ri * 0.83), rr = R * (0.88 + 0.105 * w), crest = Math.max(0, w);
+      var n = Math.max(1, Math.round(Math.abs(cl) * lonD));
+      for (var lj = 0; lj < n; lj++) {
+        var lon = lj / n * 2 * Math.PI, p = pt(cl * Math.cos(lon) * rr, sl * rr, cl * Math.sin(lon) * rr), depth = (p[2] / R + 1) / 2;
+        dots.push({ x: p[0], y: p[1], z: p[2], r: (v(o, 'rBase', 0.6) + v(o, 'rDepth', 1.7) * depth) * (1 + 0.4 * crest) * rs, white: 0.66 - 0.56 * depth - 0.1 * crest });
+      }
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  function web(size, t, o) {
+    var R = size / 2 * 0.8 * v(o, 'spread', 1), pt = makeProj(t * 0.12, 0.32, size / 2, size / 2, R), rs = rsOf(size, v(o, 'rsPow', 0.6));
+    var N = v(o, 'nodeN', 30), thr = v(o, 'thr', 0.72), nodeR = v(o, 'nodeR', 1.4), nodeRD = v(o, 'nodeRDepth', 1.8), nodes = [], lines = [], dots = [], i, j;
+    for (i = 0; i < N; i++) {
+      var d = fibDir(i, N), x = d[0] + 0.3 * (vnoise(i * 0.31 + 9, t * 0.24) - 0.5) * 2, y = d[1] + 0.3 * (vnoise(i * 0.53 + 27, t * 0.21) - 0.5) * 2, z = d[2] + 0.3 * (vnoise(i * 0.77 + 55, t * 0.27) - 0.5) * 2;
+      var l = Math.sqrt(x * x + y * y + z * z); nodes.push([x / l, y / l, z / l]);
+    }
+    for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
+      var dx = nodes[i][0] - nodes[j][0], dy = nodes[i][1] - nodes[j][1], dz = nodes[i][2] - nodes[j][2], dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist >= thr) continue;
+      var p1 = pt(nodes[i][0], nodes[i][1], nodes[i][2]), p2 = pt(nodes[j][0], nodes[j][1], nodes[j][2]), dep = ((p1[2] + p2[2]) / 2 + 1) / 2;
+      lines.push({ x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], white: 0.42, a: (1 - dist / thr) * (0.3 + 0.55 * dep), w: Math.max(0.6, v(o, 'lineW', 0.8) * rs) });
+    }
+    for (i = 0; i < N; i++) { var p = pt(nodes[i][0], nodes[i][1], nodes[i][2]), dp = (p[2] + 1) / 2, pulse = 1 + 0.25 * Math.sin(t * 1.4 + i * 2.7);
+      dots.push({ x: p[0], y: p[1], z: p[2], r: (nodeR + nodeRD * dp) * pulse * rs, white: 0.55 - 0.45 * dp }); }
+    var sig = v(o, 'signals', 5);
+    for (var s = 0; s < sig; s++) {
+      var seg = Math.floor(t * 0.55 + s * 7.31), a = Math.floor(hashD(seg, s * 3.1 + 1.7) * N), b = Math.floor(hashD(seg, s * 5.7 + 4.2) * N);
+      if (a === b) continue;
+      var f = frac(t * 0.55 + s * 7.31), sx = lerp(nodes[a][0], nodes[b][0], f), sy = lerp(nodes[a][1], nodes[b][1], f), sz = lerp(nodes[a][2], nodes[b][2], f);
+      var sl = Math.max(1e-6, Math.sqrt(sx * sx + sy * sy + sz * sz)), q = pt(sx / sl, sy / sl, sz / sl), dq = (q[2] + 1) / 2;
+      dots.push({ x: q[0], y: q[1], z: q[2], r: (nodeR * 1.5 + nodeRD * dq) * rs, white: 0.05, a: 0.5 + 0.5 * dq });
+    }
+    return finalize(dots, lines, o.rMin);
+  }
+  function braid(size, t, o) {
+    var R = size / 2 * 0.76, pt = makeProj(t * 0.4, 0.3, size / 2, size / 2, 1), rs = rsOf(size, v(o, 'rsPow', 0.6));
+    var dots = ghost(v(o, 'ghostN', 150), R, rs, pt), N = v(o, 'strandN', 52), turns = v(o, 'turns', 3);
+    for (var s = 0; s < 3; s++) {
+      var phase = s / 3 * 2 * Math.PI;
+      for (var i = 0; i < N; i++) {
+        var u = (frac(i / N + t * 0.045) * 2 - 1) * 0.96, surf = Math.sqrt(Math.max(0, 1 - u * u)), fade = Math.min(1, (1 - Math.abs(u)) / 0.1);
+        var a = u * Math.PI * turns + phase, weave = 1 + 0.075 * Math.sin(u * Math.PI * turns * 2 + phase * 2 + t * 0.8), rr = surf * R * weave;
+        var p = pt(Math.cos(a) * rr, u * R * weave, Math.sin(a) * rr), depth = (p[2] / R + 1) / 2;
+        dots.push({ x: p[0], y: p[1], z: p[2], r: (v(o, 'rBase', 1.2) + v(o, 'rDepth', 1.8) * depth) * rs, white: 0.55 - 0.45 * depth, a: fade * (0.45 + 0.55 * depth) });
+      }
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  function ribbon(size, t, o) {
+    var R = size / 2 * 0.78, spin = v(o, 'spin', 1), camTilt = 0.3, pt = makeProj(t * 0.1 * spin, camTilt, size / 2, size / 2, 1), rs = rsOf(size, v(o, 'rsPow', 0.6));
+    var dots = ghost(v(o, 'ghostN', 150), R, rs, pt), faceOn = !!o.faceOn, ya = t * 0.24 * spin, ta = faceOn ? -camTilt : 0.55 + 0.3 * Math.sin(t * 0.18) * spin;
+    var ux = Math.cos(ya), uy = 0, uz = Math.sin(ya), vx = -uz * Math.sin(ta), vy = Math.cos(ta), vz = ux * Math.sin(ta);
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, wm = v(o, 'wobMul', 1), baseR = faceOn ? R / (1 + 0.85 * 0.23 * wm) : R;
+    var segs = v(o, 'segs', 88), lanes = Math.max(1, Math.round(v(o, 'lanes', 5) * v(o, 'bandMul', 1)));
+    for (var w = 0; w < lanes; w++) {
+      var off0 = (w - (lanes - 1) / 2) * 0.075, edge = Math.abs(w - (lanes - 1) / 2) / Math.max(1, (lanes - 1) / 2);
+      for (var k = 0; k < segs; k++) {
+        var a = k / segs * 2 * Math.PI, wob = (0.16 * Math.sin(a * 3 - t * 1.7 + w * 0.22) + 0.07 * Math.sin(a * 5 + t * 1.1)) * wm;
+        var radial = faceOn ? 1 + wob : 1, off = faceOn ? off0 : off0 + wob;
+        var x = ux * Math.cos(a) + vx * Math.sin(a) + nx * off, y = uy * Math.cos(a) + vy * Math.sin(a) + ny * off, z = uz * Math.cos(a) + vz * Math.sin(a) + nz * off;
+        var l = Math.sqrt(x * x + y * y + z * z), rr = baseR * radial, p = pt(x / l * rr, y / l * rr, z / l * rr), depth = (p[2] / R + 1) / 2;
+        dots.push({ x: p[0], y: p[1], z: p[2], r: (v(o, 'rBase', 1.1) + v(o, 'rDepth', 1.7) * depth) * (1 - 0.25 * edge) * rs, white: 0.52 - 0.44 * depth + 0.18 * edge, a: 0.4 + 0.6 * depth });
+      }
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  function poly(verts) {
+    var L = [], total = 0, i;
+    for (i = 0; i < verts.length; i++) { var a = verts[i], b = verts[(i + 1) % verts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(l); total += l; }
+    return function (f) {
+      var target = f * total, j = 0;
+      while (target > L[j] && j < verts.length - 1) { target -= L[j]; j++; }
+      var p = verts[j], q = verts[(j + 1) % verts.length], ff = L[j] ? Math.min(1, target / L[j]) : 0;
+      return [p[0] + (q[0] - p[0]) * ff, p[1] + (q[1] - p[1]) * ff];
+    };
+  }
+  var SHAPES = [function (f) { var a = -Math.PI / 2 + f * 2 * Math.PI; return [Math.cos(a) * 0.24, Math.sin(a) * 0.24]; },
+    poly([[0, -0.26], [0.24, 0.16], [-0.24, 0.16]]), poly([[0, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2], [-0.2, -0.2]])];
+  function morph(size, t, o) {
+    var HOLD = 1.4, MORPH = 0.9, SEG = HOLD + MORPH, tc = t % (SEG * 3), k = Math.floor(tc / SEG), local = tc - k * SEG;
+    var m = local > HOLD ? (function (x) { return x * x * (3 - 2 * x); })((local - HOLD) / MORPH) : 0, sp = v(o, 'spread', 1);
+    var pA = SHAPES[k], pB = SHAPES[(k + 1) % 3], M = 160, pts = [], L = [], total = 0, i;
+    for (i = 0; i < M; i++) { var a = pA(i / M), b = pB(i / M); pts.push([(a[0] + (b[0] - a[0]) * m) * sp, (a[1] + (b[1] - a[1]) * m) * sp]); }
+    for (i = 0; i < M; i++) { var p = pts[i], q = pts[(i + 1) % M], l = Math.hypot(q[0] - p[0], q[1] - p[1]); L.push(l); total += l; }
+    var n = Math.max(6, Math.round(34 * v(o, 'iconD', 1))), re = v(o, 'rDot', 0.021) * 1.35 * sp, pulse = 1 + 0.02 * Math.sin(local * 3.1), c2 = size / 2, dots = [], seg = 0, acc = 0;
+    for (var k2 = 0; k2 < n; k2++) {
+      var target = k2 / n * total;
+      while (acc + L[seg] < target && seg < M - 1) { acc += L[seg]; seg++; }
+      var s0 = pts[seg], s1 = pts[(seg + 1) % M], f = L[seg] ? Math.min(1, (target - acc) / L[seg]) : 0;
+      dots.push({ x: c2 + (s0[0] + (s1[0] - s0[0]) * f) * pulse * size, y: c2 + (s0[1] + (s1[1] - s0[1]) * f) * pulse * size, z: 0, r: Math.max(0.35, re * size), white: 0.1 });
+    }
+    return finalize(dots, [], o.rMin);
+  }
+  var BASE = {
+    globe: { latRings: 17, lonDensity: 44, rBase: 0.6, rDepth: 1.7, rBoost: 1, inkFar: 0.62, inkSpan: 0.54, rsPow: 0.6, rMin: 0.3 },
+    orbits: { orbitN: 12, ghostN: 40, ghostR: 0.9, ghostA: 0.5, particles: 3, partR: 1.2, partRDepth: 1.6, rsPow: 0.6, rMin: 0.3 },
+    rubik: { latRings: 15, lonDensity: 40, moveCount: 14, rBase: 0.6, rDepth: 1.7, rActive: 0.3, inkFar: 0.62, inkSpan: 0.54, rsPow: 0.6, rMin: 0.3 },
+    wave: { rings: 15, lonDensity: 40, rBase: 0.6, rDepth: 1.7, rsPow: 0.6, rMin: 0.3 },
+    web: { nodeN: 30, thr: 0.72, signals: 5, nodeR: 1.4, nodeRDepth: 1.8, lineW: 0.8, rsPow: 0.6, rMin: 0.3 },
+    braid: { strandN: 52, turns: 3, ghostN: 150, rBase: 1.2, rDepth: 1.8, rsPow: 0.6, rMin: 0.3 },
+    ribbon: { lanes: 5, segs: 88, ghostN: 150, rBase: 1.1, rDepth: 1.7, rsPow: 0.6, rMin: 0.3 },
+    ring: { lanes: 5, segs: 88, ghostN: 0, faceOn: 1, rBase: 1.1, rDepth: 1.7, rsPow: 0.6, rMin: 0.3 },
+    morph: { rDot: 0.021, iconD: 1, rMin: 0.25 }
+  };
+  var PRESETS = {
+    orbits: { 64: [1.885, 1, 1], 32: [2.9072, 0.4251, 1.6849], 20: [3.9, 0.238, 2.4] },
+    globe: { 64: [2.015, 0.42, 1.15, { scanMul: 4.08, dimBase: 0.45 }], 32: [2.3803, 0.1839, 1.4769, { scanMul: 4.2301, dimBase: 0.45 }], 20: [2.665, 0.105, 1.75, { scanMul: 4.335, dimBase: 0.45 }] },
+    rubik: { 64: [1.82, 0.35, 1.05], 32: [1.8964, 0.1537, 1.4951], 20: [1.95, 0.088, 1.9] },
+    wave: { 64: [4.388, 0.341, 1], 32: [4.1512, 0.169, 1.3232], 20: [3.998, 0.105, 1.6] },
+    web: { 64: [3.315, 1.35, 0.95], 32: [5.0104, 0.4942, 1.2571], 20: [6.63, 0.25, 1.52] },
+    braid: { 64: [1.625, 0.5, 1], 32: [2.2234, 0.2056, 1.2011], 20: [2.75, 0.1125, 1.36] },
+    ribbon: { 64: [2.34, 0.25, 0.85, { spin: 0, bandMul: 3.9, wobMul: 1 }], 32: [2.7776, 0.0969, 0.9766, { spin: 0, bandMul: 4.49, wobMul: 1 }], 20: [3.12, 0.051, 1.073, { spin: 0, bandMul: 4.94, wobMul: 1 }] },
+    ring: { 64: [3.24, 0.25, 0.956, { spin: 0, bandMul: 3.627, wobMul: 0.368 }], 32: [3.5517, 0.0678, 1.31, { spin: 0, bandMul: 3.8265, wobMul: 0.4751 }], 20: [3.78, 0.028, 1.622, { spin: 0, bandMul: 3.968, wobMul: 0.565 }] },
+    morph: { 64: [2.405, 0.702, 0.395, { spread: 1.45 }], 32: [2.2057, 0.5937, 0.6916, { spread: 1.45 }], 20: [2.08, 0.53, 1.011, { spread: 1.45 }] }
+  };
+  var MODE = { working: 'orbits', searching: 'globe', solving: 'rubik', listening: 'wave', connecting: 'web', weaving: 'braid', composing: 'ribbon', breathing: 'ring', shaping: 'morph' };
+  var FRAMES = { orbits: orbits, globe: globe, rubik: rubik, wave: wave, web: web, braid: braid, ribbon: ribbon, ring: ribbon, morph: morph };
+  var PAIRS = [['latRings', 'lonDensity'], ['rings', 'lonDensity'], ['lanes', 'segs']], COUNTS = ['orbitN', 'ghostN', 'nodeN', 'strandN', 'signals'];
+  var RADII = ['rBase', 'rDepth', 'rActive', 'rDot', 'ghostR', 'partR', 'partRDepth', 'nodeR', 'nodeRDepth'];
+  function resolve(state, size) {
+    var mode = MODE[state], pr = PRESETS[mode][size], o = Object.assign({}, BASE[mode]), done = {}, k, i;
+    if (pr[1] !== 1) {
+      var rt = Math.sqrt(pr[1]);
+      for (i = 0; i < PAIRS.length; i++) { var a = PAIRS[i][0], b = PAIRS[i][1];
+        if (o[a] != null && o[b] != null && !done[a] && !done[b]) { o[a] = Math.max(2, Math.round(o[a] * rt)); o[b] = Math.max(2, Math.round(o[b] * rt)); done[a] = done[b] = true; } }
+      for (i = 0; i < COUNTS.length; i++) { k = COUNTS[i]; if (o[k] != null && o[k] !== 0 && !done[k]) o[k] = Math.max(1, Math.round(o[k] * pr[1])); }
+      if (o.iconD != null) o.iconD = Math.max(0.02, o.iconD * pr[1]);
+    }
+    if (pr[2] !== 1) for (i = 0; i < RADII.length; i++) { k = RADII[i]; if (o[k] != null) o[k] = o[k] * pr[2]; }
+    if (pr[3]) Object.assign(o, pr[3]);
+    return { frame: FRAMES[mode], speed: pr[0], opts: o };
+  }
+  function ink(w, alpha, tint) {
+    w = Math.min(1, Math.max(0, w));
+    return 'rgba(' + Math.round(tint[0] * (1 - w)) + ',' + Math.round(tint[1] * (1 - w)) + ',' + Math.round(tint[2] * (1 - w)) + ',' + alpha + ')';
+  }
+  function paint(ctx, fr, tint) {
+    for (var i = 0; i < fr.lines.length; i++) { var l = fr.lines[i]; ctx.strokeStyle = ink(l.white, l.a == null ? 1 : l.a, tint); ctx.lineWidth = l.w;
+      ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke(); }
+    for (var j = 0; j < fr.dots.length; j++) { var d = fr.dots[j]; ctx.fillStyle = ink(d.white, d.a == null ? 1 : d.a, tint);
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); }
+  }
+  return { resolve: resolve, paint: paint };
+})();
+
+var ORB_STATES = [
+  { key: 'working', label: 'AyriAI arbeitet', what: 'Teilchen auf geneigten Bahnen', use: 'AyriAI-Kopf, solange eine Antwort entsteht' },
+  { key: 'searching', label: 'AyriAI sucht', what: 'Scan-Meridian über einem Punkte-Globus', use: 'Ladescreen · Essen auf dem Foto erkennen' },
+  { key: 'solving', label: 'AyriAI löst', what: 'Bänder verdrehen sich und rasten ein', use: 'Training aus Text lesen' },
+  { key: 'listening', label: 'AyriAI hört zu', what: 'Eine Welle rollt durch die Ringe', use: 'Diktat läuft' },
+  { key: 'connecting', label: 'AyriAI verbindet', what: 'Sternbild verdrahtet sich, Pakete laufen', use: 'Pulswerte aus Google Health holen' },
+  { key: 'weaving', label: 'AyriAI verknüpft', what: 'Drei Stränge flechten sich um die Kugel', use: 'Kopf leeren: Gedanken sortieren' },
+  { key: 'composing', label: 'AyriAI schreibt', what: 'Wogendes, mehrbahniges Band', use: 'Erkanntes Essen ergänzen' },
+  { key: 'breathing', label: 'AyriAI denkt nach', what: 'Ein Ring verformt sich langsam', use: 'Antwort im Chat · Einschätzung auf Heute' },
+  { key: 'shaping', label: 'AyriAI formt', what: 'Punkte-Umriss: Kreis → Dreieck → Quadrat', use: 'Wochenplan an einen Wunsch anpassen' }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.slots = {};
+    this.raf = 0;
+    this.loop = this.loop.bind(this);
+  }
+  componentDidMount() {
+    this.reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.raf = requestAnimationFrame(this.loop);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  slot(id, state, size, scale) {
+    var self = this;
+    return function (el) {
+      if (!el) { delete self.slots[id]; return; }
+      var px = size * scale, dpr = Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1);
+      if (el.width !== Math.round(px * dpr)) { el.width = Math.round(px * dpr); el.height = Math.round(px * dpr); }
+      el.style.width = px + 'px';
+      el.style.height = px + 'px';
+      self.slots[id] = { el: el, state: state, size: size, scale: scale, dpr: dpr, cfg: ORB.resolve(state, size) };
+    };
+  }
+  tint() {
+    var hex = String(this.props.tint ?? '#8FD0E2').replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+    var n = parseInt(hex, 16);
+    return isNaN(n) ? [143, 208, 226] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  loop(now) {
+    var tint = this.tint(), speed = Number(this.props.speed ?? 1), clock = now / 1000;
+    for (var id in this.slots) {
+      var s = this.slots[id], ctx = s.el.getContext('2d');
+      if (!ctx) continue;
+      var t = this.reduced ? 0.6 : clock * s.cfg.speed * speed;
+      ctx.setTransform(s.dpr * s.scale, 0, 0, s.dpr * s.scale, 0, 0);
+      ctx.clearRect(0, 0, s.size, s.size);
+      ORB.paint(ctx, s.cfg.frame(s.size, t, s.cfg.opts), tint);
+    }
+    if (!this.reduced) this.raf = requestAnimationFrame(this.loop);
+  }
+  renderVals() {
+    var self = this;
+    return {
+      states: ORB_STATES.map(function (s) {
+        return Object.assign({}, s, { bigRef: self.slot('big-' + s.key, s.key, 64, 2), smallRef: self.slot('small-' + s.key, s.key, 20, 1) });
+      }),
+      sizes: [
+        { name: '20 · inline', use: 'neben Statustext', label: 'Orb 20 pt', ref: self.slot('size-20', 'breathing', 20, 1) },
+        { name: '32 · compact', use: 'Chat, Diktat-Knopf', label: 'Orb 32 pt', ref: self.slot('size-32', 'breathing', 32, 1) },
+        { name: '64 · avatar', use: 'eigenständig', label: 'Orb 64 pt', ref: self.slot('size-64', 'breathing', 64, 1) },
+        { name: '160 · Ladescreen', use: 'searching, scale 2,5', label: 'Orb 160 pt', ref: self.slot('size-160', 'searching', 64, 2.5) }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

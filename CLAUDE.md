@@ -77,6 +77,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   140 ms in `RootVisibility`), dehnbare Chalk-Linie in `VelaTabBar`. Seite öffnen = P1 „Karte wird Seite“
   (`CardRevealModifier`, `CardMotion` = sheet-Feder hin und zurück, Heute 96 % + 45 % dunkler, Seiteninhalt per
   Kaskade `.page` ab `screenOpenedAt`). Neue Blöcke: oben in Tabs/Seiten `.velaCascade(0…3)` setzen.
+- **Gewicht & Schritte (Handoff 20.10.):** `Views/Detail/BodyGoalDetailViews.swift` – `WeightDetailView`
+  (Trendgewicht, Messpunkte, Ziel/Prognose bis Zieldatum, Ziel-Meter, Tempo vs. Plan aus `NutritionGoals`,
+  „+“ = Gewicht eintragen) und `StepsDetailView` (Tag/Woche/Monat/Jahr-Balken, Ziel gestrichelt, Ø/Ziel erreicht/
+  Distanz, „Über den Tag“, Schrittziel-Blatt). Als `PremiumScreen.weight/.steps` (Karte wird Seite) aus Körper →
+  Körperdaten und Heute → Tagesziele. `GoalDetailView` hängt nur noch an der ungenutzten `TrendCard`.
 
 ## KI (AyriAI)
 

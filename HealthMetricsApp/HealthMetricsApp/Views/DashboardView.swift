@@ -144,7 +144,6 @@ struct DashboardView: View {
     @AppStorage(TodayMainMetric.storageKey) var todayMainRaw = TodayMainMetric.recovery.rawValue
     @State var showingBriefing = false
     @State var showingNowSlotList = false
-    @State var showingStepsDetail = false
     @State var todayBriefingLoading = false
     @State var todayBriefingFailed = false
     /// Skala füllt sich nur beim ersten Öffnen am Tag.

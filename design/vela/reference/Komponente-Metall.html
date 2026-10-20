@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vela – Metall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+--color-ink-0:#0A0B0D;--color-ink-1:#131417;--color-ink-2:#1A1B1F;--color-ink-3:#232429;
+--color-chalk-100:#F2F2EF;--color-chalk-70:#A4A7AD;--color-chalk-55:#8A8E96;
+--color-tide-300:#B9E3EE;
+--color-bg-base:var(--color-ink-0);--color-bg-surface:var(--color-ink-1);--color-bg-raised:var(--color-ink-2);
+--color-border-subtle:rgba(255,255,255,.06);--color-border-default:rgba(255,255,255,.10);
+--color-text-primary:var(--color-chalk-100);--color-text-secondary:var(--color-chalk-70);--color-text-tertiary:var(--color-chalk-55);
+--font-sans:'Geist',-apple-system,'SF Pro Text',system-ui,sans-serif;--font-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+body{margin:0;background:#0A0B0D;font-family:var(--font-sans);color:var(--color-text-primary);-webkit-font-smoothing:antialiased}
+a{color:#B9E3EE}a:hover{color:#F2F2EF}
+</style>
+</helmet>
+<main style="width: 1440px; min-height: 1960px; box-sizing: border-box; padding: 88px 96px 96px; background: var(--color-bg-base); display: flex; flex-direction: column; gap: 72px">
+
+<header style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 96px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary)">05c · Komponenten</span>
+<h1 style="margin: 0; font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.03em">Metall</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; color: var(--color-text-secondary); text-wrap: pretty">Flüssiges Metall in Echtzeit – als Ring um einen Knopf, in den Buchstaben eines Worts oder als kleines Abzeichen. In Vela ist es die Auszeichnung für seltene Momente: eine Bestleistung, ein erreichtes Ziel. Nie für Navigation, nie auf Daten.</p>
+</header>
+
+<section style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Presets</h2>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">dunkle Abstimmung · Ring 1 pt (Button) / 2 pt (Circle)</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{ presets }}" as="item" hint-placeholder-count="3">
+<div style="border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 28px; align-items: flex-start">
+<div style="display: flex; gap: 16px; align-items: center">
+<div style="position: relative; width: 200px; height: 44px">
+<button type="button" style="width: 200px; height: 44px; border: none; border-radius: 22px; background: #272727; color: #F8F8F8; font-family: var(--font-sans); font-size: 15px; font-weight: 500; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1)">{{ item.cta }}</button>
+<canvas ref="{{ item.pillRef }}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 200px; height: 44px; pointer-events: none"></canvas>
+</div>
+<div style="position: relative; width: 44px; height: 44px">
+<button type="button" aria-label="Senden" style="width: 44px; height: 44px; border: none; border-radius: 22px; background: #272727; color: #F8F8F8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255,255,255,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M6 11l6-6 6 6"></path></svg></button>
+<canvas ref="{{ item.circleRef }}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; pointer-events: none"></canvas>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: var(--font-mono); font-size: 13px; color: var(--color-tide-300)">preset="{{ item.key }}"</span>
+<span style="font-size: 15px; line-height: 22px; color: var(--color-text-primary)">{{ item.title }}</span>
+<span style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">{{ item.use }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Text &amp; Abzeichen</h2>
+<div style="border-radius: 22px; background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<canvas ref="{{ textRef }}" role="img" aria-label="Bestzeit" style="display: block; width: 420px; height: 72px"></canvas>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">MetalText · silver · Geist 300 / 56</span>
+</div>
+<div style="display: flex; gap: 24px; align-items: center">
+<div style="position: relative; width: 45px; height: 25px">
+<canvas ref="{{ badgeRef }}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 45px; height: 25px; border-radius: 13px"></canvas>
+<span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #323232; border-radius: 13px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), inset 0 1px 0 0 rgba(255,255,255,.78)">Neu</span>
+</div>
+<div style="position: relative; width: 74px; height: 25px">
+<canvas ref="{{ badgeGoldRef }}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 74px; height: 25px; border-radius: 13px"></canvas>
+<span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #323232; border-radius: 13px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), inset 0 1px 0 0 rgba(255,255,255,.78)">Bestzeit</span>
+</div>
+<span style="font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)">MetalBadge · Metall-Fläche, heller Kern unter dem Label</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-text-primary)">Text</span> trägt das Metall in den Buchstaben – für die Überschrift eines Moments, nie für Kennzahlen (die bleiben Chalk, tabellarisch).</span>
+<span><span style="color: var(--color-text-primary)">Abzeichen</span> 25 hoch, Pill; ersetzt im Moment selbst das normale `VelaBadge` („Bestzeit“).</span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Einsatz in Vela (Vorschlag)</h2>
+<div style="display: flex; flex-direction: column; font-size: 14px; line-height: 20px">
+<div style="display: grid; grid-template-columns: 230px 160px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle); border-bottom-color: var(--color-border-default); font-family: var(--font-mono); font-size: 12px; color: var(--color-text-tertiary)"><span>Stelle</span><span>Form · Preset</span><span>Hinweis</span></div>
+<div style="display: grid; grid-template-columns: 230px 160px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Bestleistung im Abschluss</span><span style="font-family: var(--font-mono); font-size: 13px">Badge · gold</span><span style="color: var(--color-text-secondary)">„Bestzeit“ neben dem Wert, einmal pro Training</span></div>
+<div style="display: grid; grid-template-columns: 230px 160px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Meilenstein / Ziel erreicht</span><span style="font-family: var(--font-mono); font-size: 13px">Text · silver</span><span style="color: var(--color-text-secondary)">Überschrift des Moments, nicht der Zahl</span></div>
+<div style="display: grid; grid-template-columns: 230px 160px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>Wochenrückblick: Highlight</span><span style="font-family: var(--font-mono); font-size: 13px">Button · silver</span><span style="color: var(--color-text-secondary)">„Woche teilen“, einziger Metall-Knopf im Kapitel</span></div>
+<div style="display: grid; grid-template-columns: 230px 160px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--color-border-subtle)"><span>AyriAI senden (optional)</span><span style="font-family: var(--font-mono); font-size: 13px">Circle · chromatic</span><span style="color: var(--color-text-secondary)">Senden-Knopf im AyriAI-Blatt, nur wenn Text da ist</span></div>
+</div>
+<h2 style="margin: 24px 0 0; font-size: 22px; line-height: 28px; font-weight: 500">Regeln</h2>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 23px; color: var(--color-text-secondary)">
+<span><span style="color: var(--color-text-primary)">Selten.</span> Höchstens ein Metall-Element pro Screen, nur in Momenten, die man sich verdient hat.</span>
+<span><span style="color: var(--color-text-primary)">Ohne Halo.</span> Vela kennt keinen Schein: `disableGlow`, keine Reflexion auf Nachbarn.</span>
+<span><span style="color: var(--color-text-primary)">Gedämpft.</span> `strength` 0,7 im Normalfall; Silber als Standard, Gold nur für Bestleistungen, Chromatic nur bei AyriAI.</span>
+<span><span style="color: var(--color-text-primary)">Bewegung reduzieren:</span> `paused` – das Metall steht still, die Form bleibt sichtbar.</span>
+<span><span style="color: var(--color-text-primary)">Fallback:</span> ohne WebGL2 bzw. Metal das normale Vela-Element.</span>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">Web (React)</h2>
+<div style="border-radius: 16px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); box-sizing: border-box; padding: 24px; font-family: var(--font-mono); font-size: 13px; line-height: 22px; color: var(--color-text-secondary); white-space: pre-wrap">import { MetalFx, MetalText, MetalBadge } from 'metal-fx'
+
+&lt;MetalFx preset="silver" strength={0.7} theme="dark" disableGlow&gt;
+  &lt;button&gt;Woche teilen&lt;/button&gt;
+&lt;/MetalFx&gt;
+&lt;MetalText font="300 56px/1.1 Geist" color="#E2E2E2"&gt;Bestzeit&lt;/MetalText&gt;
+&lt;MetalBadge&gt;Neu&lt;/MetalBadge&gt;</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 500">iOS (geplant)</h2>
+<div style="border-radius: 16px; background: var(--color-bg-raised); border: 1px solid var(--color-border-default); box-sizing: border-box; padding: 24px; font-family: var(--font-mono); font-size: 13px; line-height: 22px; color: var(--color-text-secondary); white-space: pre-wrap">VelaMetal(preset: .silver, shape: .pill, strength: 0.7) {
+    Button("Woche teilen") { … }
+}
+// liquidMetal als Metal-Shader (.layerEffect), noch nicht in der App</div>
+<span style="font-size: 13px; line-height: 20px; color: var(--color-text-tertiary)">Vorschau oben: metal-fx 2.0.11 (MIT © Jakub Antalik, libraries.dev/metal) mit dem liquidMetal-Shader von Paper Shaders (Apache-2.0 © Paper Design, Inc.), ohne Halo.</span>
+</div>
+</section>
+
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"strength":{"editor":"range","default":0.7,"min":0,"max":1,"step":0.05},"paused":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1960}}'>
+// Liquid metal: fragment shader „liquidMetal“ aus Paper Shaders (https://github.com/paper-design/shaders),
+// Copyright (c) Paper Design, Inc., Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0), unverändert.
+// Presets, Ring-Ausschnitt und Abzeichen nach metal-fx 2.0.11, MIT License, Copyright (c) Jakub Antalik.
+// Der Vertex-Shader unten ist eine vereinfachte eigene Fassung für das quadratische Füll-Format (shape 0).
+
+var METAL_FRAG = "#version 300 es\nprecision mediump float;\n\nuniform sampler2D u_image;\nuniform float u_imageAspectRatio;\n\nuniform vec2 u_resolution;\nuniform float u_time;\n\nuniform vec4 u_colorBack;\nuniform vec4 u_colorTint;\n\nuniform float u_softness;\nuniform float u_repetition;\nuniform float u_shiftRed;\nuniform float u_shiftBlue;\nuniform float u_distortion;\nuniform float u_contour;\nuniform float u_angle;\n\nuniform float u_shape;\nuniform bool u_isImage;\n\nin vec2 v_objectUV;\nin vec2 v_responsiveUV;\nin vec2 v_responsiveBoxGivenSize;\nin vec2 v_imageUV;\n\nout vec4 fragColor;\n\n\n#define TWO_PI 6.28318530718\n#define PI 3.14159265358979323846\n\n\nvec2 rotate(vec2 uv, float th) {\n  return mat2(cos(th), sin(th), -sin(th), cos(th)) * uv;\n}\n\n\nvec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }\nfloat snoise(vec2 v) {\n  const vec4 C = vec4(0.211324865405187, 0.366025403784439,\n    -0.577350269189626, 0.024390243902439);\n  vec2 i = floor(v + dot(v, C.yy));\n  vec2 x0 = v - i + dot(i, C.xx);\n  vec2 i1;\n  i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);\n  vec4 x12 = x0.xyxy + C.xxzz;\n  x12.xy -= i1;\n  i = mod(i, 289.0);\n  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0))\n    + i.x + vec3(0.0, i1.x, 1.0));\n  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy),\n      dot(x12.zw, x12.zw)), 0.0);\n  m = m * m;\n  m = m * m;\n  vec3 x = 2.0 * fract(p * C.www) - 1.0;\n  vec3 h = abs(x) - 0.5;\n  vec3 ox = floor(x + 0.5);\n  vec3 a0 = x - ox;\n  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);\n  vec3 g;\n  g.x = a0.x * x0.x + h.x * x0.y;\n  g.yz = a0.yz * x12.xz + h.yz * x12.yw;\n  return 130.0 * dot(m, g);\n}\n\n\nfloat getColorChanges(float c1, float c2, float stripe_p, vec3 w, float blur, float bump, float tint) {\n\n  float ch = mix(c2, c1, smoothstep(.0, 2. * blur, stripe_p));\n\n  float border = w[0];\n  ch = mix(ch, c2, smoothstep(border, border + 2. * blur, stripe_p));\n\n  if (u_isImage == true) {\n    bump = smoothstep(.2, .8, bump);\n  }\n  border = w[0] + .4 * (1. - bump) * w[1];\n  ch = mix(ch, c1, smoothstep(border, border + 2. * blur, stripe_p));\n\n  border = w[0] + .5 * (1. - bump) * w[1];\n  ch = mix(ch, c2, smoothstep(border, border + 2. * blur, stripe_p));\n\n  border = w[0] + w[1];\n  ch = mix(ch, c1, smoothstep(border, border + 2. * blur, stripe_p));\n\n  float gradient_t = (stripe_p - w[0] - w[1]) / w[2];\n  float gradient = mix(c1, c2, smoothstep(0., 1., gradient_t));\n  ch = mix(ch, gradient, smoothstep(border, border + .5 * blur, stripe_p));\n\n  // Tint color is applied with color burn blending\n  ch = mix(ch, 1. - min(1., (1. - ch) / max(tint, 0.0001)), u_colorTint.a);\n  return ch;\n}\n\nfloat getImgFrame(vec2 uv, float th) {\n  float frame = 1.;\n  frame *= smoothstep(0., th, uv.y);\n  frame *= 1.0 - smoothstep(1. - th, 1., uv.y);\n  frame *= smoothstep(0., th, uv.x);\n  frame *= 1.0 - smoothstep(1. - th, 1., uv.x);\n  return frame;\n}\n\nfloat blurEdge3x3(sampler2D tex, vec2 uv, vec2 dudx, vec2 dudy, float radius, float centerSample) {\n  vec2 texel = 1.0 / vec2(textureSize(tex, 0));\n  vec2 r = radius * texel;\n\n  float w1 = 1.0, w2 = 2.0, w4 = 4.0;\n  float norm = 16.0;\n  float sum = w4 * centerSample;\n\n  sum += w2 * textureGrad(tex, uv + vec2(0.0, -r.y), dudx, dudy).r;\n  sum += w2 * textureGrad(tex, uv + vec2(0.0, r.y), dudx, dudy).r;\n  sum += w2 * textureGrad(tex, uv + vec2(-r.x, 0.0), dudx, dudy).r;\n  sum += w2 * textureGrad(tex, uv + vec2(r.x, 0.0), dudx, dudy).r;\n\n  sum += w1 * textureGrad(tex, uv + vec2(-r.x, -r.y), dudx, dudy).r;\n  sum += w1 * textureGrad(tex, uv + vec2(r.x, -r.y), dudx, dudy).r;\n  sum += w1 * textureGrad(tex, uv + vec2(-r.x, r.y), dudx, dudy).r;\n  sum += w1 * textureGrad(tex, uv + vec2(r.x, r.y), dudx, dudy).r;\n\n  return sum / norm;\n}\n\nfloat lst(float edge0, float edge1, float x) {\n  return clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);\n}\n\nvoid main() {\n\n  const float firstFrameOffset = 2.8;\n  float t = .3 * (u_time + firstFrameOffset);\n\n  vec2 uv = v_imageUV;\n  vec2 dudx = dFdx(v_imageUV);\n  vec2 dudy = dFdy(v_imageUV);\n  vec4 img = textureGrad(u_image, uv, dudx, dudy);\n\n  if (u_isImage == false) {\n    uv = v_objectUV + .5;\n    uv.y = 1. - uv.y;\n  }\n\n  float cycleWidth = u_repetition;\n  float edge = 0.;\n  float contOffset = 1.;\n\n  vec2 rotatedUV = uv - vec2(.5);\n  float angle = (-u_angle + 70.) * PI / 180.;\n  float cosA = cos(angle);\n  float sinA = sin(angle);\n  rotatedUV = vec2(\n  rotatedUV.x * cosA - rotatedUV.y * sinA,\n  rotatedUV.x * sinA + rotatedUV.y * cosA\n  ) + vec2(.5);\n\n  if (u_isImage == true) {\n    float edgeRaw = img.r;\n    edge = blurEdge3x3(u_image, uv, dudx, dudy, 6., edgeRaw);\n    edge = pow(edge, 1.6);\n    edge *= mix(0.0, 1.0, smoothstep(0.0, 0.4, u_contour));\n  } else {\n    if (u_shape < 1.) {\n      // full-fill on canvas\n      vec2 borderUV = v_responsiveUV + .5;\n      float ratio = v_responsiveBoxGivenSize.x / v_responsiveBoxGivenSize.y;\n      vec2 mask = min(borderUV, 1. - borderUV);\n      vec2 pixel_thickness = min(250. / v_responsiveBoxGivenSize, vec2(.5));\n      float maskX = smoothstep(0.0, pixel_thickness.x, mask.x);\n      float maskY = smoothstep(0.0, pixel_thickness.y, mask.y);\n      maskX = pow(maskX, .25);\n      maskY = pow(maskY, .25);\n      edge = clamp(1. - maskX * maskY, 0., 1.);\n\n      uv = v_responsiveUV;\n      if (ratio > 1.) {\n        uv.y /= ratio;\n      } else {\n        uv.x *= ratio;\n      }\n      uv += .5;\n      uv.y = 1. - uv.y;\n\n      cycleWidth *= 2.;\n      contOffset = 1.5;\n\n    } else if (u_shape < 2.) {\n      // circle\n      vec2 shapeUV = uv - .5;\n      shapeUV *= .67;\n      edge = pow(clamp(3. * length(shapeUV), 0., 1.), 18.);\n    } else if (u_shape < 3.) {\n      // daisy\n      vec2 shapeUV = uv - .5;\n      shapeUV *= 1.68;\n\n      float r = length(shapeUV) * 2.;\n      float a = atan(shapeUV.y, shapeUV.x) + .2;\n      r *= (1. + .05 * sin(3. * a + 2. * t));\n      float f = abs(cos(a * 3.));\n      edge = smoothstep(f, f + .7, r);\n      edge *= edge;\n\n      uv *= .8;\n      cycleWidth *= 1.6;\n\n    } else if (u_shape < 4.) {\n      // diamond\n      vec2 shapeUV = uv - .5;\n      shapeUV = rotate(shapeUV, .25 * PI);\n      shapeUV *= 1.42;\n      shapeUV += .5;\n      vec2 mask = min(shapeUV, 1. - shapeUV);\n      vec2 pixel_thickness = vec2(.15);\n      float maskX = smoothstep(0.0, pixel_thickness.x, mask.x);\n      float maskY = smoothstep(0.0, pixel_thickness.y, mask.y);\n      maskX = pow(maskX, .25);\n      maskY = pow(maskY, .25);\n      edge = clamp(1. - maskX * maskY, 0., 1.);\n    } else if (u_shape < 5.) {\n      // metaballs\n      vec2 shapeUV = uv - .5;\n      shapeUV *= 1.3;\n      edge = 0.;\n      for (int i = 0; i < 5; i++) {\n        float fi = float(i);\n        float speed = 1.5 + 2./3. * sin(fi * 12.345);\n        float angle = -fi * 1.5;\n        vec2 dir1 = vec2(cos(angle), sin(angle));\n        vec2 dir2 = vec2(cos(angle + 1.57), sin(angle + 1.));\n        vec2 traj = .4 * (dir1 * sin(t * speed + fi * 1.23) + dir2 * cos(t * (speed * 0.7) + fi * 2.17));\n        float d = length(shapeUV + traj);\n        edge += pow(1.0 - clamp(d, 0.0, 1.0), 4.0);\n      }\n      edge = 1. - smoothstep(.65, .9, edge);\n      edge = pow(edge, 4.);\n    }\n\n    edge = mix(smoothstep(.9 - 2. * fwidth(edge), .9, edge), edge, smoothstep(0.0, 0.4, u_contour));\n\n  }\n\n  float opacity = 0.;\n  if (u_isImage == true) {\n    opacity = img.g;\n    float frame = getImgFrame(v_imageUV, 0.);\n    opacity *= frame;\n  } else {\n    opacity = 1. - smoothstep(.9 - 2. * fwidth(edge), .9, edge);\n    if (u_shape < 2.) {\n      edge = 1.2 * edge;\n    } else if (u_shape < 5.) {\n      edge = 1.8 * pow(edge, 1.5);\n    }\n  }\n\n  float diagBLtoTR = rotatedUV.x - rotatedUV.y;\n  float diagTLtoBR = rotatedUV.x + rotatedUV.y;\n\n  vec3 color = vec3(0.);\n  vec3 color1 = vec3(.98, 0.98, 1.);\n  vec3 color2 = vec3(.1, .1, .1 + .1 * smoothstep(.7, 1.3, diagTLtoBR));\n\n  vec2 grad_uv = uv - .5;\n\n  float dist = length(grad_uv + vec2(0., .2 * diagBLtoTR));\n  grad_uv = rotate(grad_uv, (.25 - .2 * diagBLtoTR) * PI);\n  float direction = grad_uv.x;\n\n  float bump = pow(1.8 * dist, 1.2);\n  bump = 1. - bump;\n  bump *= pow(uv.y, .3);\n\n\n  float thin_strip_1_ratio = .12 / cycleWidth * (1. - .4 * bump);\n  float thin_strip_2_ratio = .07 / cycleWidth * (1. + .4 * bump);\n  float wide_strip_ratio = (1. - thin_strip_1_ratio - thin_strip_2_ratio);\n\n  float thin_strip_1_width = cycleWidth * thin_strip_1_ratio;\n  float thin_strip_2_width = cycleWidth * thin_strip_2_ratio;\n\n  float noise = snoise(uv - t);\n\n  edge += (1. - edge) * u_distortion * noise;\n\n  direction += diagBLtoTR;\n  float contour = 0.;\n  direction -= 2. * noise * diagBLtoTR * (smoothstep(0., 1., edge) * (1.0 - smoothstep(0., 1., edge)));\n  direction *= mix(1., 1. - edge, smoothstep(.5, 1., u_contour));\n  direction -= 1.7 * edge * smoothstep(.5, 1., u_contour);\n  direction += .2 * pow(u_contour, 4.) * (1.0 - smoothstep(0., 1., edge));\n\n  bump *= clamp(pow(uv.y, .1), .3, 1.);\n  direction *= (.1 + (1.1 - edge) * bump);\n\n  direction *= (.4 + .6 * (1.0 - smoothstep(.5, 1., edge)));\n  direction += .18 * (smoothstep(.1, .2, uv.y) * (1.0 - smoothstep(.2, .4, uv.y)));\n  direction += .03 * (smoothstep(.1, .2, 1. - uv.y) * (1.0 - smoothstep(.2, .4, 1. - uv.y)));\n\n  direction *= (.5 + .5 * pow(uv.y, 2.));\n  direction *= cycleWidth;\n  direction -= t;\n\n\n  float colorDispersion = (1. - bump);\n  colorDispersion = clamp(colorDispersion, 0., 1.);\n  float dispersionRed = colorDispersion;\n  dispersionRed += .03 * bump * noise;\n  dispersionRed += 5. * (smoothstep(-.1, .2, uv.y) * (1.0 - smoothstep(.1, .5, uv.y))) * (smoothstep(.4, .6, bump) * (1.0 - smoothstep(.4, 1., bump)));\n  dispersionRed -= diagBLtoTR;\n\n  float dispersionBlue = colorDispersion;\n  dispersionBlue *= 1.3;\n  dispersionBlue += (smoothstep(0., .4, uv.y) * (1.0 - smoothstep(.1, .8, uv.y))) * (smoothstep(.4, .6, bump) * (1.0 - smoothstep(.4, .8, bump)));\n  dispersionBlue -= .2 * edge;\n\n  dispersionRed *= (u_shiftRed / 20.);\n  dispersionBlue *= (u_shiftBlue / 20.);\n\n  float blur = 0.;\n  float rExtraBlur = 0.;\n  float gExtraBlur = 0.;\n  if (u_isImage == true) {\n    float softness = 0.05 * u_softness;\n    blur = softness + .5 * smoothstep(1., 10., u_repetition) * smoothstep(.0, 1., edge);\n    float smallCanvasT = 1.0 - smoothstep(100., 500., min(u_resolution.x, u_resolution.y));\n    blur += smallCanvasT * smoothstep(.0, 1., edge);\n    rExtraBlur = softness * (0.05 + .1 * (u_shiftRed / 20.) * bump);\n    gExtraBlur = softness * 0.05 / max(0.001, abs(1. - diagBLtoTR));\n  } else {\n    blur = u_softness / 15. + .3 * contour;\n  }\n\n  vec3 w = vec3(thin_strip_1_width, thin_strip_2_width, wide_strip_ratio);\n  w[1] -= .02 * smoothstep(.0, 1., edge + bump);\n  float stripe_r = fract(direction + dispersionRed);\n  float r = getColorChanges(color1.r, color2.r, stripe_r, w, blur + fwidth(stripe_r) + rExtraBlur, bump, u_colorTint.r);\n  float stripe_g = fract(direction);\n  float g = getColorChanges(color1.g, color2.g, stripe_g, w, blur + fwidth(stripe_g) + gExtraBlur, bump, u_colorTint.g);\n  float stripe_b = fract(direction - dispersionBlue);\n  float b = getColorChanges(color1.b, color2.b, stripe_b, w, blur + fwidth(stripe_b), bump, u_colorTint.b);\n\n  color = vec3(r, g, b);\n  color *= opacity;\n\n  vec3 bgColor = u_colorBack.rgb * u_colorBack.a;\n  color = color + bgColor * (1. - opacity);\n  opacity = opacity + u_colorBack.a * (1. - opacity);\n\n  \n  color += 1. / 256. * (fract(sin(dot(.014 * gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453123) - .5);\n\n\n  fragColor = vec4(color, opacity);\n}\n";
+
+var METAL_VERT = "#version 300 es\nprecision mediump float;\nlayout(location = 0) in vec4 a_position;\nout vec2 v_objectUV;\nout vec2 v_responsiveUV;\nout vec2 v_responsiveBoxGivenSize;\nout vec2 v_imageUV;\nuniform vec2 u_resolution;\nvoid main() {\n  gl_Position = a_position;\n  vec2 uv = a_position.xy * .5;\n  v_objectUV = uv;\n  v_responsiveUV = uv;\n  v_responsiveBoxGivenSize = u_resolution;\n  v_imageUV = uv + .5;\n}";
+
+var METAL_BASE = { colorBack: [0, 0, 0, 0], speed: 1, repetition: 1.5, softness: 0.05, shiftRed: 0.3, shiftBlue: 0.3, distortion: 0.1, contour: 0.4, angle: 90 };
+var METAL_PRESETS = {
+  chromatic: Object.assign({}, METAL_BASE, { tint: '#88ccff2e', shiftRed: 0.75, shiftBlue: 0.75, repetition: 2, softness: 0.09, opacity: 1 }),
+  silver: Object.assign({}, METAL_BASE, { tint: '#ffffff66', opacity: 0.88 }),
+  gold: Object.assign({}, METAL_BASE, { tint: '#ffcc55cc', speed: 0.85, opacity: 0.92 })
+};
+
+function metalRGBA(hex) {
+  var e = hex.replace('#', '');
+  return [parseInt(e.slice(0, 2), 16) / 255, parseInt(e.slice(2, 4), 16) / 255, parseInt(e.slice(4, 6), 16) / 255, e.length >= 8 ? parseInt(e.slice(6, 8), 16) / 255 : 1];
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.slots = {};
+    this.raf = 0;
+    this.last = 0;
+    this.start = 0;
+    this.loop = this.loop.bind(this);
+  }
+  componentDidMount() {
+    this.dpr = Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1);
+    this.reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.setupGL();
+    this.start = performance.now();
+    this.raf = requestAnimationFrame(this.loop);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  setupGL() {
+    var size = Math.round(96 * this.dpr), canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+    if (!gl) return;
+    var compile = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    var prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, METAL_VERT));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, METAL_FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    var tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    var u = {};
+    ['u_resolution', 'u_time', 'u_colorBack', 'u_colorTint', 'u_repetition', 'u_softness', 'u_shiftRed', 'u_shiftBlue', 'u_distortion', 'u_contour', 'u_angle', 'u_shape', 'u_isImage', 'u_image', 'u_imageAspectRatio']
+      .forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1i(u.u_image, 0);
+    this.gl = gl; this.glCanvas = canvas; this.u = u;
+    this.frames = {};
+    for (var key in METAL_PRESETS) { var c = document.createElement('canvas'); c.width = size; c.height = size; this.frames[key] = c; }
+  }
+  renderPreset(key, seconds) {
+    var gl = this.gl, u = this.u, p = METAL_PRESETS[key], c = this.glCanvas;
+    gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(u.u_resolution, c.width, c.height);
+    gl.uniform1f(u.u_time, seconds * p.speed);
+    gl.uniform4fv(u.u_colorBack, p.colorBack);
+    gl.uniform4fv(u.u_colorTint, metalRGBA(p.tint));
+    gl.uniform1f(u.u_repetition, p.repetition); gl.uniform1f(u.u_softness, p.softness);
+    gl.uniform1f(u.u_shiftRed, p.shiftRed); gl.uniform1f(u.u_shiftBlue, p.shiftBlue);
+    gl.uniform1f(u.u_distortion, p.distortion); gl.uniform1f(u.u_contour, p.contour); gl.uniform1f(u.u_angle, p.angle);
+    gl.uniform1f(u.u_shape, 0); gl.uniform1i(u.u_isImage, 0); gl.uniform1f(u.u_imageAspectRatio, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    var f = this.frames[key].getContext('2d');
+    f.clearRect(0, 0, c.width, c.height); f.drawImage(c, 0, 0);
+  }
+  slot(id, cfg) {
+    var self = this;
+    return function (el) {
+      if (!el) { delete self.slots[id]; return; }
+      var dpr = Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1);
+      var w = Math.round(cfg.w * dpr), h = Math.round(cfg.h * dpr);
+      if (el.width !== w) el.width = w;
+      if (el.height !== h) el.height = h;
+      self.slots[id] = Object.assign({ el: el, dpr: dpr }, cfg);
+    };
+  }
+  /** Ausschnitt aus dem Metall-Bild wie metal-fx: Breite ∝ Elementbreite/140, Höhe ∝ Elementhöhe/40, geteilt durch shaderScale. */
+  drawMetal(ctx, s, alpha) {
+    var src = this.frames[s.preset], S = src.width, i = s.w * s.dpr, r = s.h * s.dpr;
+    var cw = Math.min(S, i * (S / (140 * s.dpr)) / s.scale), ch = Math.min(S, r * (S / (40 * s.dpr)) / s.scale);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(src, (S - cw) / 2, (S - ch) / 2, cw, ch, 0, 0, i, r);
+    ctx.globalAlpha = 1;
+  }
+  paintSlot(s, strength) {
+    var ctx = s.el.getContext('2d'), i = s.w * s.dpr, r = s.h * s.dpr, d = s.dpr;
+    ctx.clearRect(0, 0, i, r);
+    var alpha = strength * METAL_PRESETS[s.preset].opacity;
+    if (s.kind === 'ring') {
+      this.drawMetal(ctx, s, alpha);
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath();
+      ctx.roundRect(s.ring * d, s.ring * d, i - 2 * s.ring * d, r - 2 * s.ring * d, Math.max(0, (s.radius - s.ring) * d)); ctx.fill(); ctx.restore();
+    } else if (s.kind === 'badge') {
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(0, 0, i, r, Math.min(i, r) / 2); ctx.fill();
+      this.drawMetal(ctx, s, alpha * 0.8);
+      var g = ctx.createRadialGradient(i / 2, r / 2, 0, i / 2, r / 2, Math.max(i, r) * 0.49);
+      g.addColorStop(0.46, 'rgba(255,255,255,0.94)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, i, r);
+      ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.beginPath(); ctx.roundRect(0, 0, i, r, Math.min(i, r) / 2); ctx.fill(); ctx.restore();
+    } else if (s.kind === 'text') {
+      ctx.save(); ctx.scale(d, d); ctx.font = s.font; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#E2E2E2'; ctx.fillText(s.text, 0, s.h / 2); ctx.restore();
+      var m = this.textMask || (this.textMask = document.createElement('canvas'));
+      m.width = i; m.height = r;
+      var mc = m.getContext('2d');
+      this.drawMetal(mc, s, Math.min(1, alpha * 0.62 / 0.7));
+      mc.save(); mc.globalCompositeOperation = 'destination-in'; mc.scale(d, d); mc.font = s.font; mc.textBaseline = 'middle'; mc.fillText(s.text, 0, s.h / 2); mc.restore();
+      ctx.drawImage(m, 0, 0);
+    }
+  }
+  loop(now) {
+    var paused = !!this.props.paused || this.reduced;
+    if (this.gl && (now - this.last >= 66 || !this.drawn)) {
+      this.last = now;
+      var seconds = paused ? 2 : (now - this.start) / 1000;
+      if (!paused || !this.drawn) {
+        for (var key in METAL_PRESETS) this.renderPreset(key, seconds);
+      }
+      var strength = Math.max(0, Math.min(1, Number(this.props.strength ?? 0.7)));
+      for (var id in this.slots) this.paintSlot(this.slots[id], strength);
+      this.drawn = true;
+    }
+    this.raf = requestAnimationFrame(this.loop);
+  }
+  renderVals() {
+    var self = this;
+    var presets = [
+      { key: 'silver', title: 'Silber – Standard', use: 'kühles Metall, nah an Chalk; für Meilensteine und den Rückblick', cta: 'Woche teilen' },
+      { key: 'gold', title: 'Gold – Bestleistung', use: 'nur für neue Bestwerte und erreichte Ziele', cta: 'Bestzeit feiern' },
+      { key: 'chromatic', title: 'Chromatic – AyriAI', use: 'kühles Blau mit Farbsaum; passt zu Tide, nur bei AyriAI', cta: 'AyriAI fragen' }
+    ];
+    return {
+      presets: presets.map(function (p) {
+        return Object.assign({}, p, {
+          pillRef: self.slot('pill-' + p.key, { kind: 'ring', preset: p.key, w: 200, h: 44, radius: 22, ring: 1, scale: 1.6 }),
+          circleRef: self.slot('circle-' + p.key, { kind: 'ring', preset: p.key, w: 44, h: 44, radius: 22, ring: 2, scale: 1.3 })
+        });
+      }),
+      textRef: self.slot('text', { kind: 'text', preset: 'silver', w: 420, h: 72, scale: 2.8, text: 'Bestzeit', font: '300 56px Geist, system-ui, sans-serif' }),
+      badgeRef: self.slot('badge', { kind: 'badge', preset: 'chromatic', w: 45, h: 25, scale: 1.6 }),
+      badgeGoldRef: self.slot('badge-gold', { kind: 'badge', preset: 'gold', w: 74, h: 25, scale: 1.6 })
+    };
+  }
+}
+</script>
+</body>
+</html>

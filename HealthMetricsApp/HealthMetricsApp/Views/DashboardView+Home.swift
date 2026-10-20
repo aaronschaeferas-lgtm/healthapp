@@ -378,6 +378,23 @@ extension DashboardView {
                 onPlanWeek: nil,
                 parentTitle: "Frühere Wochen"
             )
+        case .weight:
+            WeightDetailView(
+                recoveryHistory: dataStore.recoveryHistory,
+                goalsStore: fitnessGoalsStore,
+                nutritionGoals: NutritionGoals.shared,
+                parentTitle: tab.title,
+                onSaveWeight: { kg in await viewModel.saveWeight(kg) },
+                onOpenNutritionGoals: { openNutritionSubpage(.nutritionGoals) },
+                onClose: close
+            )
+        case .steps:
+            StepsDetailView(
+                strainHistory: dataStore.strainHistory,
+                goalsStore: fitnessGoalsStore,
+                parentTitle: tab.title,
+                onClose: close
+            )
         case .vital(let key):
             VitalDetailView(metric: key, recoveryHistory: dataStore.recoveryHistory, parentTitle: tab.title, onClose: close)
         case .checkIn:

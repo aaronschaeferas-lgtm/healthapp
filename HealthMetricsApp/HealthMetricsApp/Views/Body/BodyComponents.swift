@@ -305,8 +305,8 @@ struct BodyDataSection: View {
     let userProfile: UserProfile
     @ObservedObject var goalsStore: FitnessGoalsStore
     let onSaveWeight: (Double) async -> Void
-
-    @State private var detail: GoalCardPalette.Accent?
+    /// Öffnet Gewicht bzw. Schritte als Seite („Karte wird Seite“).
+    let onOpen: (PremiumScreen) -> Void
 
     var body: some View {
         let weights = recoveryHistory.suffix(30).map(\.bodyWeightKg)
@@ -315,14 +315,12 @@ struct BodyDataSection: View {
         let todaySteps = strainHistory.last.flatMap { Calendar.current.isDateInToday($0.date) ? $0.steps : nil }
         VelaListGroup(title: "Körperdaten") {
             row(title: "Gewicht", subtitle: "Ziel " + VelaFormat.decimal(goalsStore.targetWeightKg, 1) + " kg",
-                spark: weights, value: weight.map { VelaFormat.decimal($0, 1) }, unit: "kg") { detail = .weight }
+                spark: weights, value: weight.map { VelaFormat.decimal($0, 1) }, unit: "kg") { onOpen(.weight) }
+                .cardFrame("body/screen-weight")
             VelaListDivider()
             row(title: "Schritte", subtitle: "Ziel " + VelaFormat.integer(Double(goalsStore.targetSteps)),
-                spark: steps, value: todaySteps.map { VelaFormat.integer($0) }, unit: nil) { detail = .steps }
-        }
-        .fullScreenCover(item: $detail) { accent in
-            GoalDetailView(accent: accent, recoveryHistory: recoveryHistory, strainHistory: strainHistory,
-                           userProfile: userProfile, goalsStore: goalsStore, onSaveWeight: onSaveWeight)
+                spark: steps, value: todaySteps.map { VelaFormat.integer($0) }, unit: nil) { onOpen(.steps) }
+                .cardFrame("body/screen-steps")
         }
     }
 

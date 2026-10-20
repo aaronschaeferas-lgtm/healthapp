@@ -229,6 +229,11 @@ struct VelaCompactHeader: View {
     var onAyri: (() -> Void)?
     var onInfo: (() -> Void)?
     var showsDivider = true
+    /// Eigene Aktion rechts (z. B. „+“ für Gewicht eintragen oder „Ziel“): Symbol oder kurzer Text.
+    var trailingIcon: VelaIconName?
+    var trailingTitle: String?
+    var trailingLabel: String = ""
+    var onTrailing: (() -> Void)?
 
     var body: some View {
         ZStack {
@@ -261,6 +266,18 @@ struct VelaCompactHeader: View {
                 }
                 if let onInfo {
                     VelaHeaderIconButton(icon: .info, label: "Erklärung zu " + title, tint: VelaColor.textSecondary, action: onInfo)
+                }
+                if let onTrailing {
+                    if let trailingIcon {
+                        VelaHeaderIconButton(icon: trailingIcon, label: trailingLabel, tint: VelaColor.textPrimary, action: onTrailing)
+                    } else if let trailingTitle {
+                        Button(trailingTitle, action: onTrailing)
+                            .font(VelaFont.bodyL)
+                            .foregroundStyle(VelaColor.textSecondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .padding(.horizontal, VelaSpace.s1)
+                            .accessibilityLabel(trailingLabel.isEmpty ? trailingTitle : trailingLabel)
+                    }
                 }
             }
             .padding(.leading, 4)

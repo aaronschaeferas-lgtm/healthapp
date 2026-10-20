@@ -131,7 +131,8 @@ extension DashboardView {
                 strainHistory: dataStore.strainHistory,
                 userProfile: dataStore.userProfile,
                 goalsStore: fitnessGoalsStore,
-                onSaveWeight: { kg in await viewModel.saveWeight(kg) }
+                onSaveWeight: { kg in await viewModel.saveWeight(kg) },
+                onOpen: openScreen
             )
             .padding(.top, VelaSpace.s3)
         case "rueckblick":

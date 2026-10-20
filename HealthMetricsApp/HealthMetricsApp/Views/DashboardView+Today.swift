@@ -52,16 +52,6 @@ extension DashboardView {
         .velaSheet(isPresented: $showingNowSlotList, detents: [.medium, .large]) {
             NowSlotListSheet(items: Array(nowSlotItems.dropFirst())) { showingNowSlotList = false }
         }
-        .fullScreenCover(isPresented: $showingStepsDetail) {
-            GoalDetailView(
-                accent: .steps,
-                recoveryHistory: dataStore.recoveryHistory,
-                strainHistory: dataStore.strainHistory,
-                userProfile: dataStore.userProfile,
-                goalsStore: fitnessGoalsStore,
-                onSaveWeight: { kg in await viewModel.saveWeight(kg) }
-            )
-        }
     }
 
     private var todayContent: some View {
@@ -98,6 +88,7 @@ extension DashboardView {
                 nowSlot(items)
                     .tourTarget(.nowSlot)
                 TodayGoalsCard(rows: todayGoalRows)
+                    .cardFrame("today/screen-steps")
                     .padding(.top, VelaSpace.s3)
             }
             .padding(.horizontal, VelaLayout.margin)
@@ -253,7 +244,7 @@ extension DashboardView {
             TodayGoalsCard.Row(
                 id: "steps", title: "Schritte", value: steps, goal: Double(max(fitnessGoalsStore.targetSteps, 1)),
                 valueText: VelaFormat.integer(steps), goalText: VelaFormat.integer(Double(fitnessGoalsStore.targetSteps)),
-                onTap: { showingStepsDetail = true }
+                onTap: { openScreen(.steps) }
             ),
             TodayGoalsCard.Row(
                 id: "kcal", title: "Kalorien", value: eaten, goal: max(kcalGoal, 1),

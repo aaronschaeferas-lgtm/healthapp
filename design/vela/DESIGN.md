@@ -228,6 +228,10 @@ Screens ohne eigenes Design (Vitalwert-Detail, Routinen, Tag planen/abschließen
 Beispieldaten in den Designs sind Platzhalter. Angezeigt werden immer die echten Werte der Calculators.
 
 ---
+| Gewicht | `Screen-Gewicht` | ersetzt GoalDetailView (Gewicht). Readout = Trendgewicht (geglättet), Waagewert daneben. Messungen als neutrale Punkte, Trend als Chalk-Linie, Ziel als gestrichelte Tide-Linie, Prognose gestrichelt bis zum Zieldatum. Ziel-Meter Start → Ziel, Tempo vs. Plan, Link zum Ernährungsziel. Zeiträume Woche/Monat/Quartal/Jahr (kein Tag). |
+| Schritte | `Screen-Schritte` | ersetzt GoalDetailView (Schritte). Erreicht aus Heute → Tagesziele. Wochenbalken: Ziel erreicht = Tide, sonst neutral, heute Chalk; Ziel als gestrichelte Linie. Wochenende als „Richtwert“. Kennzahlen Ø, Ziel erreicht x/7, Distanz; Stundenverteilung heute. |
+
+Zusätzlich liegen in `reference/` die animierten Boards `Komponente-KI-Orb`, `Komponente-Metall` und `Uebergaenge` (Vorschläge). Sie sind interaktiv und deshalb nicht als PNG enthalten. Bevor eins davon umgesetzt wird, bei mir nachfragen, ob es gilt.
 
 ## 7. Do & Don’t (Kurzfassung)
 
