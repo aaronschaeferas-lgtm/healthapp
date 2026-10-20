@@ -597,7 +597,7 @@ private struct PlannerMorningSection: View {
     /// `compactPast` (Tag-Phase): Vergangenes blass, ohne Untertitel und mit Haken statt Endzeit.
     private func timelineRow(_ entry: TimelineEntry, isPast: Bool, compactPast: Bool = false, now: Date = Date()) -> some View {
         let compact = isPast && compactPast
-        let duration = entry.end.map { Self.durationText($0.timeIntervalSince(entry.start)) }
+        let duration: String? = entry.end.flatMap { Self.durationText($0.timeIntervalSince(entry.start)) }
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(PremiumFormat.time(entry.start))
                 .font(VelaFont.labelRegular)
@@ -616,7 +616,7 @@ private struct PlannerMorningSection: View {
             .alignmentGuide(.firstTextBaseline) { dimension in dimension.height / 2 + 6 }
             VStack(alignment: .leading, spacing: 2) {
                 (Text(entry.title).foregroundColor(VelaColor.textPrimary)
-                 + Text(duration.map { " · " + $0 } ?? "").foregroundColor(VelaColor.textSecondary))
+                 + Text(duration.map { text in " · " + text } ?? "").foregroundColor(VelaColor.textSecondary))
                     .font(VelaFont.bodyL)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle = entry.subtitle, !compact {
