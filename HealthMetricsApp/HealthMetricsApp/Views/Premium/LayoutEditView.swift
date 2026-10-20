@@ -27,7 +27,7 @@ struct LayoutEditView: View {
 
     private static let tileHeight: CGFloat = 88
     private static let rowHeight: CGFloat = 100
-    private static let shift = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)
+    private static let shift = VelaMotion.standard(VelaMotion.slow)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -235,7 +235,7 @@ struct LayoutEditView: View {
         .scaleEffect(isDragged ? 1.04 : 1)
         .offset(y: appeared || reduceMotion ? 0 : -60)
         .opacity(appeared ? 1 : 0)
-        .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.55, dampingFraction: 0.68).delay(0.08 * Double(index + 1)), value: appeared)
+        .animation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.sheet.delay(0.08 * Double(index + 1)), value: appeared)
         .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
         // Langer Druck auf der ganzen Kachel → ziehen.
         .gesture(
@@ -638,7 +638,7 @@ struct HomeEditPress: ViewModifier {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration) {
             guard token == generation, touching, enabled, !keyboardVisible else { return }
-            Feedback.play(.press)
+            Feedback.play(.tick)
             reset()
             onTrigger()
         }

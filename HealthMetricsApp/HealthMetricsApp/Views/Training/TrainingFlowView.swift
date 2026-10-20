@@ -69,7 +69,7 @@ struct TrainingFlowView: View {
         burstColor = color
         burstScale = 0.01
         burstOpacity = 1
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.9)) { burstScale = 24 }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { burstScale = 24 }
         withAnimation(.easeOut(duration: 0.45).delay(0.6)) { burstOpacity = 0 }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(1100))

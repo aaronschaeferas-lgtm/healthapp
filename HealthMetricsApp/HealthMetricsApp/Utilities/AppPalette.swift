@@ -263,22 +263,24 @@ extension Animation {
     /// Der durchgängige Auf-/Zuklapp-/Statuswechsel-Übergang: eine ruhige, nicht-federnde Kurve
     /// (`cubic-bezier(.22,1,.36,1)`, 1:1 aus der Vorlage übernommen) – wirkt "flüssig" statt "hüpfend",
     /// wie es zu schwebenden Glasflächen passt.
-    static var playful: Animation { .timingCurve(0.22, 1, 0.36, 1, duration: 0.5) }
+    /// Vela: Standardkurve 240 ms (DESIGN.md §2.6).
+    static var playful: Animation { VelaMotion.standard }
     /// Für kleinere, schnellere Wechsel (Checkmarks, Chips, Ring-Fortschritt).
-    static var playfulQuick: Animation { .timingCurve(0.22, 1, 0.36, 1, duration: 0.32) }
+    static var playfulQuick: Animation { VelaMotion.standard(VelaMotion.fast) }
     /// `--ease` aus dem Premium-Briefing: `cubic-bezier(.16,1,.3,1)`.
-    static func premium(_ duration: Double) -> Animation { .timingCurve(0.16, 1, 0.3, 1, duration: duration) }
+    /// Vela: Standardkurve, höchstens 360 ms – lange Einblendungen gibt es nicht mehr.
+    static func premium(_ duration: Double) -> Animation { VelaMotion.standard(min(duration, VelaMotion.slow)) }
 }
 
 /// Button-Stil mit spürbarem Druckgefühl: beim Antippen minimal schrumpfen, dann sanft zurückgleiten –
 /// ersetzt `.buttonStyle(.plain)` praktisch überall in der App.
 struct PlayfulPressStyle: ButtonStyle {
-    var scale: CGFloat = 0.97
+    var scale: CGFloat = VelaMotion.pressedScale
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? scale : 1)
-            .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.25), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? max(scale, VelaMotion.pressedScale) : 1)
+            .animation(VelaMotion.press, value: configuration.isPressed)
     }
 }
 
@@ -294,7 +296,7 @@ extension AnyTransition {
     /// das durch Glas scharf wird, passend zum ruhigen Glas-Vibe.
     static var playfulExpand: AnyTransition {
         .modifier(
-            active: LiquidRevealModifier(blur: 14, opacity: 0, scale: 0.94),
+            active: LiquidRevealModifier(blur: 0, opacity: 0, scale: 0.98),
             identity: LiquidRevealModifier(blur: 0, opacity: 1, scale: 1)
         )
     }

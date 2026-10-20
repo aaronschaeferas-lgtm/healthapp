@@ -386,8 +386,6 @@ struct IntroTextQuestion: View {
                         .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.accentRecovery)
                         .frame(width: 46, height: 46)
                         .background(VelaColor.accentRecovery.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
-                        .scaleEffect(pulse ? 1.1 : 1)
-                        .animation(pulse ? .easeInOut(duration: 0.7).repeatForever(autoreverses: true) : .default, value: pulse)
                 }
                 .buttonStyle(.plain)
                 .padding(10)

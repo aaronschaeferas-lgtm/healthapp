@@ -776,24 +776,24 @@ struct GoalPlanView: View {
         guard adoptPhase == .idle else { return }
         Feedback.play(.tick)
         let motion = !reduceMotion
-        if motion { withAnimation(.spring(response: 0.22, dampingFraction: 0.6)) { pressing = true } }
+        if motion { withAnimation(VelaMotion.press) { pressing = true } }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 250_000_000)
-            if motion { withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { pressing = false } }
+            if motion { withAnimation(VelaMotion.press) { pressing = false } }
             try? await Task.sleep(nanoseconds: 450_000_000)
-            withAnimation(motion ? .timingCurve(0.65, 0, 0.35, 1, duration: 0.45) : .easeInOut(duration: 0.2)) {
+            withAnimation(motion ? VelaMotion.standard(VelaMotion.slow) : .easeInOut(duration: VelaMotion.fast)) {
                 adoptPhase = .saving
             }
             let saveStart = Date()
             onAdopt?()
             let remaining = max(0.3, 0.62 - Date().timeIntervalSince(saveStart))
             try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
-            withAnimation(motion ? .spring(response: 0.4, dampingFraction: 0.55) : .easeInOut(duration: 0.2)) {
+            withAnimation(motion ? VelaMotion.sheet : .easeInOut(duration: VelaMotion.fast)) {
                 adoptPhase = .saved
             }
             Feedback.play(.success)
             try? await Task.sleep(nanoseconds: 40_000_000)
-            withAnimation(motion ? .premium(0.55) : .easeInOut(duration: 0.25)) { adoptPhase = .stage }
+            withAnimation(motion ? .premium(0.55) : .easeInOut(duration: VelaMotion.fast)) { adoptPhase = .stage }
         }
     }
 

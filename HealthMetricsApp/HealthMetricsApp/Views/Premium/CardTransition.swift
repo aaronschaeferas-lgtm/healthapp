@@ -10,9 +10,9 @@ import SwiftUI
 // 2. Vom linken Rand wischen schließt interaktiv (`EdgeSwipeDismiss`).
 
 enum CardMotion {
-    /// `cubic-bezier(.32,.72,0,1)`, 700 ms.
-    static let open = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.7)
-    static let close = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.55)
+    /// Vela: "Karte wird Seite" mit der Sheet-Feder, zurück mit der Standardkurve (DESIGN.md §2.6).
+    static let open = VelaMotion.sheet
+    static let close = VelaMotion.standard(VelaMotion.slow)
 }
 
 // MARK: - Rahmen der Ausgangselemente
@@ -205,7 +205,7 @@ struct EdgeSwipeDismiss: ViewModifier {
                         if progress >= 0.35 || value.predictedEndTranslation.width > width * 0.6 {
                             onDismiss()
                         } else {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { progress = 0 }
+                            withAnimation(VelaMotion.sheet) { progress = 0 }
                         }
                     }
             )

@@ -90,11 +90,11 @@ extension DashboardView {
             inputs: inputs, planner: plannerStore, calendar: calendarService,
             trainingNames: trainingStore.templates.map(\.name), startStep: step
         )
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.45)) { dayPlanModel = model }
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.sheet) { dayPlanModel = model }
     }
 
     func closeDayPlan() {
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.4)) { dayPlanModel = nil }
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) { dayPlanModel = nil }
         homeResetToken += 1
     }
 

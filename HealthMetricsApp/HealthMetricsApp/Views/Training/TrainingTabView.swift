@@ -332,7 +332,7 @@ struct TrainingTabView: View {
     private func finishGoalFlow() {
         let goalID = hiddenGoalID
         showingGoalFlow = false
-        withAnimation(reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.65)) { revealing = false }
+        withAnimation(reduceMotion ? nil : VelaMotion.standard(VelaMotion.slow)) { revealing = false }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 550_000_000)
             Feedback.play(.select)
@@ -341,7 +341,7 @@ struct TrainingTabView: View {
                 haloGoalID = reduceMotion ? nil : goalID
             }
             try? await Task.sleep(nanoseconds: 550_000_000)
-            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.6)) { goalMarksHidden = false }
+            withAnimation(reduceMotion ? nil : VelaMotion.sheet) { goalMarksHidden = false }
             try? await Task.sleep(nanoseconds: 1_100_000_000)
             haloGoalID = nil
             if let goal = goals.active.first(where: { $0.id == goalID }) { askWeeklyGoalIfNeeded(goal) }

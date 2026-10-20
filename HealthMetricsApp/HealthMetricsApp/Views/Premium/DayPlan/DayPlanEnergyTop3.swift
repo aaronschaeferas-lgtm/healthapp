@@ -274,7 +274,7 @@ struct EnergyChart: View {
                             .position(x: min(max(point.x, 18), width - 18), y: height + 14)
                     }
                     .opacity(markersShown ? 1 : 0)
-                    .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.6).delay(0.15 * Double(index)), value: markersShown)
+                    .animation(reduceMotion ? nil : VelaMotion.sheet.delay(0.15 * Double(index)), value: markersShown)
                 }
             }
         }
@@ -291,7 +291,7 @@ struct EnergyChart: View {
             markersShown = true
             return
         }
-        withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 1.6).delay(0.5)) { drawn = 1 }
+        withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.5)) { drawn = 1 }
         withAnimation(.easeOut(duration: 0.7).delay(1.2)) { areaShown = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { markersShown = true }
     }
@@ -483,7 +483,7 @@ struct DayPlanTop3Step: View {
                 } else if x < -Self.threshold * 1.4 || value.translation.width < -Self.threshold {
                     commit(card, right: false)
                 } else {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { drag = .zero }
+                    withAnimation(VelaMotion.sheet) { drag = .zero }
                 }
             }
     }
@@ -492,7 +492,7 @@ struct DayPlanTop3Step: View {
     private func commit(_ card: DayCard, right: Bool) {
         if right && !model.canPick {
             Feedback.play(.error)
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+            withAnimation(VelaMotion.sheet) {
                 drag = .zero
                 fullHint = true
             }
@@ -511,7 +511,7 @@ struct DayPlanTop3Step: View {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { drag = .zero }
-            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.5)) {
+            withAnimation(VelaMotion.standard(VelaMotion.slow)) {
                 if right { model.pick(card) } else { model.postpone(card) }
             }
         }
@@ -559,7 +559,7 @@ struct DayPlanTop3Step: View {
     private func addOwn() {
         guard !ownText.trimmed.isEmpty else { return }
         Feedback.play(.tick)
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.5)) { model.addOwn(ownText) }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { model.addOwn(ownText) }
         ownText = ""
     }
 
@@ -574,7 +574,7 @@ struct DayPlanTop3Step: View {
                 Button {
                     guard let card else { return }
                     Feedback.play(.soft)
-                    withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.45)) {
+                    withAnimation(VelaMotion.standard(VelaMotion.slow)) {
                         model.unpick(card)
                         fullHint = false
                     }
@@ -674,7 +674,7 @@ struct DayPlanTop3Step: View {
             WeekPlanPrimaryButton(title: "Auf \(PremiumFormat.weekdayShort(dateChoice)), \(PremiumFormat.dayMonth(dateChoice)) verschieben", icon: nil) {
                 let date = dateChoice
                 dateCard = nil
-                withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.5)) { model.postpone(card, until: date) }
+                withAnimation(VelaMotion.standard(VelaMotion.slow)) { model.postpone(card, until: date) }
             }
         }
         .padding(20)

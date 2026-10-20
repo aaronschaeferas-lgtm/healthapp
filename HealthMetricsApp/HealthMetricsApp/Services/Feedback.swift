@@ -1,4 +1,5 @@
 import AVFoundation
+import QuartzCore
 import SwiftUI
 import UIKit
 
@@ -20,7 +21,7 @@ enum Feedback {
         case error
         /// Phasenwechsel im Planer (Teil 13): sanfter Impuls.
         case soft
-        /// Teil 15: Bearbeiten-Modus der Startseite öffnet (langes Drücken).
+        /// Tastendruck (Weiter, Öffnen …): laut DESIGN.md §2.7 ohne Haptik – bleibt als Aufruf erhalten.
         case press
         /// Teil 15: Platzwechsel beim Sortieren.
         case select
@@ -38,26 +39,88 @@ enum Feedback {
         if soundsEnabled, let sound = ToneSynth.Sound(moment) { ToneSynth.shared.play(sound) }
     }
 
+    /// Vela-Haptik (DESIGN.md §2.7) – respektiert `hm.settings.haptics` und die gemeinsame Drosselung.
+    @MainActor
+    static func vela(_ haptic: VelaHaptic) {
+        guard hapticsEnabled else { return }
+        switch haptic {
+        case .scrubTick:
+            // Scrubbing: eigene Drosselung auf 40 ms, zählt nicht zur 300-ms-Regel.
+            let now = CACurrentMediaTime()
+            guard now - lastScrub >= 0.04 else { return }
+            lastScrub = now
+            UISelectionFeedbackGenerator().selectionChanged()
+            return
+        default:
+            break
+        }
+        guard allowHaptic() else { return }
+        switch haptic {
+        case .toggle:
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .selection, .scrubTick:
+            UISelectionFeedbackGenerator().selectionChanged()
+        case .confirm:
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        case .phaseChange:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
+        case .holdProgress:
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.4)
+        case .milestone:
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .error:
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+        }
+    }
+
+    /// Halten-zum-Beenden: weicher, ansteigender Impuls über 800 ms. Ende mit `vela(.confirm)` (rigid).
+    /// Läuft außerhalb der 300-ms-Regel, endet von selbst, sobald `isActive` false liefert.
+    @MainActor
+    static func holdRamp(isActive: @escaping @MainActor () -> Bool) {
+        guard hapticsEnabled else { return }
+        let generator = UIImpactFeedbackGenerator(style: .soft)
+        generator.prepare()
+        for step in 0..<5 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) * 0.16) {
+                guard isActive() else { return }
+                generator.impactOccurred(intensity: 0.25 + 0.15 * CGFloat(step))
+            }
+        }
+    }
+
+    /// Höchstens ein Haptik-Ereignis je 300 ms (Ausnahme: Scrubbing).
+    @MainActor private static var lastHaptic: CFTimeInterval = 0
+    @MainActor private static var lastScrub: CFTimeInterval = 0
+
+    @MainActor
+    private static func allowHaptic() -> Bool {
+        let now = CACurrentMediaTime()
+        guard now - lastHaptic >= 0.3 else { return false }
+        lastHaptic = now
+        return true
+    }
+
     @MainActor
     private static func haptic(_ moment: Moment) {
+        // Ausnahme Auswahl: Segment-/Sortierwechsel dürfen schnell aufeinander folgen.
+        if moment != .select {
+            guard moment != .press else { return }
+            guard allowHaptic() else { return }
+        }
         switch moment {
-        case .success:
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-        case .pr:
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-            }
-        case .plan:
+        case .success, .plan, .pr:
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .tick:
-            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.7)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case .error:
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .soft:
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         case .press:
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            break
         case .select:
             UISelectionFeedbackGenerator().selectionChanged()
         }

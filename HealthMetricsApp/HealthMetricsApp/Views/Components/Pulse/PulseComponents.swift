@@ -30,7 +30,7 @@ struct PulseButtonStyle: ButtonStyle {
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.8 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.25), value: configuration.isPressed)
+            .animation(VelaMotion.standard, value: configuration.isPressed)
     }
 
     private var foreground: Color {

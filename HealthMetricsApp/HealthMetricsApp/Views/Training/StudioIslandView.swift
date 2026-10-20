@@ -10,7 +10,6 @@ struct StudioIslandView: View {
     let onDismiss: () -> Void
 
     @State private var expanded = false
-    @State private var pulse = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let green = AppPalette.fillSuccess
@@ -34,9 +33,7 @@ struct StudioIslandView: View {
                 .padding(.horizontal, expanded ? 10 : 0)
         }
         .onAppear {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.55, dampingFraction: 0.72)) { expanded = true }
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
+            withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.sheet) { expanded = true }
         }
         .accessibilityAddTraits(.isModal)
     }
@@ -46,11 +43,6 @@ struct StudioIslandView: View {
             if expanded {
                 HStack(spacing: 14) {
                     ZStack {
-                        Circle()
-                            .fill(Self.green.opacity(0.25))
-                            .frame(width: 52, height: 52)
-                            .scaleEffect(pulse ? 1.45 : 1)
-                            .opacity(pulse ? 0 : 0.8)
                         Circle()
                             .fill(Self.green.opacity(0.16))
                             .frame(width: 52, height: 52)
@@ -113,7 +105,7 @@ struct StudioIslandView: View {
     }
 
     private func close() {
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85)) { expanded = false }
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.sheet) { expanded = false }
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.2 : 0.35)) { onDismiss() }
     }
 }

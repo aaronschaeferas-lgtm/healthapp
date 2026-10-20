@@ -88,7 +88,7 @@ struct DayPlanTimelineStep: View {
                 suggestion(block)
                     .opacity(shown ? 1 : 0)
                     .offset(x: shown || reduceMotion ? 0 : 30)
-                    .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.6).delay(0.28 * Double(index)), value: shown)
+                    .animation(reduceMotion ? nil : VelaMotion.standard(VelaMotion.slow).delay(0.28 * Double(index)), value: shown)
             }
         }
         .frame(height: totalHeight + 12, alignment: .topLeading)
@@ -154,7 +154,7 @@ struct DayPlanTimelineStep: View {
             }
             Button {
                 Feedback.play(.tick)
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { model.toggle(block.id) }
+                withAnimation(VelaMotion.sheet) { model.toggle(block.id) }
             } label: {
                 ZStack {
                     Circle()
@@ -408,9 +408,9 @@ struct DayPlanDoneStep: View {
             popped = true
             return
         }
-        withAnimation(.spring(response: 0.55, dampingFraction: 0.55).delay(0.3)) { popped = true }
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4).delay(0.5)) { ringA = true }
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4).delay(0.8)) { ringB = true }
+        withAnimation(VelaMotion.sheet.delay(0.3)) { popped = true }
+        withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.5)) { ringA = true }
+        withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.8)) { ringB = true }
     }
 
     private var orb: some View {

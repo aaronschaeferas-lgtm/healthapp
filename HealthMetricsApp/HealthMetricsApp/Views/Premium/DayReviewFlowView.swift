@@ -216,7 +216,7 @@ struct DayReviewFlowView: View {
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.6)) {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .timingCurve(0.16, 1, 0.3, 1, duration: 0.8)) { cardVisible = true }
+            withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) { cardVisible = true }
         }
     }
 
@@ -268,7 +268,7 @@ struct DayReviewFlowView: View {
         Feedback.play(.success)
         withAnimation(.premium(0.4)) { index = steps.count }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.6, dampingFraction: 0.55)) { moonIn = true }
+            withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.sheet) { moonIn = true }
         }
     }
 

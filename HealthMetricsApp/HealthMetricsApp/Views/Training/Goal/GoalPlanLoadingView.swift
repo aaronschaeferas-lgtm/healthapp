@@ -31,7 +31,7 @@ struct GoalPlanLoadingView: View {
     fileprivate static let routeEase = GoalEase(0.45, 0.05, 0.55, 0.95)
     fileprivate static let popEase = GoalEase(0.34, 1.56, 0.64, 1)
     fileprivate static let outEase = GoalEase(0.16, 1, 0.3, 1)
-    private static let popAnimation = Animation.spring(response: 0.42, dampingFraction: 0.58)
+    private static let popAnimation = VelaMotion.sheet
     private static let ringColor = Color(hex: "#0B0B10")
     private static let routeGradient = Gradient(stops: [
         .init(color: VelaColor.accentRecovery, location: 0),

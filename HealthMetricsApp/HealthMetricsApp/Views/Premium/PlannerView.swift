@@ -133,7 +133,7 @@ struct PlannerView: View {
         if reduceMotion { return .opacity.animation(.easeInOut(duration: 0.2)) }
         return .asymmetric(
             insertion: .modifier(active: PhaseSwap(opacity: 0, offset: 10, blur: 4), identity: PhaseSwap(opacity: 1, offset: 0, blur: 0))
-                .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.55).delay(0.35)),
+                .animation(VelaMotion.standard(VelaMotion.slow).delay(0.35)),
             removal: .modifier(active: PhaseSwap(opacity: 0, offset: -6, blur: 3), identity: PhaseSwap(opacity: 1, offset: 0, blur: 0))
                 .animation(.easeIn(duration: 0.32))
         )
@@ -167,7 +167,7 @@ struct PlannerView: View {
         pending = nil
         showingPhaseHint = false
         Feedback.play(.soft)
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.16, 1, 0.3, 1, duration: 0.9)) {
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) {
             shown = next
         }
     }

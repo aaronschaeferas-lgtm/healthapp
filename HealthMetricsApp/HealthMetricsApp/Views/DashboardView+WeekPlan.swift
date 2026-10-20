@@ -32,11 +32,11 @@ extension DashboardView {
             planner: plannerStore,
             apiKey: apiKeySettings.geminiApiKey
         )
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5)) { weekPlanModel = model }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { weekPlanModel = model }
     }
 
     func closeWeekPlan() {
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { weekPlanModel = nil }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { weekPlanModel = nil }
         homeResetToken += 1
     }
 

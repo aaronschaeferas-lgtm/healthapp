@@ -69,7 +69,7 @@ struct WeekPlanFlowView: View {
                             .frame(width: isActive ? 22 : 6, height: 6)
                     }
                 }
-                .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.38), value: model.step)
+                .animation(VelaMotion.standard(VelaMotion.slow), value: model.step)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Schritt \(model.step.rawValue + 1) von 5")
             }

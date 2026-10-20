@@ -283,7 +283,7 @@ extension DashboardView {
         guard !layoutEditing else { return }
         layoutEditNumber = page == .home || page == .age || page == .body
             ? HomeAgeCard.bodyAgeText(dataStore: dataStore, strengthDates: strengthDates) : nil
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) {
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) {
             editingLayout = page
         }
     }
@@ -292,7 +292,7 @@ extension DashboardView {
     func closeLayoutEditor(_ order: [String]) {
         guard let page = editingLayout else { return }
         layouts.save(page, order)
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.55)) {
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) {
             editingLayout = nil
         }
         switch page {
@@ -393,7 +393,7 @@ extension DashboardView {
         let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
         screenSource = source
 
-        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.15) : (source == nil ? PremiumMotion.push : CardMotion.open)
+        let animation: Animation = reduceMotion ? .easeInOut(duration: VelaMotion.fast) : (source == nil ? PremiumMotion.push : CardMotion.open)
         withAnimation(animation) { screen = target }
     }
 
@@ -416,7 +416,7 @@ extension DashboardView {
     }
 
     func close() {
-        let animation: Animation = reduceMotion ? .easeInOut(duration: 0.15) : (screenSource != nil ? CardMotion.close : PremiumMotion.pop)
+        let animation: Animation = reduceMotion ? .easeInOut(duration: VelaMotion.fast) : (screenSource != nil ? CardMotion.close : PremiumMotion.pop)
         withAnimation(animation) {
             screen = nil
             screenEdgeProgress = 0
@@ -551,7 +551,7 @@ extension DashboardView {
         screenEdgeProgress = 0
         screenSource = nil
         screenFromTrailing = true
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : PremiumMotion.push) { screen = target }
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : PremiumMotion.push) { screen = target }
     }
 
     /// Wischen vom linken Rand schließt die Unterseite.

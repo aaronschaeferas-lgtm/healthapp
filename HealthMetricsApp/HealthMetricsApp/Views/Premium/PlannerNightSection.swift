@@ -63,7 +63,7 @@ struct PlannerNightSection: View {
             .frame(maxWidth: .infinity)
         }
         .opacity(appeared ? 1 : 0)
-        .onAppear { withAnimation(.easeOut(duration: 0.6)) { appeared = true } }
+        .onAppear { withAnimation(VelaMotion.enter()) { appeared = true } }
     }
 
     private func sleepSentence(plan: SleepPlan, now: Date) -> String {

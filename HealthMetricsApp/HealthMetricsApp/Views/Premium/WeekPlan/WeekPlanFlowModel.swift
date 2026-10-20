@@ -99,7 +99,7 @@ final class WeekPlanFlowModel: ObservableObject {
     }
 
     func go(to next: Step) {
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.38)) { step = next }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { step = next }
     }
 
     // MARK: Anpassen
@@ -162,7 +162,7 @@ final class WeekPlanFlowModel: ObservableObject {
         plan.restDays.removeAll()
         plan.plannedLoad = []
         WeekPlanner.complete(&plan, input: input)
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) {
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) {
             self.plan = plan
         }
         refreshIssues()

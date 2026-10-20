@@ -254,9 +254,6 @@ struct NextUpStrip: View {
             .foregroundStyle(accent)
             .frame(width: 40, height: 40)
             .background(accent.opacity(iconFill), in: Circle())
-            .overlay {
-                if state.kind == .losCheck { LosPulse(color: Self.red) }
-            }
     }
 
     private var iconFill: Double {
@@ -323,23 +320,3 @@ private struct TopRing: View {
     }
 }
 
-/// Los-Check: Ring um das Icon pulsiert (1,8 s), nur bei sichtbarer Startseite und ohne "Bewegung reduzieren".
-private struct LosPulse: View {
-    let color: Color
-    @State private var expanded = false
-    @Environment(\.decorativeMotion) private var decorativeMotion
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Circle()
-            .strokeBorder(color.opacity(0.45), lineWidth: 2)
-            .scaleEffect(expanded ? 1.3 : 1)
-            .opacity(expanded ? 0 : 1)
-            .allowsHitTesting(false)
-            .opacity(decorativeMotion && !reduceMotion ? 1 : 0)
-            .onAppear {
-                guard decorativeMotion, !reduceMotion else { return }
-                withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { expanded = true }
-            }
-    }
-}

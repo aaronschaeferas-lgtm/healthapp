@@ -75,7 +75,7 @@ struct NutritionTrendsView: View {
         }
         .onAppear {
             guard !grown else { return }
-            if reduceMotion { grown = true } else { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.9).delay(0.1)) { grown = true } }
+            if reduceMotion { grown = true } else { withAnimation(VelaMotion.standard(VelaMotion.slow).delay(0.1)) { grown = true } }
         }
     }
 

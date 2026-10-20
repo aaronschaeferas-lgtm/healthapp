@@ -310,12 +310,13 @@ private struct VelaReduceMotionAnimation<V: Equatable>: ViewModifier {
     }
 }
 
-// MARK: - Haptik (über bestehendes Feedback.play / .appHaptic – respektiert hm.settings.haptics)
+// MARK: - Haptik (Abspielen über Feedback.vela – respektiert hm.settings.haptics)
 
-/// Semantische Haptik-Ereignisse von Vela. Mapping auf die vorhandenen Feedback-Events:
-/// .toggle → .press (light) · .selection → .select · .scrubTick → .select (gedrosselt 40 ms)
-/// .confirm → .tick (rigid) · .phaseChange → 2 × .plan (medium, 120 ms Abstand)
-/// .holdProgress → .soft (steigend) · .milestone → .pr / .success · .error → .error
+/// Semantische Haptik-Ereignisse von Vela (DESIGN.md §2.7):
+/// .toggle → impact light · .selection → selection · .scrubTick → selection (gedrosselt 40 ms)
+/// .confirm → impact rigid · .phaseChange → 2 × impact medium (120 ms Abstand)
+/// .holdProgress → soft (steigend, siehe Feedback.holdRamp) · .milestone → success · .error → error
+/// Höchstens ein Ereignis je 300 ms (außer Scrubbing).
 enum VelaHaptic {
     case toggle, selection, scrubTick, confirm, phaseChange, holdProgress, milestone, error
 }

@@ -347,7 +347,7 @@ struct MorningTourView: View {
                             let held = Date().timeIntervalSince(pressBegan ?? Date())
                             pressBegan = nil
                             pressToken += 1
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { dragOffset = 0 }
+                            withAnimation(VelaMotion.sheet) { dragOffset = 0 }
                             // Schließen nur mit deutlichem Wisch nach unten (nicht schon bei einem kurzen Zucken).
                             if value.translation.height > 180, value.predictedEndTranslation.height > 260,
                                abs(value.translation.width) < 120 {

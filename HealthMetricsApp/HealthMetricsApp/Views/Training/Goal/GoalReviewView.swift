@@ -250,8 +250,8 @@ struct GoalReviewView: View {
             return
         }
         withAnimation(.premium(0.7)) { appeared = true }
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.9).delay(0.6)) { shownValue = made.newValue }
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.0).delay(0.9)) { markerShare = made.newShare }
+        withAnimation(VelaMotion.standard(VelaMotion.slow).delay(0.6)) { shownValue = made.newValue }
+        withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.9)) { markerShare = made.newShare }
     }
 
     private func makeReview() -> Review? {

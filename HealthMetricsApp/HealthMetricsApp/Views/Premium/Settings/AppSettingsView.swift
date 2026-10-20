@@ -586,7 +586,7 @@ private struct SettingsStepperEditor: View {
         }
         .frame(maxWidth: .infinity)
         .background(VelaColor.bgRaised.ignoresSafeArea())
-        .animation(.snappy, value: value)
+        .animation(VelaMotion.standard(VelaMotion.fast), value: value)
     }
 
     private func stepButton(_ icon: String, action: @escaping () -> Void) -> some View {

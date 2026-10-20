@@ -64,6 +64,6 @@ private struct TrainingWindowRoot: View {
                     .transition(.move(edge: .bottom))
             }
         }
-        .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.45), value: controller.isPresented)
+        .animation(VelaMotion.standard(VelaMotion.slow), value: controller.isPresented)
     }
 }

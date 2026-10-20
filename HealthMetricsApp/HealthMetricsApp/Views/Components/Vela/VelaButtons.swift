@@ -3,21 +3,10 @@ import SwiftUI
 // MARK: - Haptik
 
 extension VelaHaptic {
-    /// Spielt das Vela-Ereignis über das bestehende `Feedback` (respektiert `hm.settings.haptics`).
-    /// Feinabstimmung (Drosselung, Halten, Meilenstein) folgt in Phase 5.
+    /// Spielt das Vela-Ereignis nach DESIGN.md §2.7 (siehe `Feedback.vela`).
     @MainActor
     func play() {
-        switch self {
-        case .toggle: Feedback.play(.tick)
-        case .selection, .scrubTick: Feedback.play(.select)
-        case .confirm: Feedback.play(.press)
-        case .phaseChange:
-            Feedback.play(.press)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { Feedback.play(.press) }
-        case .holdProgress: Feedback.play(.soft)
-        case .milestone: Feedback.play(.pr)
-        case .error: Feedback.play(.error)
-        }
+        Feedback.vela(self)
     }
 }
 

@@ -346,20 +346,20 @@ struct GoalAdoptStage: View {
         for session in flying { flights[session.id] = 0 }
         await wait(until: 0.24)
         for (index, session) in flying.enumerated() {
-            withAnimation(.timingCurve(0.5, 0, 0.2, 1, duration: 0.8).delay(Double(index) * 0.14)) {
+            withAnimation(VelaMotion.standard(VelaMotion.slow).delay(Double(index) * 0.14)) {
                 flights[session.id] = 1
             }
         }
         for (index, session) in flying.enumerated() {
             await wait(until: 0.24 + Double(index) * 0.14 + 0.8)
             if Task.isCancelled { return }
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { _ = landed.insert(session.id) }
+            withAnimation(VelaMotion.sheet) { _ = landed.insert(session.id) }
             Feedback.play(.tick)
         }
         await wait(until: 1.05)
         withAnimation(.premium(0.4)) { barShown = true }
         await wait(until: 1.85)
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.55)) { flagShown = true }
+        withAnimation(VelaMotion.sheet) { flagShown = true }
         Feedback.play(.press)
         await wait(until: 2.25)
         withAnimation(.premium(0.6)) { textShown = true }
@@ -438,7 +438,7 @@ struct LandingRing: View {
             .opacity(expanded ? 0 : 0.8)
             .allowsHitTesting(false)
             .onAppear {
-                withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4)) { expanded = true }
+                withAnimation(VelaMotion.standard(VelaMotion.reveal)) { expanded = true }
             }
     }
 }
@@ -451,7 +451,7 @@ struct GoalConfetti: View {
     var body: some View {
         ConfettiDots(progress: progress, colors: colors)
             .onAppear {
-                withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.9)) { progress = 1 }
+                withAnimation(VelaMotion.standard(VelaMotion.slow)) { progress = 1 }
             }
     }
 }

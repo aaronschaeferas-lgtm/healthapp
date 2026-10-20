@@ -228,27 +228,19 @@ struct RouteCanvas: View {
     }
 }
 
-/// Eigene Position: blauer Punkt mit atmendem Hof.
+/// Eigene Position: Punkt mit ruhigem Hof (keine Dauer-Animation, DESIGN.md §2.6).
 struct LocationDot: View {
-    @State private var breathe = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         ZStack {
             Circle()
                 .fill(VelaColor.stateHighTint)
                 .frame(width: 44, height: 44)
-                .scaleEffect(breathe ? 1.15 : 0.85)
             Circle()
                 .fill(VelaColor.textPrimary)
                 .frame(width: 20, height: 20)
             Circle()
                 .fill(VelaColor.accentRecovery)
                 .frame(width: 14, height: 14)
-        }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathe = true }
         }
     }
 }
@@ -378,10 +370,11 @@ struct HoldToEndButton: View {
                     guard !holding else { return }
                     holding = true
                     withAnimation(.linear(duration: 0.8)) { progress = 1 }
+                    Feedback.holdRamp { holding }
                     completeTask = Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(800))
                         guard !Task.isCancelled, holding else { return }
-                        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                        VelaHaptic.confirm.play()
                         holding = false
                         progress = 0
                         onComplete()
@@ -390,7 +383,7 @@ struct HoldToEndButton: View {
                 .onEnded { _ in
                     completeTask?.cancel()
                     holding = false
-                    withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+                    withAnimation(VelaMotion.exit()) { progress = 0 }
                 }
         )
         .accessibilityLabel("Beenden – gedrückt halten")

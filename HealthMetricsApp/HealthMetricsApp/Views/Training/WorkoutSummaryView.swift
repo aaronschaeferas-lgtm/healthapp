@@ -84,7 +84,7 @@ struct WorkoutSummaryView: View {
             if stats.activeSeconds < 60 { askShortDiscard = true }
             distanceText = workout.correctedDistanceKm.map { TrainingMath.decimal($0, 2) } ?? ""
             wattsText = workout.watts.map(String.init) ?? ""
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : VelaMotion.standard(VelaMotion.slow)) { orbShown = true }
+            withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) { orbShown = true }
             withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.2)) { revealed = true }
             routeStart = Date().addingTimeInterval(0.4)
             Task { @MainActor in

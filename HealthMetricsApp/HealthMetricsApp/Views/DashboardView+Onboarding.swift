@@ -102,11 +102,11 @@ extension DashboardView {
 
     func openSettings(_ section: AppSettingsView.Section?) {
         settingsFocus = section
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) { showingSettings = true }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { showingSettings = true }
     }
 
     func closeSettings() {
-        withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.4)) { showingSettings = false }
+        withAnimation(VelaMotion.standard(VelaMotion.slow)) { showingSettings = false }
     }
 
     /// "App-Tour ansehen": Einstellungen schließen, Tour ab Station 1.

@@ -50,7 +50,7 @@ struct DayPlanFlowView: View {
 
     private func advance() {
         Feedback.play(model.step == 3 ? .plan : .press)
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.16, 1, 0.3, 1, duration: 0.6)) {
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) {
             model.next()
         }
     }
@@ -160,7 +160,7 @@ private struct DayPlanAppear: ViewModifier {
                 if reduceMotion {
                     shown = true
                 } else {
-                    withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.7).delay(delay)) { shown = true }
+                    withAnimation(VelaMotion.standard(VelaMotion.slow).delay(delay)) { shown = true }
                 }
             }
     }

@@ -168,7 +168,6 @@ struct GoalResultCard: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popped = false
-    @State private var glowing = false
 
     private var medal: Color { result.achieved ? VelaColor.stateLowText : Color(hex: "#C9CED6") }
 
@@ -240,8 +239,7 @@ struct GoalResultCard: View {
                 popped = true
                 return
             }
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.5).delay(0.15)) { popped = true }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true).delay(0.6)) { glowing = true }
+            withAnimation(VelaMotion.sheet) { popped = true }
         }
     }
 

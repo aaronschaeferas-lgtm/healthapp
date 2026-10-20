@@ -703,13 +703,13 @@ final class ActiveWorkoutController: ObservableObject {
                         if let bpm = feedback.bpm { current.intervalBPM = (current.intervalBPM ?? []) + [bpm] }
                         changed = true
                         repFeedback = feedback.result
-                        Feedback.play(state.finished ? .pr : (feedback.result.onTarget ? .tick : .error))
+                        if state.finished { VelaHaptic.milestone.play() } else if feedback.result.onTarget { VelaHaptic.phaseChange.play() } else { VelaHaptic.error.play() }
                         if prefs.announcements != .off {
                             announcer.speak("Runde \(last.round): \(TrainingMath.spokenPace(feedback.pace)), \(feedback.result.verdict)."
                                             + (state.finished ? " Geschafft." : ""))
                         }
                     } else {
-                        Feedback.play(state.finished ? .pr : (state.isWork ? .tick : .soft))
+                        if state.finished { VelaHaptic.milestone.play() } else { VelaHaptic.phaseChange.play() }
                         if prefs.announcements != .off {
                             announcer.speak(state.finished ? "Geschafft." : (state.isWork ? "Los." : "Pause."))
                         }
@@ -767,10 +767,10 @@ final class ActiveWorkoutController: ObservableObject {
     private func announceStride(_ phase: PlanTerms.StridePhase, plan: CardioStrides, speak: Bool) {
         switch phase {
         case .stride(let number, _):
-            Feedback.play(.tick)
+            VelaHaptic.phaseChange.play()
             if speak { announcer.speak(number == 1 ? "Steigerung 1. Zügig, nicht sprinten." : "Steigerung \(number) von \(plan.count).") }
         case .easy:
-            Feedback.play(.soft)
+            VelaHaptic.phaseChange.play()
             if speak { announcer.speak("Locker.") }
         case .done:
             Feedback.play(.pr)
@@ -1009,7 +1009,7 @@ final class ActiveWorkoutController: ObservableObject {
         }
 
         let isRecord = Self.isRecord(name: name, set: set, store: store)
-        Feedback.play(isRecord ? .pr : .tick)
+        if isRecord { VelaHaptic.milestone.play() } else { VelaHaptic.confirm.play() }
         return isRecord
     }
 

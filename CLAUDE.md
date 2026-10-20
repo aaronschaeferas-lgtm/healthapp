@@ -111,7 +111,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   `VelaDeviation` (≥ 1 SD) in den Übersichten. Danach fertig: Training (Tab, Zielplan, Cardio-/Kraft-Live, Abschluss),
   Ernährung (Tab, Erfassen), Tag (alle Phasen), AyriAI-Blatt, Abläufe (Check-in nach Referenz, Morgen-Tour, übrige
   per `scripts/vela_restyle.py` + flache Hintergründe/Vela-Primary), Einstellungen. **Phase 4 abgeschlossen.**
-  Als Nächstes: Phase 5 (Bewegung & Haptik nach DESIGN.md §2.6/§2.7), dann Phase 6 (Aufräumen: Rest-`AppPalette`,
+  Phase 5 erledigt: Haptik zentral in `Feedback.vela(_:)` (§2.7, 300-ms-Drosselung, Scrub 40 ms, `.press` stumm,
+  Halten = `Feedback.holdRamp` → rigid, Satz fertig = rigid, Intervall-/Steigerungswechsel = 2 × medium),
+  Bewegung auf `VelaMotion` (alle `timingCurve`/`spring` gemappt, `PremiumMotion`/`CardMotion`/`.premium` = Vela,
+  keine Zahlen-Hochzähler, keine Dauer-Pulse außer Live-Puls/Spinner, Reduce Motion = 160 ms Crossfade).
+  Als Nächstes: Phase 6 (Aufräumen: Rest-`AppPalette`,
   `Color(hex:)`, `Color.white.opacity`, `.font(.system(size:))`; Prüfliste je Screen).
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“

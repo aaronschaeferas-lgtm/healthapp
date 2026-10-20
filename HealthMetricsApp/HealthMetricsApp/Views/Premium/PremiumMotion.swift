@@ -1,21 +1,22 @@
 import SwiftUI
 import UIKit
 
-// Bewegungssystem des Premium-Updates (Briefing Abschnitt 3). Alle Einblend-Animationen laufen nur beim
+// Bewegungssystem, seit Vela Phase 5 auf `VelaMotion` abgebildet (kurz, ruhig, keine Dauerschleifen).
+// Alle Einblend-Animationen laufen nur beim
 // ERSTEN Erscheinen einer View: der Zustand "schon gezeigt" liegt als `@State` in der jeweiligen View und
 // überlebt damit jedes spätere Neuzeichnen (Datenwechsel, Zurückkehren von einer Unterseite). Mit
 // "Bewegung reduzieren" (Bedienungshilfen) erscheint alles sofort im Endzustand.
 
 enum PremiumMotion {
-    /// `cubic-bezier(.16,1,.3,1)`.
-    static func ease(_ duration: Double) -> Animation { .timingCurve(0.16, 1, 0.3, 1, duration: duration) }
-    /// easeOutCubic fürs Hochzählen.
-    static let countUp = Animation.timingCurve(0.33, 1, 0.68, 1, duration: 0.9)
-    /// Unterseite öffnen (iOS-Sheet-Gefühl) bzw. schließen.
-    static let push = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.48)
-    static let pop = Animation.timingCurve(0.32, 0.72, 0, 1, duration: 0.36)
-    /// Teil 12: rollende Zahlen, `cubic-bezier(.65,0,.35,1)` über 900 ms.
-    static let roll = Animation.timingCurve(0.65, 0, 0.35, 1, duration: 0.9)
+    /// Vela: Standardkurve, höchstens 360 ms (DESIGN.md §2.6).
+    static func ease(_ duration: Double) -> Animation { VelaMotion.standard(min(duration, VelaMotion.slow)) }
+    /// Zahlen zählen nicht mehr hoch – bleibt für bestehende Aufrufe als kurzer Crossfade.
+    static let countUp = VelaMotion.standard(VelaMotion.fast)
+    /// Unterseite öffnen (Sheet-Feder) bzw. schließen.
+    static let push = VelaMotion.sheet
+    static let pop = VelaMotion.standard(VelaMotion.slow)
+    /// Zahlenwechsel: Crossfade 160 ms über `.numericText()`.
+    static let roll = VelaMotion.standard(VelaMotion.fast)
 }
 
 // MARK: - Rollende Zahlen (Teil 12)
@@ -31,7 +32,7 @@ private struct RollingNumberModifier<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contentTransition(.numericText())
-            .animation(reduceMotion ? nil : PremiumMotion.roll, value: value)
+            .animation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : PremiumMotion.roll, value: value)
     }
 }
 
@@ -43,7 +44,7 @@ extension View {
 
 // MARK: - Karten-Einblendung
 
-/// `opacity 0→1`, `translateY(14) scale(.985) → none`, 800 ms, gestaffelt je 80 ms.
+/// Vela: `opacity 0→1`, 6 pt von unten, 240 ms (enter), gestaffelt je 40 ms (höchstens 160 ms).
 private struct FadeUpModifier: ViewModifier {
     let index: Int
     @State private var shown = false
@@ -52,14 +53,13 @@ private struct FadeUpModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 14)
-            .scaleEffect(shown ? 1 : 0.985)
+            .offset(y: shown ? 0 : 6)
             .onAppear {
                 guard !shown else { return }
                 if reduceMotion {
                     shown = true
                 } else {
-                    withAnimation(PremiumMotion.ease(0.8).delay(Double(index) * 0.08)) { shown = true }
+                    withAnimation(VelaMotion.enter().delay(min(Double(index), 4) * 0.04)) { shown = true }
                 }
             }
     }
@@ -93,9 +93,9 @@ private struct GrowModifier: ViewModifier {
             didIntro = true
         } else if !didIntro {
             didIntro = true
-            withAnimation(PremiumMotion.ease(1.1).delay(0.15 + delay)) { shown = target }
+            withAnimation(VelaMotion.enter(VelaMotion.slow).delay(min(delay, 0.2))) { shown = target }
         } else {
-            withAnimation(PremiumMotion.ease(0.6)) { shown = target }
+            withAnimation(VelaMotion.standard(VelaMotion.slow)) { shown = target }
         }
     }
 }
@@ -116,71 +116,28 @@ extension View {
     }
 }
 
-// MARK: - Zahlen hochzählen
+// MARK: - Zahlen
 
-/// Animierbarer Text: interpoliert den Zahlenwert selbst, damit er beim Hochzählen durch alle
-/// Zwischenwerte läuft. Ziffern in fester Breite (`tabular-nums`), damit nichts springt.
-private struct CountingText: View, Animatable {
-    var value: Double
-    let decimals: Int
-
-    var animatableData: Double {
-        get { value }
-        set { value = newValue }
-    }
-
-    var body: some View {
-        Text(String(format: "%.\(decimals)f", value))
-            .monospacedDigit()
-    }
-}
-
-/// Große Kennzahl, die beim ersten Erscheinen in 900 ms von 0 hochzählt (easeOutCubic) und danach bei
-/// Wertänderungen nur noch kurz zum neuen Wert gleitet. `nil` zeigt einen Platzhalter.
+/// Große Kennzahl. Vela: Zahlen zählen nicht hoch – der Wert steht sofort da, spätere Änderungen wechseln
+/// per `.numericText()` in 160 ms. `nil` zeigt einen Platzhalter.
 struct AnimatedNumber: View {
     let value: Double?
     var decimals: Int = 0
     var placeholder: String = "–"
 
-    @State private var shown: Double = 0
-    @State private var didIntro = false
-    /// Nach dem ersten Hochzählen rollen spätere Änderungen Ziffer für Ziffer (Teil 12).
-    @State private var rolling = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
-            if value == nil {
-                Text(placeholder)
-            } else if rolling {
-                Text(String(format: "%.\(decimals)f", shown))
+            if let value {
+                Text(String(format: "%.\(decimals)f", value))
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: shown))
+                    .contentTransition(reduceMotion ? .opacity : .numericText(value: value))
             } else {
-                CountingText(value: shown, decimals: decimals)
+                Text(placeholder)
             }
         }
-        .onAppear { update(value) }
-        .onChange(of: value) { _, newValue in update(newValue) }
-    }
-
-    private func update(_ target: Double?) {
-        guard let target else { return }
-        if reduceMotion {
-            shown = target
-            didIntro = true
-            rolling = true
-        } else if !didIntro {
-            didIntro = true
-            shown = 0
-            withAnimation(PremiumMotion.countUp.delay(0.1)) { shown = target }
-            // Nach dem Hochzählen auf den rollenden Text umschalten (gleiche Darstellung, kein Sprung).
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { rolling = true }
-        } else if rolling {
-            withAnimation(PremiumMotion.roll) { shown = target }
-        } else {
-            withAnimation(PremiumMotion.ease(0.5)) { shown = target }
-        }
+        .animation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : PremiumMotion.roll, value: value)
     }
 }
 
@@ -212,7 +169,7 @@ struct ArcGauge: View {
         ZStack {
             Circle()
                 .trim(from: 0, to: sweepFraction)
-                .stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(VelaColor.dataGrid, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
             if let band {
                 Circle()
                     .trim(from: sweepFraction * Statistics.clamp(band.lowerBound, 0, 1),
@@ -242,91 +199,23 @@ struct ArcGauge: View {
             didIntro = true
         } else if !didIntro {
             didIntro = true
-            withAnimation(PremiumMotion.ease(1.6).delay(0.2)) { drawn = clamped }
+            withAnimation(VelaMotion.standard(VelaMotion.reveal)) { drawn = clamped }
         } else {
-            withAnimation(PremiumMotion.ease(0.8)) { drawn = clamped }
+            withAnimation(VelaMotion.standard(VelaMotion.slow)) { drawn = clamped }
         }
     }
 }
 
-/// Pulsierender Punkt (Stress "jetzt", Training "heute"): Deckkraft 1 ↔ .35, 2400 ms, endlos.
-/// Läuft als Core-Animation im Render-Server – eine SwiftUI-Dauerschleife hielt sonst die ganze Oberfläche
-/// auf bis zu 120 Bildern/s am Zeichnen, solange der Punkt sichtbar war. Steht still in ausgeblendeten
-/// Bereichen (`decorativeMotion`) und bei reduzierter Bewegung.
+/// Status-Punkt (Stress "jetzt", Training "heute"). Vela: steht still – pulsieren darf nur der Live-Puls
+/// (`VelaPulseDot`, DESIGN.md §2.6).
 struct PulsingDot: View {
     let color: Color
     var size: CGFloat = 7
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.decorativeMotion) private var decorativeMotion
 
     var body: some View {
-        PulseDotLayer(color: UIColor(color), animated: !reduceMotion && decorativeMotion)
+        Circle()
+            .fill(color)
             .frame(width: size, height: size)
-    }
-}
-
-private struct PulseDotLayer: UIViewRepresentable {
-    let color: UIColor
-    let animated: Bool
-
-    func makeUIView(context: Context) -> PulseDotView { PulseDotView() }
-
-    func updateUIView(_ view: PulseDotView, context: Context) {
-        view.configure(color: color, animated: animated)
-    }
-}
-
-final class PulseDotView: UIView {
-    private static let key = "pulse"
-    private var animated = false
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        // Core Animation entfernt Animationen beim Wechsel in den Hintergrund – danach neu starten.
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(restart), name: UIApplication.willEnterForegroundNotification, object: nil
-        )
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    @objc private func restart() {
-        updateAnimation()
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layer.cornerRadius = min(bounds.width, bounds.height) / 2
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        updateAnimation()
-    }
-
-    func configure(color: UIColor, animated: Bool) {
-        backgroundColor = color
-        guard animated != self.animated else { return }
-        self.animated = animated
-        updateAnimation()
-    }
-
-    private func updateAnimation() {
-        guard animated, window != nil else {
-            layer.removeAnimation(forKey: Self.key)
-            return
-        }
-        guard layer.animation(forKey: Self.key) == nil else { return }
-        let pulse = CABasicAnimation(keyPath: "opacity")
-        pulse.fromValue = 1
-        pulse.toValue = 0.35
-        pulse.duration = 1.2
-        pulse.autoreverses = true
-        pulse.repeatCount = .infinity
-        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        pulse.isRemovedOnCompletion = false
-        layer.add(pulse, forKey: Self.key)
     }
 }
 

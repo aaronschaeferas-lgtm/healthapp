@@ -185,7 +185,7 @@ struct DetectedWorkoutCard: View {
         .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.green.opacity(0.28), lineWidth: 1))
         .onAppear {
             guard !drawn else { return }
-            if reduceMotion { drawn = true } else { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4).delay(0.2)) { drawn = true } }
+            if reduceMotion { drawn = true } else { withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.2)) { drawn = true } }
         }
     }
 

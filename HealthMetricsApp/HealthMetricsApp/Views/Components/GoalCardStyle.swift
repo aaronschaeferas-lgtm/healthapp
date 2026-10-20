@@ -99,10 +99,10 @@ struct AccentRingView: View {
         }
         .frame(width: diameter, height: diameter)
         .onAppear {
-            withAnimation(.easeOut(duration: 0.8)) { animatedProgress = Statistics.clamp(progress, 0, 1) }
+            withAnimation(VelaMotion.standard(VelaMotion.reveal)) { animatedProgress = Statistics.clamp(progress, 0, 1) }
         }
         .onChange(of: progress) { _, newValue in
-            withAnimation(.easeOut(duration: 0.6)) { animatedProgress = Statistics.clamp(newValue, 0, 1) }
+            withAnimation(VelaMotion.standard(VelaMotion.slow)) { animatedProgress = Statistics.clamp(newValue, 0, 1) }
         }
     }
 }

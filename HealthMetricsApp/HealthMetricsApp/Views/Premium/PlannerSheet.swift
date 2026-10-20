@@ -149,7 +149,7 @@ struct PlannerSheetLayer<Content: View>: View {
                 }
                 let target: PlannerSheetDetent = projected > medium * 0.5 ? .medium : .large
                 if target != detent { Feedback.play(.soft) }
-                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.16, 1, 0.3, 1, duration: 0.45)) {
+                withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) {
                     detent = target
                     drag = 0
                 }

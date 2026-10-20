@@ -195,7 +195,7 @@ struct FocusStackView: View {
     private static let groupFill: CGFloat = 0.8
 
     private var trackAnimation: Animation {
-        reduceMotion ? .easeOut(duration: 0.15) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.75)
+        reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)
     }
 
     var body: some View {
@@ -568,7 +568,7 @@ struct FocusStackView: View {
                 withAnimation(.easeInOut(duration: 0.12)) { orbSnap = 0.86 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { orbSnap = 1 }
+                withAnimation(VelaMotion.press) { orbSnap = 1 }
             }
         } else if pull > 0 {
             refreshPhase = .pulling
@@ -589,9 +589,9 @@ struct FocusStackView: View {
             await onRefresh()
             let elapsed = Date().timeIntervalSince(start)
             if elapsed < 0.8 { try? await Task.sleep(for: .milliseconds(Int((0.8 - elapsed) * 1000))) }
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { refreshPhase = .finishing }
+            withAnimation(VelaMotion.press) { refreshPhase = .finishing }
             try? await Task.sleep(for: .milliseconds(260))
-            withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.6)) {
+            withAnimation(VelaMotion.standard(VelaMotion.slow)) {
                 refreshPhase = .idle
                 refreshHold = 0
             }
@@ -691,7 +691,7 @@ struct FocusStackView: View {
                         .fill(isActive ? color : Color.white.opacity(0.28))
                         .frame(width: 4, height: isActive ? min(30, step - 6) : 10)
                         .frame(width: 28, height: step)
-                        .animation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.5), value: isActive)
+                        .animation(VelaMotion.standard(VelaMotion.slow), value: isActive)
                 }
             }
             .background {

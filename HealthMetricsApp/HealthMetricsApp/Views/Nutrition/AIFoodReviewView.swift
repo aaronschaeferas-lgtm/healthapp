@@ -381,7 +381,7 @@ struct AIFoodReviewView: View {
         guard items.count > start else { return }
         for index in start..<items.count {
             if !reduceMotion { try? await Task.sleep(for: .milliseconds(160)) }
-            withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.6)) { tagsShown = index + 1 }
+            withAnimation(reduceMotion ? nil : VelaMotion.sheet) { tagsShown = index + 1 }
         }
     }
 

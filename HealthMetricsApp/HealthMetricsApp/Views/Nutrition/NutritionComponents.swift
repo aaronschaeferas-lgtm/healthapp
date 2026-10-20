@@ -66,10 +66,10 @@ struct NutritionRing: View {
         }
         .onAppear {
             guard animate, !reduceMotion else { shown = fraction; return }
-            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.2)) { shown = fraction }
+            withAnimation(VelaMotion.standard(VelaMotion.reveal)) { shown = fraction }
         }
         .onChange(of: fraction) { _, value in
-            withAnimation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.6)) { shown = value }
+            withAnimation(reduceMotion ? nil : VelaMotion.standard(VelaMotion.slow)) { shown = value }
         }
     }
 }
@@ -109,10 +109,10 @@ struct MacroBar: View {
         .onAppear {
             let fraction = target > 0 ? value / target : 0
             guard !reduceMotion else { shown = fraction; return }
-            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.1).delay(0.15)) { shown = fraction }
+            withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.15)) { shown = fraction }
         }
         .onChange(of: value) { _, newValue in
-            withAnimation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.5)) { shown = target > 0 ? newValue / target : 0 }
+            withAnimation(reduceMotion ? nil : VelaMotion.standard(VelaMotion.slow)) { shown = target > 0 ? newValue / target : 0 }
         }
         .accessibilityElement(children: .combine)
     }

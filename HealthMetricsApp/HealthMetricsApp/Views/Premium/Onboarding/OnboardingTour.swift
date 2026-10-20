@@ -240,7 +240,7 @@ private struct OnboardingSpotlight: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var cardHeight: CGFloat = 220
 
-    private static let glide = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.65)
+    private static let glide = VelaMotion.standard(VelaMotion.slow)
 
     private var station: TourStation { TourStation.all[min(max(index, 0), TourStation.all.count - 1)] }
 

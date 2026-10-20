@@ -522,7 +522,7 @@ struct BarcodeScanView: View {
     private func detected(_ code: String, rect: CGRect?) {
         guard phase == .scanning else { return }
         hitTrigger += 1
-        withAnimation(reduceMotion ? nil : .timingCurve(0.22, 1, 0.36, 1, duration: 0.45)) {
+        withAnimation(reduceMotion ? nil : VelaMotion.standard(VelaMotion.slow)) {
             hitRect = rect
             hit = true
             phase = .looking(code)
@@ -550,7 +550,7 @@ struct BarcodeScanView: View {
         let elapsed = Date().timeIntervalSince(started)
         if elapsed < 0.5 { try? await Task.sleep(for: .seconds(0.5 - elapsed)) }
         guard phase == .looking(code) else { return }
-        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.6)) { phase = next }
+        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) { phase = next }
     }
 
     private func readLabel(_ image: UIImage, code: String) {

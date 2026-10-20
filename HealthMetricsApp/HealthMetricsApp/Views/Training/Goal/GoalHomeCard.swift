@@ -253,7 +253,7 @@ struct GoalProgressChart: View {
             layout.line
                 .trim(from: 0, to: drawn || reduceMotion ? 1 : 0)
                 .stroke(lineColor, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                .animation(reduceMotion ? nil : .timingCurve(0.4, 0, 0.2, 1, duration: 1.2).delay(0.2), value: drawn)
+                .animation(reduceMotion ? nil : VelaMotion.standard(VelaMotion.reveal).delay(0.2), value: drawn)
             if let last = layout.last {
                 Circle()
                     .fill(lineColor)

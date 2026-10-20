@@ -24,7 +24,7 @@ private struct ChartScrubModifier: ViewModifier {
                         let coordinate = axis == .horizontal ? location.x : location.y
                         let fraction = Statistics.clamp(Double(coordinate / max(length, 1)), 0, 0.9999)
                         if position == nil {
-                            withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) { position = fraction }
+                            withAnimation(VelaMotion.press) { position = fraction }
                         } else {
                             withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.86)) { position = fraction }
                         }
