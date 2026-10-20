@@ -307,6 +307,8 @@ struct AskAyriView: View {
             .frame(minHeight: 52)
             .background(VelaColor.bgSurface, in: Capsule())
             .overlay(Capsule().strokeBorder(inputFocused ? VelaColor.focusRing : VelaColor.borderDefault, lineWidth: inputFocused ? 1.5 : 1))
+            // Lichtstrahl am Rand (border-beam „md“, colorful, Stärke 0,7).
+            .overlay { VelaBorderBeam(size: .md, variant: .colorful, strength: 0.7) }
             let empty = input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking
             Button { send(input) } label: {
                 VelaIcon(name: .arrowUp, size: 20)

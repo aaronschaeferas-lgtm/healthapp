@@ -214,7 +214,7 @@ struct EveningIntroView: View {
 
         return ZStack {
             if !reduceMotion && fade < 1 {
-                AuroraOrb(size: 120)
+                VelaOrb(state: .breathing, size: .avatar, tint: VelaColor.accentRecovery, scale: 1.875)
                     .scaleEffect(orbScale * (1 - 0.1 * fade))
                     .opacity((pop <= 0 ? 0 : min(1, Self.spring.solve(pop) * 1.4)) * (1 - fade))
             }

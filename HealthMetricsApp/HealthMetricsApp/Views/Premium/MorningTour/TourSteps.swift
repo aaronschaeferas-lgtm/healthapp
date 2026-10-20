@@ -12,7 +12,7 @@ struct TourWelcomeStep: View {
 
     var body: some View {
         VStack(spacing: 34) {
-            AuroraOrb(size: 150, paused: paused)
+            VelaOrb(state: .breathing, size: .avatar, paused: paused, tint: VelaColor.accentRecovery, scale: 2.344)
                 .tourPop(t, 0.1)
             VStack(spacing: 10) {
                 PremiumLabel(text: data.dateText)
@@ -524,7 +524,7 @@ struct TourAskStep: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 30) {
-                AuroraOrb(size: 132, paused: paused)
+                VelaOrb(state: .breathing, size: .avatar, paused: paused, tint: VelaColor.accentRecovery, scale: 2.062)
                     .tourPop(t, 0.1)
                 VStack(spacing: 12) {
                     AyriAIWordmark()
@@ -629,11 +629,8 @@ struct TourAnswerStep: View {
     }
 
     private var header: some View {
-        let think = isThinking && !paused ? (1 - cos(2 * .pi * t / 1.4)) / 2 : 0
-        return HStack(spacing: 14) {
-            AuroraOrb(size: 52, paused: paused)
-                .scaleEffect(1 - 0.08 * think)
-                .brightness(0.3 * think * 0.5)
+        HStack(spacing: 14) {
+            VelaOrb(state: isThinking ? .working : .breathing, size: .avatar, paused: paused, tint: VelaColor.accentRecovery, scale: 0.8125)
             VStack(alignment: .leading, spacing: 2) {
                 AyriAIWordmark(size: 15, showsIcon: false)
                 Text(subtitle)

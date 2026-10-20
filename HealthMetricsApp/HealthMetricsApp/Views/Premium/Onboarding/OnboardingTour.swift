@@ -148,7 +148,7 @@ private struct OnboardingWelcome: View {
             WeekPlanClock(start: start, runsFor: 3) { t in
                 VStack(spacing: 0) {
                     Spacer(minLength: 20)
-                    AuroraOrb(size: 132)
+                    VelaOrb(state: .breathing, size: .avatar, tint: VelaColor.accentRecovery, scale: 2.062)
                         .tourPop(t, 0.1)
                     VStack(spacing: 12) {
                         Text("Willkommen bei\nVela Health")
@@ -436,7 +436,7 @@ private struct OnboardingReady: View {
             WeekPlanClock(start: start, runsFor: 3) { t in
                 VStack(spacing: 0) {
                     Spacer(minLength: 20)
-                    AuroraOrb(size: 96)
+                    VelaOrb(state: .breathing, size: .avatar, tint: VelaColor.accentRecovery, scale: 1.5)
                         .tourPop(t, 0.1)
                     VStack(spacing: 10) {
                         Text("Du bist startklar.")

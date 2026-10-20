@@ -445,7 +445,7 @@ struct MorningTourView: View {
     private func flyingOrb(_ progress: Double) -> some View {
         let e = UnitBezier(0.7, 0, 0.84, 0).solve(progress)
         return GeometryReader { proxy in
-            AuroraOrb(size: 120)
+            VelaOrb(state: .breathing, size: .avatar, tint: VelaColor.accentRecovery, scale: 1.875)
                 .scaleEffect(1 + 1.8 * e)
                 .opacity(reduceMotion ? 1 - progress : 1 - e)
                 .offset(y: reduceMotion ? 0 : -300 * e)

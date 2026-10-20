@@ -183,7 +183,7 @@ struct TourHintRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 // Statisch: Eine dauerhaft drehende Kugel in einer Zeile kostet nur Akku.
-                AuroraOrb(size: 28, showsHalo: false, paused: true)
+                VelaOrb(state: .breathing, size: .compact, paused: true, tint: VelaColor.accentRecovery, scale: 0.875)
                 Text("Deine Tagesübersicht ansehen")
                     .font(VelaFont.bodyM)
                     .foregroundStyle(VelaColor.textPrimary)
