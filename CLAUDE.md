@@ -60,6 +60,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Regeln: kein `Color(hex:)`, kein `Color.white.opacity`, kein `.font(.system(size:))` außerhalb der Tokens.
   `AppPalette` gibt es nicht mehr (`AppPalette.swift` hält nur Karten-Modifier/Übergänge). Umstellhilfe:
   `scripts/vela_restyle.py <dateien>`.
+- **KI-Orb:** `Views/Components/Vela/VelaOrb.swift` = SwiftUI-Port von „thinking-orbs“ 0.3.2 (MIT, Hinweis im
+  Dateikopf): `VelaOrb(state:size:tint:)`, 9 Zustände, Größen 64/32/20, steht bei Reduce Motion. Eingesetzt statt
+  Spinnern bei KI-Arbeit (AyriAI-Blatt, Heute, Briefing, Essen erkennen, Kopf leeren, Wochenplan-Wünsche) und
+  als „listening“ im Diktat-Knopf. Nur zeigen, solange die KI wirklich arbeitet.
 
 ## KI (AyriAI)
 

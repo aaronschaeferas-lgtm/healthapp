@@ -146,7 +146,7 @@ struct AskAyriView: View {
                 .foregroundStyle(VelaColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if model.isThinking {
-                VelaSpinner(size: 16, color: VelaColor.accentRecovery)
+                VelaOrb(state: .working, size: .inline, tint: VelaColor.accentRecovery)
             }
             Spacer()
             VelaIconButton(icon: .close, label: "Schließen") { dismiss() }
@@ -585,24 +585,14 @@ private struct AskChartView: View {
 
 /// Drei ruhig pulsierende Tide-Punkte, solange AyriAI nachdenkt.
 private struct ThinkingDots: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: VelaSpace.s2) {
-                ForEach(0..<3, id: \.self) { index in
-                    let phase = (time * 1.6 - Double(index) * 0.3).truncatingRemainder(dividingBy: 2)
-                    let glow = phase < 1 ? sin(phase * .pi) : 0
-                    Circle()
-                        .fill(VelaColor.accentRecovery)
-                        .frame(width: 8, height: 8)
-                        .opacity(0.3 + 0.7 * glow)
-                }
-            }
+        HStack(spacing: VelaSpace.s3) {
+            VelaOrb(state: .breathing, size: .compact, tint: VelaColor.accentRecovery)
+            Text("AyriAI denkt nach …")
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
         }
-        .frame(height: 24)
-        .accessibilityLabel("AyriAI denkt nach")
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -666,7 +656,7 @@ private struct AskTrainingLogCard: View {
         switch log.status {
         case .parsing:
             HStack(spacing: 10) {
-                VelaSpinner(size: 16, color: VelaColor.textSecondary)
+                VelaOrb(state: .solving, size: .inline, tint: VelaColor.accentRecovery)
                 Text("Ich lese dein Training …")
                     .font(VelaFont.bodyM)
                     .foregroundStyle(VelaColor.textSecondary)
@@ -747,7 +737,7 @@ private struct AskTrainingLogCard: View {
                 Rectangle().fill(VelaColor.borderSubtle).frame(height: 1)
                 if log.status == .loadingPulse {
                     HStack(spacing: 8) {
-                        VelaSpinner(size: 16, color: VelaColor.textSecondary)
+                        VelaOrb(state: .connecting, size: .inline, tint: VelaColor.accentRecovery)
                         Text("Hole Pulswerte aus Google Health …")
                             .font(VelaFont.labelRegular)
                             .foregroundStyle(VelaColor.textSecondary)

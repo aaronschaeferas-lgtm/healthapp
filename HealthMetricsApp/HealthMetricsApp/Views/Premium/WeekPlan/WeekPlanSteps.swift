@@ -546,7 +546,7 @@ struct WeekPlanAdjustStep: View {
                     Button { model.apply(wish) } label: {
                         HStack(spacing: 6) {
                             if model.pendingWish == wish {
-                                ProgressView().controlSize(.mini).tint(VelaColor.accentRecovery)
+                                VelaOrb(state: .shaping, size: .inline, tint: VelaColor.accentRecovery)
                             } else if wish == .replan {
                                 Image(systemName: "sparkle")
                                     .font(.caption2)

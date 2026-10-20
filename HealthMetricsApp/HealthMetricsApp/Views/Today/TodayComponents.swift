@@ -263,7 +263,7 @@ struct TodayAyriRow: View {
                 .fixedSize(horizontal: false, vertical: true)
         case .loading:
             HStack(spacing: VelaSpace.s2) {
-                VelaSpinner(size: 16, color: VelaColor.textSecondary)
+                VelaOrb(state: .breathing, size: .inline, tint: VelaColor.accentRecovery)
                 Text("AyriAI denkt nach").font(VelaFont.bodyM).foregroundStyle(VelaColor.textSecondary)
             }
         case .failed:

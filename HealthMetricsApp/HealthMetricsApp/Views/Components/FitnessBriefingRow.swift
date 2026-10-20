@@ -85,7 +85,7 @@ struct FitnessBriefingRow: View {
         VStack(alignment: .leading, spacing: 12) {
             if isGenerating {
                 HStack(spacing: 10) {
-                    ProgressView().tint(VelaColor.accentRecovery)
+                    VelaOrb(state: .breathing, size: .inline, tint: VelaColor.accentRecovery)
                     Text("Dein Coach schaut sich deine Werte an…")
                         .font(VelaFont.labelRegular)
                         .foregroundStyle(VelaColor.textSecondary)

@@ -195,7 +195,10 @@ struct AIFoodReviewView: View {
         switch state {
         case .loading:
             VStack(alignment: .leading, spacing: 10) {
-                PremiumLabel(text: "Erkennt …")
+                HStack(spacing: VelaSpace.s2) {
+                    VelaOrb(state: .searching, size: .inline, tint: VelaColor.accentRecovery)
+                    PremiumLabel(text: "Erkennt …")
+                }
                 ForEach(0..<3, id: \.self) { index in
                     SkeletonRow(delay: Double(index) * 0.15, reduceMotion: reduceMotion)
                 }
@@ -251,7 +254,7 @@ struct AIFoodReviewView: View {
                 if loadingMore {
                     Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                     HStack(spacing: 10) {
-                        ProgressView().tint(VelaColor.actionPrimary)
+                        VelaOrb(state: .composing, size: .inline, tint: VelaColor.accentRecovery)
                         Text("AyriAI ergänzt …").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
                         Spacer()
                     }

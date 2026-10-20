@@ -101,8 +101,7 @@ struct DayCloseBrainStep: View {
 
     private var sortingCard: some View {
         HStack(spacing: 12) {
-            ProgressView()
-                .tint(VelaColor.accentRecovery)
+            VelaOrb(state: .weaving, size: .compact, tint: VelaColor.accentRecovery)
             Text("AyriAI sortiert …")
                 .font(VelaFont.bodyM)
                 .foregroundStyle(VelaColor.textSecondary)
@@ -309,11 +308,18 @@ struct DayCloseDictationField: View {
                     focused = false
                     dictation.toggle()
                 } label: {
-                    Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
-                        .font(.title3)
-                        .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.accentRecovery)
-                        .frame(width: 46, height: 46)
-                        .background(VelaColor.accentRecovery.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
+                    Group {
+                        if dictation.isRecording {
+                            // Hört zu: Welle rollt durch den Orb, solange das Diktat läuft.
+                            VelaOrb(state: .listening, size: .compact, tint: VelaColor.accentRecovery)
+                        } else {
+                            Image(systemName: "mic")
+                                .font(.title3)
+                                .foregroundStyle(VelaColor.accentRecovery)
+                        }
+                    }
+                    .frame(width: 46, height: 46)
+                    .background(VelaColor.accentRecovery.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .padding(10)
