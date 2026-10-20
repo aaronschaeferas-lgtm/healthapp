@@ -114,7 +114,6 @@ struct AyriAgeRevealHero: View {
     }
 
     private func odometer(_ t: Double) -> some View {
-        let glow = glowAmount(t)
         let cell = Self.numberSize * 1.08
         return HStack(spacing: 0) {
             ForEach(Array(columns.enumerated()), id: \.offset) { _, column in

@@ -229,9 +229,6 @@ private struct WeekPlanTimeline: View {
         let raw = slotDelay.map { TourMotion.progress(t, delay: $0, duration: 0.9) } ?? 1
         let e = TourMotion.spring.solve(raw)
         let opacity = slotDelay == nil ? 1 : min(1, raw / 0.6)
-        let blur = slotDelay == nil ? 0 : 4 * max(0, 1 - raw / 0.6)
-        let glowRaw = slotDelay.map { TourMotion.progress(t, delay: $0, duration: 1.2) } ?? 1
-        let glow = glowRaw < 0.3 ? glowRaw / 0.3 : max(0, 1 - (glowRaw - 0.3) / 0.7)
         return RoundedRectangle(cornerRadius: 4)
             .fill(session.type.color)
             .frame(width: w, height: 14)

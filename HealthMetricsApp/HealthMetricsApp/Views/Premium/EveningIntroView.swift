@@ -195,7 +195,6 @@ struct EveningIntroView: View {
         // klein in das Mond-Symbol des Abendroutine-Kastens (600 ms).
         var offset = CGSize.zero
         var exitScale: CGFloat = 1
-        var exitBlur: CGFloat = 0
         var exitOpacity = 1.0
         if let choice {
             switch choice {
@@ -203,7 +202,6 @@ struct EveningIntroView: View {
                 let e = UnitBezier(0.7, 0, 0.84, 0).solve(exit)
                 offset = CGSize(width: -size.width * 0.32 * e, height: -center.y * 1.1 * e)
                 exitScale = 1 + 1.6 * e
-                exitBlur = 24 * e
                 exitOpacity = 1 - e
             case .dashboard:
                 let e = Self.inOut.solve(min(1, exit / 0.67))
