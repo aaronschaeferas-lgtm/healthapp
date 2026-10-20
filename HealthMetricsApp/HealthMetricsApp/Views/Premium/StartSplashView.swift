@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// Start-Animation bei jedem Kaltstart (Teil 7, `Start.dc.html`, Pulse: Verlauf und Wortmarke „VELA“): mittig
-/// das AyriAI-Zeichen (80 pt), drei leuchtende Bögen kreisen um sie (grün r 62 / 28 % / 1,4 s · blau r 76 /
-/// 22 % / 1,9 s rückwärts · coral r 90 / 18 % / 2,6 s), bis die Daten da sind. Dann schließen sich die
-/// Bögen zu Kreisen (0,55 s) und die Kugel federt (`ready`); 450 ms später fliegt alles nach oben, wird
-/// groß, unscharf und durchsichtig, der Splash blendet aus (`exit`). Die Zeitpunkte setzt `DashboardView`.
+/// Start-Animation bei jedem Kaltstart: mittig der gepunktete KI-Orb (`VelaOrb`, Globus mit Scan-Meridian, 160 pt)
+/// und die Wortmarke „VELA“, bis die Daten da sind. Dann federt der Orb kurz (`ready`); 450 ms später steigt
+/// alles nach oben, wird größer und blendet aus (`exit`). Die Zeitpunkte setzt `DashboardView`.
 struct StartSplashView: View {
     let loadingSince: Date
     let readyAt: Date?
@@ -12,21 +10,6 @@ struct StartSplashView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private struct ArcSpec {
-        let radius: CGFloat
-        let visible: CGFloat
-        let period: Double
-        let reverse: Bool
-        let color: Color
-    }
-
-    private static let arcs: [ArcSpec] = [
-        ArcSpec(radius: 62, visible: 0.28, period: 1.4, reverse: false, color: VelaColor.actionPrimary),
-        ArcSpec(radius: 76, visible: 0.22, period: 1.9, reverse: true, color: VelaColor.accentRecovery),
-        ArcSpec(radius: 90, visible: 0.18, period: 2.6, reverse: false, color: VelaColor.accentStrain),
-    ]
-
-    private static let expoOut = UnitBezier(0.16, 1, 0.3, 1)
     private static let spring = UnitBezier(0.34, 1.56, 0.64, 1)
     private static let exitCurve = UnitBezier(0.7, 0, 0.84, 0)
     private static let ease = UnitBezier(0.25, 0.1, 0.25, 1)
@@ -36,36 +19,24 @@ struct StartSplashView: View {
             TimelineView(.animation) { context in
                 let now = context.date
                 let t = now.timeIntervalSince(loadingSince)
-                let close = readyAt.map { Self.expoOut.solve(Self.progress(now.timeIntervalSince($0), duration: 0.55)) } ?? 0
                 let exit = exitAt.map { Self.exitCurve.solve(Self.progress(now.timeIntervalSince($0), duration: 0.9)) } ?? 0
                 let backdrop = exitAt.map { 1 - Self.ease.solve(Self.progress(now.timeIntervalSince($0) - 0.05, duration: 0.7)) } ?? 1
 
                 ZStack {
-                    // Pulse: Hintergrund-Verlauf statt Schwarz.
                     VelaColor.bgBase
                         .opacity(backdrop)
 
                     VStack(spacing: 30) {
-                    ZStack {
-                        ForEach(Self.arcs.indices, id: \.self) { index in
-                            let arc = Self.arcs[index]
-                            let turns = reduceMotion ? 0 : t / arc.period * (arc.reverse ? -1 : 1)
-                            Circle()
-                                .trim(from: 0, to: arc.visible + (1 - arc.visible) * close)
-                                .stroke(arc.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                .frame(width: arc.radius * 2, height: arc.radius * 2)
-                                .rotationEffect(.degrees(turns * 360 - 90))
-                        }
-                        AuroraOrb(size: 80)
+                        // Gepunkteter Globus mit Scan-Meridian, solange die Werte laden.
+                        VelaOrb(state: .searching, size: .avatar, tint: VelaColor.accentRecovery, scale: 2.5)
                             .scaleEffect(orbPop(now))
-                    }
-                    .frame(width: 220, height: 220)
-                    // Wortmarke in Geist, Versalien mit weiter Laufweite.
-                    Text("Vela")
-                        .font(VelaFont.titleL)
-                        .textCase(.uppercase)
-                        .tracking(34 * 0.3)
-                        .foregroundStyle(VelaColor.textPrimary)
+                            .frame(width: 220, height: 220)
+                        // Wortmarke in Geist, Versalien mit weiter Laufweite.
+                        Text("Vela")
+                            .font(VelaFont.titleL)
+                            .textCase(.uppercase)
+                            .tracking(34 * 0.3)
+                            .foregroundStyle(VelaColor.textPrimary)
                     }
                     .scaleEffect(1 + 1.8 * exit)
                     .opacity(reduceMotion ? 1 - (exitAt == nil ? 0 : backdropFade(now)) : 1 - exit)

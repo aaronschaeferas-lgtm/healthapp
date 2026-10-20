@@ -98,12 +98,15 @@ struct VelaOrb: View {
     var paused = false
     /// Optionale Tönung (z. B. `VelaColor.accentRecovery`); ohne Tönung neutral wie die Vorlage.
     var tint: Color?
+    /// Vergrößert das abgestimmte Preset verlustfrei (Vektor), z. B. 2,5 für den Ladescreen.
+    var scale: CGFloat = 1
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let resolved = VelaOrbPresets.resolve(state.mode, size)
-        let dimension = CGFloat(size.rawValue)
+        let dimension = CGFloat(size.rawValue) * scale
+        let zoom = scale
         let ink = VelaOrbInk(tint: tint)
         let still = paused || reduceMotion
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: still)) { context in
@@ -112,6 +115,7 @@ struct VelaOrb: View {
             let clock = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86_400)
             let t = reduceMotion ? 0.6 : clock * resolved.speed * speed
             Canvas { graphics, _ in
+                graphics.scaleBy(x: zoom, y: zoom)
                 let frame = VelaOrbEngine.frame(resolved.mode, size: Double(size.rawValue), t: t, opts: resolved.opts)
                 ink.paint(frame, in: &graphics)
             }
