@@ -108,7 +108,11 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Normalbereich) für Erholung, Schlaf, Belastung, Stress (30-min-Segmente) und Vitalwerte (`VitalDetailView`, jetzt
   Seite `.vital(key)`); AyriAge neu (`BodyAgeView`: Hero + Maßstab, Tempo/Hebel-Karten, Simulator, Verlauf mit
   Kalenderalter-Linie); Wochenrückblick in Kapiteln mit CTA „Nächste Woche planen“. Abweichungs-Marker
-  `VelaDeviation` (≥ 1 SD) in den Übersichten. Als Nächstes: Training.
+  `VelaDeviation` (≥ 1 SD) in den Übersichten. Danach fertig: Training (Tab, Zielplan, Cardio-/Kraft-Live, Abschluss),
+  Ernährung (Tab, Erfassen), Tag (alle Phasen), AyriAI-Blatt, Abläufe (Check-in nach Referenz, Morgen-Tour, übrige
+  per `scripts/vela_restyle.py` + flache Hintergründe/Vela-Primary), Einstellungen. **Phase 4 abgeschlossen.**
+  Als Nächstes: Phase 5 (Bewegung & Haptik nach DESIGN.md §2.6/§2.7), dann Phase 6 (Aufräumen: Rest-`AppPalette`,
+  `Color(hex:)`, `Color.white.opacity`, `.font(.system(size:))`; Prüfliste je Screen).
 
 - **Pulse-Umbau (Variante A: direkt umbauen):** komplette Oberfläche auf das „Pulse Design System“
   (Artifact in Nutzerkonto) umstellen, Funktion bleibt gleich. Konzept und Etappen: `design/PULSE_UMBAU.md`.

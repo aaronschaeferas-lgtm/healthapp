@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Einstellungen (Teil 11, `4_einstellungen.png`) als Vollbild-Ebene von unten: Profil, Ziele, Schlaf,
+/// Vela · Einstellungen (Sheet): Titel mit „Fertig“, Profil mit Initialen, gruppierte Listen ohne Symbol-Kacheln – Profil, Ziele, Schlaf,
 /// Kalender & AyriAI, Datenquelle, Mitteilungen und Hilfe (App-Tour). Ersetzt das frühere Einstellungs-
 /// Sheet; alle Werte wirken direkt in der App (Ziele-/Training-Karte, Wochenplanung, Schlafplan …).
 struct AppSettingsView: View {
@@ -68,12 +68,12 @@ struct AppSettingsView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            ScreenGlow(style: .home)
+            VelaColor.bgRaised.ignoresSafeArea()
             VStack(spacing: 0) {
                 header
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 22) {
+                        VStack(alignment: .leading, spacing: VelaSpace.s6) {
                             pauseGroup
                             profileCard
                             generalGroup
@@ -87,15 +87,15 @@ struct AppSettingsView: View {
                             trainingGroup
                             helpGroup
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 40)
+                        .padding(.horizontal, VelaLayout.margin)
+                        .padding(.top, VelaSpace.s2)
+                        .padding(.bottom, VelaSpace.s10)
                     }
                     .scrollIndicators(.hidden)
                     .onAppear {
                         guard let focus else { return }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            withAnimation(PremiumMotion.ease(0.6)) { proxy.scrollTo(focus, anchor: .top) }
+                            withAnimation(VelaMotion.standard(VelaMotion.slow)) { proxy.scrollTo(focus, anchor: .top) }
                         }
                     }
                 }
@@ -112,53 +112,56 @@ struct AppSettingsView: View {
     }
 
     private var header: some View {
-        ZStack {
+        HStack(alignment: .firstTextBaseline) {
             Text("Einstellungen")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
-            HStack {
-                Spacer()
-                Button("Fertig", action: onClose)
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
-                    .frame(minHeight: 44)
-                    .buttonStyle(.plain)
-            }
+                .font(VelaFont.titleL)
+                .foregroundStyle(VelaColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("Fertig", action: onClose)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
+                .frame(minHeight: VelaLayout.hitTarget)
+                .buttonStyle(.plain)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
+        .padding(.horizontal, VelaLayout.margin)
+        .padding(.top, VelaSpace.s6)
+        .padding(.bottom, VelaSpace.s3)
     }
 
     // MARK: Gruppen
 
+    private var initials: String {
+        let name = userName.trimmed
+        return name.isEmpty ? "Du" : VelaAvatar.initials(from: name)
+    }
+
     private var profileCard: some View {
         Button { editor = .profile } label: {
-            HStack(spacing: 14) {
-                AuroraOrb(size: 52, showsHalo: false)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(userName.trimmed.isEmpty ? "Dein Profil" : userName.trimmed)
-                        .font(AppPalette.font(18, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Text("Profil, Geburtsdatum, Größe")
-                        .font(AppPalette.font(13))
-                        .foregroundStyle(AppPalette.textSecondary)
+            HStack(spacing: VelaSpace.s4) {
+                VelaAvatar(content: .initials(initials), size: 56)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(userName.trimmed.isEmpty ? "Profil" : userName.trimmed)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
+                    Text("Name, Geburtsdatum, Größe – sonst aus Health")
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
+                Spacer(minLength: VelaSpace.s2)
                 chevron
             }
-            .padding(16)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-            .contentShape(Rectangle())
+            .padding(VelaSpace.s4)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaCardButtonStyle())
     }
 
     /// Teil 19: ganz oben – "Pause einlegen", laufende/geplante Pause und der Wochenend-Modus.
     private var pauseGroup: some View {
         group("Pause", footnote: "Ziele, Erinnerungen und Vorschläge machen Pause – gemessen wird weiter.") {
-            row("pause.circle", AppPalette.lilac, "Pause einlegen", nil) { onPause(PauseSheetRequest()) }
+            row("pause.circle", VelaColor.accentRecovery, "Pause einlegen", nil) { onPause(PauseSheetRequest()) }
             if let active = PauseCenter.pauseAt(), let id = active.pauseID, let pause = pauses.pause(id) {
                 divider
                 row(pause.type.icon, pause.type.color, PauseText.bandTitle(active, now: Date()), pause.end.map { "bis \(PauseText.day($0.addingTimeInterval(-1)))" }) {
@@ -188,47 +191,46 @@ struct AppSettingsView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 14) {
-                    iconTile("scope", AppPalette.fillSuccess)
+                HStack(spacing: VelaSpace.s3) {
                     Text("Hauptwert auf Heute")
-                        .font(AppPalette.font(15, .medium))
-                        .foregroundStyle(AppPalette.textPrimary)
-                    Spacer(minLength: 8)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.textPrimary)
+                    Spacer(minLength: VelaSpace.s2)
                     Text(TodayMainMetric(stored: todayMainRaw).title)
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                     chevron
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 52)
+                .padding(.horizontal, VelaSpace.s4)
+                .frame(minHeight: 56)
                 .contentShape(Rectangle())
             }
             divider
-            row("waveform.path.ecg", AppPalette.accentBlue, LayoutPage.body.settingsTitle, layouts.countText(.body)) { onCustomize(.body) }
+            row("waveform.path.ecg", VelaColor.accentRecovery, LayoutPage.body.settingsTitle, layouts.countText(.body)) { onCustomize(.body) }
             divider
             row("hourglass", AppPalette.age, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
             divider
-            row("checklist", AppPalette.accentBlue, plannerLayout.settingsTitle, layouts.countText(plannerLayout)) { onCustomize(plannerLayout) }
+            row("checklist", VelaColor.accentRecovery, plannerLayout.settingsTitle, layouts.countText(plannerLayout)) { onCustomize(plannerLayout) }
         }
     }
 
     private var goalsGroup: some View {
         group("Ziele") {
-            row("scope", AppPalette.fillSuccess, "Training pro Woche", "\(goalsStore.targetWeeklyWorkouts)×") { editor = .workouts }
+            row("scope", VelaColor.accentRecovery, "Training pro Woche", "\(goalsStore.targetWeeklyWorkouts)×") { editor = .workouts }
             divider
-            row("scalemass", AppPalette.fillSuccess, "Zielgewicht", "\(Self.decimal(goalsStore.targetWeightKg)) kg") { editor = .weight }
+            row("scalemass", VelaColor.accentRecovery, "Zielgewicht", "\(Self.decimal(goalsStore.targetWeightKg)) kg") { editor = .weight }
             divider
-            row("figure.walk", AppPalette.accentBlue, "Schritte am Tag", PremiumFormat.num(Double(goalsStore.targetSteps))) { editor = .steps }
+            row("figure.walk", VelaColor.accentRecovery, "Schritte am Tag", PremiumFormat.num(Double(goalsStore.targetSteps))) { editor = .steps }
             divider
-            row("flame", AppPalette.accentCoral, "Kalorien am Tag", "\(Int(nutritionGoals.baseTarget)) kcal") { editor = .calories }
+            row("flame", VelaColor.accentStrain, "Kalorien am Tag", "\(Int(nutritionGoals.baseTarget)) kcal") { editor = .calories }
         }
     }
 
     private var sleepGroup: some View {
         group("Schlaf") {
-            row("alarm", AppPalette.accentBlue, "Weckzeit", wakeMinutes >= 0 ? WeekPlan.timeText(wakeMinutes) : "Auto · \(WeekPlan.timeText(typicalWakeMinutes))") { editor = .wake }
+            row("alarm", VelaColor.accentRecovery, "Weckzeit", wakeMinutes >= 0 ? WeekPlan.timeText(wakeMinutes) : "Auto · \(WeekPlan.timeText(typicalWakeMinutes))") { editor = .wake }
             divider
-            row("moon", AppPalette.lilac, "Grundbedarf", "\(sleepNeedMinutes / 60):\(String(format: "%02d", sleepNeedMinutes % 60)) h") { editor = .sleepNeed }
+            row("moon", VelaColor.accentRecovery, "Grundbedarf", "\(sleepNeedMinutes / 60):\(String(format: "%02d", sleepNeedMinutes % 60)) h") { editor = .sleepNeed }
         }
     }
 
@@ -236,19 +238,20 @@ struct AppSettingsView: View {
         group("Kalender & AyriAI", footnote: "Termintitel aus: AyriAI sieht nur, wann du belegt bist – nicht, was du vorhast. AyriAI nutzt Gemini; antwortet Gemini nicht, springt Claude ein (falls hinterlegt).") {
             row("calendar", AppPalette.age, "Kalender verbinden", calendarStatus) { connectCalendar() }
             divider
-            toggleRow("lock", AppPalette.lilac, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
+            toggleRow("lock", VelaColor.accentRecovery, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
             divider
-            toggleRow("calendar.badge.plus", AppPalette.accentCoral, "Fokuszeiten in den Kalender eintragen", isOn: $focusToCalendar)
+            toggleRow("calendar.badge.plus", VelaColor.accentStrain, "Fokuszeiten in den Kalender eintragen", isOn: $focusToCalendar)
             divider
-            row("sparkle", AppPalette.lilac, "Gemini-Schlüssel", apiKeySettings.hasGeminiKey ? "hinterlegt" : "hinterlegen") { editor = .aiKey }
+            row("sparkle", VelaColor.accentRecovery, "Gemini-Schlüssel", apiKeySettings.hasGeminiKey ? "hinterlegt" : "hinterlegen") { editor = .aiKey }
             divider
-            row("sparkles", AppPalette.accentCoral, "Claude-Schlüssel (Ersatz)", apiKeySettings.hasClaudeKey ? "hinterlegt" : "optional") { editor = .claudeKey }
+            row("sparkles", VelaColor.accentStrain, "Claude-Schlüssel (Ersatz)", apiKeySettings.hasClaudeKey ? "hinterlegt" : "optional") { editor = .claudeKey }
         }
     }
 
     private var dataSourceGroup: some View {
         group("Datenquelle", footnote: "Google Health (Fitbit-/Wear-OS-Uhr) liefert Schlaf, Puls, Vitalwerte und Workouts; konsumierte Kalorien kommen aus Apple Health.") {
-            row("heart.text.square", AppPalette.accentRed, "Google Health", googleHealthAuth.isConnected ? "Verbunden" : "Verbinden") {
+            row("heart.text.square", VelaColor.accentStrain, "Google Health", googleHealthAuth.isConnected ? "● verbunden" : "Verbinden",
+                valueColor: googleHealthAuth.isConnected ? VelaColor.stateHighText : nil) {
                 if googleHealthAuth.isConnected {
                     googleHealthAuth.disconnect()
                 } else {
@@ -260,7 +263,7 @@ struct AppSettingsView: View {
 
     private var notificationsGroup: some View {
         group("Mitteilungen") {
-            toggleRow("bell", AppPalette.accentCoral, "Los-Check", isOn: Binding(
+            toggleRow("bell", VelaColor.accentStrain, "Los-Check", isOn: Binding(
                 get: { planner.routines.remindDeparture },
                 set: { value in
                     planner.routines.remindDeparture = value
@@ -268,12 +271,12 @@ struct AppSettingsView: View {
                 }
             ))
             divider
-            toggleRow("bell", AppPalette.lilac, "Abendroutine", isOn: Binding(
+            toggleRow("bell", VelaColor.accentRecovery, "Abendroutine", isOn: Binding(
                 get: { preferences.windDownReminder },
                 set: { onSetWindDownReminder($0) }
             ))
             divider
-            toggleRow("bell", AppPalette.fillSuccess, "Wochenplanung am Sonntag", isOn: Binding(
+            toggleRow("bell", VelaColor.accentRecovery, "Wochenplanung am Sonntag", isOn: Binding(
                 get: { weekPlanReminder },
                 set: { value in
                     weekPlanReminder = value
@@ -282,7 +285,7 @@ struct AppSettingsView: View {
             ))
             divider
             // Teil 12: Klang- & Haptik-Signatur.
-            toggleRow("speaker.wave.2", AppPalette.accentBlue, "Töne", isOn: Binding(
+            toggleRow("speaker.wave.2", VelaColor.accentRecovery, "Töne", isOn: Binding(
                 get: { soundsOn },
                 set: { value in
                     soundsOn = value
@@ -303,27 +306,27 @@ struct AppSettingsView: View {
     /// Morgen-Tour und Abend-Intro lassen sich abwählen – dann bleibt der Start schlicht.
     private var flowsGroup: some View {
         group("Abläufe", footnote: "Aus: Die App startet direkt. Die Morgen-Tour bleibt über die Zeile auf der Startseite erreichbar.") {
-            toggleRow("sun.max", AppPalette.accentCoral, "Morgen-Tour automatisch", isOn: $autoMorningTour)
+            toggleRow("sun.max", VelaColor.accentStrain, "Morgen-Tour automatisch", isOn: $autoMorningTour)
             divider
-            toggleRow("moon", AppPalette.accentBlue, "Abend-Intro automatisch", isOn: $autoEveningIntro)
+            toggleRow("moon", VelaColor.accentRecovery, "Abend-Intro automatisch", isOn: $autoEveningIntro)
             divider
-            toggleRow("iphone", AppPalette.fillSuccess, "Bildschirm an beim Training", isOn: $keepScreenOn)
+            toggleRow("iphone", VelaColor.accentRecovery, "Bildschirm an beim Training", isOn: $keepScreenOn)
         }
     }
 
     /// Teil 22: "Tag abschließen" – die Dankbarkeitsfrage ist optional.
     private var dayCloseGroup: some View {
         group("Tag abschließen", footnote: "An: Nach „Was lief gut?“ fragt der Abschluss zusätzlich nach Dankbarkeit (dann 6 Schritte).") {
-            toggleRow("heart", AppPalette.lilac, "„Wofür bist du dankbar?“", isOn: $closeGrateful)
+            toggleRow("heart", VelaColor.accentRecovery, "„Wofür bist du dankbar?“", isOn: $closeGrateful)
         }
     }
 
     /// Teil 18: Trainingserkennung.
     private var trainingGroup: some View {
         group("Training", footnote: "Ziele mit Datum: AyriAI plant jede Woche darauf hin. Die Trainingserkennung fragt nach, wenn es nach Training aussieht.") {
-            row("flag", AppPalette.accentCoral, "Ziele", goalsSummary) { editor = .goals }
+            row("flag", VelaColor.accentStrain, "Ziele", goalsSummary) { editor = .goals }
             divider
-            row("scope", AppPalette.fillSuccess, "Trainingserkennung", detectionStore.settings.enabled ? "An" : "Aus") { editor = .detection }
+            row("scope", VelaColor.accentRecovery, "Trainingserkennung", detectionStore.settings.enabled ? "An" : "Aus") { editor = .detection }
         }
     }
 
@@ -339,103 +342,96 @@ struct AppSettingsView: View {
     private var helpGroup: some View {
         group("Hilfe", footnote: "Die App-Tour zeigt dir in einer Minute die wichtigsten Bereiche.") {
             Button(action: onStartTour) {
-                HStack(spacing: 14) {
-                    iconTile("sparkle", AppPalette.fillSuccess)
+                HStack(spacing: VelaSpace.s3) {
                     Text("App-Tour ansehen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(VelaFont.bodyL)
+                        .foregroundStyle(VelaColor.stateHighText)
                     Spacer()
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 52)
+                .padding(.horizontal, VelaSpace.s4)
+                .frame(minHeight: 56)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             divider
-            row("questionmark.circle", AppPalette.textSecondary, "Tipps & Erklärungen", nil) { editor = .tips }
+            row("questionmark.circle", VelaColor.textSecondary, "Tipps & Erklärungen", nil) { editor = .tips }
             divider
-            row("info.circle", AppPalette.textSecondary, "Über Vela Health", AppSettings.appVersion) { editor = .about }
+            row("info.circle", VelaColor.textSecondary, "Über Vela Health", AppSettings.appVersion) { editor = .about }
         }
     }
 
     // MARK: Bausteine
 
     private func group<Content: View>(_ title: String, footnote: String? = nil, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased())
-                .font(AppPalette.font(10.5, .heavy))
-                .tracking(1.4)
-                .foregroundStyle(AppPalette.textMuted)
-                .padding(.leading, 6)
+        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+            Text(title)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textSecondary)
+                .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 content()
             }
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+            .velaSurface()
             if let footnote {
                 Text(footnote)
-                    .font(AppPalette.font(12))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 6)
             }
         }
     }
 
     private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1).padding(.leading, 58)
+        VelaListDivider()
     }
 
     private var chevron: some View {
-        Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(AppPalette.textMuted)
+        VelaIcon(name: .chevronRight, size: 16)
+            .foregroundStyle(VelaColor.textTertiary)
     }
 
-    private func iconTile(_ icon: String, _ color: Color) -> some View {
-        Image(systemName: icon)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: 30, height: 30)
-            .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-    }
-
-    private func row(_ icon: String, _ color: Color, _ title: String, _ value: String?, action: @escaping () -> Void) -> some View {
+    /// Zeile „Titel · Wert ›“ (Vela: ohne Symbol-Kachel; `icon`/`color` bleiben für spätere Varianten ungenutzt).
+    private func row(_ icon: String, _ color: Color, _ title: String, _ value: String?, valueColor: Color? = nil,
+                     action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                iconTile(icon, color)
+            HStack(spacing: VelaSpace.s3) {
                 Text(title)
-                    .font(AppPalette.font(15, .medium))
-                    .foregroundStyle(AppPalette.textPrimary)
-                Spacer(minLength: 8)
+                    .font(VelaFont.bodyL)
+                    .foregroundStyle(VelaColor.textPrimary)
+                    .lineLimit(2)
+                Spacer(minLength: VelaSpace.s2)
                 if let value {
                     Text(value)
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(valueColor ?? VelaColor.textSecondary)
                         .monospacedDigit()
                         .lineLimit(1)
                 }
                 chevron
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 52)
+            .padding(.horizontal, VelaSpace.s4)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VelaRowButtonStyle())
     }
 
     private func toggleRow(_ icon: String, _ color: Color, _ title: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 14) {
-            iconTile(icon, color)
-            Toggle(isOn: isOn) {
-                Text(title)
-                    .font(AppPalette.font(15, .medium))
-                    .foregroundStyle(AppPalette.textPrimary)
-            }
-            .tint(AppPalette.fillSuccess)
+        HStack(spacing: VelaSpace.s3) {
+            Text(title)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: VelaSpace.s2)
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(VelaToggleStyle())
+                .fixedSize()
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 52)
+        .padding(.horizontal, VelaSpace.s4)
+        .frame(minHeight: 56)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
     }
 
     private var calendarStatus: String {
@@ -496,16 +492,16 @@ struct AppSettingsView: View {
             // Teil 16: Das Kalorienziel wird aus Ziel, Tempo und Verbrauch berechnet (Ernährung → Ziele).
             VStack(spacing: 14) {
                 Text("Kalorien am Tag")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .padding(.top, 24)
                 Text("\(Int(nutritionGoals.baseTarget)) kcal")
-                    .font(AppPalette.font(34, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
                 Text("Dein Ziel berechnet sich aus Grundumsatz, Alltag, Training und deinem Tempo. Ändern kannst du es unter Ernährung → Ziele.")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 28)
@@ -567,41 +563,41 @@ private struct SettingsStepperEditor: View {
     var body: some View {
         VStack(spacing: 18) {
             Text(title)
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
                 .padding(.top, 24)
             HStack(spacing: 22) {
                 stepButton("minus") { onStep(-1) }
                 Text(value)
-                    .font(AppPalette.font(34, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleL)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .frame(minWidth: 140)
                 stepButton("plus") { onStep(1) }
             }
             Text(caption)
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 28)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgRaised.ignoresSafeArea())
         .animation(.snappy, value: value)
     }
 
     private func stepButton(_ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(.title3)
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(width: 52, height: 52)
-                .background(Color.white.opacity(0.08), in: Circle())
+                .background(VelaColor.bgOverlay, in: Circle())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 }
 
@@ -638,21 +634,21 @@ private struct SettingsWakeEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Weckzeit")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
             Toggle(isOn: automatic) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Automatisch")
-                        .font(AppPalette.font(15, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text("Typische Aufwachzeit der letzten Nächte: \(WeekPlan.timeText(typicalWakeMinutes))")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             }
-            .tint(AppPalette.fillSuccess)
+            .toggleStyle(VelaToggleStyle())
             if wakeMinutes >= 0 {
                 DatePicker("Weckzeit", selection: time, displayedComponents: .hourAndMinute)
                     .datePickerStyle(.wheel)
@@ -661,12 +657,12 @@ private struct SettingsWakeEditor: View {
                     .frame(maxWidth: .infinity)
             }
             Text("Wirkt auf Bettzeit, Abend-Intro und Abendroutine.")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgRaised.ignoresSafeArea())
     }
 }
 
@@ -687,15 +683,15 @@ private struct SettingsProfileEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Profil")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 24)
 
                 field("Name") {
                     TextField("Dein Vorname (für Begrüßungen)", text: $userName)
-                        .font(AppPalette.font(15))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                 }
@@ -707,8 +703,8 @@ private struct SettingsProfileEditor: View {
                 field("Größe") {
                     Stepper(value: Binding(get: { heightCm > 0 ? heightCm : 175 }, set: { heightCm = $0 }), in: 120...220, step: 1) {
                         Text(heightCm > 0 ? "\(Int(heightCm)) cm" : "aus Apple Health")
-                            .font(AppPalette.font(15, .semibold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .monospacedDigit()
                     }
                 }
@@ -716,7 +712,7 @@ private struct SettingsProfileEditor: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgRaised.ignoresSafeArea())
     }
 
     private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -726,7 +722,8 @@ private struct SettingsProfileEditor: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(VelaColor.bgBase, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         }
     }
 }
@@ -771,44 +768,46 @@ private struct SettingsAIKeyEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(provider.title)
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
             Text(provider.explanation)
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if !stored.isEmpty {
                 HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 12, weight: .bold))
-                    Text("Hinterlegt · endet auf \(String(stored.suffix(4)))").font(AppPalette.font(12.5, .bold))
+                    Image(systemName: "checkmark.circle.fill").font(.footnote)
+                    Text("Hinterlegt · endet auf \(String(stored.suffix(4)))").font(VelaFont.label)
                 }
-                .foregroundStyle(AppPalette.fillSuccess)
+                .foregroundStyle(VelaColor.accentRecovery)
             }
             SecureField(stored.isEmpty ? provider.placeholder : "Neuer Schlüssel", text: $draft)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .padding(.horizontal, 14)
                 .frame(height: 48)
-                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(VelaColor.bgBase, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
             if provider == .claude {
                 TextField("Workspace-ID (optional, wrkspc_…)", text: $workspace)
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding(.horizontal, 14)
                     .frame(height: 48)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(VelaColor.bgBase, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
                 Text("Nur nötig, wenn der Schlüssel keinem Workspace zugeordnet ist (Console → Settings → Workspaces).")
-                    .font(AppPalette.font(12))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            WeekPlanPrimaryButton(title: trimmedDraft.isEmpty ? "Speichern" : (stored.isEmpty ? "Schlüssel speichern" : "Schlüssel ersetzen"), icon: "checkmark") {
+            WeekPlanPrimaryButton(title: trimmedDraft.isEmpty ? "Speichern" : (stored.isEmpty ? "Schlüssel speichern" : "Schlüssel ersetzen")) {
                 if !trimmedDraft.isEmpty { save(trimmedDraft) }
                 if provider == .claude { settings.claudeWorkspaceID = trimmedWorkspace }
                 dismiss()
@@ -821,8 +820,8 @@ private struct SettingsAIKeyEditor: View {
                     dismiss()
                 } label: {
                     Text("Schlüssel entfernen")
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.accentRed)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.accentStrain)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -832,7 +831,7 @@ private struct SettingsAIKeyEditor: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgRaised.ignoresSafeArea())
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -863,19 +862,19 @@ private struct SettingsTipsView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(topic.title)
-                            .font(AppPalette.font(15, .semibold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text(topic.summary)
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .lineLimit(2)
                     }
                     .padding(.vertical, 4)
                 }
-                .listRowBackground(Color.white.opacity(0.04))
+                .listRowBackground(VelaColor.bgSurface)
             }
             .scrollContentBackground(.hidden)
-            .background(AppPalette.surface.ignoresSafeArea())
+            .background(VelaColor.bgRaised.ignoresSafeArea())
             .navigationTitle("Tipps & Erklärungen")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -885,30 +884,29 @@ private struct SettingsTipsView: View {
 private struct SettingsAboutView: View {
     var body: some View {
         VStack(spacing: 14) {
-            AuroraOrb(size: 72)
+            VelaAvatar(content: .ayri, size: 72)
                 .padding(.top, 32)
             Text("Vela Health")
-                .font(AppPalette.headline(22, .bold))
-                .pulseHeadline(22)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             Text("Version \(AppSettings.appVersion)")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .monospacedDigit()
             Text("Erholung, Schlaf, Belastung und dein Tag – mit AyriAI als Coach. Gesundheitsdaten bleiben auf deinem Gerät; an AyriAI gehen nur kompakte Zusammenfassungen.")
-                .font(AppPalette.font(13.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 28)
             // Teil 16: Quelle der Markenprodukte (Lizenz verlangt Namensnennung).
             VStack(spacing: 4) {
                 Text("Datenquellen")
-                    .font(AppPalette.font(12, .bold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                 Text("Markenprodukte und Barcodes: Open Food Facts (openfoodfacts.org), Daten unter der Open Database License (ODbL).")
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -917,6 +915,6 @@ private struct SettingsAboutView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgRaised.ignoresSafeArea())
     }
 }

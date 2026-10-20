@@ -105,8 +105,8 @@ struct PauseSheet: View {
     private var header: some View {
         ZStack {
             Text("Pause")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
             HStack {
                 NutritionHeaderButton(icon: "xmark", label: "Schließen", action: onClose)
                 Spacer()
@@ -117,12 +117,11 @@ struct PauseSheet: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(isEditing ? "\(request.editing?.title ?? type.title) bearbeiten" : (type == .weekend ? "Wochenend-Modus" : "Pause einlegen"))
-                .font(AppPalette.headline(24, .bold))
-                .pulseHeadline(24)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(introText)
-                .font(AppPalette.font(15))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 6)
@@ -142,7 +141,7 @@ struct PauseSheet: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(PauseType.allCases) { item in
                 Button { select(item) } label: { tile(item) }
-                    .buttonStyle(PlayfulPressStyle(scale: 0.97))
+                    .buttonStyle(VelaPlainPressStyle())
                     .accessibilityAddTraits(item == type ? .isSelected : [])
             }
         }
@@ -150,20 +149,20 @@ struct PauseSheet: View {
 
     private func tile(_ item: PauseType) -> some View {
         let selected = item == type
-        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         return VStack(alignment: .leading, spacing: 2) {
             Image(systemName: item.icon)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.body)
                 .foregroundStyle(item.color)
                 .frame(width: 40, height: 40)
-                .background(item.color.opacity(0.16), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(item.color.opacity(0.16), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 .padding(.bottom, 12)
             Text(item.title)
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(item == .weekend && weekend.enabled ? "aktiv · \(weekend.summary)" : item.subtitle)
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -189,42 +188,42 @@ struct PauseSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Zeitraum")
-                    .font(AppPalette.font(19, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 if !openEnded {
                     Text("\(dayCount) Tag\(dayCount == 1 ? "" : "e")")
-                        .font(AppPalette.font(15, .bold))
+                        .font(VelaFont.bodyM)
                         .foregroundStyle(type.color)
                         .monospacedDigit()
                 }
             }
             if type == .custom {
                 TextField("Name (optional)", text: $name)
-                    .font(AppPalette.font(16, .semibold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .padding(.horizontal, 14)
                     .frame(height: 46)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             }
             dayStrip
             HStack {
                 Text(PauseText.day(startLocked ? (request.editing?.start ?? startDay) : startDay))
                 Spacer()
-                Text("bis").foregroundStyle(AppPalette.textMuted)
+                Text("bis").foregroundStyle(VelaColor.textTertiary)
                 Spacer()
                 Text(openEnded ? "offen" : PauseText.day(endDay))
             }
-            .font(AppPalette.font(15, .medium))
-            .foregroundStyle(AppPalette.textPrimary)
+            .font(VelaFont.bodyM)
+            .foregroundStyle(VelaColor.textPrimary)
             Text(stripHint)
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
             if type == .custom {
                 Toggle(isOn: $openEnded.animation(.premium(0.25))) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Offen lassen").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
-                        Text("läuft, bis du sie beendest").font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary)
+                        Text("Offen lassen").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
+                        Text("läuft, bis du sie beendest").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
                     }
                 }
                 .tint(type.color)
@@ -232,11 +231,11 @@ struct PauseSheet: View {
             if let hint = request.calendarHint {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "calendar")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline)
                         .foregroundStyle(type.color)
                     Text("Im Kalender gefunden: „\(hint)“ · übernommen")
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -284,12 +283,12 @@ struct PauseSheet: View {
         return Button { tap(day) } label: {
             VStack(spacing: 6) {
                 Text(WeekPlan.weekdayShort(day))
-                    .font(AppPalette.font(11.5, .bold))
-                    .foregroundStyle(inRange ? type.color.opacity(0.9) : AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(inRange ? type.color.opacity(0.9) : VelaColor.textTertiary)
                 Text("\(calendar.component(.day, from: day))")
-                    .font(AppPalette.font(15.5, .bold))
+                    .font(VelaFont.bodyM)
                     .monospacedDigit()
-                    .foregroundStyle(isStart || isEnd ? AppPalette.bgApp : (inRange ? AppPalette.textPrimary : AppPalette.textSecondary))
+                    .foregroundStyle(isStart || isEnd ? VelaColor.bgBase : (inRange ? VelaColor.textPrimary : VelaColor.textSecondary))
                     .frame(width: 32, height: 32)
                     .background(isStart || isEnd ? type.color : .clear, in: Circle())
             }
@@ -333,11 +332,11 @@ struct PauseSheet: View {
     private var sickNote: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "heart.text.square")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.title3)
                 .foregroundStyle(type.color)
             Text("Startet sofort und läuft, bis du „Wieder fit“ tippst. Gemessen wird weiter – Ziele und Training ruhen.")
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .nutritionCard(padding: 18, tint: type.color)
@@ -348,20 +347,20 @@ struct PauseSheet: View {
     private var weekendSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Wann")
-                .font(AppPalette.font(19, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             HStack(spacing: 6) {
                 ForEach(Self.weekdayOrder, id: \.self) { weekday in
                     let on = weekend.days.contains(weekday)
                     Button { toggleDay(weekday) } label: {
                         Text(WeekendSchedule.dayNames[weekday - 1])
-                            .font(AppPalette.font(15, .bold))
-                            .foregroundStyle(on ? AppPalette.bgApp : AppPalette.textSecondary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(on ? VelaColor.bgBase : VelaColor.textSecondary)
                             .frame(maxWidth: .infinity)
                             .frame(height: 46)
-                            .background(on ? type.color : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                            .background(on ? type.color : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     }
-                    .buttonStyle(PlayfulPressStyle(scale: 0.94))
+                    .buttonStyle(VelaPlainPressStyle())
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -371,19 +370,19 @@ struct PauseSheet: View {
             }
             HStack(spacing: 10) {
                 Image(systemName: "moon")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.subheadline)
                     .foregroundStyle(type.color)
                 Text("Weckzeit am Wochenende")
-                    .font(AppPalette.font(14.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Spacer(minLength: 4)
                 DatePicker("Weckzeit", selection: dateBinding($weekend.wakeMinutes), displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .tint(type.color)
             }
             Text("Bettzeit, Planer-Phasen und Abend-Intro rechnen damit.")
-                .font(AppPalette.font(12.5))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textTertiary)
         }
         .nutritionCard(padding: 18)
     }
@@ -393,8 +392,8 @@ struct PauseSheet: View {
             PremiumLabel(text: label)
             HStack(spacing: 6) {
                 Text(day)
-                    .font(AppPalette.font(18, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 DatePicker(label, selection: dateBinding(minutes), displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .tint(type.color)
@@ -402,8 +401,8 @@ struct PauseSheet: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func dateBinding(_ minutes: Binding<Int>) -> Binding<Date> {
@@ -436,8 +435,8 @@ struct PauseSheet: View {
                 PremiumLabel(text: type == .weekend ? "Was ändert sich" : "Was pausiert")
                 Spacer()
                 Text(effectsNote)
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
             .padding(.horizontal, 4)
             VStack(spacing: 0) {
@@ -449,8 +448,8 @@ struct PauseSheet: View {
                     effectToggle(row)
                 }
             }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
         }
     }
 
@@ -462,17 +461,17 @@ struct PauseSheet: View {
     private func effectToggle(_ row: PauseEffectRow) -> some View {
         HStack(spacing: 14) {
             Image(systemName: row.icon)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.body)
                 .foregroundStyle(row.color)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title(for: type))
-                    .font(AppPalette.font(16, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(row.detail(for: type, isOn: effects[keyPath: row.keyPath], wakeMinutes: weekend.wakeMinutes))
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -498,23 +497,23 @@ struct PauseSheet: View {
             Button(action: save) {
                 HStack(spacing: 10) {
                     Image(systemName: isEditing || type == .weekend ? "checkmark" : type.icon)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.body)
                     Text(primaryTitle)
-                        .font(AppPalette.font(17, .bold))
+                        .font(VelaFont.titleS)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
-                .background(type.color, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                .background(type.color, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
 
             if let footnote {
                 Text(footnote)
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
@@ -522,8 +521,8 @@ struct PauseSheet: View {
             if isEditing || (type == .weekend && store.weekend.enabled) {
                 Button { confirmingEnd = true } label: {
                     Text(secondaryTitle)
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(type == .sick ? type.color : AppPalette.accentRed)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(type == .sick ? type.color : VelaColor.accentStrain)
                         .frame(maxWidth: .infinity)
                         .frame(height: 48)
                 }
@@ -671,14 +670,14 @@ enum PauseEffectRow: Hashable {
 
     var color: Color {
         switch self {
-        case .trainingGoal: return AppPalette.fillSuccess
-        case .calorieGoal: return AppPalette.accentCoral
-        case .adaptiveTdee: return AppPalette.gold
-        case .reminders: return AppPalette.accentBlue
+        case .trainingGoal: return VelaColor.accentRecovery
+        case .calorieGoal: return VelaColor.accentStrain
+        case .adaptiveTdee: return VelaColor.stateLowText
+        case .reminders: return VelaColor.accentRecovery
         case .sleepTimes: return AppPalette.age
-        case .detection: return AppPalette.lilac
+        case .detection: return VelaColor.accentRecovery
         case .tour: return AppPalette.age
-        case .trends: return AppPalette.textSecondary
+        case .trends: return VelaColor.textSecondary
         }
     }
 

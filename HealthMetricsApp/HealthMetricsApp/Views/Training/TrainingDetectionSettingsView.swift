@@ -13,7 +13,7 @@ struct TrainingDetectionSettingsView: View {
     @State private var managingRejected = false
     @State private var motionDenied = false
 
-    private static let green = AppPalette.fillSuccess
+    private static let green = VelaColor.accentRecovery
 
     private var settings: Binding<DetectionSettings> {
         Binding(get: { store.settings }, set: { store.settings = $0 })
@@ -21,7 +21,7 @@ struct TrainingDetectionSettingsView: View {
 
     var body: some View {
         ZStack {
-            ScreenGlow(colors: (Self.green.opacity(0.12), AppPalette.accentBlue.opacity(0.05)))
+            ScreenGlow(colors: (Self.green.opacity(0.12), VelaColor.accentRecovery.opacity(0.05)))
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header
@@ -32,40 +32,40 @@ struct TrainingDetectionSettingsView: View {
                         Text(store.settings.autoStart
                              ? "„Automatisch starten“ zeichnet bei hoher Sicherheit sofort auf und zeigt eine Mitteilung mit „Verwerfen“."
                              : "„Nur fragen“: Die App fragt nach bzw. zeigt eine Karte – gespeichert wird nur mit deiner Zustimmung.")
-                            .font(AppPalette.font(13))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                         section("Was erkennen")
                         group {
-                            toggle("figure.run", AppPalette.accentCoral, "Laufen", "ab 5 Min. Laufbewegung", \.detectRun)
+                            toggle("figure.run", VelaColor.accentStrain, "Laufen", "ab 5 Min. Laufbewegung", \.detectRun)
                             divider
-                            toggle("bicycle", AppPalette.accentCoral, "Radfahren", "ab 10 Min. · Pendelstrecken ausgenommen", \.detectBike)
+                            toggle("bicycle", VelaColor.accentStrain, "Radfahren", "ab 10 Min. · Pendelstrecken ausgenommen", \.detectBike)
                             divider
-                            toggle("figure.walk", AppPalette.accentCoral, "Zügiges Gehen", "ab 20 Min. und Puls über Zone 1", \.detectWalk)
+                            toggle("figure.walk", VelaColor.accentStrain, "Zügiges Gehen", "ab 20 Min. und Puls über Zone 1", \.detectWalk)
                             divider
                             toggle("dumbbell.fill", Self.green, "Krafttraining", "im Studio + Puls-Muster aus Sätzen", \.detectStrength)
                         }
                         section("Signale")
                         group {
-                            toggle("waveform.path.ecg", AppPalette.accentCoral, "Bewegung", "Bewegungssensor des iPhones", \.useMotion)
+                            toggle("waveform.path.ecg", VelaColor.accentStrain, "Bewegung", "Bewegungssensor des iPhones", \.useMotion)
                             divider
-                            toggle("heart", AppPalette.accentRed, "Puls", "erhöht über mehrere Minuten", \.useHeartRate)
+                            toggle("heart", VelaColor.accentStrain, "Puls", "erhöht über mehrere Minuten", \.useHeartRate)
                             divider
-                            toggle("mappin.and.ellipse", AppPalette.accentBlue, "Orte", "Ankunft an deinen Trainingsorten", \.usePlaces)
+                            toggle("mappin.and.ellipse", VelaColor.accentRecovery, "Orte", "Ankunft an deinen Trainingsorten", \.usePlaces)
                             divider
                             toggle("calendar", AppPalette.age, "Wochenplan", "geplante Einheiten erhöhen die Sicherheit", \.usePlan)
                         }
                         if motionDenied {
                             Text("Bewegung & Fitness ist für Vela Health aus. Ohne diese Erlaubnis erkennt die App nur über Puls, Orte und Wochenplan – einschalten unter Einstellungen → Datenschutz → Bewegung & Fitness.")
-                                .font(AppPalette.font(12.5))
+                                .font(VelaFont.labelRegular)
                                 .foregroundStyle(NutritionPalette.estimate)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         placesSection
                         exceptionsSection
                         Text("Alles bleibt auf deinem Gerät. Orte und Muster gehen nicht an AyriAI. Ohne geöffnete App kommen erkannte Einheiten als Karte beim nächsten Öffnen.")
-                            .font(AppPalette.font(12.5))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 6)
                     }
@@ -101,8 +101,8 @@ struct TrainingDetectionSettingsView: View {
     private var header: some View {
         ZStack {
             Text("Trainingserkennung")
-                .font(AppPalette.font(19, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             HStack {
                 NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
                 Spacer()
@@ -113,17 +113,17 @@ struct TrainingDetectionSettingsView: View {
     private var mainSwitch: some View {
         HStack(spacing: 14) {
             Image(systemName: "scope")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.title3)
                 .foregroundStyle(Self.green)
                 .frame(width: 48, height: 48)
-                .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text("Automatisch erkennen")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text("Fragt nach, wenn es nach Training aussieht – und findet vergessene Einheiten.")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -145,8 +145,8 @@ struct TrainingDetectionSettingsView: View {
                     Feedback.play(.select)
                 } label: {
                     Text(auto ? "Automatisch starten" : "Nur fragen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(store.settings.autoStart == auto ? AppPalette.textPrimary : AppPalette.textSecondary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(store.settings.autoStart == auto ? VelaColor.textPrimary : VelaColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
@@ -173,7 +173,7 @@ struct TrainingDetectionSettingsView: View {
                         editingPlace = TrainingPlace(name: "", latitude: 0, longitude: 0)
                     } label: {
                         Label("Ort", systemImage: "plus")
-                            .font(AppPalette.font(15, .bold))
+                            .font(VelaFont.bodyM)
                             .foregroundStyle(Self.green)
                             .frame(minHeight: 44)
                     }
@@ -183,8 +183,8 @@ struct TrainingDetectionSettingsView: View {
             .padding(.top, 8)
             if store.places.isEmpty {
                 Text("Lege dein Studio oder deine Laufstrecke an – Ankunft dort macht die Erkennung sicherer.")
-                    .font(AppPalette.font(13.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .nutritionCard(padding: 16)
             } else {
@@ -194,17 +194,17 @@ struct TrainingDetectionSettingsView: View {
                         Button { editingPlace = place } label: {
                             HStack(spacing: 14) {
                                 Image(systemName: "mappin.and.ellipse")
-                                    .font(.system(size: 16, weight: .semibold))
-                                    .foregroundStyle(place.kind == .studio ? Self.green : AppPalette.accentBlue)
+                                    .font(.body)
+                                    .foregroundStyle(place.kind == .studio ? Self.green : VelaColor.accentRecovery)
                                     .frame(width: 26)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(place.name).font(AppPalette.font(16, .bold)).foregroundStyle(AppPalette.textPrimary)
+                                    Text(place.name).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                                     Text("\(place.kind.title) · Radius \(Int(place.radius)) m" + (place.hits > 0 ? " · \(place.hits)× erkannt" : ""))
-                                        .font(AppPalette.font(13))
-                                        .foregroundStyle(AppPalette.textSecondary)
+                                        .font(VelaFont.labelRegular)
+                                        .foregroundStyle(VelaColor.textSecondary)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(AppPalette.textMuted)
+                                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(VelaColor.textTertiary)
                             }
                             .padding(.horizontal, 16)
                             .frame(minHeight: 62)
@@ -224,14 +224,14 @@ struct TrainingDetectionSettingsView: View {
     private var alwaysHint: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Damit die App dich auch bei geschlossener App fragen kann, wenn du ankommst, braucht sie den Standort „Immer“. Überwacht werden nur diese Orte.")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 if live.authorization == .notDetermined || live.authorization == .authorizedWhenInUse {
                     Button("Erlauben") { live.requestAlwaysIfNeeded() }
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.bgBase)
                         .padding(.horizontal, 16)
                         .frame(height: 40)
                         .background(Self.green, in: Capsule())
@@ -239,12 +239,12 @@ struct TrainingDetectionSettingsView: View {
                 Button("Einstellungen öffnen") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
-                .font(AppPalette.font(14.5, .bold))
+                .font(VelaFont.bodyM)
                 .foregroundStyle(Self.green)
                 .frame(height: 40)
             }
         }
-        .nutritionCard(padding: 16, tint: AppPalette.accentBlue)
+        .nutritionCard(padding: 16, tint: VelaColor.accentRecovery)
     }
 
     // MARK: Ausnahmen
@@ -256,22 +256,22 @@ struct TrainingDetectionSettingsView: View {
                 ForEach(store.commutes) { commute in
                     HStack(spacing: 14) {
                         Image(systemName: "bicycle")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(.body)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .frame(width: 26)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Arbeitsweg mit dem Rad").font(AppPalette.font(16, .bold)).foregroundStyle(AppPalette.textPrimary)
+                            Text("Arbeitsweg mit dem Rad").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                             Text("\(commute.weekdayText) \(commute.timeText) · gelernt")
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                         Spacer()
                         Button {
                             withAnimation(.premium(0.3)) { store.deletePattern(commute.id) }
                         } label: {
                             Image(systemName: "trash")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(AppPalette.textMuted)
+                                .font(.subheadline)
+                                .foregroundStyle(VelaColor.textTertiary)
                                 .frame(width: 44, height: 44)
                         }
                         .buttonStyle(.plain)
@@ -284,18 +284,18 @@ struct TrainingDetectionSettingsView: View {
                 Button { managingRejected = true } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(.body)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .frame(width: 26)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Als „Kein Training“ markiert").font(AppPalette.font(16, .bold)).foregroundStyle(AppPalette.textPrimary)
+                            Text("Als „Kein Training“ markiert").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                             Text("\(store.rejectedPatterns.count) Muster · werden nicht mehr vorgeschlagen")
-                                .font(AppPalette.font(13))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                         }
                         Spacer()
-                        Text("Verwalten").font(AppPalette.font(14, .bold)).foregroundStyle(AppPalette.textSecondary)
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(AppPalette.textMuted)
+                        Text("Verwalten").font(VelaFont.label).foregroundStyle(VelaColor.textSecondary)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(VelaColor.textTertiary)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 62)
@@ -314,8 +314,8 @@ struct TrainingDetectionSettingsView: View {
 
     private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) { content() }
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
+            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.075), lineWidth: 1))
     }
 
     private var divider: some View {
@@ -325,14 +325,14 @@ struct TrainingDetectionSettingsView: View {
     private func toggle(_ icon: String, _ color: Color, _ title: String, _ detail: String, _ key: WritableKeyPath<DetectionSettings, Bool>) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.body)
                 .foregroundStyle(color)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(AppPalette.font(16, .bold)).foregroundStyle(AppPalette.textPrimary)
+                Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                 Text(detail)
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -383,26 +383,26 @@ struct PlaceEditView: View {
     @State private var loaded = false
     @State private var note: String?
 
-    private static let green = AppPalette.fillSuccess
+    private static let green = VelaColor.accentRecovery
 
     private var canSave: Bool { !name.trimmed.isEmpty && coordinate != nil }
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            VelaColor.bgBase.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Button("Abbrechen", action: onCancel)
-                            .font(AppPalette.font(16, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textSecondary)
                         Spacer()
                         Text(isNew ? "Neuer Ort" : "Ort bearbeiten")
-                            .font(AppPalette.font(17, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleS)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Spacer()
                         Button("Sichern", action: save)
-                            .font(AppPalette.font(16, .heavy))
+                            .font(VelaFont.bodyM)
                             .foregroundStyle(Self.green)
                             .disabled(!canSave)
                             .opacity(canSave ? 1 : 0.45)
@@ -410,19 +410,19 @@ struct PlaceEditView: View {
                     .frame(minHeight: 44)
                     .padding(.top, 12)
 
-                    TextField("", text: $name, prompt: Text("Name, z. B. Mein Studio").foregroundColor(AppPalette.textMuted))
-                        .font(AppPalette.font(18, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                    TextField("", text: $name, prompt: Text("Name, z. B. Mein Studio").foregroundColor(VelaColor.textTertiary))
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .padding(.horizontal, 14)
                         .frame(height: 52)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     HStack(spacing: 6) {
                         ForEach(TrainingPlace.Kind.allCases, id: \.self) { option in
                             Button { kind = option } label: {
                                 Text(option.title)
-                                    .font(AppPalette.font(14, .bold))
-                                    .foregroundStyle(kind == option ? AppPalette.bgApp : AppPalette.textPrimary)
+                                    .font(VelaFont.label)
+                                    .foregroundStyle(kind == option ? VelaColor.bgBase : VelaColor.textPrimary)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 40)
                                     .background(kind == option ? Self.green : Color.white.opacity(0.06), in: Capsule())
@@ -441,49 +441,49 @@ struct PlaceEditView: View {
                         }
                         .id("\(coordinate.latitude),\(coordinate.longitude),\(Int(radius))")
                         .frame(height: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                         .allowsHitTesting(false)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("Radius").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
+                            Text("Radius").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                             Spacer()
-                            Text("\(Int(radius)) m").font(AppPalette.font(15, .heavy)).foregroundStyle(Self.green).monospacedDigit()
+                            Text("\(Int(radius)) m").font(VelaFont.bodyM).foregroundStyle(Self.green).monospacedDigit()
                         }
                         Slider(value: $radius, in: 50...300, step: 10).tint(Self.green)
                     }
                     .padding(14)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     Button(action: useCurrentLocation) {
                         HStack(spacing: 10) {
                             if locating { ProgressView().tint(Self.green) } else { Image(systemName: "location.fill") }
-                            Text("Aktuellen Standort verwenden").font(AppPalette.font(15.5, .bold))
+                            Text("Aktuellen Standort verwenden").font(VelaFont.bodyM)
                             Spacer()
                         }
                         .foregroundStyle(Self.green)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 50)
-                        .background(Self.green.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(Self.green.opacity(0.08), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     }
-                    .buttonStyle(PlayfulPressStyle(scale: 0.98))
+                    .buttonStyle(VelaPlainPressStyle())
                     if let note {
-                        Text(note).font(AppPalette.font(12.5)).foregroundStyle(NutritionPalette.estimate)
+                        Text(note).font(VelaFont.labelRegular).foregroundStyle(NutritionPalette.estimate)
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 10) {
-                            Image(systemName: "magnifyingglass").foregroundStyle(AppPalette.textSecondary)
-                            TextField("", text: $query, prompt: Text("Oder Adresse/Studio suchen").foregroundColor(AppPalette.textMuted))
-                                .font(AppPalette.font(15.5))
-                                .foregroundStyle(AppPalette.textPrimary)
+                            Image(systemName: "magnifyingglass").foregroundStyle(VelaColor.textSecondary)
+                            TextField("", text: $query, prompt: Text("Oder Adresse/Studio suchen").foregroundColor(VelaColor.textTertiary))
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .submitLabel(.search)
                                 .onSubmit { Task { await search() } }
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 48)
-                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                         ForEach(Array(results.enumerated()), id: \.offset) { _, item in
                             Button {
                                 coordinate = item.placemark.coordinate
@@ -492,8 +492,8 @@ struct PlaceEditView: View {
                                 query = ""
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.name ?? "Ort").font(AppPalette.font(15, .bold)).foregroundStyle(AppPalette.textPrimary)
-                                    Text(item.placemark.title ?? "").font(AppPalette.font(12.5)).foregroundStyle(AppPalette.textSecondary).lineLimit(1)
+                                    Text(item.name ?? "Ort").font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
+                                    Text(item.placemark.title ?? "").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.vertical, 8)
@@ -506,8 +506,8 @@ struct PlaceEditView: View {
                     if !isNew {
                         Button(role: .destructive, action: onDelete) {
                             Text("Ort entfernen")
-                                .font(AppPalette.font(15.5, .bold))
-                                .foregroundStyle(AppPalette.accentRed)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.accentStrain)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
                     }
@@ -568,23 +568,23 @@ struct RejectedPatternsView: View {
 
     var body: some View {
         ZStack {
-            AppPalette.bgApp.ignoresSafeArea()
+            VelaColor.bgBase.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Text("„Kein Training“-Muster")
-                        .font(AppPalette.font(18, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Spacer()
                     Button("Fertig", action: onClose)
-                        .font(AppPalette.font(16, .heavy))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.accentRecovery)
                 }
                 .frame(minHeight: 44)
                 .padding(.top, 12)
                 if store.rejectedPatterns.isEmpty {
                     Text("Noch keine. Wenn du bei einer erkannten Einheit „Kein Training“ wählst, merkt sich die App Art, Wochentag, Uhrzeit und Ort.")
-                        .font(AppPalette.font(14))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ScrollView {
@@ -592,20 +592,20 @@ struct RejectedPatternsView: View {
                         ForEach(store.rejectedPatterns) { pattern in
                             HStack(spacing: 14) {
                                 Image(systemName: pattern.type.systemImage)
-                                    .foregroundStyle(AppPalette.textSecondary)
+                                    .foregroundStyle(VelaColor.textSecondary)
                                     .frame(width: 26)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(pattern.type.label).font(AppPalette.font(15.5, .bold)).foregroundStyle(AppPalette.textPrimary)
+                                    Text(pattern.type.label).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
                                     Text("\(pattern.weekdayText) · um \(pattern.timeText) ± 30 Min." + (store.place(pattern.placeID).map { " · \($0.name)" } ?? ""))
-                                        .font(AppPalette.font(13))
-                                        .foregroundStyle(AppPalette.textSecondary)
+                                        .font(VelaFont.labelRegular)
+                                        .foregroundStyle(VelaColor.textSecondary)
                                 }
                                 Spacer()
                                 Button {
                                     withAnimation(.premium(0.3)) { store.deletePattern(pattern.id) }
                                 } label: {
                                     Image(systemName: "trash")
-                                        .foregroundStyle(AppPalette.accentRed)
+                                        .foregroundStyle(VelaColor.accentStrain)
                                         .frame(width: 44, height: 44)
                                 }
                                 .buttonStyle(.plain)
