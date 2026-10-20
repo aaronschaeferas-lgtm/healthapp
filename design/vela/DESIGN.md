@@ -222,16 +222,16 @@ Jedes Diagramm beantwortet eine Frage. Die Antwort steht als **Readout** (Zahl) 
 | Essen erfassen | `Screen-Erfassen` | Sheet: Suche (fokussiert), Barcode/Foto/Beschreiben/Schnell, Zuletzt + Markenprodukte, Ziel-Mahlzeit wählbar |
 | Journal | `Screen-Journal` | Serie, Stimmung 14 Tage (neutral, heute Chalk), „Was deine Stimmung hebt“, Einträge |
 | Einstellungen | `Screen-Einstellungen` | Sheet aus dem Profil-Knopf, gruppierte Listen; vollständige Gruppen laut inventory.md §5.1 |
+| Gewicht | `Screen-Gewicht` | ersetzt GoalDetailView (Gewicht). Readout = Trendgewicht (geglättet), Waagewert daneben. Messungen als neutrale Punkte, Trend als Chalk-Linie, Ziel als gestrichelte Tide-Linie, Prognose gestrichelt bis zum Zieldatum. Ziel-Meter Start → Ziel, Tempo vs. Plan, Link zum Ernährungsziel. Zeiträume Woche/Monat/Quartal/Jahr (kein Tag). |
+| Schritte | `Screen-Schritte` | ersetzt GoalDetailView (Schritte). Erreicht aus Heute → Tagesziele. Wochenbalken: Ziel erreicht = Tide, sonst neutral, heute Chalk; Ziel als gestrichelte Linie. Wochenende als „Richtwert“. Kennzahlen Ø, Ziel erreicht x/7, Distanz; Stundenverteilung heute. |
 
 Screens ohne eigenes Design (Vitalwert-Detail, Routinen, Tag planen/abschließen, Abend-Intro, Onboarding, Wochenplanung, Workout-Liste/-Detail, Übung, Entwicklung, Vorlagen-Editor, Fasten, Ernährungs-Ziele/-Trends) werden aus Komponenten und Patterns abgeleitet. **Vor dem Bauen erst ein Layout als Text/ASCII vorschlagen.**
 
 Beispieldaten in den Designs sind Platzhalter. Angezeigt werden immer die echten Werte der Calculators.
 
----
-| Gewicht | `Screen-Gewicht` | ersetzt GoalDetailView (Gewicht). Readout = Trendgewicht (geglättet), Waagewert daneben. Messungen als neutrale Punkte, Trend als Chalk-Linie, Ziel als gestrichelte Tide-Linie, Prognose gestrichelt bis zum Zieldatum. Ziel-Meter Start → Ziel, Tempo vs. Plan, Link zum Ernährungsziel. Zeiträume Woche/Monat/Quartal/Jahr (kein Tag). |
-| Schritte | `Screen-Schritte` | ersetzt GoalDetailView (Schritte). Erreicht aus Heute → Tagesziele. Wochenbalken: Ziel erreicht = Tide, sonst neutral, heute Chalk; Ziel als gestrichelte Linie. Wochenende als „Richtwert“. Kennzahlen Ø, Ziel erreicht x/7, Distanz; Stundenverteilung heute. |
-
 Zusätzlich liegen in `reference/` die animierten Boards `Komponente-KI-Orb`, `Komponente-Metall` und `Uebergaenge` (Vorschläge). Sie sind interaktiv und deshalb nicht als PNG enthalten. Bevor eins davon umgesetzt wird, bei mir nachfragen, ob es gilt.
+
+---
 
 ## 7. Do & Don’t (Kurzfassung)
 
