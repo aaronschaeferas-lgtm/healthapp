@@ -72,9 +72,9 @@ struct DayPlanTimelineStep: View {
             ForEach(Array(stride(from: DayPlanner.firstHour, through: DayPlanner.lastHour, by: 2)), id: \.self) { hour in
                 HStack(spacing: 8) {
                     Text(String(format: "%02d", hour))
-                        .font(AppPalette.font(10))
+                        .font(VelaFont.micro)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.textMuted)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: Self.labelWidth - 8, alignment: .leading)
                     Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1)
                 }
@@ -102,15 +102,15 @@ struct DayPlanTimelineStep: View {
         return HStack(spacing: 0) {
             Rectangle().fill(color).frame(width: 3)
             Text(event.kind == .training ? PlannerDayContext.shortTitle(event.title) : event.title)
-                .font(AppPalette.font(12, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
                 .padding(.horizontal, 10)
             Spacer(minLength: 0)
         }
         .frame(height: height)
         .background(color.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
         .padding(.leading, Self.labelWidth + 8)
         .offset(y: top)
     }
@@ -121,8 +121,8 @@ struct DayPlanTimelineStep: View {
         let top = y(now)
         if top >= 0, top <= totalHeight {
             HStack(spacing: 0) {
-                Circle().fill(AppPalette.accentRed).frame(width: 8, height: 8)
-                Rectangle().fill(AppPalette.accentRed).frame(height: 2)
+                Circle().fill(VelaColor.accentStrain).frame(width: 8, height: 8)
+                Rectangle().fill(VelaColor.accentStrain).frame(height: 2)
             }
             .padding(.leading, Self.labelWidth - 4)
             .offset(y: top - 4)
@@ -137,20 +137,20 @@ struct DayPlanTimelineStep: View {
         let height = max(24, y(block.end) - top)
         return HStack(spacing: 7) {
             Image(systemName: style.icon)
-                .font(.system(size: 11, weight: .bold))
+                .font(.caption2)
                 .foregroundStyle(style.color)
             Text(block.title)
-                .font(AppPalette.font(12, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: 4)
             if block.slot != nil {
                 Text("TOP")
-                    .font(AppPalette.font(9.5, .heavy))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(VelaFont.micro)
+                    .foregroundStyle(VelaColor.bgBase)
                     .padding(.horizontal, 7)
                     .frame(height: 18)
-                    .background(AppPalette.accentCoral, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .background(VelaColor.accentStrain, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
             Button {
                 Feedback.play(.tick)
@@ -160,10 +160,10 @@ struct DayPlanTimelineStep: View {
                     Circle()
                         .strokeBorder(Color.white.opacity(block.accepted ? 0 : 0.3), lineWidth: 1.5)
                     if block.accepted {
-                        Circle().fill(AppPalette.fillSuccess)
+                        Circle().fill(VelaColor.accentRecovery)
                         Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .heavy))
-                            .foregroundStyle(AppPalette.bgApp)
+                            .font(.caption2)
+                            .foregroundStyle(VelaColor.bgBase)
                     }
                 }
                 .frame(width: 20, height: 20)
@@ -176,12 +176,12 @@ struct DayPlanTimelineStep: View {
         .padding(.leading, 10)
         .padding(.trailing, 2)
         .frame(height: height)
-        .background(style.color.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .background(style.color.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+            RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
                 .strokeBorder(style.color.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
         )
-        .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
         .onTapGesture {
             Feedback.play(.press)
             editingID = block.id
@@ -193,32 +193,32 @@ struct DayPlanTimelineStep: View {
 
     static func style(_ block: DayBlock) -> (color: Color, icon: String) {
         switch block.kind {
-        case .focus: return (AppPalette.accentCoral, "flag")
-        case .meal: return (AppPalette.fillSuccess, "fork.knife")
-        case .snack: return (AppPalette.accentRed, "fork.knife")
+        case .focus: return (VelaColor.accentStrain, "flag")
+        case .meal: return (VelaColor.accentRecovery, "fork.knife")
+        case .snack: return (VelaColor.accentStrain, "fork.knife")
         case .routine:
-            if DayPlanner.clockHour(block.start) >= 15 { return (AppPalette.fillSuccess, "moon") }
-            return (AppPalette.textSecondary, "sun.max")
-        case .training: return (AppPalette.fillSuccess, "dumbbell")
-        case .event: return (AppPalette.accentBlue, "calendar")
+            if DayPlanner.clockHour(block.start) >= 15 { return (VelaColor.accentRecovery, "moon") }
+            return (VelaColor.textSecondary, "sun.max")
+        case .training: return (VelaColor.accentRecovery, "dumbbell")
+        case .event: return (VelaColor.accentRecovery, "calendar")
         }
     }
 
     private var legend: some View {
         HStack(spacing: 18) {
             HStack(spacing: 7) {
-                RoundedRectangle(cornerRadius: 3).fill(AppPalette.accentBlue.opacity(0.5)).frame(width: 16, height: 10)
+                RoundedRectangle(cornerRadius: 3).fill(VelaColor.accentRecovery.opacity(0.5)).frame(width: 16, height: 10)
                 Text("fest")
             }
             HStack(spacing: 7) {
                 RoundedRectangle(cornerRadius: 3)
-                    .strokeBorder(AppPalette.accentCoral, style: StrokeStyle(lineWidth: 1.2, dash: [3, 2]))
+                    .strokeBorder(VelaColor.accentStrain, style: StrokeStyle(lineWidth: 1.2, dash: [3, 2]))
                     .frame(width: 16, height: 12)
                 Text("Vorschlag von AyriAI")
             }
         }
-        .font(AppPalette.font(12.5))
-        .foregroundStyle(AppPalette.textSecondary)
+        .font(VelaFont.labelRegular)
+        .foregroundStyle(VelaColor.textSecondary)
         .padding(.horizontal, 4)
     }
 
@@ -253,8 +253,8 @@ struct DayPlanTimelineStep: View {
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(AppPalette.font(15, .semibold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
                 .contentShape(Rectangle())
@@ -276,20 +276,20 @@ struct DayPlanBlockEditor: View {
             if let block {
                 HStack(alignment: .firstTextBaseline) {
                     Text(block.title)
-                        .font(AppPalette.font(19, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.titleM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(2)
                     Spacer()
                     Button("Fertig", action: onClose)
-                        .font(AppPalette.font(16, .bold))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.accentRecovery)
                         .frame(minHeight: 44)
                         .buttonStyle(.plain)
                 }
                 Text("\(PremiumFormat.time(block.start)) – \(PremiumFormat.time(block.end)) · \(block.minutes) Min.")
-                    .font(AppPalette.font(15, .semibold))
+                    .font(VelaFont.bodyM)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(VelaColor.textSecondary)
                 HStack(spacing: 10) {
                     step("Früher", "arrow.up") { model.shift(blockID, minutes: -15) }
                     step("Später", "arrow.down") { model.shift(blockID, minutes: 15) }
@@ -300,17 +300,17 @@ struct DayPlanBlockEditor: View {
                 }
                 Toggle(isOn: Binding(get: { block.accepted }, set: { _ in model.toggle(blockID) })) {
                     Text("Übernehmen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                 }
-                .tint(AppPalette.fillSuccess)
+                .tint(VelaColor.accentRecovery)
                 Button(role: .destructive) {
                     onClose()
                     model.remove(blockID)
                 } label: {
                     Text("Vorschlag entfernen")
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.accentRed)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.accentStrain)
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
                 }
@@ -319,7 +319,7 @@ struct DayPlanBlockEditor: View {
         }
         .padding(20)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgSurface.ignoresSafeArea())
     }
 
     private func step(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -328,15 +328,15 @@ struct DayPlanBlockEditor: View {
             action()
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 12, weight: .bold))
-                Text(title).font(AppPalette.font(14, .bold))
+                Image(systemName: icon).font(.footnote)
+                Text(title).font(VelaFont.label)
             }
-            .foregroundStyle(AppPalette.textPrimary)
+            .foregroundStyle(VelaColor.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
-            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+            .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.97))
+        .buttonStyle(VelaPlainPressStyle())
     }
 }
 
@@ -355,7 +355,7 @@ struct DayPlanDoneStep: View {
     @State private var newItem = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let red = AppPalette.accentRed
+    private static let red = VelaColor.accentStrain
 
     var body: some View {
         VStack(spacing: 0) {
@@ -366,9 +366,8 @@ struct DayPlanDoneStep: View {
                         DayPlanLabel(text: "Tag planen · fertig", color: DayPlanFlowView.peach)
                             .dayAppear(0.6)
                         Text("Dein Tag steht.")
-                            .font(AppPalette.headline(26, .bold))
-                            .pulseHeadline(26)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .dayAppear(0.7)
                     }
                     .padding(.top, 30)
@@ -431,8 +430,8 @@ struct DayPlanDoneStep: View {
                 ))
                 .overlay(
                     Image(systemName: "checkmark")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(.title)
+                        .foregroundStyle(VelaColor.bgBase)
                 )
                 .scaleEffect(popped ? 1 : 0.6)
                 .opacity(popped ? 1 : 0)
@@ -447,27 +446,27 @@ struct DayPlanDoneStep: View {
                 .padding(.bottom, 6)
             if model.picked.isEmpty {
                 Text("Heute ohne Top 3 – du kannst sie im Planer jederzeit ergänzen.")
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 6)
             }
             ForEach(Array(model.picked.enumerated()), id: \.element.id) { index, card in
                 HStack(spacing: 12) {
                     Text("\(index + 1)")
-                        .font(AppPalette.font(12, .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 24, height: 24)
                         .background(DayPlanFlowView.peach, in: Circle())
                     Text(card.title)
-                        .font(AppPalette.font(14.5, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 6)
                     Text(model.timeText(slot: index + 1))
-                        .font(AppPalette.font(12))
+                        .font(VelaFont.caption)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.textMuted)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
                 .frame(minHeight: 40)
                 .dayAppear(1.1 + 0.12 * Double(index))
@@ -488,44 +487,44 @@ struct DayPlanDoneStep: View {
                 }
                 Spacer()
                 Text("Erinnerung 10 Min. vorher")
-                    .font(AppPalette.font(12))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             HStack(spacing: 14) {
                 Image(systemName: los.mode?.icon ?? "figure.walk")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.title3)
                     .foregroundStyle(Self.red)
                     .frame(width: 44, height: 44)
-                    .background(Self.red.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Self.red.opacity(0.2), lineWidth: 1))
+                    .background(Self.red.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Self.red.opacity(0.2), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Los um \(PremiumFormat.time(los.leaveAt))")
-                        .font(AppPalette.font(18, .bold))
+                        .font(VelaFont.titleS)
                         .monospacedDigit()
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text("\(PlannerDayContext.shortTitle(los.title)) \(PremiumFormat.time(los.start)) · \(los.minutes) Min.\(los.mode.map { " " + $0.phrase } ?? "")")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 6)
                 if let weather = model.inputs.weather {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text("\(weather.temperature)°")
-                            .font(AppPalette.font(16, .semibold))
+                            .font(VelaFont.bodyM)
                             .monospacedDigit()
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text(weather.rainFrom == nil ? "trocken" : "Regen")
-                            .font(AppPalette.font(11))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                 }
             }
             FlowLayout(spacing: 6, lineSpacing: 6) {
                 ForEach(los.bring, id: \.self) { item in
                     Text(item)
-                        .font(AppPalette.font(12, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .padding(.horizontal, 13)
                         .frame(height: 30)
                         .background(Color.white.opacity(0.05), in: Capsule())
@@ -540,22 +539,22 @@ struct DayPlanDoneStep: View {
                     addingItem = true
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: "plus").font(.system(size: 11, weight: .bold))
-                        Text(los.bring.isEmpty ? "Mitnehmen" : "Mehr").font(AppPalette.font(12, .semibold))
+                        Image(systemName: "plus").font(.caption2)
+                        Text(los.bring.isEmpty ? "Mitnehmen" : "Mehr").font(VelaFont.caption)
                     }
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
         }
         .padding(16)
         .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+            VelaColor.bgSurface,
+            in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Self.red.opacity(0.22), lineWidth: 1))
     }
 }

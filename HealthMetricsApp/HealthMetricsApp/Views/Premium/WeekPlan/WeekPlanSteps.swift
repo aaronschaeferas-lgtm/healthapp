@@ -30,24 +30,23 @@ struct WeekPlanPlanStep: View {
         let base = animateAll ? 0.0 : -10.0
         return VStack(alignment: .leading, spacing: 0) {
             Text(plan.headline)
-                .font(AppPalette.headline(24, .bold))
-                .pulseHeadline(24)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .tourIn(t, base + 0.1)
             Text(summary(plan))
-                .font(AppPalette.font(13.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .monospacedDigit()
                 .padding(.top, 6)
                 .tourIn(t, base + 0.2)
             if plan.offline {
                 HStack(spacing: 6) {
-                    Image(systemName: "wifi.slash").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "wifi.slash").font(.caption2)
                     Text("Offline geplant – AyriAI verfeinert, sobald verbunden")
-                        .font(AppPalette.font(12))
+                        .font(VelaFont.caption)
                 }
-                .foregroundStyle(AppPalette.accentCoral)
+                .foregroundStyle(VelaColor.accentStrain)
                 .padding(.top, 6)
                 .tourIn(t, base + 0.25)
             }
@@ -55,7 +54,7 @@ struct WeekPlanPlanStep: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 14) {
                     legend(color: Color.white.opacity(0.2), text: "Termine")
-                    legend(color: AppPalette.fillSuccess, text: "Training")
+                    legend(color: VelaColor.accentRecovery, text: "Training")
                 }
                 HStack(spacing: 12) {
                     Color.clear.frame(width: 34, height: 1)
@@ -68,8 +67,8 @@ struct WeekPlanPlanStep: View {
                         Spacer()
                         Text("23 Uhr")
                     }
-                    .font(AppPalette.font(10))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.micro)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .monospacedDigit()
                 }
             }
@@ -97,8 +96,8 @@ struct WeekPlanPlanStep: View {
             Capsule().fill(color).frame(width: 14, height: 6)
             Text(text)
         }
-        .font(AppPalette.font(11.5))
-        .foregroundStyle(AppPalette.textSecondary)
+        .font(VelaFont.caption)
+        .foregroundStyle(VelaColor.textSecondary)
     }
 
     /// Verzögerung des fallenden Blocks; `nil` = schon da (unverändert nach einem Wunsch).
@@ -120,11 +119,11 @@ struct WeekPlanPlanStep: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(WeekPlan.weekdayShort(day))
-                        .font(AppPalette.font(14, .heavy))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text("\(Calendar.current.component(.day, from: day)).")
-                        .font(AppPalette.font(11))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .monospacedDigit()
                 }
                 .frame(width: 34, alignment: .leading)
@@ -147,32 +146,32 @@ struct WeekPlanPlanStep: View {
         if let session {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Image(systemName: session.icon).font(.system(size: 12, weight: .bold))
+                    Image(systemName: session.icon).font(.footnote)
                     Text(session.template)
                     Text("\(session.startText) · \(session.durationMin) Min")
-                        .font(AppPalette.font(14, .semibold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .monospacedDigit()
                 }
-                .font(AppPalette.font(14, .bold))
+                .font(VelaFont.label)
                 .foregroundStyle(session.type.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 if !session.reason.isEmpty {
                     Text(session.reason)
-                        .font(AppPalette.font(11.5))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Erholung")
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textSecondary)
                 Text(restText(plan: plan, day: day))
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -255,9 +254,8 @@ struct WeekPlanWhyStep: View {
                 if let plan = model.plan {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("So ist deine Woche aufgebaut.")
-                            .font(AppPalette.headline(24, .bold))
-                            .pulseHeadline(24)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                             .tourIn(t, 0.1)
                             .padding(.bottom, 6)
@@ -295,19 +293,19 @@ struct WeekPlanWhyStep: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("Geplante Belastung")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer(minLength: 8)
                 Text(sumText)
-                    .font(AppPalette.font(11.5))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
                     .monospacedDigit()
                     .multilineTextAlignment(.trailing)
             }
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(AppPalette.accentCoral.opacity(0.08))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AppPalette.accentCoral.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .fill(VelaColor.accentStrain.opacity(0.08))
+                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VelaColor.accentStrain.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     .frame(height: 4 * Self.scale)
                     .offset(y: Self.chartHeight - 12 * Self.scale)
                 HStack(alignment: .bottom, spacing: 6) {
@@ -317,8 +315,8 @@ struct WeekPlanWhyStep: View {
                 }
             }
             Text("Gestrichelt: Zielbereich für harte Tage · grau: Alltag" + (allDay.map { " (\($0))" } ?? ""))
-                .font(AppPalette.font(12))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
@@ -334,15 +332,15 @@ struct WeekPlanWhyStep: View {
             VStack {
                 Spacer(minLength: 0)
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(session?.type.color ?? AppPalette.textMuted)
+                    .fill(session?.type.color ?? VelaColor.textTertiary)
                     .opacity(session == nil ? 0.35 : 1)
                     .frame(width: 24, height: height)
                     .scaleEffect(x: 1, y: max(0.001, p), anchor: .bottom)
             }
             .frame(height: Self.chartHeight)
             Text(WeekPlan.weekdaySymbols[index])
-                .font(AppPalette.font(11))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textTertiary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -351,20 +349,20 @@ struct WeekPlanWhyStep: View {
         let rows = WeekPlanner.balance(plan, input: model.input)
         return VStack(alignment: .leading, spacing: 12) {
             Text("Balance")
-                .font(AppPalette.font(17, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                let color: Color = row.area == .endurance ? AppPalette.accentCoral : (row.area == .mobility ? AppPalette.accentBlue : AppPalette.fillSuccess)
+                let color: Color = row.area == .endurance ? VelaColor.accentStrain : (row.area == .mobility ? VelaColor.accentRecovery : VelaColor.accentRecovery)
                 let p = TourMotion.ease(t, delay: 1.1 + Double(index) * 0.1, duration: 1.2)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(row.area.rawValue)
-                            .font(AppPalette.font(13.5, .semibold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Spacer(minLength: 8)
                         Text(row.detail)
-                            .font(AppPalette.font(13.5))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
@@ -389,13 +387,13 @@ struct WeekPlanWhyStep: View {
         let style = Self.ruleStyle(rule)
         return HStack(alignment: .top, spacing: 14) {
             Image(systemName: style.icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote)
                 .foregroundStyle(style.color)
                 .frame(width: 30, height: 30)
-                .background(style.color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                .background(style.color.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             Text(rule)
-                .font(AppPalette.font(13.5))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -405,11 +403,11 @@ struct WeekPlanWhyStep: View {
     /// Symbol je Begründung aus Stichworten (Belastung, Kalender, Schritte, Gewicht).
     static func ruleStyle(_ rule: String) -> (icon: String, color: Color) {
         let text = rule.lowercased()
-        if ["hart", "hintereinander", "erholung", "abstand", "48"].contains(where: { text.contains($0) }) { return ("bolt", AppPalette.accentCoral) }
-        if ["schritt", "spazier"].contains(where: { text.contains($0) }) { return ("figure.walk", AppPalette.accentBlue) }
-        if ["gewicht", "kg", "muskel"].contains(where: { text.contains($0) }) { return ("scalemass", AppPalette.fillSuccess) }
+        if ["hart", "hintereinander", "erholung", "abstand", "48"].contains(where: { text.contains($0) }) { return ("bolt", VelaColor.accentStrain) }
+        if ["schritt", "spazier"].contains(where: { text.contains($0) }) { return ("figure.walk", VelaColor.accentRecovery) }
+        if ["gewicht", "kg", "muskel"].contains(where: { text.contains($0) }) { return ("scalemass", VelaColor.accentRecovery) }
         if ["termin", "kalender", "frei", "abend", "puffer"].contains(where: { text.contains($0) }) { return ("calendar", AppPalette.age) }
-        return ("sparkle", AppPalette.lilac)
+        return ("sparkle", VelaColor.accentRecovery)
     }
 }
 
@@ -427,12 +425,11 @@ struct WeekPlanAdjustStep: View {
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Passt alles?")
-                                .font(AppPalette.headline(24, .bold))
-                                .pulseHeadline(24)
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.titleM)
+                                .foregroundStyle(VelaColor.textPrimary)
                             Text("Ziehen zum Tauschen – AyriAI prüft Abstände und Termine.")
-                                .font(AppPalette.font(13.5))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .tourIn(t, 0.1)
@@ -465,59 +462,59 @@ struct WeekPlanAdjustStep: View {
                 sessionRow(session)
             }
         }
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func sessionRow(_ session: WeekPlan.Session) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 14) {
                 Image(systemName: session.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline)
                     .foregroundStyle(session.type.color)
                     .frame(width: 40, height: 40)
-                    .background(session.type.color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(session.type.color.opacity(0.3), lineWidth: 1))
+                    .background(session.type.color.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(session.type.color.opacity(0.3), lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.template)
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .lineLimit(1)
                     Text("\(WeekPlan.weekdayShort(session.date)) \(Calendar.current.component(.day, from: session.date)). · \(session.startText) · \(session.durationMin) Min")
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .monospacedDigit()
                 }
                 Spacer(minLength: 6)
                 if session.isLockedKey {
                     // Teil 20: Schlüssel-Einheit aus dem Ziel-Plan – fest.
                     Label("Ziel · fest", systemImage: "lock.fill")
-                        .font(AppPalette.font(12, .bold))
-                        .foregroundStyle(AppPalette.accentCoral)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.accentStrain)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
-                        .background(AppPalette.accentCoral.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                        .background(VelaColor.accentStrain.opacity(0.1), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 } else {
                     Button("Ändern") { editing = session }
-                        .font(AppPalette.font(13, .bold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .padding(.horizontal, 10)
                         .frame(height: 32)
-                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                        .buttonStyle(PlayfulPressStyle())
+                        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .buttonStyle(VelaPlainPressStyle())
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(.footnote)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .frame(width: 24, height: 44)
                         .accessibilityHidden(true)
                 }
             }
             if let issue = model.issues[session.id] {
                 HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10, weight: .bold))
-                    Text(issue).font(AppPalette.font(12))
+                    Image(systemName: "exclamationmark.triangle.fill").font(.caption2)
+                    Text(issue).font(VelaFont.caption)
                 }
-                .foregroundStyle(AppPalette.accentCoral)
+                .foregroundStyle(VelaColor.accentStrain)
                 .padding(.leading, 54)
                 .transition(.opacity)
             }
@@ -528,8 +525,8 @@ struct WeekPlanAdjustStep: View {
         // Ziehen auf eine andere Einheit tauscht die Tage.
         .draggable(session.id.uuidString) {
             Text(session.template)
-                .font(AppPalette.font(14, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(height: 40)
                 .background(session.type.color.opacity(0.3), in: Capsule())
@@ -550,22 +547,22 @@ struct WeekPlanAdjustStep: View {
                     Button { model.apply(wish) } label: {
                         HStack(spacing: 6) {
                             if model.pendingWish == wish {
-                                ProgressView().controlSize(.mini).tint(AppPalette.lilac)
+                                ProgressView().controlSize(.mini).tint(VelaColor.accentRecovery)
                             } else if wish == .replan {
                                 Image(systemName: "sparkle")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(AppPalette.lilac)
+                                    .font(.caption2)
+                                    .foregroundStyle(VelaColor.accentRecovery)
                             }
                             Text(wish.label)
-                                .font(AppPalette.font(13, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.label)
+                                .foregroundStyle(VelaColor.textPrimary)
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 38)
                         .background(Color.white.opacity(0.05), in: Capsule())
                         .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
                     }
-                    .buttonStyle(PlayfulPressStyle())
+                    .buttonStyle(VelaPlainPressStyle())
                     .disabled(model.pendingWish != nil)
                 }
             }
@@ -583,22 +580,22 @@ struct WeekPlanAdjustStep: View {
             Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
             toggleRow("Planer & Los-Check vorbereiten", "Sporttasche an Trainingstagen", isOn: $model.preparesPlanner)
         }
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 
     private func toggleRow(_ title: String, _ subtitle: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(subtitle)
-                    .font(AppPalette.font(12))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textSecondary)
             }
         }
-        .tint(AppPalette.fillSuccess)
+        .tint(VelaColor.accentRecovery)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }
@@ -637,9 +634,8 @@ private struct WeekPlanSessionEditor: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Einheit ändern")
-                    .font(AppPalette.headline(20, .bold))
-                    .pulseHeadline(20)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
 
                 section("Tag") {
                     HStack(spacing: 6) {
@@ -649,12 +645,12 @@ private struct WeekPlanSessionEditor: View {
                                 session.date = day
                             } label: {
                                 VStack(spacing: 2) {
-                                    Text(WeekPlan.weekdayShort(day)).font(AppPalette.font(13, .bold))
-                                    Text("\(Calendar.current.component(.day, from: day)).").font(AppPalette.font(11))
+                                    Text(WeekPlan.weekdayShort(day)).font(VelaFont.label)
+                                    Text("\(Calendar.current.component(.day, from: day)).").font(VelaFont.caption)
                                 }
-                                .foregroundStyle(selected ? AppPalette.bgApp : AppPalette.textPrimary)
+                                .foregroundStyle(selected ? VelaColor.bgBase : VelaColor.textPrimary)
                                 .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(selected ? AppPalette.textPrimary : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                                .background(selected ? VelaColor.textPrimary : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }
@@ -667,28 +663,28 @@ private struct WeekPlanSessionEditor: View {
                         HStack(spacing: 8) {
                             ForEach(suggestions, id: \.self) { minutes in
                                 Button(WeekPlan.timeText(minutes)) { session.startMinutes = minutes }
-                                    .font(AppPalette.font(13.5, .bold))
-                                    .foregroundStyle(session.startMinutes == minutes ? AppPalette.bgApp : AppPalette.fillSuccess)
+                                    .font(VelaFont.label)
+                                    .foregroundStyle(session.startMinutes == minutes ? VelaColor.bgBase : VelaColor.accentRecovery)
                                     .padding(.horizontal, 12)
                                     .frame(height: 36)
-                                    .background(session.startMinutes == minutes ? AppPalette.fillSuccess : AppPalette.fillSuccess.opacity(0.12), in: Capsule())
+                                    .background(session.startMinutes == minutes ? VelaColor.accentRecovery : VelaColor.accentRecovery.opacity(0.12), in: Capsule())
                                     .buttonStyle(.plain)
                             }
                         }
                         Text("Freie Lücken aus deinem Kalender")
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                     DatePicker("Startzeit", selection: startDate, displayedComponents: .hourAndMinute)
                         .environment(\.locale, Locale(identifier: "de_DE"))
-                        .font(AppPalette.font(15))
+                        .font(VelaFont.bodyM)
                 }
 
                 section("Dauer") {
                     Stepper(value: $session.durationMin, in: 10...150, step: 5) {
                         Text("\(session.durationMin) Min")
-                            .font(AppPalette.font(15, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .monospacedDigit()
                     }
                 }
@@ -700,7 +696,7 @@ private struct WeekPlanSessionEditor: View {
                         }
                     }
                     .pickerStyle(.menu)
-                    .tint(AppPalette.fillSuccess)
+                    .tint(VelaColor.accentRecovery)
                     .onChange(of: session.template) { _, name in
                         if let template = templateOptions.first(where: { $0.name == name }) {
                             session.type = template.type
@@ -717,7 +713,7 @@ private struct WeekPlanSessionEditor: View {
             }
             .padding(24)
         }
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgSurface.ignoresSafeArea())
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

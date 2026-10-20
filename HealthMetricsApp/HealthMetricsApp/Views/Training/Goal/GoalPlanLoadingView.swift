@@ -34,14 +34,14 @@ struct GoalPlanLoadingView: View {
     private static let popAnimation = Animation.spring(response: 0.42, dampingFraction: 0.58)
     private static let ringColor = Color(hex: "#0B0B10")
     private static let routeGradient = Gradient(stops: [
-        .init(color: AppPalette.accentBlue, location: 0),
-        .init(color: AppPalette.fillSuccess, location: 0.5),
-        .init(color: AppPalette.accentCoral, location: 0.8),
+        .init(color: VelaColor.accentRecovery, location: 0),
+        .init(color: VelaColor.accentRecovery, location: 0.5),
+        .init(color: VelaColor.accentStrain, location: 0.8),
         .init(color: AppPalette.age, location: 1),
     ])
     private static let flagGradient = Gradient(stops: [
         .init(color: Color(hex: "#FFE7A8"), location: 0),
-        .init(color: AppPalette.gold, location: 0.6),
+        .init(color: VelaColor.stateLowText, location: 0.6),
         .init(color: Color(hex: "#A87F22"), location: 1),
     ])
 
@@ -65,7 +65,7 @@ struct GoalPlanLoadingView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 10)
         }
-        .background(ScreenGlow(colors: (AppPalette.lilac.opacity(0.18), AppPalette.accentCoral.opacity(0.10))))
+        .background(ScreenGlow(colors: (VelaColor.accentRecovery.opacity(0.18), VelaColor.accentStrain.opacity(0.10))))
         .overlay(alignment: .topLeading) {
             if showsCancel && flagTime == nil {
                 IconCircleButton(systemImage: "xmark", accessibilityLabel: "Abbrechen", action: onCancel)
@@ -89,15 +89,15 @@ struct GoalPlanLoadingView: View {
             AuroraOrb(size: 64, period: 6)
             HStack(spacing: 6) {
                 Image(systemName: "sparkle")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(AppPalette.lilac)
-                PremiumLabel(text: "AyriAI plant", color: AppPalette.lilac)
+                    .font(.caption2)
+                    .foregroundStyle(VelaColor.accentRecovery)
+                PremiumLabel(text: "AyriAI plant", color: VelaColor.accentRecovery)
             }
             .padding(.top, 4)
             Text(goal.pathTitle)
-                .font(AppPalette.font(24, .bold))
+                .font(VelaFont.titleM)
                 .tracking(-0.6)
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
@@ -123,8 +123,8 @@ struct GoalPlanLoadingView: View {
                 drawFlag(context, frame: frame, size: size, t: elapsed)
             } symbols: {
                 Image(systemName: "flag")
-                    .font(.system(size: 18, weight: .heavy))
-                    .foregroundStyle(AppPalette.bgApp)
+                    .font(.title3)
+                    .foregroundStyle(VelaColor.bgBase)
                     .tag(0)
                 datePill.tag(1)
                 todayPill.tag(2)
@@ -149,7 +149,7 @@ struct GoalPlanLoadingView: View {
         let progress = routeProgress(t)
         if progress > 0.001 {
             var glow = context
-            glow.addFilter(.shadow(color: AppPalette.accentCoral.opacity(0.45), radius: 6))
+            glow.addFilter(.shadow(color: VelaColor.accentStrain.opacity(0.45), radius: 6))
             glow.stroke(
                 path.trimmedPath(from: 0, to: progress),
                 with: .linearGradient(Self.routeGradient, startPoint: frame.point(GoalRoute.start), endPoint: frame.point(GoalRoute.end)),
@@ -158,7 +158,7 @@ struct GoalPlanLoadingView: View {
         }
         // Start "Heute" mit Pille darunter.
         let origin = frame.point(GoalRoute.start)
-        dot(context, at: origin, radius: 6, color: AppPalette.textPrimary, glow: false)
+        dot(context, at: origin, radius: 6, color: VelaColor.textPrimary, glow: false)
         if let pill = context.resolveSymbol(id: 2) {
             let position = CGPoint(x: max(8, frame.point(CGPoint(x: 4, y: 0)).x), y: max(frame.point(CGPoint(x: 0, y: 276)).y, origin.y + 12))
             context.draw(pill, at: position, anchor: .topLeading)
@@ -202,7 +202,7 @@ struct GoalPlanLoadingView: View {
                 let position = CGPoint(x: center.x + location.normal.dx * (distance + 8),
                                        y: center.y + location.normal.dy * (distance + 6))
                 label.draw(
-                    Text("W\(week)").font(AppPalette.font(9.5, .bold)).foregroundStyle(AppPalette.textMuted),
+                    Text("W\(week)").font(VelaFont.micro).foregroundStyle(VelaColor.textTertiary),
                     at: position, anchor: .center
                 )
             }
@@ -226,7 +226,7 @@ struct GoalPlanLoadingView: View {
         let point = frame.point(GoalRoute.shared.location(at: routeProgress(t)).point)
         let glowRadius = 18 * pulse
         context.fill(circle(point, glowRadius), with: .radialGradient(
-            Gradient(colors: [AppPalette.accentCoral.opacity(0.8 * opacity), AppPalette.accentCoral.opacity(0)]),
+            Gradient(colors: [VelaColor.accentStrain.opacity(0.8 * opacity), VelaColor.accentStrain.opacity(0)]),
             center: point, startRadius: 0, endRadius: glowRadius
         ))
         context.fill(circle(point, 6), with: .color(Color.white.opacity(opacity)))
@@ -240,7 +240,7 @@ struct GoalPlanLoadingView: View {
         let center = frame.point(GoalRoute.end)
 
         if !reduceMotion {
-            for (delay, color) in [(0.1, AppPalette.gold), (0.4, AppPalette.accentCoral)] {
+            for (delay, color) in [(0.1, VelaColor.stateLowText), (0.4, VelaColor.accentStrain)] {
                 let ringLocal = local - delay
                 guard ringLocal > 0, ringLocal < 1.4 else { continue }
                 let progress = Self.outEase.value(ringLocal / 1.4)
@@ -254,7 +254,7 @@ struct GoalPlanLoadingView: View {
         let scale = max(0.01, Self.popEase.value(local / 0.5))
         layer.scaleBy(x: scale, y: scale)
         layer.fill(circle(.zero, 40), with: .radialGradient(
-            Gradient(colors: [AppPalette.gold.opacity(0.5), AppPalette.gold.opacity(0)]),
+            Gradient(colors: [VelaColor.stateLowText.opacity(0.5), VelaColor.stateLowText.opacity(0)]),
             center: .zero, startRadius: 0, endRadius: 40
         ))
         layer.fill(circle(.zero, 22), with: .radialGradient(
@@ -293,24 +293,24 @@ struct GoalPlanLoadingView: View {
 
     private var datePill: some View {
         Text("\(GoalFormat.dayShort(goal.date)) · \(GoalPlanner.eventTarget(goal).replacingOccurrences(of: "unter ", with: ""))")
-            .font(AppPalette.font(11.5, .heavy))
+            .font(VelaFont.caption)
             .monospacedDigit()
-            .foregroundStyle(AppPalette.gold)
+            .foregroundStyle(VelaColor.stateLowText)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .frame(height: 26)
-            .background(AppPalette.gold.opacity(0.14), in: Capsule())
-            .overlay(Capsule().strokeBorder(AppPalette.gold.opacity(0.3), lineWidth: 1))
+            .background(VelaColor.stateLowText.opacity(0.14), in: Capsule())
+            .overlay(Capsule().strokeBorder(VelaColor.stateLowText.opacity(0.3), lineWidth: 1))
     }
 
     private var todayPill: some View {
         HStack(spacing: 6) {
             Text("Heute")
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(todayValue)
-                .foregroundStyle(AppPalette.textSecondary)
+                .foregroundStyle(VelaColor.textSecondary)
         }
-        .font(AppPalette.font(11.5, .bold))
+        .font(VelaFont.caption)
         .monospacedDigit()
         .lineLimit(1)
         .padding(.horizontal, 10)
@@ -388,10 +388,10 @@ struct GoalPlanLoadingView: View {
             ZStack {
                 if done {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .heavy))
-                        .foregroundStyle(AppPalette.fillSuccess)
+                        .font(.caption2)
+                        .foregroundStyle(VelaColor.accentRecovery)
                         .frame(width: 24, height: 24)
-                        .background(AppPalette.fillSuccess.opacity(0.16), in: Circle())
+                        .background(VelaColor.accentRecovery.opacity(0.16), in: Circle())
                         .transition(.scale(scale: 0.4).combined(with: .opacity))
                 } else {
                     GoalSpinner()
@@ -401,11 +401,11 @@ struct GoalPlanLoadingView: View {
             .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(line.title)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(line.detail)
-                    .font(AppPalette.font(12))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -421,15 +421,15 @@ struct GoalPlanLoadingView: View {
     private var doneButton: some View {
         Button(action: finish) {
             HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy))
-                Text("Plan ist fertig").font(AppPalette.font(17, .heavy))
+                Image(systemName: "checkmark").font(.subheadline)
+                Text("Plan ist fertig").font(VelaFont.titleS)
             }
-            .foregroundStyle(AppPalette.bgApp)
+            .foregroundStyle(VelaColor.bgBase)
             .frame(maxWidth: .infinity)
             .frame(height: 56)
-            .background(AppPalette.fillSuccess, in: Capsule())
+            .background(VelaColor.accentRecovery, in: Capsule())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .opacity(showsButton ? 1 : 0)
         .offset(y: showsButton || reduceMotion ? 0 : 10)
         .allowsHitTesting(showsButton)
@@ -494,7 +494,7 @@ private struct GoalSpinner: View {
             Circle().stroke(Color.white.opacity(0.1), lineWidth: 2)
             Circle()
                 .trim(from: 0, to: 0.25)
-                .stroke(AppPalette.lilac, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(VelaColor.accentRecovery, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(spinning ? 360 : 0))
         }
         .frame(width: 20, height: 20)

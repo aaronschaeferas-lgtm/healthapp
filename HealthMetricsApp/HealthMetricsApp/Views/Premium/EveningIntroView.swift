@@ -43,7 +43,7 @@ struct EveningIntroView: View {
     @State private var choice: Choice?
     @State private var choiceAt: Date?
 
-    private static let lilac = AppPalette.fillSuccess
+    private static let lilac = VelaColor.accentRecovery
     private static let gold = Color(hex: "E8B84B")
 
     var body: some View {
@@ -124,29 +124,9 @@ struct EveningIntroView: View {
 
     // MARK: Himmel
 
+    /// Vela: flache Grundfläche (kein Himmelsverlauf, kein Leuchten).
     private func sky(_ t: Double) -> some View {
-        let sink = Self.sinkCurve.solve(Self.p(t, 0.1, 2.6))
-        return ZStack {
-            LinearGradient(stops: [
-                .init(color: Color(hex: "05060C"), location: 0),
-                .init(color: Color(hex: "0A0F24"), location: 0.45),
-                .init(color: Color(hex: "141633"), location: 0.7),
-                .init(color: Color(hex: "060608"), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-            GeometryReader { proxy in
-                let w = proxy.size.width * 1.4, h = proxy.size.height * 0.8
-                EllipticalGradient(stops: [
-                    .init(color: AppPalette.accentCoral.opacity(0.55), location: 0),
-                    .init(color: AppPalette.age.opacity(0.25), location: 0.35),
-                    .init(color: AppPalette.fillSuccess.opacity(0.12), location: 0.6),
-                    .init(color: .clear, location: 0.75),
-                ], center: UnitPoint(x: 0.5, y: 0.3))
-                .frame(width: w, height: h)
-                .blur(radius: 28)
-                .opacity(1 - 0.65 * sink)
-                .position(x: proxy.size.width / 2, y: proxy.size.height * 1.4 - h / 2 + h * CGFloat(-0.18 + 0.4 * sink))
-            }
-        }
+        VelaColor.bgBase
     }
 
     private static let starSpec: [(x: CGFloat, y: CGFloat, size: CGFloat, delay: Double, twinkle: Double)] = [
@@ -262,16 +242,15 @@ struct EveningIntroView: View {
             PremiumLabel(text: content.dateText)
                 .tourIn(m, 1.6)
             Text(content.greeting)
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
+                .font(VelaFont.titleM)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
                 .tourIn(m, 1.75)
             Text("Bett um \(PremiumFormat.time(content.bedtime)) · \(countdown)")
-                .font(AppPalette.font(15, .semibold))
+                .font(VelaFont.bodyM)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.accentBlue)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .tourIn(m, 2.0)
         }
         .padding(.horizontal, 24)
@@ -286,9 +265,9 @@ struct EveningIntroView: View {
         let windX = position(content.windDown)
         let grow = Self.expoOut.solve(Self.p(m, 2.6, 1.4))
         let allPoints: [(x: CGFloat, color: Color, delay: Double)] = [
-            (0, AppPalette.textPrimary, 2.7),
+            (0, VelaColor.textPrimary, 2.7),
             (windX, Self.lilac, 2.85),
-            (bedX, AppPalette.accentBlue, 3.0),
+            (bedX, VelaColor.accentRecovery, 3.0),
             (1, Self.gold, 3.15),
         ]
         // Bereits vorbei (z.B. Runterfahren) → Punkt entfällt; "jetzt" bleibt immer.
@@ -303,8 +282,8 @@ struct EveningIntroView: View {
                         .fill(LinearGradient(stops: [
                             .init(color: .white.opacity(0.25), location: 0),
                             .init(color: Self.lilac.opacity(0.6), location: max(0.01, windX)),
-                            .init(color: AppPalette.accentBlue.opacity(0.7), location: max(0.02, bedX)),
-                            .init(color: AppPalette.accentBlue.opacity(0.25), location: 1),
+                            .init(color: VelaColor.accentRecovery.opacity(0.7), location: max(0.02, bedX)),
+                            .init(color: VelaColor.accentRecovery.opacity(0.25), location: 1),
                         ], startPoint: .leading, endPoint: .trailing))
                         .frame(height: 6)
                         .scaleEffect(x: max(grow, 0.0001), y: 1, anchor: .leading)
@@ -326,8 +305,8 @@ struct EveningIntroView: View {
 
             GeometryReader { proxy in
                 ZStack(alignment: .topLeading) {
-                    label(PremiumFormat.time(now), "jetzt", AppPalette.textPrimary, alignment: .leading)
-                    label(PremiumFormat.time(content.bedtime), "Bett", AppPalette.accentBlue, alignment: .leading)
+                    label(PremiumFormat.time(now), "jetzt", VelaColor.textPrimary, alignment: .leading)
+                    label(PremiumFormat.time(content.bedtime), "Bett", VelaColor.accentRecovery, alignment: .leading)
                         .offset(x: max(52, proxy.size.width * bedX - 12))
                     label(PremiumFormat.time(content.wake), "Wecker", Self.gold, alignment: .trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -340,8 +319,8 @@ struct EveningIntroView: View {
 
     private func label(_ time: String, _ caption: String, _ color: Color, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 1) {
-            Text(time).font(AppPalette.font(11, .bold)).foregroundStyle(color)
-            Text(caption).font(AppPalette.font(11)).foregroundStyle(AppPalette.textMuted)
+            Text(time).font(VelaFont.caption).foregroundStyle(color)
+            Text(caption).font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
         }
         .monospacedDigit()
     }
@@ -350,8 +329,8 @@ struct EveningIntroView: View {
 
     private func tiles(_ m: Double) -> some View {
         HStack(spacing: 8) {
-            tile("Schritte", content.steps, AppPalette.accentBlue).tourIn(m, 3.1)
-            tile("Belastung", content.strain, AppPalette.accentCoral).tourIn(m, 3.22)
+            tile("Schritte", content.steps, VelaColor.accentRecovery).tourIn(m, 3.1)
+            tile("Belastung", content.strain, VelaColor.accentStrain).tourIn(m, 3.22)
             tile("Top 3", content.top3, AppPalette.age).tourIn(m, 3.34)
         }
     }
@@ -360,15 +339,15 @@ struct EveningIntroView: View {
         VStack(alignment: .leading, spacing: 4) {
             PremiumLabel(text: label, size: 9)
             Text(value)
-                .font(AppPalette.font(16, .semibold))
+                .font(VelaFont.bodyM)
                 .monospacedDigit()
                 .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func choices(_ m: Double, now: Date) -> some View {
@@ -424,8 +403,8 @@ struct MoonView: View {
         return ZStack {
             Circle()
                 .fill(RadialGradient(stops: [
-                    .init(color: AppPalette.fillSuccess.opacity(0.30), location: 0.22),
-                    .init(color: AppPalette.accentBlue.opacity(0.12), location: 0.42),
+                    .init(color: VelaColor.accentRecovery.opacity(0.30), location: 0.22),
+                    .init(color: VelaColor.accentRecovery.opacity(0.12), location: 0.42),
                     .init(color: .clear, location: 0.66),
                 ], center: .center, startRadius: 0, endRadius: 212))
                 .frame(width: 300, height: 300)

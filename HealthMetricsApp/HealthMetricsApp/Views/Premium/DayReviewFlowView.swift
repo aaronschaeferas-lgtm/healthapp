@@ -145,14 +145,14 @@ struct DayReviewFlowView: View {
             DayCloseTop3Step(planner: planner, day: request.day, label: label(.top3), onContinue: advance)
         case .good:
             IntroTextQuestion(
-                label: label(.good), labelColor: AppPalette.fillSuccess,
+                label: label(.good), labelColor: VelaColor.accentRecovery,
                 title: "Was lief gut?", subtitle: "Sprechen oder tippen – ein Satz reicht.",
                 text: $good, suggestions: context.goodSuggestions,
                 onContinue: advance, onSkip: advance
             )
         case .grateful:
             IntroTextQuestion(
-                label: label(.grateful), labelColor: AppPalette.fillSuccess,
+                label: label(.grateful), labelColor: VelaColor.accentRecovery,
                 title: "Wofür bist du dankbar?", subtitle: "Etwas Kleines zählt genauso.",
                 text: $grateful,
                 onContinue: advance, onSkip: advance
@@ -182,10 +182,10 @@ struct DayReviewFlowView: View {
 
     static func color(_ step: Step) -> Color {
         switch step {
-        case .mood, .tomorrow: return AppPalette.accentBlue
-        case .top3: return AppPalette.gold
-        case .good: return AppPalette.fillSuccess
-        case .grateful, .brain: return AppPalette.fillSuccess
+        case .mood, .tomorrow: return VelaColor.accentRecovery
+        case .top3: return VelaColor.stateLowText
+        case .good: return VelaColor.accentRecovery
+        case .grateful, .brain: return VelaColor.accentRecovery
         }
     }
 
@@ -336,24 +336,23 @@ struct DayReviewFlowView: View {
     private var moodPage: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                PremiumLabel(text: label(.mood), color: AppPalette.accentBlue, size: 11)
+                PremiumLabel(text: label(.mood), color: VelaColor.accentRecovery, size: 11)
                 Text("Wie war dein Tag?")
-                    .font(AppPalette.headline(26, .bold))
-                    .pulseHeadline(26)
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .padding(.top, 12)
                 Text("Dein Tag in Zahlen – und wie er sich angefühlt hat.")
-                    .font(AppPalette.font(15))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
             }
             .padding(.horizontal, 20)
 
             HStack(spacing: 8) {
-                IntroStatTile(label: "Erholung", value: context.recovery, color: AppPalette.fillSuccess)
-                IntroStatTile(label: "Belastung", value: context.strain, color: AppPalette.accentCoral)
-                IntroStatTile(label: "Aktiv kcal", value: context.calories, color: AppPalette.accentCoral)
+                IntroStatTile(label: "Erholung", value: context.recovery, color: VelaColor.accentRecovery)
+                IntroStatTile(label: "Belastung", value: context.strain, color: VelaColor.accentStrain)
+                IntroStatTile(label: "Aktiv kcal", value: context.calories, color: VelaColor.accentStrain)
                 IntroStatTile(label: "Top 3", value: context.top3, color: AppPalette.age)
             }
             .padding(.horizontal, 16)
@@ -361,10 +360,10 @@ struct DayReviewFlowView: View {
 
             if let nutrition = context.nutrition {
                 HStack(spacing: 7) {
-                    Image(systemName: "fork.knife").font(.system(size: 11, weight: .bold))
-                    Text(nutrition).font(AppPalette.font(13, .semibold)).monospacedDigit()
+                    Image(systemName: "fork.knife").font(.caption2)
+                    Text(nutrition).font(VelaFont.label).monospacedDigit()
                 }
-                .foregroundStyle(AppPalette.textSecondary)
+                .foregroundStyle(VelaColor.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
@@ -386,10 +385,10 @@ struct DayReviewFlowView: View {
                     Spacer()
                     Button { advance() } label: {
                         HStack(spacing: 5) {
-                            Text(mood == nil ? "Überspringen" : "Weiter").font(AppPalette.font(14.5, .bold))
-                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                            Text(mood == nil ? "Überspringen" : "Weiter").font(VelaFont.bodyM)
+                            Image(systemName: "chevron.right").font(.footnote)
                         }
-                        .foregroundStyle(mood == nil ? AppPalette.textSecondary : AppPalette.textPrimary)
+                        .foregroundStyle(mood == nil ? VelaColor.textSecondary : VelaColor.textPrimary)
                         .frame(minHeight: 44)
                         .padding(.horizontal, 12)
                         .contentShape(Rectangle())
@@ -413,14 +412,13 @@ struct DayReviewFlowView: View {
                 .padding(.top, 70)
                 .padding(.bottom, 40)
             Text("Tag abgeschlossen.")
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(closingSentence)
-                .font(AppPalette.font(15.5))
+                .font(VelaFont.bodyM)
                 .lineSpacing(4)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(AppPalette.textSecondary)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
                 .padding(.horizontal, 12)
@@ -429,8 +427,8 @@ struct DayReviewFlowView: View {
                     HStack(spacing: 7) {
                         Circle().fill(chip.color).frame(width: 7, height: 7)
                         Text(chip.text)
-                            .font(AppPalette.font(13.5, .bold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 13)
@@ -504,15 +502,15 @@ struct DayReviewFlowView: View {
             chips.append((text: "Stimmung: \(PlannerReviewCard.moodWords[mood - 1])", color: AppPalette.age))
         }
         if top3Total > 0 {
-            chips.append((text: "Top 3: \(top3Done) von \(top3Total)", color: AppPalette.gold))
+            chips.append((text: "Top 3: \(top3Done) von \(top3Total)", color: VelaColor.stateLowText))
         }
         if let brainCount {
-            chips.append((text: brainCount > 0 ? "Kopf geleert: \(brainCount)" : "Kopf geleert", color: AppPalette.fillSuccess))
+            chips.append((text: brainCount > 0 ? "Kopf geleert: \(brainCount)" : "Kopf geleert", color: VelaColor.accentRecovery))
         }
         if let plan = Self.firstPhrase(tomorrow, maxLength: 22) {
-            chips.append((text: "Morgen: \(plan)", color: AppPalette.accentBlue))
+            chips.append((text: "Morgen: \(plan)", color: VelaColor.accentRecovery))
         } else if alarmOn {
-            chips.append((text: "Morgen: Wecker \(PremiumFormat.time(alarm))", color: AppPalette.accentBlue))
+            chips.append((text: "Morgen: Wecker \(PremiumFormat.time(alarm))", color: VelaColor.accentRecovery))
         }
         return chips
     }
@@ -544,22 +542,8 @@ private struct ReviewSky: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(stops: [
-                .init(color: Color(hex: "05060C"), location: 0),
-                .init(color: Color(hex: "0A0F24"), location: 0.45),
-                .init(color: Color(hex: "141633"), location: 0.75),
-                .init(color: Color(hex: "060608"), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-            TimelineView(.animation(minimumInterval: 1.0 / 10, paused: reduceMotion)) { context in
-                let time = context.date.timeIntervalSinceReferenceDate
-                Canvas { canvas, size in
-                    for star in Self.stars {
-                        let opacity = 0.2 + 0.5 * (0.5 + 0.5 * sin(time * 0.8 + star.phase * 2))
-                        let rect = CGRect(x: star.x * size.width, y: star.y * size.height, width: star.size, height: star.size)
-                        canvas.fill(Path(ellipseIn: rect), with: .color(.white.opacity(opacity)))
-                    }
-                }
-            }
+            // Vela: flache Grundfläche ohne Verlauf und Sterne.
+            VelaColor.bgBase
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)

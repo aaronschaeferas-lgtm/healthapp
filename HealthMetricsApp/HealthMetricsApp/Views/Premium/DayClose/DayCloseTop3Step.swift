@@ -12,15 +12,14 @@ struct DayCloseHeader: View {
         VStack(alignment: .leading, spacing: 0) {
             PremiumLabel(text: label, color: color, size: 11)
             Text(title)
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
             Text(subtitle)
-                .font(AppPalette.font(15))
+                .font(VelaFont.bodyM)
                 .lineSpacing(2)
-                .foregroundStyle(AppPalette.textSecondary)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
         }
@@ -62,7 +61,7 @@ struct DayCloseTop3Step: View {
         _rows = State(initialValue: planner.state(for: day).top3.enumerated().map { Row(task: $0.element, index: $0.offset) })
     }
 
-    static let gold = AppPalette.gold
+    static let gold = VelaColor.stateLowText
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -110,13 +109,13 @@ struct DayCloseTop3Step: View {
                 marker(row)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(row.task.title)
-                        .font(AppPalette.font(16.5, .bold))
-                        .strikethrough(crossed, color: AppPalette.textMuted)
-                        .foregroundStyle(crossed ? AppPalette.textSecondary : AppPalette.textPrimary)
+                        .font(VelaFont.titleS)
+                        .strikethrough(crossed, color: VelaColor.textTertiary)
+                        .foregroundStyle(crossed ? VelaColor.textSecondary : VelaColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let status = status(row) {
                         Text(status.text)
-                            .font(AppPalette.font(12.5, .bold))
+                            .font(VelaFont.label)
                             .foregroundStyle(status.color)
                             .transition(.opacity)
                     }
@@ -127,8 +126,8 @@ struct DayCloseTop3Step: View {
                         withAnimation(.premium(0.3)) { undo(row) }
                     } label: {
                         Text("Rückgängig")
-                            .font(AppPalette.font(12.5, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .padding(.horizontal, 10)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -139,13 +138,13 @@ struct DayCloseTop3Step: View {
             }
             if !row.task.done, row.outcome == nil {
                 HStack(spacing: 8) {
-                    actionButton("Auf morgen", icon: "arrow.turn.down.right", color: AppPalette.accentBlue) {
+                    actionButton("Auf morgen", icon: "arrow.turn.down.right", color: VelaColor.accentRecovery) {
                         withAnimation(.premium(0.3)) { moveToTomorrow(row) }
                     }
-                    actionButton("Datum", icon: "calendar", color: AppPalette.textPrimary) {
+                    actionButton("Datum", icon: "calendar", color: VelaColor.textPrimary) {
                         dating = row.task
                     }
-                    actionButton("Streichen", icon: "xmark", color: AppPalette.textSecondary) {
+                    actionButton("Streichen", icon: "xmark", color: VelaColor.textSecondary) {
                         withAnimation(.premium(0.3)) { drop(row) }
                     }
                 }
@@ -155,10 +154,10 @@ struct DayCloseTop3Step: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(row.task.done ? 0.035 : 0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .background(Color.white.opacity(row.task.done ? 0.035 : 0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
-                .strokeBorder(row.task.done ? AppPalette.fillSuccess.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+                .strokeBorder(row.task.done ? VelaColor.accentRecovery.opacity(0.25) : Color.white.opacity(0.08), lineWidth: 1)
         )
     }
 
@@ -166,31 +165,31 @@ struct DayCloseTop3Step: View {
     private func marker(_ row: Row) -> some View {
         if row.task.done {
             Image(systemName: "checkmark")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(AppPalette.bgApp)
+                .font(.footnote)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(width: 28, height: 28)
-                .background(AppPalette.fillSuccess, in: Circle())
+                .background(VelaColor.accentRecovery, in: Circle())
         } else {
             Text("\(row.index + 1)")
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(row.outcome == nil ? Self.gold : AppPalette.textMuted)
+                .font(VelaFont.label)
+                .foregroundStyle(row.outcome == nil ? Self.gold : VelaColor.textTertiary)
                 .frame(width: 28, height: 28)
-                .overlay(Circle().strokeBorder((row.outcome == nil ? Self.gold : AppPalette.textMuted).opacity(0.6), lineWidth: 1.5))
+                .overlay(Circle().strokeBorder((row.outcome == nil ? Self.gold : VelaColor.textTertiary).opacity(0.6), lineWidth: 1.5))
         }
     }
 
     private func status(_ row: Row) -> (text: String, color: Color)? {
         if row.task.done {
             if let doneAt = row.task.doneAt {
-                return (text: "erledigt · \(PremiumFormat.time(doneAt))", color: AppPalette.fillSuccess)
+                return (text: "erledigt · \(PremiumFormat.time(doneAt))", color: VelaColor.accentRecovery)
             }
-            return (text: "erledigt", color: AppPalette.fillSuccess)
+            return (text: "erledigt", color: VelaColor.accentRecovery)
         }
         switch row.outcome {
         case .moved(let date, let position):
-            return (text: "→ \(Self.dayText(date, from: day)) · Top \(position)", color: AppPalette.accentBlue)
+            return (text: "→ \(Self.dayText(date, from: day)) · Top \(position)", color: VelaColor.accentRecovery)
         case .dropped:
-            return (text: "gestrichen", color: AppPalette.textMuted)
+            return (text: "gestrichen", color: VelaColor.textTertiary)
         case nil:
             return nil
         }
@@ -208,8 +207,8 @@ struct DayCloseTop3Step: View {
     private func actionButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 11, weight: .bold))
-                Text(title).font(AppPalette.font(12.5, .bold)).lineLimit(1)
+                Image(systemName: icon).font(.caption2)
+                Text(title).font(VelaFont.label).lineLimit(1)
             }
             .foregroundStyle(color)
             .padding(.horizontal, 11)
@@ -219,41 +218,41 @@ struct DayCloseTop3Step: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
     }
 
     private var emptyCard: some View {
         HStack(spacing: 12) {
             Image(systemName: "sun.max")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.body)
                 .foregroundStyle(Self.gold)
                 .frame(width: 40, height: 40)
                 .background(Self.gold.opacity(0.14), in: Circle())
             Text("Morgen früh wählst du sie in „Tag planen“ – dein Vorhaben steht dann schon oben.")
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
     }
 
     private func hintCard(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "sparkle")
-                .font(.system(size: 13, weight: .bold))
+                .font(.footnote)
                 .padding(.top, 2)
             Text(text)
-                .font(AppPalette.font(14, .semibold))
+                .font(VelaFont.label)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Self.gold)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.gold.opacity(0.1), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Self.gold.opacity(0.28), lineWidth: 1))
+        .background(Self.gold.opacity(0.1), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Self.gold.opacity(0.28), lineWidth: 1))
     }
 
     // MARK: Bilanz
@@ -375,16 +374,16 @@ struct DayCloseDateSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Verschieben auf …")
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textSecondary)
             Text(title)
-                .font(AppPalette.font(20, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(2)
             DatePicker("", selection: $date, in: range, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
-                .tint(AppPalette.accentBlue)
+                .tint(VelaColor.accentRecovery)
                 .environment(\.locale, Locale(identifier: "de_DE"))
             IntroPrimaryButton(title: "Auf \(DayCloseTop3Step.dayText(date, from: from)) legen") {
                 onPick(Calendar.current.startOfDay(for: date))
@@ -393,7 +392,7 @@ struct DayCloseDateSheet: View {
         }
         .padding(20)
         .presentationDetents([.large])
-        .presentationBackground(Color(hex: "14141E"))
+        .presentationBackground(VelaColor.bgRaised)
         .preferredColorScheme(.dark)
     }
 }

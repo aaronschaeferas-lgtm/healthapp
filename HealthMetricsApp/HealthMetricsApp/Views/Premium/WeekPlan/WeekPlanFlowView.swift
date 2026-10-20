@@ -39,14 +39,7 @@ struct WeekPlanFlowView: View {
 
     private var background: some View {
         ZStack {
-            Color(hex: "060608")
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                ZStack {
-                    RadialGradient(colors: [AppPalette.lilac.opacity(0.20), .clear], center: UnitPoint(x: 0.3, y: -0.05), startRadius: 0, endRadius: width * 1.1)
-                    RadialGradient(colors: [AppPalette.fillSuccess.opacity(0.08), .clear], center: UnitPoint(x: 1, y: 1), startRadius: 0, endRadius: width * 0.95)
-                }
-            }
+            VelaColor.bgBase
         }
         .ignoresSafeArea()
     }
@@ -55,14 +48,14 @@ struct WeekPlanFlowView: View {
         HStack(spacing: 12) {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(.subheadline)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .frame(width: 40, height: 40)
                     .background(Color.white.opacity(0.07), in: Circle())
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaPlainPressStyle())
             .accessibilityLabel("Schließen")
 
             VStack(spacing: 6) {
@@ -72,7 +65,7 @@ struct WeekPlanFlowView: View {
                         let isActive = step == model.step
                         let isPast = step.rawValue < model.step.rawValue
                         Capsule()
-                            .fill(isActive ? AppPalette.textPrimary : Color.white.opacity(isPast ? 0.45 : 0.18))
+                            .fill(isActive ? VelaColor.textPrimary : Color.white.opacity(isPast ? 0.45 : 0.18))
                             .frame(width: isActive ? 22 : 6, height: 6)
                     }
                 }
@@ -116,7 +109,7 @@ struct WeekPlanClock<Content: View>: View {
     }
 }
 
-/// Weiße Haupttaste unten (56 pt, Radius 18).
+/// Haupttaste unten (Vela-Primary, mit Ladezustand).
 struct WeekPlanPrimaryButton: View {
     let title: String
     var icon: String? = "arrow.right"
@@ -125,24 +118,11 @@ struct WeekPlanPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                if busy {
-                    ProgressView().tint(AppPalette.bgApp)
-                } else if let icon {
-                    Image(systemName: icon).font(.system(size: 15, weight: .bold))
-                }
-                Text(title)
-                    .font(AppPalette.headline(14, .bold))
-                    .pulseHeadline(14)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(AppPalette.onAccent)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(AppPalette.fillSuccess, in: Capsule())
+            Text(title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaButtonStyle(.primary, isLoading: busy, fullWidth: true))
         .disabled(busy)
     }
 }
@@ -166,10 +146,7 @@ struct WeekPlanStepScaffold<Content: View, Footer: View>: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
                 .padding(.bottom, 12)
-                .background(
-                    LinearGradient(colors: [Color(hex: "060608").opacity(0), Color(hex: "060608").opacity(0.92)], startPoint: .top, endPoint: .center)
-                        .ignoresSafeArea()
-                )
+                .background(VelaColor.bgBase.ignoresSafeArea())
         }
     }
 }
@@ -192,13 +169,12 @@ struct WeekPlanAnalysisStep: View {
                         orb(t)
                         VStack(spacing: 6) {
                             Text("Ich plane deine Woche.")
-                                .font(AppPalette.headline(24, .bold))
-                                .pulseHeadline(24)
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.titleM)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .tourIn(t, 0.4)
                             Text("KW \(model.weekNumber) · \(model.rangeText)")
-                                .font(AppPalette.font(14))
-                                .foregroundStyle(AppPalette.textSecondary)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textSecondary)
                                 .monospacedDigit()
                                 .tourIn(t, 0.55)
                         }
@@ -248,9 +224,9 @@ struct WeekPlanAnalysisStep: View {
                     AngularGradient(stops: [
                         .init(color: .clear, location: 0),
                         .init(color: .clear, location: 0.6),
-                        .init(color: AppPalette.lilac, location: 0.75),
-                        .init(color: AppPalette.accentBlue, location: 0.85),
-                        .init(color: AppPalette.fillSuccess, location: 0.95),
+                        .init(color: VelaColor.accentRecovery, location: 0.75),
+                        .init(color: VelaColor.accentRecovery, location: 0.85),
+                        .init(color: VelaColor.accentRecovery, location: 0.95),
                         .init(color: .white, location: 0.99),
                         .init(color: .clear, location: 1),
                     ], center: .center),
@@ -274,11 +250,11 @@ struct WeekPlanAnalysisStep: View {
                         .opacity(check.map { max(0, 1 - (t - $0) / 0.2) } ?? 1)
                 }
                 Circle()
-                    .fill(AppPalette.fillSuccess)
+                    .fill(VelaColor.accentRecovery)
                     .overlay(
                         Image(systemName: "checkmark")
-                            .font(.system(size: 11, weight: .heavy))
-                            .foregroundStyle(AppPalette.bgApp)
+                            .font(.caption2)
+                            .foregroundStyle(VelaColor.bgBase)
                     )
                     .tourPop(t, check ?? 1000)
             }
@@ -286,11 +262,11 @@ struct WeekPlanAnalysisStep: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(fact.title)
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(detail)
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .monospacedDigit()
             }
             Spacer(minLength: 0)
@@ -309,7 +285,7 @@ private struct WeekPlanSpinner: View {
             Circle().stroke(Color.white.opacity(0.12), lineWidth: 2)
             Circle()
                 .trim(from: 0, to: 0.25)
-                .stroke(AppPalette.lilac, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(VelaColor.accentRecovery, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(-135 + t.truncatingRemainder(dividingBy: 0.8) / 0.8 * 360))
         }
         .frame(width: 22, height: 22)
@@ -334,26 +310,25 @@ struct WeekPlanDoneStep: View {
                         .frame(maxWidth: .infinity)
                     VStack(spacing: 8) {
                         Text("Deine Woche steht.")
-                            .font(AppPalette.headline(26, .bold))
-                            .pulseHeadline(26)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .tourIn(t, 2.7)
                         Text(summary)
-                            .font(AppPalette.font(14))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .monospacedDigit()
                             .tourIn(t, 2.85)
                         if let next = model.plan?.nextSession() {
                             HStack(spacing: 8) {
-                                Image(systemName: next.icon).font(.system(size: 12, weight: .bold))
+                                Image(systemName: next.icon).font(.footnote)
                                 Text("Nächste Einheit: \(WeekPlan.weekdayShort(next.date)) \(next.startText) · \(next.template)")
-                                    .font(AppPalette.font(13, .bold))
+                                    .font(VelaFont.label)
                             }
-                            .foregroundStyle(AppPalette.fillSuccess)
+                            .foregroundStyle(VelaColor.accentRecovery)
                             .padding(.horizontal, 14)
                             .frame(height: 36)
-                            .background(AppPalette.fillSuccess.opacity(0.1), in: Capsule())
-                            .overlay(Capsule().strokeBorder(AppPalette.fillSuccess.opacity(0.3), lineWidth: 1))
+                            .background(VelaColor.accentRecovery.opacity(0.1), in: Capsule())
+                            .overlay(Capsule().strokeBorder(VelaColor.accentRecovery.opacity(0.3), lineWidth: 1))
                             .padding(.top, 6)
                             .tourIn(t, 3.0)
                         }
@@ -384,7 +359,7 @@ struct WeekPlanDoneStep: View {
                 let cycle = ((t - 3.4).truncatingRemainder(dividingBy: 2.4)) / 2.4
                 let e = TourMotion.expoOut.solve(cycle)
                 Circle()
-                    .strokeBorder(AppPalette.lilac.opacity(0.5), lineWidth: 1.5)
+                    .strokeBorder(VelaColor.accentRecovery.opacity(0.5), lineWidth: 1.5)
                     .frame(width: 150, height: 150)
                     .scaleEffect(1 + 1.2 * e)
                     .opacity(0.8 * (1 - e))
@@ -392,7 +367,7 @@ struct WeekPlanDoneStep: View {
             Circle()
                 .trim(from: 0, to: draw)
                 .stroke(
-                    AngularGradient(colors: [AppPalette.lilac, AppPalette.accentBlue, AppPalette.fillSuccess, AppPalette.lilac], center: .center),
+                    AngularGradient(colors: [VelaColor.accentRecovery, VelaColor.accentRecovery, VelaColor.accentRecovery, VelaColor.accentRecovery], center: .center),
                     style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
@@ -418,16 +393,16 @@ struct WeekPlanDoneStep: View {
                     Circle()
                         .fill(session.type.color)
                     Image(systemName: session.icon)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(.footnote)
+                        .foregroundStyle(VelaColor.bgBase)
                 } else {
                     Circle().fill(Color.white.opacity(0.18))
                 }
             }
             .frame(width: 30, height: 30)
             Text(WeekPlan.weekdayShort(day))
-                .font(AppPalette.font(10.5, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.micro)
+                .foregroundStyle(VelaColor.textSecondary)
         }
         .frame(width: 44, height: 48)
     }

@@ -152,13 +152,12 @@ private struct OnboardingWelcome: View {
                         .tourPop(t, 0.1)
                     VStack(spacing: 12) {
                         Text("Willkommen bei\nVela Health")
-                            .font(AppPalette.headline(26, .bold))
-                            .pulseHeadline(26)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .tourIn(t, 0.35)
                         Text("In einer Minute zeige ich dir, wo du was findest – und wie dich AyriAI durch deinen Tag begleitet.")
-                            .font(AppPalette.font(15))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.bodyM)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .lineSpacing(3)
                             .tourIn(t, 0.5)
                     }
@@ -187,17 +186,17 @@ private struct OnboardingWelcome: View {
                         WeekPlanPrimaryButton(title: "Tour starten · 1 Min.", icon: nil, action: onStart)
                         Button(action: onSkip) {
                             Text("Überspringen")
-                                .font(AppPalette.font(16, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
-                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
                         }
-                        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+                        .buttonStyle(VelaPlainPressStyle())
                         Text("Jederzeit unter Einstellungen → Hilfe abrufbar.")
-                            .font(AppPalette.font(12))
-                            .foregroundStyle(AppPalette.textMuted)
+                            .font(VelaFont.caption)
+                            .foregroundStyle(VelaColor.textTertiary)
                             .padding(.top, 2)
                     }
                     .padding(.horizontal, 24)
@@ -216,8 +215,8 @@ private struct OnboardingWelcome: View {
             VelaIcon(name: tab.icon, size: 16)
                 .foregroundStyle(VelaColor.textPrimary)
             Text(tab.title)
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textPrimary)
         }
         .padding(.horizontal, 13)
         .frame(height: 34)
@@ -317,7 +316,7 @@ private struct OnboardingSpotlight: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("\(index + 1) / \(count)")
-                    .font(AppPalette.font(11, .heavy))
+                    .font(VelaFont.caption)
                     .tracking(1.2)
                     .foregroundStyle(station.accent)
                     .monospacedDigit()
@@ -325,19 +324,19 @@ private struct OnboardingSpotlight: View {
                 // Zweistufig: erster Tipp fragt, zweiter beendet.
                 ConfirmEndButton(action: onEnd) { confirming in
                     Text(confirming ? "Wirklich beenden?" : "Tour beenden")
-                        .font(AppPalette.font(12.5, .bold))
-                        .foregroundStyle(confirming ? station.accent : AppPalette.textSecondary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(confirming ? station.accent : VelaColor.textSecondary)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(station.title)
-                    .font(AppPalette.font(19, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Text(station.text)
-                    .font(AppPalette.font(14))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -348,38 +347,38 @@ private struct OnboardingSpotlight: View {
             HStack(spacing: 4) {
                 ForEach(0..<count, id: \.self) { dot in
                     Capsule()
-                        .fill(dot <= index ? AppPalette.textPrimary : Color.white.opacity(0.22))
+                        .fill(dot <= index ? VelaColor.textPrimary : Color.white.opacity(0.22))
                         .frame(width: dot == index ? 18 : 6, height: 6)
                 }
                 Spacer()
                 if index > 0 {
                     Button("Zurück", action: onBack)
-                        .font(AppPalette.font(14, .bold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .padding(.horizontal, 12)
                         .frame(height: 44)
                         .buttonStyle(.plain)
                 }
                 Button(action: onNext) {
                     Text(index == count - 1 ? "Fertig" : "Weiter")
-                        .font(AppPalette.font(14, .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.bgBase)
                         .padding(.horizontal, 18)
                         .frame(height: 40)
-                        .background(AppPalette.fillSuccess, in: Capsule())
+                        .background(VelaColor.accentRecovery, in: Capsule())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
             .padding(.top, 18)
         }
         .padding(18)
         .background {
-            RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+            RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
                 .fill(.ultraThinMaterial)
                 .environment(\.colorScheme, .dark)
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).fill(Color(red: 24 / 255, green: 24 / 255, blue: 34 / 255).opacity(0.92)))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).fill(Color(red: 24 / 255, green: 24 / 255, blue: 34 / 255).opacity(0.92)))
         }
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         // Wischen links/rechts auf der Karte = vor/zurück.
         .gesture(
             DragGesture(minimumDistance: 24)
@@ -441,30 +440,29 @@ private struct OnboardingReady: View {
                         .tourPop(t, 0.1)
                     VStack(spacing: 10) {
                         Text("Du bist startklar.")
-                            .font(AppPalette.headline(26, .bold))
-                            .pulseHeadline(26)
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.titleM)
+                            .foregroundStyle(VelaColor.textPrimary)
                             .tourIn(t, 0.3)
                         Text("Drei Dinge, damit AyriAI dich richtig kennt:")
-                            .font(AppPalette.font(14))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .tourIn(t, 0.45)
                     }
                     .multilineTextAlignment(.center)
                     .padding(.top, 26)
 
                     VStack(spacing: 0) {
-                        row(.goals, icon: "scope", color: AppPalette.fillSuccess, title: "Ziele festlegen",
+                        row(.goals, icon: "scope", color: VelaColor.accentRecovery, title: "Ziele festlegen",
                             subtitle: "Training pro Woche, Zielgewicht, Schritte", done: setup.goals)
                         Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
-                        row(.sleep, icon: "alarm", color: AppPalette.accentBlue, title: "Weckzeit & Schlafbedarf",
+                        row(.sleep, icon: "alarm", color: VelaColor.accentRecovery, title: "Weckzeit & Schlafbedarf",
                             subtitle: "für Bettzeit und Abend-Intro", done: setup.sleep)
                         Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
                         row(.calendar, icon: "calendar", color: AppPalette.age, title: "Kalender verbinden",
                             subtitle: "damit AyriAI um deine Termine plant", done: setup.calendar)
                     }
-                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                    .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
                     .padding(.horizontal, 20)
                     .padding(.top, 22)
                     .tourIn(t, 0.6)
@@ -474,8 +472,8 @@ private struct OnboardingReady: View {
                     VStack(spacing: 12) {
                         WeekPlanPrimaryButton(title: "Los geht's", icon: nil, action: onFinish)
                         Button("Tour noch einmal ansehen", action: onRestart)
-                            .font(AppPalette.font(14, .bold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textSecondary)
                             .frame(height: 44)
                             .buttonStyle(.plain)
                     }
@@ -493,31 +491,31 @@ private struct OnboardingReady: View {
         Button { onOpenSetting(section) } label: {
             HStack(spacing: 14) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline)
                     .foregroundStyle(color)
                     .frame(width: 36, height: 36)
-                    .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(AppPalette.font(15, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(subtitle)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 6)
                 if done {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(.caption2)
+                        .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 22, height: 22)
-                        .background(AppPalette.fillSuccess, in: Circle())
+                        .background(VelaColor.accentRecovery, in: Circle())
                 } else {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(.footnote)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
             .padding(.horizontal, 14)

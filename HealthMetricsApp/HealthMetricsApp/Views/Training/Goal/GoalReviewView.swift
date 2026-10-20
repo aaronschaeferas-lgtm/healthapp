@@ -15,7 +15,7 @@ struct GoalReviewView: View {
     @State private var markerShare: Double = 0
     @State private var appeared = false
 
-    private static let peach = AppPalette.accentCoral
+    private static let peach = VelaColor.accentStrain
 
     fileprivate struct Row: Identifiable {
         enum Mark { case done, today, open, missed }
@@ -42,7 +42,7 @@ struct GoalReviewView: View {
 
     var body: some View {
         ZStack {
-            ScreenGlow(colors: (Self.peach.opacity(0.14), AppPalette.fillSuccess.opacity(0.06)))
+            ScreenGlow(colors: (Self.peach.opacity(0.14), VelaColor.accentRecovery.opacity(0.06)))
             if let review {
                 ScrollView {
                     VStack(spacing: 18) {
@@ -68,14 +68,13 @@ struct GoalReviewView: View {
         VStack(spacing: 8) {
             PremiumLabel(text: "Für dein Ziel", color: Self.peach)
             Text(review.title)
-                .font(AppPalette.headline(28, .bold))
-                .pulseHeadline(28)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleL)
+                .foregroundStyle(VelaColor.textPrimary)
                 .multilineTextAlignment(.center)
             Text(review.subtitle)
-                .font(AppPalette.font(15))
+                .font(VelaFont.bodyM)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textSecondary)
+                .foregroundStyle(VelaColor.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -88,15 +87,15 @@ struct GoalReviewView: View {
         return VStack(spacing: 8) {
             PremiumLabel(text: review.label)
             Text(shownValue.map(goal.formatted) ?? "–")
-                .font(AppPalette.font(72, .ultraLight))
+                .font(VelaFont.titleL)
                 .monospacedDigit()
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText(value: shownValue ?? 0))
             if let delta = deltaText(review) {
                 Text(delta.text)
-                    .font(AppPalette.font(15, .heavy))
+                    .font(VelaFont.bodyM)
                     .monospacedDigit()
                     .foregroundStyle(delta.color)
                     .opacity(shownValue == review.newValue ? 1 : 0)
@@ -120,12 +119,12 @@ struct GoalReviewView: View {
         case .custom: amount = GoalFormat.number(abs(diff))
         }
         if abs(diff) < (goal.kind == .run ? 1 : 0.25) {
-            return ("unverändert · \(targetText)", AppPalette.textSecondary)
+            return ("unverändert · \(targetText)", VelaColor.textSecondary)
         }
         let sign = goal.lowerIsBetter ? (diff < 0 ? "−" : "+") : (diff > 0 ? "+" : "−")
         return better
-            ? ("\(sign)\(amount) · \(targetText) rückt näher", AppPalette.fillSuccess)
-            : ("\(sign)\(amount) · \(targetText) bleibt im Blick", AppPalette.accentRed)
+            ? ("\(sign)\(amount) · \(targetText) rückt näher", VelaColor.accentRecovery)
+            : ("\(sign)\(amount) · \(targetText) bleibt im Blick", VelaColor.accentStrain)
     }
 
     // MARK: Plan-Fortschritt
@@ -134,17 +133,17 @@ struct GoalReviewView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Plan-Fortschritt")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 Text("Woche \(review.week) von \(review.weeks)")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             VStack(spacing: 6) {
                 GeometryReader { proxy in
                     Image(systemName: review.goal.kind == .run ? "figure.run" : "dumbbell.fill")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline)
                         .foregroundStyle(Self.peach)
                         .position(x: max(8, min(proxy.size.width - 8, proxy.size.width * markerShare)), y: proxy.size.height / 2)
                 }
@@ -163,15 +162,15 @@ struct GoalReviewView: View {
                         rowIcon(row.state)
                             .frame(width: 22)
                         Text(row.title)
-                            .font(AppPalette.font(15, row.state == .today ? .bold : .regular))
-                            .foregroundStyle(row.state == .open || row.state == .missed ? AppPalette.textSecondary : AppPalette.textPrimary)
+                            .font(row.state == .today ? VelaFont.label : VelaFont.labelRegular)
+                            .foregroundStyle(row.state == .open || row.state == .missed ? VelaColor.textSecondary : VelaColor.textPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                         Spacer(minLength: 8)
                         Text(row.value)
-                            .font(AppPalette.font(13))
+                            .font(VelaFont.labelRegular)
                             .monospacedDigit()
-                            .foregroundStyle(AppPalette.textMuted)
+                            .foregroundStyle(VelaColor.textTertiary)
                     }
                     .frame(minHeight: 34)
                 }
@@ -185,35 +184,35 @@ struct GoalReviewView: View {
         switch state {
         case .done, .today:
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(AppPalette.fillSuccess)
+                .font(.footnote)
+                .foregroundStyle(VelaColor.accentRecovery)
         case .missed:
             Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(.footnote)
+                .foregroundStyle(VelaColor.textTertiary)
         case .open:
             Image(systemName: "minus")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(.footnote)
+                .foregroundStyle(VelaColor.textTertiary)
         }
     }
 
     private func noteBox(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "sparkle")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(AppPalette.lilac)
+                .font(.subheadline)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .padding(.top, 2)
             Text(text)
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(AppPalette.lilac.opacity(0.08), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.lilac.opacity(0.18), lineWidth: 1))
+        .background(VelaColor.accentRecovery.opacity(0.08), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentRecovery.opacity(0.18), lineWidth: 1))
     }
 
     private var continueButton: some View {
@@ -222,13 +221,13 @@ struct GoalReviewView: View {
             withAnimation(.premium(0.45)) { controller.screen = .summary }
         } label: {
             Text("Weiter zur Zusammenfassung")
-                .font(AppPalette.font(17, .heavy))
-                .foregroundStyle(AppPalette.bgApp)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(AppPalette.fillSuccess, in: Capsule())
+                .background(VelaColor.accentRecovery, in: Capsule())
         }
-        .buttonStyle(PlayfulPressStyle())
+        .buttonStyle(VelaPlainPressStyle())
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 8)

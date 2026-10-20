@@ -21,7 +21,7 @@ struct GoalAdoptStage: View {
     @State private var flagShown = false
     @State private var textShown = false
 
-    private static let peach = AppPalette.accentCoral
+    private static let peach = VelaColor.accentStrain
     private static let space = "goal-adopt"
 
     /// Plan-Woche, die gerade läuft (vor dem Start: Woche 1).
@@ -62,8 +62,8 @@ struct GoalAdoptStage: View {
                 PremiumLabel(text: "Dein Wochenplan · W\(week?.n ?? 1)")
                 Spacer()
                 Label(lockText, systemImage: "lock")
-                    .font(AppPalette.font(12.5, .semibold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             HStack(spacing: 6) {
                 ForEach(1...7, id: \.self) { day in
@@ -84,19 +84,19 @@ struct GoalAdoptStage: View {
     }
 
     private func dayCell(_ day: Int) -> some View {
-        let shape = RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
         let session = flying.first { $0.weekday == day && landed.contains($0.id) }
         let strength = goal.kind == .run && strengthDays.contains(day)
         return VStack(spacing: 6) {
             Text(GoalPlanSession.weekdayNames[day - 1])
-                .font(AppPalette.font(12, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textSecondary)
             ZStack {
                 if let session {
                     tile(icon: session.icon, color: session.color, size: 30)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else if strength {
-                    tile(icon: "dumbbell.fill", color: AppPalette.fillSuccess, size: 30)
+                    tile(icon: "dumbbell.fill", color: VelaColor.accentRecovery, size: 30)
                 }
             }
             .frame(width: 30, height: 30)
@@ -106,7 +106,7 @@ struct GoalAdoptStage: View {
             ZStack {
                 if session != nil {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.caption2)
                         .foregroundStyle(Self.peach)
                         .transition(.scale(scale: 0.2).combined(with: .opacity))
                 }
@@ -138,14 +138,14 @@ struct GoalAdoptStage: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(countText)
-                    .font(AppPalette.font(15.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 Text("bis \(GoalFormat.dateShort(goal.date))")
-                    .font(AppPalette.font(13))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             HStack(spacing: 8) {
                 HStack(spacing: 4) {
@@ -158,13 +158,13 @@ struct GoalAdoptStage: View {
                     }
                 }
                 ZStack {
-                    if flagShown && !reduceMotion { LandingRing(color: AppPalette.gold) }
+                    if flagShown && !reduceMotion { LandingRing(color: VelaColor.stateLowText) }
                     Image(systemName: "flag")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(AppPalette.bgApp)
+                        .font(.footnote)
+                        .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 30, height: 30)
                         .background(
-                            RadialGradient(colors: [Color(hex: "#FFE7A8"), AppPalette.gold, Color(hex: "#A87F22")],
+                            RadialGradient(colors: [Color(hex: "#FFE7A8"), VelaColor.stateLowText, Color(hex: "#A87F22")],
                                            center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30),
                             in: Circle()
                         )
@@ -195,13 +195,13 @@ struct GoalAdoptStage: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Diese Woche · \(week?.phase.title ?? "")")
-                    .font(AppPalette.font(17, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleS)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer(minLength: 8)
                 if goal.kind == .run, let week {
                     Text("\(GoalFormat.number(week.volume)) km")
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                 }
             }
             ForEach(week?.sessions ?? []) { session in
@@ -222,21 +222,21 @@ struct GoalAdoptStage: View {
                 })
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(session.dayName) · \(session.title)")
-                    .font(AppPalette.font(14.5, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 if !session.detail.isEmpty {
                     Text(session.detail)
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textTertiary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 6)
             if isLanded {
                 Label("eingeplant", systemImage: "checkmark")
-                    .font(AppPalette.font(11.5, .bold))
+                    .font(VelaFont.caption)
                     .foregroundStyle(Self.peach)
                     .padding(.horizontal, 10)
                     .frame(height: 26)
@@ -244,11 +244,11 @@ struct GoalAdoptStage: View {
                     .transition(.scale(scale: 0.7).combined(with: .opacity))
             } else if session.key {
                 Text("Schlüssel")
-                    .font(AppPalette.font(11, .bold))
-                    .foregroundStyle(AppPalette.fillSuccess)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.accentRecovery)
                     .padding(.horizontal, 9)
                     .frame(height: 24)
-                    .background(AppPalette.fillSuccess.opacity(0.1), in: Capsule())
+                    .background(VelaColor.accentRecovery.opacity(0.1), in: Capsule())
             }
         }
         .frame(minHeight: 56)
@@ -259,12 +259,11 @@ struct GoalAdoptStage: View {
     private var closing: some View {
         VStack(spacing: 8) {
             Text("Plan steht.")
-                .font(AppPalette.headline(28, .bold))
-                .pulseHeadline(28)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleL)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(summary)
-                .font(AppPalette.font(14.5))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -400,11 +399,11 @@ private struct FlyingTile: View, Animatable {
         let x = u * u * start.x + 2 * u * p * control.x + p * p * end.x
         let y = u * u * start.y + 2 * u * p * control.y + p * p * end.y
         Image(systemName: icon)
-            .font(.system(size: 15, weight: .semibold))
+            .font(.subheadline)
             .foregroundStyle(color)
             .frame(width: from.width, height: from.height)
-            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 1))
+            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(color.opacity(0.35), lineWidth: 1))
             .scaleEffect(1 - 0.22 * p)
             .rotationEffect(.degrees(-6 * Double(sin(.pi * p))))
             .position(x: x, y: y)
@@ -418,7 +417,7 @@ private struct LandingFlash<S: InsettableShape>: View {
 
     var body: some View {
         shape
-            .strokeBorder(AppPalette.accentCoral.opacity(faded ? 0 : 0.9), lineWidth: faded ? 1 : 2)
+            .strokeBorder(VelaColor.accentStrain.opacity(faded ? 0 : 0.9), lineWidth: faded ? 1 : 2)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 0.7)) { faded = true }
@@ -472,7 +471,7 @@ private struct ConfettiDots: View, Animatable {
                 let angle = Double(index) / 14 * 2 * .pi + (index.isMultiple(of: 2) ? 0.12 : -0.08)
                 let distance = 70 + Double(index % 3) * 20
                 Circle()
-                    .fill(colors.isEmpty ? AppPalette.accentCoral : colors[index % colors.count])
+                    .fill(colors.isEmpty ? VelaColor.accentStrain : colors[index % colors.count])
                     .frame(width: index % 3 == 0 ? 7 : 5, height: index % 3 == 0 ? 7 : 5)
                     .offset(x: CGFloat(cos(angle) * distance * progress), y: CGFloat(sin(angle) * distance * progress))
                     .opacity(progress < 0.6 ? 1 : max(0, (1 - progress) / 0.4))

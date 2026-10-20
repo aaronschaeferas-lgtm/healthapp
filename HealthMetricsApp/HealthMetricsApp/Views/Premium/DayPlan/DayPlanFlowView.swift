@@ -10,7 +10,7 @@ struct DayPlanFlowView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let peach = AppPalette.accentCoral
+    static let peach = VelaColor.accentRecovery
 
     var body: some View {
         ZStack {
@@ -59,15 +59,7 @@ struct DayPlanFlowView: View {
 
     private var background: some View {
         ZStack {
-            AppPalette.bgApp
-            RadialGradient(
-                colors: [Self.peach.opacity(0.30), AppPalette.age.opacity(0.10), .clear],
-                center: UnitPoint(x: 0.5, y: -0.14), startRadius: 0, endRadius: 520
-            )
-            RadialGradient(
-                colors: [AppPalette.accentBlue.opacity(0.08), .clear],
-                center: .bottomTrailing, startRadius: 0, endRadius: 420
-            )
+            VelaColor.bgBase
         }
         .ignoresSafeArea()
     }
@@ -88,15 +80,15 @@ struct DayPlanFlowView: View {
                     onLater()
                 } label: {
                     Text("Später")
-                        .font(AppPalette.font(12.5, .bold))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.label)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .padding(.horizontal, 12)
                         .frame(height: 32)
                         .background(Color.white.opacity(0.07), in: Capsule())
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
         }
         .frame(minHeight: 44)
@@ -119,26 +111,21 @@ struct DayPlanHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
-                Image(systemName: "sun.max")
-                    .font(.system(size: 12, weight: .bold))
-                Text("Tag planen · \(step) von 4".uppercased())
-                    .font(AppPalette.font(10.5, .bold))
-                    .tracking(1.5)
-            }
-            .foregroundStyle(DayPlanFlowView.peach)
-            .dayAppear(0.1)
+            Text("Tag planen · Schritt \(step) von 4")
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+                .dayAppear(0.1)
             Text(title)
-                .font(AppPalette.headline(26, .bold))
-                .pulseHeadline(26)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleL)
+                .tracking(VelaFont.tracking(forSize: 30))
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .dayAppear(0.25)
             if let subtitle {
                 Text(subtitle)
-                    .font(AppPalette.font(14))
+                    .font(VelaFont.labelRegular)
                     .lineSpacing(3)
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .dayAppear(0.4)
             }
@@ -147,21 +134,14 @@ struct DayPlanHeader: View {
     }
 }
 
-/// Pfirsichfarbene Haupttaste ("Los geht's").
+/// Haupttaste ("Los geht's") als Vela-Primary.
 struct DayPlanPeachButton: View {
     let title: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(AppPalette.font(16, .heavy))
-                .foregroundStyle(AppPalette.bgApp)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(DayPlanFlowView.peach, in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        Button(title, action: action)
+            .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
     }
 }
 

@@ -41,7 +41,7 @@ struct DayPlanEnergyStep: View {
                 Spacer()
                 if let high = model.highText {
                     Text(high)
-                        .font(AppPalette.font(11, .bold))
+                        .font(VelaFont.caption)
                         .monospacedDigit()
                         .foregroundStyle(DayPlanFlowView.peach)
                 }
@@ -54,9 +54,9 @@ struct DayPlanEnergyStep: View {
                     if hour != "23" { Spacer() }
                 }
             }
-            .font(AppPalette.font(10))
+            .font(VelaFont.micro)
             .monospacedDigit()
-            .foregroundStyle(AppPalette.textMuted)
+            .foregroundStyle(VelaColor.textTertiary)
         }
     }
 
@@ -92,15 +92,15 @@ struct DayPlanEnergyStep: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "calendar.badge.plus")
-                            .foregroundStyle(AppPalette.accentBlue)
+                            .foregroundStyle(VelaColor.accentRecovery)
                         Text(connecting ? "Kalender wird gelesen …" : "Kalender verbinden – Termine einbeziehen")
-                            .font(AppPalette.font(13.5, .semibold))
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Spacer()
                     }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(connecting)
@@ -113,26 +113,26 @@ struct DayPlanEnergyStep: View {
         let color = DayPlanColors.event(row.kind, title: row.title)
         return HStack(spacing: 12) {
             Image(systemName: row.kind == .training ? "dumbbell" : "calendar")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote)
                 .foregroundStyle(color)
                 .frame(width: 32, height: 32)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color.opacity(0.2), lineWidth: 1))
+                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(color.opacity(0.2), lineWidth: 1))
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title)
-                    .font(AppPalette.font(14, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.label)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(1)
                 Text(row.time)
-                    .font(AppPalette.font(11.5))
+                    .font(VelaFont.caption)
                     .monospacedDigit()
-                    .foregroundStyle(AppPalette.textMuted)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             Spacer(minLength: 6)
             if let tight = row.tight {
                 pill(tight, color: AppPalette.age, background: AppPalette.age.opacity(0.14))
             } else if let leave = row.leave {
-                pill(leave, color: AppPalette.textSecondary, background: Color.white.opacity(0.06))
+                pill(leave, color: VelaColor.textSecondary, background: Color.white.opacity(0.06))
             }
         }
         .frame(minHeight: 46)
@@ -140,7 +140,7 @@ struct DayPlanEnergyStep: View {
 
     private func pill(_ text: String, color: Color, background: Color) -> some View {
         Text(text)
-            .font(AppPalette.font(11, .bold))
+            .font(VelaFont.caption)
             .monospacedDigit()
             .foregroundStyle(color)
             .lineLimit(1)
@@ -152,31 +152,31 @@ struct DayPlanEnergyStep: View {
     private var insightCard: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "sparkle")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(AppPalette.fillSuccess)
+                .font(.footnote)
+                .foregroundStyle(VelaColor.accentRecovery)
                 .padding(.top, 2)
             Text(model.insight)
-                .font(AppPalette.font(12.5))
+                .font(VelaFont.labelRegular)
                 .lineSpacing(2)
-                .foregroundStyle(AppPalette.textPrimary)
+                .foregroundStyle(VelaColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(AppPalette.fillSuccess.opacity(0.10), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(AppPalette.fillSuccess.opacity(0.22), lineWidth: 1))
+        .background(VelaColor.accentRecovery.opacity(0.10), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentRecovery.opacity(0.22), lineWidth: 1))
     }
 }
 
 /// Kleine Großbuchstaben-Zeile ("DEINE TOP 3").
 struct DayPlanLabel: View {
     let text: String
-    var color: Color = AppPalette.textSecondary
+    var color: Color = VelaColor.textSecondary
 
     var body: some View {
         Text(text.uppercased())
-            .font(AppPalette.font(9.5, .bold))
+            .font(VelaFont.micro)
             .tracking(1.3)
             .foregroundStyle(color)
     }
@@ -185,18 +185,18 @@ struct DayPlanLabel: View {
 /// Farben von Terminen, Quellen und Vorschlägen.
 enum DayPlanColors {
     static func event(_ kind: PlannerEvent.Kind, title: String) -> Color {
-        if kind == .training { return AppPalette.fillSuccess }
+        if kind == .training { return VelaColor.accentRecovery }
         let lower = title.lowercased()
         if lower.contains("essen") || lower.contains("dinner") || lower.contains("lunch") { return AppPalette.age }
-        return AppPalette.accentBlue
+        return VelaColor.accentRecovery
     }
 
     static func source(_ source: DayCard.Source) -> Color {
         switch source {
-        case .yesterday: return AppPalette.accentBlue
-        case .brain: return AppPalette.fillSuccess
-        case .reminder: return AppPalette.textMuted
-        case .own: return AppPalette.accentCoral
+        case .yesterday: return VelaColor.accentRecovery
+        case .brain: return VelaColor.accentRecovery
+        case .reminder: return VelaColor.textTertiary
+        case .own: return VelaColor.accentStrain
         }
     }
 
@@ -231,7 +231,7 @@ struct EnergyChart: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let chartHeight: CGFloat = 120
-    private static let peach = AppPalette.accentCoral
+    private static let peach = VelaColor.accentStrain
 
     var body: some View {
         GeometryReader { proxy in
@@ -240,7 +240,7 @@ struct EnergyChart: View {
             ZStack(alignment: .topLeading) {
                 if let high {
                     let start = x(Double(high.start), width)
-                    RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous)
+                    RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
                         .fill(Self.peach.opacity(0.10))
                         .frame(width: max(0, x(Double(high.end), width) - start), height: height)
                         .offset(x: start)
@@ -262,12 +262,12 @@ struct EnergyChart: View {
                         .stroke(marker.color.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
                         Circle()
                             .fill(marker.color)
-                            .overlay(Circle().stroke(AppPalette.bgApp, lineWidth: 2))
+                            .overlay(Circle().stroke(VelaColor.bgBase, lineWidth: 2))
                             .frame(width: 10, height: 10)
                             .scaleEffect(markersShown ? 1 : 0.4)
                             .position(point)
                         Text(marker.label)
-                            .font(AppPalette.font(10, .bold))
+                            .font(VelaFont.micro)
                             .foregroundStyle(marker.color)
                             .lineLimit(1)
                             .fixedSize()
@@ -420,15 +420,14 @@ struct DayPlanTop3Step: View {
             HStack(spacing: 7) {
                 Circle().fill(color).frame(width: 7, height: 7)
                 Text(DayPlanColors.sourceText(card))
-                    .font(AppPalette.font(11.5, .bold))
+                    .font(VelaFont.caption)
                     .foregroundStyle(color)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
             Text(card.title)
-                .font(AppPalette.headline(22, .bold))
-                .pulseHeadline(22)
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
                 .padding(.trailing, 70)
@@ -438,33 +437,33 @@ struct DayPlanTop3Step: View {
                 Spacer()
                 Text("Top 3 →")
             }
-            .font(AppPalette.font(12))
-            .foregroundStyle(AppPalette.textMuted)
+            .font(VelaFont.caption)
+            .foregroundStyle(VelaColor.textTertiary)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 168)
         .background(
-            AppPalette.surface,
-            in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+            VelaColor.bgSurface,
+            in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
         .overlay(alignment: .topTrailing) {
-            if isTop { stamp("Top 3", color: AppPalette.fillSuccess, angle: -8).opacity(Double(max(0, drag.width / Self.threshold))) }
+            if isTop { stamp("Top 3", color: VelaColor.accentRecovery, angle: -8).opacity(Double(max(0, drag.width / Self.threshold))) }
         }
         .overlay(alignment: .topLeading) {
-            if isTop { stamp("Später", color: AppPalette.textSecondary, angle: 8).opacity(Double(max(0, -drag.width / Self.threshold))) }
+            if isTop { stamp("Später", color: VelaColor.textSecondary, angle: 8).opacity(Double(max(0, -drag.width / Self.threshold))) }
         }
     }
 
     private func stamp(_ text: String, color: Color, angle: Double) -> some View {
         Text(text)
-            .font(AppPalette.font(14, .heavy))
+            .font(VelaFont.label)
             .tracking(0.6)
             .foregroundStyle(color)
             .padding(.horizontal, 12)
             .frame(height: 32)
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(color, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(color, lineWidth: 2))
             .rotationEffect(.degrees(angle))
             .padding(18)
             .allowsHitTesting(false)
@@ -522,14 +521,14 @@ struct DayPlanTop3Step: View {
     private var ownCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 7) {
-                Circle().fill(AppPalette.accentCoral).frame(width: 7, height: 7)
+                Circle().fill(VelaColor.accentStrain).frame(width: 7, height: 7)
                 Text(model.picked.count == 3 ? "Top 3 steht" : "+ Eigene")
-                    .font(AppPalette.font(11.5, .bold))
-                    .foregroundStyle(AppPalette.accentCoral)
+                    .font(VelaFont.caption)
+                    .foregroundStyle(VelaColor.accentStrain)
             }
             TextField("Was muss noch passieren?", text: $ownText)
-                .font(AppPalette.font(20, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
                 .focused($ownFocused)
                 .submitLabel(.done)
                 .onSubmit(addOwn)
@@ -537,15 +536,15 @@ struct DayPlanTop3Step: View {
                 Spacer()
                 Button(action: addOwn) {
                     HStack(spacing: 6) {
-                        Image(systemName: "plus").font(.system(size: 12, weight: .bold))
-                        Text(model.canPick ? "Zu den Top 3" : "Auf den Stapel").font(AppPalette.font(13.5, .bold))
+                        Image(systemName: "plus").font(.footnote)
+                        Text(model.canPick ? "Zu den Top 3" : "Auf den Stapel").font(VelaFont.label)
                     }
-                    .foregroundStyle(AppPalette.bgApp)
+                    .foregroundStyle(VelaColor.bgBase)
                     .padding(.horizontal, 14)
                     .frame(height: 36)
-                    .background(AppPalette.accentCoral, in: Capsule())
+                    .background(VelaColor.accentStrain, in: Capsule())
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
                 .disabled(ownText.trimmed.isEmpty)
                 .opacity(ownText.trimmed.isEmpty ? 0.45 : 1)
             }
@@ -553,8 +552,8 @@ struct DayPlanTop3Step: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 168)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 
     private func addOwn() {
@@ -582,29 +581,29 @@ struct DayPlanTop3Step: View {
                 } label: {
                     HStack(spacing: 12) {
                         Text("\(index + 1)")
-                            .font(AppPalette.font(13, .heavy))
-                            .foregroundStyle(AppPalette.bgApp)
+                            .font(VelaFont.label)
+                            .foregroundStyle(VelaColor.bgBase)
                             .frame(width: 26, height: 26)
-                            .background(AppPalette.accentCoral, in: Circle())
+                            .background(VelaColor.accentStrain, in: Circle())
                         if let card {
                             Text(card.title)
-                                .font(AppPalette.font(14.5, .bold))
-                                .foregroundStyle(AppPalette.textPrimary)
+                                .font(VelaFont.bodyM)
+                                .foregroundStyle(VelaColor.textPrimary)
                                 .lineLimit(1)
                                 .transition(.opacity)
                         } else {
                             Text("frei")
-                                .font(AppPalette.font(13.5))
-                                .foregroundStyle(AppPalette.textMuted)
+                                .font(VelaFont.labelRegular)
+                                .foregroundStyle(VelaColor.textTertiary)
                                 .transition(.opacity)
                         }
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 14)
                     .frame(height: 52)
-                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous).strokeBorder(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-                    .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusSub, style: .continuous))
+                    .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .contentShape(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(card == nil)
@@ -612,8 +611,8 @@ struct DayPlanTop3Step: View {
             }
             if fullHint {
                 Text("Top 3 ist voll – tipp einen Platz an, um ihn freizugeben.")
-                    .font(AppPalette.font(12.5))
-                    .foregroundStyle(AppPalette.textSecondary)
+                    .font(VelaFont.labelRegular)
+                    .foregroundStyle(VelaColor.textSecondary)
                     .padding(.horizontal, 4)
                     .transition(.opacity)
             }
@@ -625,8 +624,8 @@ struct DayPlanTop3Step: View {
             let yesterday = model.count(.yesterday)
             let brain = model.count(.brain)
             let reminders = model.count(.reminder)
-            if yesterday > 0 { chip("moon", AppPalette.accentBlue, "Gestern · \(yesterday)") }
-            if brain > 0 { chip("brain", AppPalette.fillSuccess, "Kopf leeren · \(brain)") }
+            if yesterday > 0 { chip("moon", VelaColor.accentRecovery, "Gestern · \(yesterday)") }
+            if brain > 0 { chip("brain", VelaColor.accentRecovery, "Kopf leeren · \(brain)") }
             if reminders > 0 { chip("alarm", AppPalette.age, "Erinnert · \(reminders)") }
             if model.reminderAccess == .unknown {
                 Button {
@@ -634,7 +633,7 @@ struct DayPlanTop3Step: View {
                 } label: {
                     chip("plus", AppPalette.age, "Erinnerungen einbeziehen", dashed: true)
                 }
-                .buttonStyle(PlayfulPressStyle())
+                .buttonStyle(VelaPlainPressStyle())
             }
         }
     }
@@ -642,11 +641,11 @@ struct DayPlanTop3Step: View {
     private func chip(_ icon: String, _ color: Color, _ text: String, dashed: Bool = false) -> some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.footnote)
                 .foregroundStyle(color)
             Text(text)
-                .font(AppPalette.font(13, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
         }
         .padding(.horizontal, 13)
@@ -661,15 +660,15 @@ struct DayPlanTop3Step: View {
         let tomorrow = Calendar.current.startOfDay(for: Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date())
         return VStack(alignment: .leading, spacing: 16) {
             Text("Später – an welchem Tag?")
-                .font(AppPalette.font(20, .bold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .font(VelaFont.titleM)
+                .foregroundStyle(VelaColor.textPrimary)
             Text(card.title)
-                .font(AppPalette.font(14))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
             DatePicker("", selection: $dateChoice, in: tomorrow..., displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .labelsHidden()
-                .tint(AppPalette.accentCoral)
+                .tint(VelaColor.accentStrain)
                 .environment(\.locale, Locale(identifier: "de_DE"))
             Spacer(minLength: 0)
             WeekPlanPrimaryButton(title: "Auf \(PremiumFormat.weekdayShort(dateChoice)), \(PremiumFormat.dayMonth(dateChoice)) verschieben", icon: nil) {
@@ -679,6 +678,6 @@ struct DayPlanTop3Step: View {
             }
         }
         .padding(20)
-        .background(AppPalette.surface.ignoresSafeArea())
+        .background(VelaColor.bgSurface.ignoresSafeArea())
     }
 }

@@ -22,7 +22,7 @@ struct DayCloseBrainStep: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     DayCloseHeader(
-                        label: label, color: AppPalette.fillSuccess, title: "Kopf leeren",
+                        label: label, color: VelaColor.accentRecovery, title: "Kopf leeren",
                         subtitle: phase == .sorted
                             ? "So hat AyriAI sortiert. Antippen ändert die Zuordnung."
                             : "Was geht dir noch durch den Kopf? Alles raus – AyriAI sortiert es für dich."
@@ -102,16 +102,16 @@ struct DayCloseBrainStep: View {
     private var sortingCard: some View {
         HStack(spacing: 12) {
             ProgressView()
-                .tint(AppPalette.fillSuccess)
+                .tint(VelaColor.accentRecovery)
             Text("AyriAI sortiert …")
-                .font(AppPalette.font(15, .bold))
-                .foregroundStyle(AppPalette.textSecondary)
+                .font(VelaFont.bodyM)
+                .foregroundStyle(VelaColor.textSecondary)
             Spacer()
         }
         .padding(18)
         .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
     }
 
     // MARK: Zeilen
@@ -139,30 +139,30 @@ struct DayCloseBrainStep: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: item.kind.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline)
                     .foregroundStyle(color)
                     .frame(width: 40, height: 40)
                     .background(color.opacity(0.16), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.text)
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(target(item))
-                        .font(AppPalette.font(12.5, .bold))
+                        .font(VelaFont.label)
                         .foregroundStyle(color)
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(AppPalette.textMuted)
+                    .font(.caption2)
+                    .foregroundStyle(VelaColor.textTertiary)
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
+            .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Zuordnung ändern")
@@ -170,10 +170,10 @@ struct DayCloseBrainStep: View {
 
     static func color(_ kind: BrainDumpItem.Kind) -> Color {
         switch kind {
-        case .task: return AppPalette.accentBlue
-        case .event: return AppPalette.gold
-        case .training: return AppPalette.fillSuccess
-        case .note: return AppPalette.fillSuccess
+        case .task: return VelaColor.accentRecovery
+        case .event: return VelaColor.stateLowText
+        case .training: return VelaColor.accentRecovery
+        case .note: return VelaColor.accentRecovery
         }
     }
 
@@ -295,9 +295,9 @@ struct DayCloseDictationField: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            TextField("", text: $text, prompt: Text(placeholder).foregroundColor(AppPalette.textMuted), axis: .vertical)
-                .font(AppPalette.font(17))
-                .foregroundStyle(AppPalette.textPrimary)
+            TextField("", text: $text, prompt: Text(placeholder).foregroundColor(VelaColor.textTertiary), axis: .vertical)
+                .font(VelaFont.bodyL)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(4...12)
                 .focused($focused)
                 .padding(18)
@@ -310,10 +310,10 @@ struct DayCloseDictationField: View {
                     dictation.toggle()
                 } label: {
                     Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? AppPalette.accentRed : AppPalette.fillSuccess)
+                        .font(.title3)
+                        .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.accentRecovery)
                         .frame(width: 46, height: 46)
-                        .background(AppPalette.fillSuccess.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
+                        .background(VelaColor.accentRecovery.opacity(dictation.isRecording ? 0.28 : 0.16), in: Circle())
                         .scaleEffect(pulse ? 1.1 : 1)
                         .animation(pulse ? .easeInOut(duration: 0.7).repeatForever(autoreverses: true) : .default, value: pulse)
                 }
@@ -322,8 +322,8 @@ struct DayCloseDictationField: View {
                 .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
             }
         }
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         .onChange(of: dictation.transcript) { _, value in

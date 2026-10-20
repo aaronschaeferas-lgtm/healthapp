@@ -23,7 +23,7 @@ struct DayCloseTomorrowStep: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     DayCloseHeader(
-                        label: label, color: AppPalette.accentBlue, title: "Morgen vorbereiten",
+                        label: label, color: VelaColor.accentRecovery, title: "Morgen vorbereiten",
                         subtitle: "Was nimmst du dir vor? Es wird Top 1 von morgen."
                     )
                     planField
@@ -31,7 +31,7 @@ struct DayCloseTomorrowStep: View {
                     if !suggestions.isEmpty {
                         FlowLayout(spacing: 8, lineSpacing: 8) {
                             ForEach(suggestions, id: \.self) { suggestion in
-                                IntroChip(title: suggestion.label, color: AppPalette.accentBlue, plus: true) {
+                                IntroChip(title: suggestion.label, color: VelaColor.accentRecovery, plus: true) {
                                     plan = suggestion.text
                                     Feedback.play(.tick)
                                 }
@@ -62,13 +62,13 @@ struct DayCloseTomorrowStep: View {
     private var planField: some View {
         HStack(alignment: .top, spacing: 12) {
             Text("1")
-                .font(AppPalette.font(13, .bold))
-                .foregroundStyle(AppPalette.gold)
+                .font(VelaFont.label)
+                .foregroundStyle(VelaColor.stateLowText)
                 .frame(width: 28, height: 28)
-                .overlay(Circle().strokeBorder(AppPalette.gold.opacity(0.6), lineWidth: 1.5))
-            TextField("", text: $plan, prompt: Text("Dein Vorhaben für morgen …").foregroundColor(AppPalette.textMuted), axis: .vertical)
-                .font(AppPalette.font(17, .semibold))
-                .foregroundStyle(AppPalette.textPrimary)
+                .overlay(Circle().strokeBorder(VelaColor.stateLowText.opacity(0.6), lineWidth: 1.5))
+            TextField("", text: $plan, prompt: Text("Dein Vorhaben für morgen …").foregroundColor(VelaColor.textTertiary), axis: .vertical)
+                .font(VelaFont.titleS)
+                .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1...3)
                 .focused($focused)
                 .submitLabel(.done)
@@ -76,8 +76,8 @@ struct DayCloseTomorrowStep: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: "161A2E").opacity(0.85), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         // Ein Vorhaben, eine Zeile: Zeilenumbruch schließt die Tastatur.
@@ -92,30 +92,30 @@ struct DayCloseTomorrowStep: View {
 
     private var dayCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PremiumLabel(text: "Morgen, \(PremiumFormat.weekdayLong(info.date))", color: AppPalette.accentBlue, size: 10.5)
+            PremiumLabel(text: "Morgen, \(PremiumFormat.weekdayLong(info.date))", color: VelaColor.accentRecovery, size: 10.5)
             if let event = info.firstEvent {
                 infoRow(
-                    icon: "calendar", color: AppPalette.gold,
+                    icon: "calendar", color: VelaColor.stateLowText,
                     title: "\(PremiumFormat.time(event.start))  \(event.title)",
                     subtitle: losText(event)
                 )
             }
             if let training = info.training {
                 infoRow(
-                    icon: training.workoutType.systemImage, color: AppPalette.fillSuccess,
+                    icon: training.workoutType.systemImage, color: VelaColor.accentRecovery,
                     title: "\(PremiumFormat.time(training.start))  \(training.title.replacingOccurrences(of: " · Training", with: ""))",
                     subtitle: info.trainingFromPlan ? "aus deinem Wochenplan" : "aus deinem Kalender"
                 )
             }
             if info.firstEvent == nil, info.training == nil {
-                infoRow(icon: "sun.horizon", color: AppPalette.textSecondary, title: "Noch keine Termine", subtitle: "Ein freier Start in den Tag")
+                infoRow(icon: "sun.horizon", color: VelaColor.textSecondary, title: "Noch keine Termine", subtitle: "Ein freier Start in den Tag")
             }
             bedRow
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private func losText(_ event: PlannerEvent) -> String? {
@@ -133,13 +133,13 @@ struct DayCloseTomorrowStep: View {
         let now = Date()
         if bed > now {
             return infoRow(
-                icon: "bed.double", color: AppPalette.fillSuccess,
+                icon: "bed.double", color: VelaColor.accentRecovery,
                 title: "Ins Bett um \(PremiumFormat.time(bed))",
                 subtitle: "für \(PremiumFormat.longDuration(need)) Schlaf bis zum Wecker"
             )
         }
         return infoRow(
-            icon: "bed.double", color: AppPalette.fillSuccess,
+            icon: "bed.double", color: VelaColor.accentRecovery,
             title: "Am besten gleich ins Bett",
             subtitle: "noch \(PremiumFormat.longDuration(max(0, alarm.timeIntervalSince(now)))) bis zum Wecker"
         )
@@ -148,19 +148,19 @@ struct DayCloseTomorrowStep: View {
     private func infoRow(icon: String, color: Color, title: String, subtitle: String?) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.subheadline)
                 .foregroundStyle(color)
                 .frame(width: 36, height: 36)
                 .background(color.opacity(0.15), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(AppPalette.font(15, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.bodyM)
+                    .foregroundStyle(VelaColor.textPrimary)
                     .lineLimit(2)
                 if let subtitle {
                     Text(subtitle)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
             }
             Spacer(minLength: 0)
@@ -173,42 +173,42 @@ struct DayCloseTomorrowStep: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Image(systemName: "alarm")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppPalette.accentCoral)
+                    .font(.subheadline)
+                    .foregroundStyle(VelaColor.accentStrain)
                     .frame(width: 36, height: 36)
-                    .background(AppPalette.accentCoral.opacity(0.15), in: Circle())
+                    .background(VelaColor.accentStrain.opacity(0.15), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Wecker")
-                        .font(AppPalette.font(15.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(alarmNote)
-                        .font(AppPalette.font(12.5))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.labelRegular)
+                        .foregroundStyle(VelaColor.textSecondary)
                 }
                 Spacer(minLength: 8)
                 DatePicker("Weckzeit", selection: $alarm, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .datePickerStyle(.compact)
                     .environment(\.locale, Locale(identifier: "de_DE"))
-                    .tint(AppPalette.accentCoral)
+                    .tint(VelaColor.accentStrain)
             }
             Divider().overlay(Color.white.opacity(0.06))
             Toggle(isOn: Binding(get: { alarmOn }, set: setAlarm)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(WakeAlarm.isSystemAlarm ? "Wecker stellen" : "Weck-Mitteilung")
-                        .font(AppPalette.font(14.5, .bold))
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(footnote)
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(denied ? AppPalette.accentRed : AppPalette.textMuted)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(denied ? VelaColor.accentStrain : VelaColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .tint(AppPalette.accentCoral)
+            .tint(VelaColor.accentStrain)
         }
         .padding(16)
-        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
     private var footnote: String {

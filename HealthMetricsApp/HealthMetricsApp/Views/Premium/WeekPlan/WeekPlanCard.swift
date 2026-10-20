@@ -12,7 +12,7 @@ struct WeekPlanCard: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.decorativeMotion) private var decorativeMotion
 
-    private static let shape = RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous)
+    private static let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
 
     var body: some View {
         Button(action: action) {
@@ -21,37 +21,37 @@ struct WeekPlanCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     AyriGradientLabel(text: "AyriAI · KW \(weekNumber)", size: 10)
                     Text("Nächste Woche planen")
-                        .font(AppPalette.font(15.5, .bold))
+                        .font(VelaFont.bodyM)
                         .tracking(-0.15)
-                        .foregroundStyle(AppPalette.textPrimary)
+                        .foregroundStyle(VelaColor.textPrimary)
                     Text(subtitle)
-                        .font(AppPalette.font(12))
-                        .foregroundStyle(AppPalette.textSecondary)
+                        .font(VelaFont.caption)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 6) {
                     Image(systemName: "sparkle")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.footnote)
                     Text("Planen")
-                        .font(AppPalette.font(13, .heavy))
+                        .font(VelaFont.label)
                 }
-                .foregroundStyle(AppPalette.bgApp)
+                .foregroundStyle(VelaColor.bgBase)
                 .padding(.horizontal, 13)
                 .frame(height: 36)
-                .background(AppPalette.fillSuccess, in: Capsule())
+                .background(VelaColor.accentRecovery, in: Capsule())
             }
             .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14))
             .frame(minHeight: 76)
             .background(
-                AppPalette.surface,
+                VelaColor.bgSurface,
                 in: Self.shape
             )
             .overlay { animatedChrome }
             .contentShape(Self.shape)
         }
-        .buttonStyle(PlayfulPressStyle(scale: 0.98))
+        .buttonStyle(VelaPlainPressStyle())
         .accessibilityLabel("AyriAI: Nächste Woche planen, Kalenderwoche \(weekNumber). \(subtitle)")
     }
 
@@ -65,9 +65,9 @@ struct WeekPlanCard: View {
                     .strokeBorder(
                         AngularGradient(
                             colors: [
-                                AppPalette.fillSuccess.opacity(0.7), AppPalette.accentBlue.opacity(0.5),
-                                AppPalette.lilac.opacity(0.7), AppPalette.accentCoral.opacity(0.5),
-                                AppPalette.fillSuccess.opacity(0.7),
+                                VelaColor.accentRecovery.opacity(0.7), VelaColor.accentRecovery.opacity(0.5),
+                                VelaColor.accentRecovery.opacity(0.7), VelaColor.accentStrain.opacity(0.5),
+                                VelaColor.accentRecovery.opacity(0.7),
                             ],
                             center: .center,
                             angle: .degrees(clock.truncatingRemainder(dividingBy: 6) / 6 * 360)
@@ -115,10 +115,9 @@ struct AyriGradientLabel: View {
     var size: CGFloat = 10.5
 
     var body: some View {
-        Text(text.uppercased())
-            .font(AppPalette.font(size, .heavy))
-            .tracking(size * 0.14)
-            .foregroundStyle(AppPalette.fillSuccess)
+        Text(text)
+            .font(VelaFont.label)
+            .foregroundStyle(VelaColor.accentRecovery)
             .lineLimit(1)
     }
 }
