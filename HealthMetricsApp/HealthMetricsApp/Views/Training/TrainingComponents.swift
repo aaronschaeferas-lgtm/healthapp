@@ -4,11 +4,11 @@ import UIKit
 /// Gemeinsame Bausteine der Trainingsansichten (Teil 14).
 enum TrainingStyle {
     /// Zonenfarben und -namen wie in der Workout-Detailansicht (50/60/70/80/90 % der Max-HF).
-    static let zoneColors: [Color] = AppPalette.zoneColors
+    static let zoneColors: [Color] = VelaColor.zones
     static let zoneNames = ["Regeneration", "Grundlage", "Aerob", "Schwelle", "Maximal"]
 
     static func zoneColor(_ index: Int?) -> Color {
-        guard let index, zoneColors.indices.contains(index) else { return AppPalette.textMuted }
+        guard let index, zoneColors.indices.contains(index) else { return VelaColor.textTertiary }
         return zoneColors[index]
     }
 }
@@ -20,7 +20,7 @@ enum TrainingStyle {
 struct HeartBeatIcon: View {
     let bpm: Int?
     var size: CGFloat = 26
-    var color: Color = AppPalette.accentRed
+    var color: Color = VelaColor.accentStrain
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -36,8 +36,7 @@ struct HeartBeatIcon: View {
     }
 
     private var icon: some View {
-        Image(systemName: "heart.fill")
-            .font(.system(size: size, weight: .semibold))
+        VelaIcon(name: .heart, size: size)
             .foregroundStyle(color)
     }
 
@@ -51,38 +50,54 @@ struct HeartBeatIcon: View {
 
 // MARK: - Zonenleiste
 
-/// 5-Segment-Zonenleiste mit gleitendem Marker (`.zseg`/`.drift`).
+/// 5-Segment-Zonenleiste: alle Zonen neutral, die aktuelle in ihrer Farbe mit Rahmen; optional darunter die
+/// Zonennummern, an der aktuellen mit Pulsbereich ("4 · 162–174").
 struct ZoneBar: View {
     let bpm: Int?
     let maxHeartRate: Double
-    var height: CGFloat = 12
+    var height: CGFloat = 10
+    var showsLabels = false
 
     var body: some View {
         let zone = bpm.flatMap { TrainingMath.zoneIndex(bpm: Double($0), maxHeartRate: maxHeartRate) }
-        GeometryReader { proxy in
-            let spacing: CGFloat = 6
-            let width = (proxy.size.width - spacing * 4) / 5
-            ZStack(alignment: .leading) {
-                HStack(spacing: spacing) {
-                    ForEach(0..<5, id: \.self) { index in
-                        Capsule()
-                            .fill(TrainingStyle.zoneColors[index].opacity(zone == index ? 1 : 0.28))
-                            .frame(width: width, height: height)
-                    }
-                }
-                if let bpm {
-                    let position = TrainingMath.zoneBarPosition(bpm: Double(bpm), maxHeartRate: maxHeartRate)
+        VStack(spacing: VelaSpace.s2) {
+            HStack(spacing: VelaSpace.s1) {
+                ForEach(0..<5, id: \.self) { index in
                     Capsule()
-                        .fill(Color.white)
-                        .frame(width: 5, height: height + 12)
-                        .offset(x: max(0, min(proxy.size.width - 5, proxy.size.width * position - 2.5)))
-                        .animation(.premium(0.9), value: bpm)
+                        .fill(zone == index ? TrainingStyle.zoneColors[index] : VelaColor.bgPressed)
+                        .frame(height: height)
+                        .padding(zone == index ? 3 : 0)
+                        .overlay {
+                            if zone == index {
+                                Capsule().strokeBorder(TrainingStyle.zoneColors[index], lineWidth: 1)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: height + 6)
+                        .animation(VelaMotion.standard, value: zone)
                 }
             }
-            .frame(height: height + 12)
+            if showsLabels {
+                HStack(spacing: VelaSpace.s1) {
+                    ForEach(0..<5, id: \.self) { index in
+                        Text(zone == index ? "\(index + 1) · \(rangeText(index))" : "\(index + 1)")
+                            .font(zone == index ? VelaFont.label : VelaFont.labelRegular)
+                            .monospacedDigit()
+                            .foregroundStyle(zone == index ? VelaColor.textPrimary : VelaColor.textTertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
         }
-        .frame(height: height + 12)
         .accessibilityHidden(true)
+    }
+
+    private func rangeText(_ index: Int) -> String {
+        let lower = TrainingMath.zoneLower(index, maxHeartRate: maxHeartRate)
+        let upper = index == 4 ? Int(maxHeartRate) : TrainingMath.zoneLower(index + 1, maxHeartRate: maxHeartRate) - 1
+        return "\(lower)–\(upper)"
     }
 }
 
@@ -92,7 +107,7 @@ struct ZoneBar: View {
 struct HeartRateLine: View {
     let points: [HRPoint]
     var window: TimeInterval?
-    var color: Color = AppPalette.accentRed.opacity(0.85)
+    var color: Color = VelaColor.accentStrain
     var lineWidth: CGFloat = 2.5
     /// Grüne Felder (Sätze) im Hintergrund.
     var spans: [(start: Date, end: Date)] = []
@@ -115,7 +130,7 @@ struct HeartRateLine: View {
                 let x0 = size.width * CGFloat(max(0, item.start.timeIntervalSince(start)) / span)
                 let x1 = size.width * CGFloat(min(span, item.end.timeIntervalSince(start)) / span)
                 let rect = CGRect(x: x0, y: 0, width: max(4, x1 - x0), height: size.height)
-                context.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(AppPalette.fillSuccess.opacity(0.16)))
+                context.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(VelaColor.stateHighTint))
             }
             guard visible.count > 1 else { return }
             let low = Double((visible.map(\.bpm).min() ?? 60) - 6)
@@ -161,12 +176,12 @@ struct RouteCanvas: View {
                     segment.move(to: points[index - 1])
                     segment.addLine(to: points[index])
                     let zone = route[index].bpm.flatMap { TrainingMath.zoneIndex(bpm: Double($0), maxHeartRate: maxHeartRate) }
-                    let color = zone.map { TrainingStyle.zoneColors[$0] } ?? AppPalette.textSecondary
+                    let color = zone.map { TrainingStyle.zoneColors[$0] } ?? VelaColor.textSecondary
                     context.stroke(segment, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
                 }
                 if let first = points.first {
                     let rect = CGRect(x: first.x - 6, y: first.y - 6, width: 12, height: 12)
-                    context.fill(Path(ellipseIn: rect), with: .color(.white))
+                    context.fill(Path(ellipseIn: rect), with: .color(VelaColor.textPrimary))
                 }
             }
             if showPosition {
@@ -191,7 +206,7 @@ struct RouteCanvas: View {
             grid.move(to: CGPoint(x: 0, y: y))
             grid.addLine(to: CGPoint(x: size.width, y: y))
         }
-        context.stroke(grid, with: .color(Color.white.opacity(0.04)), lineWidth: 1)
+        context.stroke(grid, with: .color(VelaColor.dataGrid), lineWidth: 1)
     }
 
     /// Einfache Projektion (Längengrad mit cos(Breite) gestaucht), eingepasst mit Rand.
@@ -221,14 +236,14 @@ struct LocationDot: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(AppPalette.accentBlue.opacity(0.22))
+                .fill(VelaColor.stateHighTint)
                 .frame(width: 44, height: 44)
                 .scaleEffect(breathe ? 1.15 : 0.85)
             Circle()
-                .fill(Color.white)
+                .fill(VelaColor.textPrimary)
                 .frame(width: 20, height: 20)
             Circle()
-                .fill(AppPalette.accentBlue)
+                .fill(VelaColor.accentRecovery)
                 .frame(width: 14, height: 14)
         }
         .onAppear {
@@ -240,20 +255,23 @@ struct LocationDot: View {
 
 // MARK: - Kacheln & Pillen
 
-/// Kachel "ZEIT 23:41" (Label klein, Wert groß, Einheit grau).
+/// Wert "Gesamtzeit 23:41" (Label klein, Wert groß, Einheit grau) – ohne Fläche, für die OLED-Live-Ansicht.
 struct TrainingStatTile: View {
     let label: String
     let value: String
     var unit: String? = nil
-    var color: Color = AppPalette.textPrimary
-    var valueSize: CGFloat = 30
+    var color: Color = VelaColor.textPrimary
+    var valueSize: CGFloat = 36
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            PremiumLabel(text: label, color: AppPalette.textMuted, size: 10.5)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
+        VStack(alignment: .leading, spacing: VelaSpace.s1) {
+            Text(label)
+                .font(VelaFont.labelRegular)
+                .foregroundStyle(VelaColor.textSecondary)
+                .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s1) {
                 Text(value)
-                    .font(AppPalette.font(valueSize, .medium))
+                    .font(.custom(VelaFontName.light, size: valueSize, relativeTo: .title))
                     .monospacedDigit()
                     .foregroundStyle(color)
                     .rollingNumber(value)
@@ -261,17 +279,15 @@ struct TrainingStatTile: View {
                     .minimumScaleFactor(0.6)
                 if let unit {
                     Text(unit)
-                        .font(AppPalette.font(valueSize * 0.5, .bold))
-                        .foregroundStyle(AppPalette.textMuted)
+                        .font(VelaFont.bodyM)
+                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: AppPalette.radiusCard, style: .continuous).strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
+        .padding(.vertical, VelaSpace.s1)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -279,27 +295,27 @@ struct TrainingStatTile: View {
 struct TrainingStatusPill: View {
     let text: String
     var icon: String? = nil
-    var color: Color = AppPalette.textPrimary
+    var color: Color = VelaColor.textPrimary
     var dot: Color? = nil
     var action: (() -> Void)? = nil
 
     var body: some View {
-        let label = HStack(spacing: 8) {
-            if let dot { PulsingDot(color: dot, size: 7) }
+        let label = HStack(spacing: VelaSpace.s2) {
+            if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
             if let icon {
-                Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+                Image(systemName: icon).font(.footnote).foregroundStyle(color)
             }
             Text(text)
-                .font(AppPalette.font(14, .bold))
+                .font(VelaFont.label)
                 .foregroundStyle(color)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 14)
-        .frame(height: 38)
-        .background(color.opacity(0.08), in: Capsule())
-        .overlay(Capsule().strokeBorder(color.opacity(0.18), lineWidth: 1))
+        .padding(.horizontal, VelaSpace.s3)
+        .frame(minHeight: 36)
+        .background(VelaColor.bgRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
         if let action {
-            Button(action: action) { label }.buttonStyle(PlayfulPressStyle())
+            Button(action: action) { label.frame(minHeight: VelaLayout.hitTarget) }.buttonStyle(VelaPlainPressStyle())
         } else {
             label
         }
@@ -315,13 +331,13 @@ struct HeartRatePill: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 2)) { context in
             if let bpm = monitor.currentBPM(now: context.date) {
-                TrainingStatusPill(text: "Puls verbunden · \(bpm)", dot: AppPalette.accentRed, action: onTap)
+                TrainingStatusPill(text: "Puls verbunden · \(bpm)", dot: VelaColor.accentStrain, action: onTap)
             } else if lost {
-                TrainingStatusPill(text: "Puls getrennt – verbinde neu …", color: AppPalette.gold, dot: AppPalette.gold, action: onTap)
+                TrainingStatusPill(text: "Puls getrennt – verbinde neu …", color: VelaColor.stateLowText, dot: VelaColor.stateLowText, action: onTap)
             } else if monitor.state == .connecting || monitor.state == .searching || monitor.state == .connected {
-                TrainingStatusPill(text: "Puls verbindet …", color: AppPalette.textSecondary, dot: AppPalette.textMuted, action: onTap)
+                TrainingStatusPill(text: "Puls verbindet …", color: VelaColor.textSecondary, dot: VelaColor.textTertiary, action: onTap)
             } else {
-                TrainingStatusPill(text: "Puls nicht verbunden", icon: "heart.slash", color: AppPalette.gold, action: onTap)
+                TrainingStatusPill(text: "Puls nicht verbunden", icon: "heart.slash", color: VelaColor.stateLowText, action: onTap)
             }
         }
     }
@@ -329,7 +345,8 @@ struct HeartRatePill: View {
 
 // MARK: - Beenden per Halten
 
-/// "Halten" (0,8 s): Ein Ring füllt sich auf dem Knopf, dann Haptik und `onComplete`.
+/// "Halten" (0,8 s): Ein Ring füllt sich auf dem Knopf (Stopp-Symbol), dann Haptik und `onComplete`. Die Beschriftung
+/// setzt der Aufrufer darunter.
 struct HoldToEndButton: View {
     var size: CGFloat = 64
     let onComplete: () -> Void
@@ -341,21 +358,16 @@ struct HoldToEndButton: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(AppPalette.accentRed.opacity(0.14))
+                .fill(VelaColor.bgSurface)
             Circle()
-                .strokeBorder(AppPalette.accentRed.opacity(0.35), lineWidth: 1.5)
+                .strokeBorder(VelaColor.borderDefault, lineWidth: 1)
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(AppPalette.accentRed, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .stroke(VelaColor.statusCritical, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .padding(3)
-            VStack(spacing: 3) {
-                Image(systemName: "stop")
-                    .font(.system(size: 15, weight: .bold))
-                Text("Halten")
-                    .font(AppPalette.font(12, .bold))
-            }
-            .foregroundStyle(AppPalette.accentRed)
+                .padding(2)
+            VelaIcon(name: .stop, size: size * 0.3)
+                .foregroundStyle(VelaColor.textPrimary)
         }
         .frame(width: size, height: size)
         .scaleEffect(holding ? 0.94 : 1)
@@ -398,8 +410,8 @@ struct HeartRateConnectSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 Text("Puls verbinden")
-                    .font(AppPalette.font(20, .bold))
-                    .foregroundStyle(AppPalette.textPrimary)
+                    .font(VelaFont.titleM)
+                    .foregroundStyle(VelaColor.textPrimary)
                 Spacer()
                 IconCircleButton(systemImage: "xmark", accessibilityLabel: "Schließen") { dismiss() }
             }
@@ -407,13 +419,13 @@ struct HeartRateConnectSheet: View {
                 HStack(spacing: 14) {
                     HeartBeatIcon(bpm: monitor.currentBPM(now: context.date), size: 30)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(monitor.currentBPM(now: context.date).map { "\($0) bpm" } ?? "–")
-                            .font(AppPalette.number(28, .bold))
+                        Text(monitor.currentBPM(now: context.date).map { "\($0) bpm" } ?? "– –")
+                            .font(VelaFont.displayS)
                             .monospacedDigit()
-                            .foregroundStyle(AppPalette.textPrimary)
+                            .foregroundStyle(VelaColor.textPrimary)
                         Text(statusText)
-                            .font(AppPalette.font(13.5, .semibold))
-                            .foregroundStyle(AppPalette.textSecondary)
+                            .font(VelaFont.labelRegular)
+                            .foregroundStyle(VelaColor.textSecondary)
                     }
                     Spacer()
                 }
@@ -424,7 +436,7 @@ struct HeartRateConnectSheet: View {
                     action("Trennen") { monitor.disconnect() }
                     action("Anderes Gerät") { monitor.forgetDevice() }
                 case .searching, .connecting:
-                    ProgressView().tint(AppPalette.textSecondary)
+                    VelaSpinner(size: 20, color: VelaColor.textSecondary)
                     if monitor.hasSavedDevice { action("Anderes Gerät") { monitor.forgetDevice() } }
                 case .unauthorized, .unsupported:
                     EmptyView()
@@ -433,13 +445,13 @@ struct HeartRateConnectSheet: View {
                 }
             }
             Text("Fitbit Air: In der Google-Health-App unter Verbindungen › Fitbit Air › „Herzfrequenz teilen“ einschalten. Pulsgurte senden automatisch, sobald du sie trägst.")
-                .font(AppPalette.font(13))
-                .foregroundStyle(AppPalette.textMuted)
+                .font(VelaFont.caption)
+                .foregroundStyle(VelaColor.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(22)
-        .background(AppPalette.bgApp.ignoresSafeArea())
+        .padding(VelaSpace.s5)
+        .background(VelaColor.bgOverlay.ignoresSafeArea())
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }
@@ -460,11 +472,6 @@ struct HeartRateConnectSheet: View {
 
     private func action(_ title: String, perform: @escaping () -> Void) -> some View {
         Button(title, action: perform)
-            .font(AppPalette.font(14.5, .bold))
-            .foregroundStyle(AppPalette.accentCoral)
-            .padding(.horizontal, 16)
-            .frame(height: 42)
-            .background(AppPalette.accentCoral.opacity(0.12), in: Capsule())
-            .buttonStyle(PlayfulPressStyle())
+            .buttonStyle(VelaButtonStyle(.secondary, size: .medium))
     }
 }
