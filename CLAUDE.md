@@ -67,7 +67,7 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 - **Metall-Rahmen:** `Views/Components/Vela/VelaMetal.swift` (`VelaMetalBorder(preset:cornerRadius:animated:)`) +
   `VelaMetal.metal` (Port von Paper Shaders „liquidMetal“, Apache-2.0; Presets nach metal-fx, MIT). Shader als
   ShapeStyle des Strichs, 15 fps, steht bei Reduce Motion/Stromsparen/Hintergrund. Einsatz: AyriAI-Briefing-Karte
-  auf Heute (`TodayAyriRow`), fließt immer.
+  auf Heute (`TodayAyriRow`, Pillenform `TodayAyriPillChrome` Radius 32), fließt immer.
 - **Border Beam:** `Views/Components/Vela/VelaBorderBeam.swift` = Port von border-beam 1.4.1 „md“ (MIT):
   `VelaBorderBeam(size:variant:strength:)` als Overlay, um das Eingabefeld im AyriAI-Blatt (colorful, 0,7).
 - **Touren:** AyriAI-Zeichen in Morgen-Tour, Onboarding-/Vela-Tour, Abend-Intro und Tour-Hinweis = `VelaOrb`

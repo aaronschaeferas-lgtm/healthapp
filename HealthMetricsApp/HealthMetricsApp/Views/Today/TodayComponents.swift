@@ -215,26 +215,28 @@ struct TodayAyriRow: View {
                     .buttonStyle(VelaButtonStyle(.tertiary, size: .medium))
             }
         default:
-            VelaCard(action: action) {
-                HStack(alignment: .top, spacing: VelaSpace.s3) {
-                    VelaIcon(name: .orbit, size: 22)
-                        .foregroundStyle(VelaColor.accentRecovery)
-                        .padding(.top, 2)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(caption)
-                            .font(Font.custom(VelaFontName.medium, size: 12, relativeTo: .caption))
-                            .foregroundStyle(VelaColor.textTertiary)
-                        content
-                    }
-                    Spacer(minLength: 0)
-                    if case .briefing = state {
-                        VelaIcon(name: .chevronRight, size: 20).foregroundStyle(VelaColor.textTertiary)
-                    }
-                }
+            if let action {
+                Button(action: action) { pillContent }
+                    .buttonStyle(TodayAyriPillStyle())
+            } else {
+                pillContent.modifier(TodayAyriPillChrome(pressed: false))
             }
-            // Metall-Rahmen (Chromatic = AyriAI): fließt immer, auch mit Briefing.
-            .overlay {
-                VelaMetalBorder(preset: .chromatic, cornerRadius: VelaRadius.xl, animated: true)
+        }
+    }
+
+    private var pillContent: some View {
+        HStack(alignment: .center, spacing: VelaSpace.s3) {
+            VelaIcon(name: .orbit, size: 22)
+                .foregroundStyle(VelaColor.accentRecovery)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(caption)
+                    .font(Font.custom(VelaFontName.medium, size: 12, relativeTo: .caption))
+                    .foregroundStyle(VelaColor.textTertiary)
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if case .briefing = state {
+                VelaIcon(name: .chevronRight, size: 20).foregroundStyle(VelaColor.textTertiary)
             }
         }
     }
@@ -251,7 +253,7 @@ struct TodayAyriRow: View {
             Text(Self.lead(of: text))
                 .font(VelaFont.bodyM)
                 .foregroundStyle(VelaColor.textPrimary)
-                .lineLimit(3)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         case .offer:
             Text("Möchtest du eine Einschätzung für heute?")
@@ -297,6 +299,38 @@ struct TodayAyriRow: View {
             }
         }
         return result.trimmingCharacters(in: .whitespaces)
+    }
+}
+
+/// Pillenform der AyriAI-Zeile: bei zwei Zeilen eine Kapsel wie die Knopf-Vorlage des Metall-Rahmens (metal-fx),
+/// damit das Metall gleichmäßig um die runden Enden fließt; höherer Inhalt behält den Radius 32. Der Rahmen sitzt
+/// in der Form und skaliert beim Drücken mit (keine zweite graue Linie darunter).
+struct TodayAyriPillChrome: ViewModifier {
+    let pressed: Bool
+    /// Halbe Mindesthöhe → bei 64 pt eine echte Kapsel.
+    static let radius: CGFloat = 32
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+        content
+            .padding(.leading, VelaSpace.s5)
+            .padding(.trailing, VelaSpace.s4)
+            .padding(.vertical, VelaSpace.s3)
+            .frame(minHeight: 64)
+            .background(pressed ? VelaColor.bgRaised : VelaColor.bgSurface, in: shape)
+            // Metall-Rahmen (Chromatic = AyriAI): fließt immer.
+            .overlay {
+                VelaMetalBorder(preset: .chromatic, cornerRadius: Self.radius, animated: true)
+            }
+            .contentShape(shape)
+            .scaleEffect(pressed ? VelaMotion.pressedScale : 1)
+            .animation(.easeOut(duration: VelaMotion.instant), value: pressed)
+    }
+}
+
+struct TodayAyriPillStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(TodayAyriPillChrome(pressed: configuration.isPressed))
     }
 }
 
@@ -528,7 +562,7 @@ struct TodaySkeleton: View {
             VStack(spacing: VelaLayout.gutter) {
                 VelaDial(value: nil, diameter: 216, accessibilityText: "Wird geladen")
                     .frame(maxWidth: .infinity)
-                VelaSkeletonBlock(height: 72, radius: VelaRadius.xl)
+                VelaSkeletonBlock(height: 64, radius: TodayAyriPillChrome.radius)
                 HStack(spacing: VelaLayout.gutter) {
                     VelaSkeletonBlock(height: 128, radius: VelaRadius.xl)
                     VelaSkeletonBlock(height: 128, radius: VelaRadius.xl)
