@@ -68,7 +68,6 @@ struct DashboardView: View {
     @State var screenSource: CGRect?
     /// Zeitpunkt des letzten Tab-Wechsels bzw. der Öffnung aus einer Karte (Kaskade, DESIGN.md §2.6).
     @State var tabSwitchAt: Date?
-    @State var screenOpenedAt: Date?
     /// Unterseite schiebt sich von rechts herein (Trends/Ziele der Ernährung).
     @State var screenFromTrailing = false
     /// Teil 21: AyriAge-Seite (Unterseite von Heute) nach dem Anpassen wieder auf den ersten Bereich.
@@ -275,7 +274,8 @@ struct DashboardView: View {
                         Color.clear.frame(height: bottomChromeHeight)
                     }
                     // Im Bearbeiten-Modus tritt die Seite zurück (88 %, abgedunkelt).
-                    .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
+                    .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale),
+                                 anchor: layoutEditing ? .center : rootRecedeAnchor)
                     .overlay {
                         VelaColor.scrim.opacity(layoutEditing ? 1 : 0)
                             .ignoresSafeArea()
@@ -296,9 +296,6 @@ struct DashboardView: View {
 
             if let screen {
                 premiumScreen(screen)
-                    // „Karte wird Seite“: Inhalt der Seite staffelt sich ab 160 ms ein.
-                    .environment(\.velaCascadeAt, screenOpenedAt)
-                    .environment(\.velaCascadeStyle, .page)
                     .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
                     // AyriAge-Seite anpassen: die Seite tritt zurück wie die Startseite.
                     .overlay {

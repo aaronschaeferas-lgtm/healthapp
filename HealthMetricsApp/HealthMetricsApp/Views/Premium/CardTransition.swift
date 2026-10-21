@@ -2,17 +2,17 @@ import SwiftUI
 
 // Teil 12 · Öffnungsanimationen für Unterseiten.
 //
-// 1. "Karte wird Seite": Die Unterseite liegt sofort in voller Größe darüber, sichtbar ist aber nur ein
-//    Ausschnitt in Form der angetippten Karte, der zur ganzen Seite aufwächst (nur Clip + Deckkraft, keine
-//    Layout-Animation). Zurück schrumpft sie in die Karte. Für die Premium-Unterseiten der Startseite und
+// 1. "Karte wird Seite" wie der App-Start auf dem Home-Bildschirm: Die Unterseite liegt verkleinert in der
+//    angetippten Karte und wächst mit ihrem Rahmen zur ganzen Seite, Heute zoomt dahinter auf die Karte zu
+//    (nur Transformation, Clip und Deckkraft, keine Layout-Animation). Zurück schrumpft sie in die Karte. Für die Premium-Unterseiten der Startseite und
 //    des Planers (`DashboardView.screen`) per `CardRevealModifier`, für die Vollbild-Seiten
 //    (`fullScreenCover`) ab iOS 18 über den systemeigenen Zoom-Übergang (`cardSource`/`cardDestination`).
 // 2. Vom linken Rand wischen schließt interaktiv (`EdgeSwipeDismiss`).
 
 enum CardMotion {
-    /// Vela: "Karte wird Seite" mit der Sheet-Feder (440 ms), zurück mit derselben Bewegung (DESIGN.md §2.6).
-    static let open = VelaMotion.sheet
-    static let close = VelaMotion.sheet
+    /// "Karte wird Seite" wie der App-Start auf dem Home-Bildschirm (DESIGN.md §2.6).
+    static let open = VelaMotion.launch
+    static let close = VelaMotion.launchClose
 }
 
 // MARK: - Rahmen der Ausgangselemente
@@ -88,9 +88,10 @@ private struct CardClipShape: Shape {
     }
 }
 
-/// `progress` 0 = Form der Ausgangskarte, 1 = ganze Seite. Der Seiteninhalt blendet ab etwa 20 % ein,
-/// darunter liegt eine Kartenfläche. Diese ist nahe der Kartenform durchsichtig, damit dort die echte Karte
-/// der Startseite mit ihrem Inhalt durchscheint – beim Öffnen wie beim Zurückschrumpfen.
+/// `progress` 0 = Ausgangskarte, 1 = ganze Seite – wie der App-Start auf dem Home-Bildschirm: Die Seite liegt
+/// verkleinert in der Karte (oben bündig, volle Kartenbreite) und wächst mit ihrem Rahmen auf den ganzen Bildschirm;
+/// die Ecken gehen vom Kartenradius in den Displayradius über. Zurück schrumpft sie genauso in die Karte.
+/// Nur Transformation, Clip und Deckkraft – keine Layout-Animation. Die echte Karte scheint zu Beginn durch.
 struct CardRevealModifier: ViewModifier, Animatable {
     var progress: Double
     let source: CGRect
@@ -103,19 +104,29 @@ struct CardRevealModifier: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         GeometryReader { geo in
             let global = geo.frame(in: .global)
+            let insets = geo.safeAreaInsets
             let start = source.offsetBy(dx: -global.minX, dy: -global.minY)
-            // Ziel großzügig über die sicheren Ränder hinaus, damit der Hintergrund der Seite nicht abgeschnitten wird.
-            let end = CGRect(origin: .zero, size: geo.size).insetBy(dx: -80, dy: -160)
-            let p = CGFloat(min(1, max(0, progress)))
+            // Ganzer Bildschirm samt sicherer Ränder (lokale Koordinaten beginnen am sicheren Bereich).
+            let full = CGRect(x: -insets.leading, y: -insets.top,
+                              width: geo.size.width + insets.leading + insets.trailing,
+                              height: geo.size.height + insets.top + insets.bottom)
+            // Feder darf leicht überschwingen; Rahmen folgt ihr, Deckkräfte nicht.
+            let p = CGFloat(progress)
+            let clamped = min(1, max(0, progress))
             let rect = CGRect(
-                x: start.minX + (end.minX - start.minX) * p,
-                y: start.minY + (end.minY - start.minY) * p,
-                width: start.width + (end.width - start.width) * p,
-                height: start.height + (end.height - start.height) * p
+                x: start.minX + (full.minX - start.minX) * p,
+                y: start.minY + (full.minY - start.minY) * p,
+                width: max(1, start.width + (full.width - start.width) * p),
+                height: max(1, start.height + (full.height - start.height) * p)
             )
-            let radius = VelaRadius.xl * (1 - p)
-            let contentOpacity = min(1, max(0, (progress - 0.18) / 0.3))
-            let surfaceOpacity = min(1, max(0, progress / 0.3))
+            // Seite füllt den Rahmen (volle Breite, oben bündig) – wie das App-Bild im Symbol.
+            let scale = max(rect.width / max(full.width, 1), rect.height / max(full.height, 1))
+            let anchor = UnitPoint(x: (full.midX) / max(geo.size.width, 1), y: full.minY / max(geo.size.height, 1))
+            // Displayecken: Geräte mit Home-Indikator haben runde Ecken, dort endet der Übergang unsichtbar.
+            let screenRadius: CGFloat = insets.bottom > 0 ? 50 : 0
+            let radius = clamped >= 0.995 ? 0 : VelaRadius.xl + (screenRadius - VelaRadius.xl) * CGFloat(clamped)
+            let contentOpacity = min(1, max(0, (clamped - 0.06) / 0.24))
+            let surfaceOpacity = min(1, max(0, clamped / 0.2))
 
             ZStack(alignment: .topLeading) {
                 VelaColor.bgSurface
@@ -124,6 +135,8 @@ struct CardRevealModifier: ViewModifier, Animatable {
                     .position(x: rect.midX, y: rect.midY)
                 content
                     .frame(width: geo.size.width, height: geo.size.height)
+                    .scaleEffect(scale, anchor: anchor)
+                    .offset(x: rect.midX - full.midX, y: rect.minY - full.minY)
                     .opacity(contentOpacity)
             }
             .clipShape(CardClipShape(rect: rect, radius: radius))

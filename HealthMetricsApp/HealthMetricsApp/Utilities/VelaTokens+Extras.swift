@@ -58,3 +58,12 @@ enum VelaFormat {
         return short(range.lowerBound) + "–" + short(range.upperBound)
     }
 }
+
+// MARK: - Bewegung: Karte wird Seite
+
+extension VelaMotion {
+    /// Karte wird Seite wie der App-Start auf dem Home-Bildschirm: kaum überschwingende Feder.
+    static let launch = Animation.spring(response: 0.5, dampingFraction: 0.88)
+    /// Zurück in die Karte: etwas kürzer und ruhiger.
+    static let launchClose = Animation.spring(response: 0.44, dampingFraction: 0.92)
+}

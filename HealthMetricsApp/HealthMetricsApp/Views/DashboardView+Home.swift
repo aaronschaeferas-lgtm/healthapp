@@ -307,7 +307,6 @@ extension DashboardView {
         let prefix = tab.cardPrefix + "/"
         let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
         screenSource = source
-        screenOpenedAt = source == nil ? nil : Date()
 
         let animation: Animation = reduceMotion ? .easeInOut(duration: VelaMotion.fast) : (source == nil ? PremiumMotion.push : CardMotion.open)
         withAnimation(animation) { screen = target }
@@ -321,15 +320,21 @@ extension DashboardView {
         return .cardReveal(from: source)
     }
 
-    /// Startseite tritt zurück (Karte: 92 %, sonst wie bisher 96 %) und kommt beim Wischen vom linken Rand
-    /// wieder hervor.
+    /// Startseite hinter einer Unterseite; kommt beim Wischen vom linken Rand wieder hervor.
     var rootRecede: (scale: CGFloat, opacity: Double) {
         let p = screenEdgeProgress
         if screenSource != nil {
-            // „Karte wird Seite“: Heute tritt auf 96 % zurück und dunkelt um 45 % ab.
-            return (0.96 + 0.04 * p, 0.55 + 0.45 * Double(p))
+            // „Karte wird Seite“ wie der App-Start: Heute zoomt auf die Karte zu (108 %) und dunkelt um 45 % ab.
+            return (scale: 1.08 - 0.08 * p, opacity: 0.55 + 0.45 * Double(p))
         }
-        return (0.96 + 0.04 * p, 0.6 + 0.4 * Double(p))
+        return (scale: 0.96 + 0.04 * p, opacity: 0.6 + 0.4 * Double(p))
+    }
+
+    /// Bezugspunkt für das Zurücktreten: die Mitte der Ausgangskarte (sonst die Bildschirmmitte).
+    var rootRecedeAnchor: UnitPoint {
+        let bounds = CardFrames.shared.screen
+        guard let source = screenSource, bounds.width > 1, bounds.height > 1 else { return .center }
+        return UnitPoint(x: (source.midX - bounds.minX) / bounds.width, y: (source.midY - bounds.minY) / bounds.height)
     }
 
     func close() {

@@ -78,9 +78,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   „Letzte Fragen“ und der 90-Tage-Satz sind dafür entfallen.
 - **Übergänge (umgesetzt):** Tab-Wechsel = T4 „Kaskade“: `Views/Components/Vela/VelaTransitions.swift`
   (`.velaCascade(index)`, Umgebung `velaCascadeActive/At/Style`; Auslöser `tabSwitchAt` in `selectTab`, Crossfade
-  140 ms in `RootVisibility`), dehnbare Chalk-Linie in `VelaTabBar`. Seite öffnen = P1 „Karte wird Seite“
-  (`CardRevealModifier`, `CardMotion` = sheet-Feder hin und zurück, Heute 96 % + 45 % dunkler, Seiteninhalt per
-  Kaskade `.page` ab `screenOpenedAt`). Neue Blöcke: oben in Tabs/Seiten `.velaCascade(0…3)` setzen.
+  140 ms in `RootVisibility`), dehnbare Chalk-Linie in `VelaTabBar`. Seite öffnen = „Karte wird Seite“ wie der
+  App-Start (`CardRevealModifier`: Seite skaliert aus der Karte, Radius → Displayecken; `CardMotion` =
+  `VelaMotion.launch/launchClose`; Heute zoomt um die Kartenmitte auf 108 % + 45 % dunkler, `rootRecedeAnchor`). Neue Blöcke: oben in Tabs/Seiten `.velaCascade(0…3)` setzen.
 - **Gewicht & Schritte (Handoff 20.10.):** `Views/Detail/BodyGoalDetailViews.swift` – `WeightDetailView`
   (Trendgewicht, Messpunkte, Ziel/Prognose bis Zieldatum, Ziel-Meter, Tempo vs. Plan aus `NutritionGoals`,
   „+“ = Gewicht eintragen) und `StepsDetailView` (Tag/Woche/Monat/Jahr-Balken, Ziel gestrichelt, Ø/Ziel erreicht/
