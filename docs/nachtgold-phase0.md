@@ -383,6 +383,32 @@ Zu jedem Punkt steht ein Vorschlag (**V**). „OK“ zu allen heißt: so umsetze
 19. **[E19] Übergangsweise Vela-Umlenkung** in Phase 1, damit die App zwischen den Phasen einheitlich aussieht.
     **V:** ja.
 
+### Ergänzung aus einem zweiten Durchlauf (9. November, 12:3x)
+
+Ein zweiter, unabhängiger Durchlauf von Phase 0 kam zu denselben Vorschlägen wie E1–E19. Die folgenden Punkte
+fehlten oben noch:
+
+20. **[E20] Zonenwort bei der Erholung.** Laut Design heißt 70 „wie immer“ („Normal 70“), aber ab 67 steht im
+    Auge „Hoch“. Ein ganz normaler Tag liest sich also als „Hoch“. **V:** Das Wort „Hoch“ erst ab 80, 34–79
+    „Normal“, unter 34 „Niedrig“; die Farbe bleibt jade ab 67. Alternative: Zonen lassen und im Auge den Satz
+    statt des Zonenworts zeigen.
+21. **[E21] Schlafscore-Bausteine.** Das Design markiert seine Gewichte als Platzhalter (Dauer 40 / Tief 15 /
+    REM 15 / Effizienz 15 / Regelmäßigkeit 15). Die App rechnet Dauer 45 / Regelmäßigkeit 20 / Effizienz 15 /
+    Qualität 20. **V:** Die App-Rechnung bleibt, die Schlaf-Seite zeigt diese vier Bausteine, Tief und REM
+    stehen im Aufklapper von „Qualität“.
+22. **[E22] Normalbereich.** Die Vela-Seiten rechnen Ø ± 1 SD über 60 Tage (`VelaDetailSeries.normalBand`),
+    Design und Erholungsrechner nutzen 30 Tage. **V:** überall 30 Tage, damit Seite, Bereichsbalken und Score
+    zusammenpassen.
+23. **[E23] Bettzeit direkt einstellen.** Bisher ist die Bettzeit nur aus Weckzeit und Schlafbedarf abgeleitet
+    (`SleepPlan`), Tag.md nimmt „Ins Bett“ aus den Routinen. **V:** In den Routinen einstellbar; der Bedarf
+    schlägt sie nur vor („Für 8:10 h Schlaf: 22:50“).
+24. **[E24] „Außer Haus“.** `EventClassifier` wertet heute jeden Termin mit Ort als „außer Haus“. **V:**
+    Online-Termine (Teams-/Zoom-/Meet-Link in Ort, URL oder Notiz) zählen nicht für Losgehen und Weg. Für die
+    Aktion „Beitreten“ wird der Link aus `EKEvent.url` bzw. den Notizen gelesen.
+
+Nebenbei: `design/nachtgold/prototyp.html` hat kein `<meta charset>`. Über `python3 -m http.server` erscheinen
+die Umlaute deshalb kaputt; das betrifft nur die Vorschau.
+
 ---
 
 **Nächster Schritt:** Nach deinem OK (gern mit Änderungen je Nummer) beginnt Phase 1 (Fundament).

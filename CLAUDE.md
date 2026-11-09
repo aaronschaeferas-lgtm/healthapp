@@ -114,7 +114,7 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 - **Nachtgold (aktuell, Branch `redesign/nachtgold`):** neues Design-System, ersetzt Vela. Alles unter
   `design/nachtgold/`, Auftrag und Ablauf in `design/handoff/NACHTGOLD.md` – **zuerst lesen**. Push auf
   `redesign/nachtgold`. Phase 0 = Einschätzung und Plan in `docs/nachtgold-phase0.md` – **erledigt**, wartet auf OK zu den
-  [ENTSCHEIDUNG]-Punkten E1–E19, danach Phase 1 (Fundament).
+  [ENTSCHEIDUNG]-Punkten E1–E24, danach Phase 1 (Fundament).
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:
