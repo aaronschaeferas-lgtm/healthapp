@@ -76,6 +76,29 @@ enum Feedback {
         }
     }
 
+    /// Nachtgold-Haptik (Bewegung.md, Training.md, Ernaehrung.md, Tag.md) – bewusste Einzelereignisse, nicht
+    /// gedrosselt; respektiert `hm.settings.haptics`.
+    @MainActor
+    static func ng(_ haptic: NGHaptic) {
+        guard hapticsEnabled else { return }
+        switch haptic {
+        case .latch:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .success:
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .light:
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .veryLight:
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
+        case .doubleShort:
+            let generator = UIImpactFeedbackGenerator(style: .light)
+            generator.impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { generator.impactOccurred() }
+        case .snap:
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
+    }
+
     /// Halten-zum-Beenden: weicher, ansteigender Impuls über 800 ms. Ende mit `vela(.confirm)` (rigid).
     /// Läuft außerhalb der 300-ms-Regel, endet von selbst, sobald `isActive` false liefert.
     @MainActor
@@ -225,4 +248,12 @@ private final class ToneSynth {
         buffers[sound] = buffer
         return buffer
     }
+}
+
+/// Nachtgold-Haptik:
+/// .latch → mittel (Schieber rastet ein, Auslöser) · .success → Erfolg (bestätigt, Bestwert) · .light → leicht
+/// (Hinzufügen, Glas trinken) · .veryLight → sehr leicht (Stepper-Schritt) · .doubleShort → 2 × kurz (Split,
+/// Barcode erkannt, Schritt fertig, Termin abgesetzt) · .snap → Raster (Termin rastet in 15 min).
+enum NGHaptic {
+    case latch, success, light, veryLight, doubleShort, snap
 }
