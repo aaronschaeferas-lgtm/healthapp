@@ -1,0 +1,14 @@
+<!-- @dsCard group="Grundelemente" height=110 subtitle="Das Zeichen für AyriAI" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>AiOrb — Vorschau</title></head>
+<body>
+<div id="root" class="ng-preview"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    h(N.AiOrb, { size: 22 }), h(N.AiOrb, { size: 28 }), h(N.AiOrb, { size: 44 }),
+    h('span', { className: 'body ng-soft' }, 'Dreht sich langsam, solange AyriAI etwas zu sagen hat.')));
+</script>
+</body>
+</html>

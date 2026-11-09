@@ -1,0 +1,14 @@
+<!-- @dsCard group="Inhalt" height=190 subtitle="AyriAI in einer Zeile, klappt weich auf" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>InsightRow — Vorschau</title></head>
+<body>
+<div id="root" class="ng-backdrop" style="padding: 24px; min-height: 190px; box-sizing: border-box"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { style: { width: 358 } },
+    h(N.InsightRow, { text: 'HRV hoch – Intervalle passen.', defaultOpen: true,
+      detail: 'Deine HRV liegt 9 ms über dem Schnitt, der Ruhepuls ist stabil. Halte die 800er bei 4:05–4:15 und gönn dir 2 Minuten Trabpause.' })));
+</script>
+</body>
+</html>

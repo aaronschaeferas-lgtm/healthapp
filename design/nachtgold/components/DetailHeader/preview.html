@@ -1,0 +1,33 @@
+<!-- @dsCard group="Inhalt" height=560 subtitle="Kopf einer Detailseite: Ziel des Zoom-Übergangs" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>DetailHeader — Vorschau</title>
+<style>
+  .page { width: 390px; min-height: 560px; margin: 0 auto; padding: 36px 16px 28px; box-sizing: border-box; background: radial-gradient(70% 40% at 60% 0%, rgba(184, 68, 60, .35), transparent 70%), var(--ground); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var NIGHTS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Mo', 'Di', 'Mi', 'Do', 'Heute'];
+  var VITALS = [
+    { key: 'atem', label: 'Atemfrequenz', value: 15.8, unit: '/min', decimals: 1, low: 13.2, high: 15.2, min: 11, max: 18, tone: 'moon',
+      series: [14.1, 14.3, 14.0, 14.4, 14.2, 14.5, 14.3, 14.6, 14.4, 14.8, 15.4, 15.8], average: 14.6, labels: NIGHTS },
+    { key: 'ruhepuls', label: 'Ruhepuls', value: 48, unit: 'bpm', low: 45, high: 54, min: 38, max: 64, tone: 'jade',
+      series: [52, 51, 52, 50, 51, 50, 49, 50, 49, 48, 49, 48], average: 50, labels: NIGHTS },
+    { key: 'hrv', label: 'HRV', value: 71, unit: 'ms', low: 52, high: 74, min: 40, max: 90, tone: 'gold',
+      series: [58, 60, 59, 61, 60, 62, 61, 63, 62, 64, 59, 71], average: 62, labels: NIGHTS },
+    { key: 'vo2', label: 'VO₂max', value: 50.4, unit: 'ml/kg/min', decimals: 1, low: 44.5, high: 52, min: 35, max: 60, tone: 'copper', period: 'Letzte 12 Wochen',
+      series: [48.1, 48.3, 48.2, 48.6, 48.9, 49.0, 49.2, 49.5, 49.7, 49.9, 50.1, 50.4], labels: ['KW 34', 'KW 35', 'KW 36', 'KW 37', 'KW 38', 'KW 39', 'KW 40', 'KW 41', 'KW 42', 'KW 43', 'KW 44', 'KW 45'] },
+    { key: 'spo2', label: 'Blutsauerstoff', value: 97, unit: '%', low: 95, high: 100, min: 90, max: 100, tone: 'moon',
+      series: [97, 96, 97, 98, 97, 97, 96, 97, 98, 97, 96, 97], labels: NIGHTS },
+    { key: 'temp', label: 'Hauttemperatur', value: 0.2, unit: '°C', decimals: 1, signed: true, low: -0.5, high: 0.5, min: -1.5, max: 1.5, tone: 'copper',
+      series: [-0.1, 0, 0.1, -0.2, 0, 0.1, 0, -0.1, 0.1, 0.2, 0.3, 0.2], labels: NIGHTS }
+  ];
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'page' },
+    h(N.DetailHeader, { item: VITALS[0], kicker: 'Vitalwerte · letzte Nacht',
+      note: 'Seit zwei Nächten atmest du im Schlaf schneller als sonst. Bleibt der Wert morgen erhöht, plane eher locker.' })));
+</script>
+</body>
+</html>

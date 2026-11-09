@@ -1,0 +1,116 @@
+<!-- @dsCard group="Tag" height=844 width=390 page subtitle="Abends um 21:40: Tag abschließen, für Samstag richten, vor dem Schlafen, Wecker stellen" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Abends — Seite</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
+  .bottomedge { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(transparent, #000 72%); mask-image: linear-gradient(transparent, #000 72%); pointer-events: none; }
+  .topglass { position: absolute; top: 54px; right: var(--space-l); transition: opacity 420ms ease, scale var(--dur-spring) var(--ease-spring); }
+  .avatar { width: 34px; height: 34px; border-radius: 17px; display: flex; align-items: center; justify-content: center; background: var(--fill); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+  .tabs { position: absolute; left: var(--space-l); right: var(--space-l); bottom: var(--space-3xl); transition: translate 520ms var(--ease-luxe), opacity 400ms ease; }
+  .pagebody { position: absolute; inset: 0; container-type: size; overflow-y: auto; scrollbar-width: none; background: var(--zoom-page); -webkit-backdrop-filter: blur(var(--blur-zoom)); backdrop-filter: blur(var(--blur-zoom)); }
+  .pagebody::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, noop = function () {};
+  /* Tag — Beispieldaten passend zur Startseite: Freitag, 6. November, 17:54; Intervalle um 18:00. Zeiten in Minuten ab 0 Uhr */
+  function hm(hh, mm) { return hh * 60 + (mm || 0); }
+  function ev(id, day, a, b, title, extra) { return Object.assign({ id: id, day: day, start: a, end: b, title: title, kind: 'privat' }, extra || {}); }
+  var TAG = {
+    now: hm(17, 54), today: 4, nowLabel: '17:54',
+    /* zwei Wochen: diese und die nächste */
+    days: [
+      { d: 'Mo', date: 2, label: 'Montag, 2. November', short: 'Montag' }, { d: 'Di', date: 3, label: 'Dienstag, 3. November', short: 'Dienstag' },
+      { d: 'Mi', date: 4, label: 'Mittwoch, 4. November', short: 'Mittwoch' }, { d: 'Do', date: 5, label: 'Donnerstag, 5. November', short: 'Donnerstag' },
+      { d: 'Fr', date: 6, label: 'Freitag, 6. November', short: 'Freitag', weather: { temp: 14, icon: 'rain', text: 'ab 16 Uhr Regen' } },
+      { d: 'Sa', date: 7, label: 'Samstag, 7. November', short: 'Samstag', weather: { temp: 11, icon: 'sun', text: 'sonnig, kühl' } },
+      { d: 'So', date: 8, label: 'Sonntag, 8. November', short: 'Sonntag', weather: { temp: 9, icon: 'sun', text: 'klar' } },
+      { d: 'Mo', date: 9, label: 'Montag, 9. November', short: 'Montag' }, { d: 'Di', date: 10, label: 'Dienstag, 10. November', short: 'Dienstag' },
+      { d: 'Mi', date: 11, label: 'Mittwoch, 11. November', short: 'Mittwoch' }, { d: 'Do', date: 12, label: 'Donnerstag, 12. November', short: 'Donnerstag' },
+      { d: 'Fr', date: 13, label: 'Freitag, 13. November', short: 'Freitag' }, { d: 'Sa', date: 14, label: 'Samstag, 14. November', short: 'Samstag' },
+      { d: 'So', date: 15, label: 'Sonntag, 15. November', short: 'Sonntag' }
+    ],
+    /* kind: arbeit, privat, training; travel = Weg in Minuten; bring = Dinge für die Packliste */
+    events: [
+      ev('a1', 0, hm(9), hm(9, 45), 'Weekly Team', { kind: 'arbeit', place: 'Büro · Raum 3', travel: 25 }),
+      ev('a2', 0, hm(18), hm(19, 5), 'Push', { kind: 'training', place: 'Fitnessstudio Mitte', travel: 10 }),
+      ev('a3', 1, hm(10), hm(11), 'Partner-Workshop', { kind: 'arbeit', place: 'Teams', online: true }),
+      ev('a4', 1, hm(18, 30), hm(19, 10), 'Locker 6 km', { kind: 'training', place: 'Stadtpark' }),
+      ev('a5', 2, hm(9, 30), hm(10), 'Jour fixe', { kind: 'arbeit', place: 'Teams', online: true }),
+      ev('a6', 2, hm(19), hm(21, 30), 'Kino mit Lea', { place: 'Filmpalast, Innenstadt', travel: 15 }),
+      ev('a7', 3, hm(8, 30), hm(12), 'Kundentermin', { kind: 'arbeit', place: 'Kunde, Hafenviertel', travel: 35 }),
+      ev('e1', 4, hm(9), hm(9, 45), 'Weekly Team', { kind: 'arbeit', place: 'Büro · Raum 3', travel: 25, note: 'Zahlen der Woche mitbringen; Punkt 3 übernimmst du.', people: ['MK', 'JS', 'AB', 'TL'] }),
+      ev('e2', 4, hm(11), hm(11, 30), 'Call mit Partner', { kind: 'arbeit', place: 'Teams', online: true, people: ['RN', 'AS'] }),
+      ev('e3', 4, hm(12, 30), hm(13, 30), 'Mittagessen mit Jonas', { place: 'Café Lindner, Altstadt', travel: 10 }),
+      ev('e4', 4, hm(15), hm(15, 30), 'Zahnarzt', { place: 'Praxis am Markt', travel: 15, bring: ['Bonusheft'], remind: 60 }),
+      ev('e5', 4, hm(18), hm(18, 50), 'Intervalle 6 × 800 m', { kind: 'training', place: 'Sportpark Nord', travel: 6, bring: ['Sportsachen'], note: '6 × 800 m in 4:05–4:15 /km, 2 min Trabpause.' }),
+      ev('s0', 5, null, null, 'Geburtstag Jonas', { allDay: true }),
+      ev('s1', 5, hm(10), hm(11), 'Wochenmarkt', { place: 'Marktplatz', travel: 12, bring: ['Einkaufstasche'] }),
+      ev('s2', 5, hm(19), hm(23), 'Geburtstagsfeier Jonas', { place: 'Bei Jonas, Weststadt', travel: 20, bring: ['Geschenk'], prep: 'Geschenk einpacken' }),
+      ev('u1', 6, hm(9), hm(10, 40), 'Lange Runde 16 km', { kind: 'training', place: 'Am Fluss', bring: ['Gel & Trinkgurt'], prep: 'Laufsachen rauslegen' }),
+      ev('u2', 6, hm(16), hm(16, 30), 'Telefonat Eltern', { place: 'Telefon', online: true }),
+      ev('n1', 7, hm(9), hm(9, 45), 'Weekly Team', { kind: 'arbeit', place: 'Büro · Raum 3', travel: 25 }),
+      ev('n2', 7, hm(14), hm(16), 'Partner-Workshop', { kind: 'arbeit', place: 'Büro · Raum 1', travel: 25 }),
+      ev('n3', 7, hm(18), hm(19, 5), 'Kraft · Push', { kind: 'training', place: 'Fitnessstudio Mitte', travel: 10 }),
+      ev('n4', 8, hm(18, 30), hm(19, 10), 'Tempo 5 km', { kind: 'training', place: 'Sportpark Nord', travel: 6 }),
+      ev('n5', 9, hm(12), hm(13), 'Mittag mit Team', { kind: 'arbeit', place: 'Kantine' }),
+      ev('n6', 10, hm(8), hm(8, 30), 'Physio', { place: 'Praxis Südstadt', travel: 15 }),
+      ev('n7', 11, hm(9), hm(9, 45), 'Weekly Team', { kind: 'arbeit', place: 'Büro · Raum 3', travel: 25 }),
+      ev('n8', 12, hm(11), hm(14), 'Flohmarkt', { place: 'Alter Hafen', travel: 20 }),
+      ev('n9', 13, hm(9), hm(11), 'Lange Runde 18 km', { kind: 'training', place: 'Am Fluss' })
+    ],
+    /* Routinen. Was aus Terminen, Training und Wetter kommt, ergänzt die App selbst (auto) */
+    routines: {
+      wake: hm(7), buffer: 10, bed: hm(23), alarm: hm(7, 30),
+      morning: [
+        { id: 'm1', text: 'Ein Glas Wasser' }, { id: 'm2', text: 'Frühstück' }, { id: 'm3', text: 'Pflanzen gießen', when: 'fr' },
+        { id: 'm4', text: 'Spülmaschine ausräumen' }, { id: 'm5', text: 'Fenster schließen', when: 'rain' }
+      ],
+      pack: [{ id: 'p1', text: 'Schlüssel & Geldbeutel' }, { id: 'p2', text: 'Kopfhörer' }, { id: 'p3', text: 'Trinkflasche' }],
+      evening: [
+        { id: 'v1', text: 'Küche aufräumen' }, { id: 'v2', text: 'Lüften' }, { id: 'v3', text: 'Handy laden, lautlos' },
+        { id: 'v4', text: 'Wasser ans Bett' }, { id: 'v5', text: 'Ab 22:00 nur noch warmes Licht' }
+      ],
+      prep: [{ id: 'r3', text: 'Overnight Oats vorbereiten', why: 'fürs Frühstück' }],
+      auto: { work: true, training: true, rain: true, bring: true }
+    },
+    /* wann am Beispieltag (Freitag) etwas abgehakt wurde – für die Uhrzeit-Simulation */
+    log: { 4: { m1: hm(7, 5), m2: hm(7, 40), m3: hm(8, 10), m5: hm(8, 20), p1: hm(8, 15), p2: hm(8, 16), p3: hm(8), 'd-laptop': hm(7, 58), 'd-sport': hm(8, 12), 'd-e4-0': hm(8, 18), 'd-rain': hm(8, 19), v1: hm(21, 15), v5: hm(22), r3: hm(21, 30) } },
+    /* einmalige Aufgaben für heute */
+    tasks: [
+      { id: 't1', text: 'Paket zur Post', due: hm(18), doneAt: null },
+      { id: 't2', text: 'Geschenk für Jonas kaufen', doneAt: hm(13, 40) },
+      { id: 't3', text: 'Miete überweisen', doneAt: hm(11, 45) },
+      { id: 't4', text: 'Laufschuhe bestellen', doneAt: null }
+    ],
+    /* Uhrzeit-Simulation (nur Prototyp) */
+    sim: [{ t: hm(6, 55), label: 'Aufstehen' }, { t: hm(8, 5), label: 'Losgehen' }, { t: hm(12, 40), label: 'Mittag' }, { t: hm(17, 54), label: 'Jetzt' }, { t: hm(21, 40), label: 'Abends' }],
+    /* Erkennen im Fenster „Neu“ */
+    parse: { input: 'Morgen 10 Uhr Wochenmarkt mit Lena, Einkaufstasche mitnehmen', result: { kind: 'termin', title: 'Wochenmarkt mit Lena', day: 5, start: hm(10), end: hm(11), place: 'Marktplatz', bring: 'Einkaufstasche' } },
+    /* AyriAI je Tageszeit (von, bis) */
+    ai: [
+      { from: 0, to: hm(8, 30), text: 'Bonusheft und Regenjacke heute nicht vergessen.', detail: 'Um 15:00 ist der Zahnarzt, um 18:00 die Intervalle. Bonusheft und Sportsachen gehören heute in die Tasche, ab 16 Uhr regnet es.' },
+      { from: hm(8, 30), to: hm(17, 30), text: 'Um 15:00 Zahnarzt, 15 min Weg.', detail: 'Das Bonusheft ist eingepackt. Ab 16 Uhr regnet es, die Regenjacke hast du dabei. Um 18:00 folgen die Intervalle im Sportpark.' },
+      { from: hm(17, 30), to: hm(18), text: 'Jetzt losgehen, dann bleibt Zeit zum Einlaufen.', detail: 'Bis zum Sportpark sind es 6 Minuten. Wenn du jetzt losgehst, bleiben dir vor den Intervallen noch ein paar Minuten zum Einlaufen.' },
+      { from: hm(19, 30), to: 1440, text: 'Auch am Samstag um 7:30 aufstehen.', detail: 'Regelmäßigkeit ist gerade dein schwächster Schlafwert. Wenn du auch am Samstag um 7:30 aufstehst, bleibt dein Rhythmus stabil, obwohl der Markt erst um 10:00 beginnt.' }
+    ]
+  };
+  function Seite() {
+    var st = React.useState({}), s = st[0], hide = !!s.windowOpen || !!s.pageOpen;
+    return h('div', { className: 'screen' },
+      h(N.Plasma, { color: N.tones[s.tone || 'gold'], intensity: 0.62 }),
+      h(N.DayArea, { data: TAG, onState: st[1], simulate: true, initial: { now: 1300 } }),
+      h('div', { className: 'bottomedge', 'aria-hidden': 'true' }),
+      h(N.GlassGroup, {
+        className: 'topglass', label: 'Schnellzugriff', style: { opacity: hide ? 0 : 1, pointerEvents: hide ? 'none' : 'auto' },
+        items: [{ label: 'AyriAI öffnen', content: h(N.AiOrb, { size: 28 }) }, { label: 'Profil öffnen', content: h('span', { className: 'avatar' }, 'AS') }]
+      }),
+      h(N.TabBar, { className: 'tabs', value: 3, style: { translate: hide ? '0px 130px' : '0px 0px' } }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>

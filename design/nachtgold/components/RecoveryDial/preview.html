@@ -1,0 +1,20 @@
+<!-- @dsCard group="Messwerte" height=380 subtitle="Zifferblatt: Striche leuchten nacheinander, die Zahl zählt hoch" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>RecoveryDial — Vorschau</title>
+<style>.wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 0; min-height: 380px; box-sizing: border-box; }</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  function Demo() {
+    var s = React.useState(0);
+    return h('div', { className: 'wrap' },
+      h(N.RecoveryDial, { key: s[0], value: 78, delta: '▲ 8 über Ø 7 Tage', onPress: function () { s[1](s[0] + 1); } }),
+      h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

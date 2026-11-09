@@ -1,0 +1,21 @@
+<!-- @dsCard group="Grundelemente" height=200 subtitle="Strich-Icons, 24er-Raster, runde Enden" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Icon — Vorschau</title>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px 8px; padding: 24px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var names = ['heute', 'koerper', 'training', 'ernaehrung', 'tag', 'kalender', 'search', 'plus', 'chevron', 'chevron-down', 'close', 'check', 'clock', 'back', 'info', 'play', 'pause', 'stop'];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'grid' }, names.map(function (n) {
+      return h('span', { key: n, className: 'cell' }, h(N.Icon, { name: n, size: 24 }), h('span', { className: 'tab-label ng-muted' }, n));
+    })));
+</script>
+</body>
+</html>

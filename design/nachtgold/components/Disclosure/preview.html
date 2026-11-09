@@ -1,0 +1,24 @@
+<!-- @dsCard group="Inhalt" height=370 subtitle="Ruhiger Aufklapper für Erklärungen, die nur auf Nachfrage erscheinen" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Disclosure — Vorschau</title>
+<style>
+  .pad { width: 390px; padding: 22px 16px; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'pad' },
+    h(N.Disclosure, { title: 'So wird der Schlafscore berechnet', defaultOpen: true },
+      h('p', { className: 'ng-body ng-explain-lead' }, 'Der Schlafscore bewertet die letzte Nacht in fünf Bausteinen.'),
+      h('ul', { className: 'ng-explain-rules ng-explain-rules-moon' }, ['Dauer zählt 40 %: deine Schlafzeit gegen deinen Bedarf.', 'Ab 80 gilt eine Nacht als gut, unter 60 als schwach.'].map(function (r, i) {
+        return h('li', { key: i }, h('span', { className: 'ng-explain-bullet', 'aria-hidden': 'true' }), h('span', null, r));
+      }))),
+    h(N.Disclosure, { title: 'So wird der Erholungswert berechnet' },
+      h('p', { className: 'ng-body' }, 'Geschlossen bis zum Antippen.'))));
+</script>
+</body>
+</html>

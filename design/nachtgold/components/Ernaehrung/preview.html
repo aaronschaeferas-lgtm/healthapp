@@ -1,0 +1,124 @@
+<!-- @dsCard group="Seiten" height=844 width=390 page subtitle="Tab Ernährung, durchspielbar: Kalorien, Makros, Mahlzeiten, Wasser, Woche, Erfassen per Suche, Foto, Barcode, Sprache und Seiten" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Ernährung — Seite</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
+  .bottomedge { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(transparent, #000 72%); mask-image: linear-gradient(transparent, #000 72%); pointer-events: none; }
+  .topglass { position: absolute; top: 54px; right: var(--space-l); transition: opacity 420ms ease, scale var(--dur-spring) var(--ease-spring); }
+  .avatar { width: 34px; height: 34px; border-radius: 17px; display: flex; align-items: center; justify-content: center; background: var(--fill); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+  .tabs { position: absolute; left: var(--space-l); right: var(--space-l); bottom: var(--space-3xl); transition: translate 520ms var(--ease-luxe), opacity 400ms ease; }
+  .pagebody { position: absolute; inset: 0; container-type: size; overflow-y: auto; scrollbar-width: none; background: var(--zoom-page); -webkit-backdrop-filter: blur(var(--blur-zoom)); backdrop-filter: blur(var(--blur-zoom)); }
+  .pagebody::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, noop = function () {};
+  /* Ernährung — Beispieldaten passend zur Startseite: Freitag, 6. November, 17:54, Intervalle um 18:00 */
+  function food(id, name, kcal, p, c, f, more, units, def) {
+    return Object.assign({ id: id, name: name, kcal: kcal, p: p, c: c, f: f, fib: 0, sug: 0, sat: 0, salt: 0, units: [{ l: 'g', g: 1 }].concat(units || []), def: def || { u: 0, n: 100 }, verified: true }, more || {});
+  }
+  function it(food, n, u, extra) { return Object.assign({ food: food, n: n, u: u || 0 }, extra || {}); }
+  var NUTRI = {
+    now: 'Freitag, 6. November · 17:54', nowHour: 17.9, today: 4,
+    week: [
+      { d: 'Mo', date: 2, label: 'Montag, 2. November', goal: 2450, training: 'Push' },
+      { d: 'Di', date: 3, label: 'Dienstag, 3. November', goal: 2600, training: 'Locker 6 km' },
+      { d: 'Mi', date: 4, label: 'Mittwoch, 4. November', goal: 2250 },
+      { d: 'Do', date: 5, label: 'Donnerstag, 5. November', goal: 2250 },
+      { d: 'Fr', date: 6, label: 'Freitag, 6. November', goal: 2550, training: 'Intervalle 6 × 800 m', tlead: 'die Intervalle um 18:00 sind eingerechnet' },
+      { d: 'Sa', date: 7, label: 'Samstag, 7. November', goal: 2250 },
+      { d: 'So', date: 8, label: 'Sonntag, 8. November', goal: 2700, training: 'Lange Runde' }
+    ],
+    meals: [
+      { key: 'fruehstueck', label: 'Frühstück', icon: 'sunrise', until: 10.5 },
+      { key: 'mittag', label: 'Mittagessen', icon: 'sun', until: 14.5 },
+      { key: 'snack', label: 'Snack', icon: 'apple', until: 17 },
+      { key: 'abend', label: 'Abendessen', icon: 'moon', until: 24 }
+    ],
+    /* je 100 g; units: übliche Portionen; def: vorbelegte Portion (Einheit, Anzahl) */
+    foods: [
+      food('skyr', 'Skyr natur', 63, 11, 4, 0.2, { sug: 4, sat: 0.1, salt: 0.1 }, [{ l: 'Becher', g: 150 }], { u: 1, n: 1 }),
+      food('oats', 'Haferflocken, zart', 372, 13.5, 58.7, 7, { fib: 10, sug: 0.7, sat: 1.3 }, [{ l: 'EL', g: 10 }, { l: 'Portion', g: 60 }], { u: 2, n: 1 }),
+      food('berries', 'Heidelbeeren', 57, 0.7, 14.5, 0.3, { fib: 2.4, sug: 10 }, [{ l: 'Handvoll', g: 80 }], { u: 0, n: 100 }),
+      food('banana', 'Banane', 89, 1.1, 22.8, 0.3, { fib: 2.6, sug: 12.2 }, [{ l: 'Stück', g: 118 }], { u: 1, n: 1 }),
+      food('almonds', 'Mandeln', 600, 24, 5.7, 53, { fib: 12.5, sug: 4.4, sat: 4.1 }, [{ l: 'Handvoll', g: 30 }], { u: 1, n: 1 }),
+      food('chicken', 'Hähnchenbrust, gegart', 165, 31, 0, 3.6, { sat: 1, salt: 0.2 }, [{ l: 'Stück', g: 150 }], { u: 0, n: 150 }),
+      food('rice', 'Basmatireis, gekocht', 130, 2.7, 28, 0.3, { fib: 0.4 }, [{ l: 'Portion', g: 180 }], { u: 1, n: 1 }),
+      food('salmon', 'Lachsfilet, gegart', 206, 22, 0, 13, { sat: 3.1, salt: 0.15 }, [{ l: 'Stück', g: 140 }], { u: 1, n: 1 }),
+      food('potato', 'Kartoffeln, gekocht', 77, 2, 17, 0.1, { fib: 2.2 }, [{ l: 'Stück', g: 90 }], { u: 0, n: 200 }),
+      food('broccoli', 'Brokkoli', 34, 2.8, 2.7, 0.4, { fib: 2.6, sug: 1.7 }, [{ l: 'Portion', g: 120 }], { u: 1, n: 1 }),
+      food('egg', 'Ei, gekocht', 155, 13, 1.1, 11, { sat: 3.3, salt: 0.3 }, [{ l: 'Stück', g: 60 }], { u: 1, n: 2 }),
+      food('bread', 'Vollkornbrot', 220, 7, 38, 2.5, { fib: 7.5, sug: 3, salt: 1.1 }, [{ l: 'Scheibe', g: 50 }], { u: 1, n: 1 }),
+      food('avocado', 'Avocado', 160, 2, 1.9, 15, { fib: 6.7, sat: 2.1 }, [{ l: 'Hälfte', g: 70 }], { u: 1, n: 1 }),
+      food('quark', 'Magerquark', 67, 12, 4, 0.3, { sug: 4, salt: 0.1 }, [{ l: 'Becher', g: 250 }], { u: 1, n: 1 }),
+      food('bar', 'Proteinriegel Schoko', 360, 33, 26, 12, { fib: 14, sug: 3, sat: 5.5, salt: 0.5, barcode: true }, [{ l: 'Riegel', g: 60 }], { u: 1, n: 1 }),
+      food('milk', 'Milch 1,5 %', 47, 3.4, 4.9, 1.5, { sug: 4.9, sat: 1, salt: 0.1 }, [{ l: 'Glas', g: 200 }, { l: 'Schuss', g: 30 }], { u: 1, n: 1 }),
+      food('cappuccino', 'Cappuccino', 36, 2, 2.8, 1.7, { sug: 2.8, sat: 1.1 }, [{ l: 'Tasse', g: 150 }], { u: 1, n: 1 }),
+      food('apple', 'Apfel', 52, 0.3, 11.4, 0.2, { fib: 2.4, sug: 10.4 }, [{ l: 'Stück', g: 180 }], { u: 1, n: 1 }),
+      food('pb', 'Erdnussbutter', 600, 25, 12, 50, { fib: 6, sug: 5, sat: 9 }, [{ l: 'EL', g: 15 }], { u: 1, n: 1 }),
+      food('butter', 'Butter', 741, 0.7, 0.6, 83, { sat: 52 }, [{ l: 'TL', g: 5 }], { u: 0, n: 10 }),
+      food('sauce', 'Sesam-Sauce', 420, 6, 18, 36, { sug: 12, sat: 5, salt: 3.2 }, [{ l: 'EL', g: 15 }], { u: 0, n: 20 }),
+      food('oil', 'Olivenöl', 884, 0, 0, 100, { sat: 14 }, [{ l: 'EL', g: 10 }], { u: 1, n: 1 }),
+      food('skyrvan', 'Skyr Vanille', 79, 9.5, 9.8, 0.2, { sug: 9.5 }, [{ l: 'Becher', g: 150 }], { u: 1, n: 1 }),
+      food('skyrdrink', 'Skyr-Drink Heidelbeere', 60, 6.5, 7.6, 0.2, { sug: 7.4, verified: false }, [{ l: 'Flasche', g: 350 }], { u: 1, n: 1 }),
+      food('pasta', 'Vollkornnudeln, gekocht', 150, 6, 28, 1.2, { fib: 4.5, sug: 1 }, [{ l: 'Portion', g: 220 }], { u: 1, n: 1 }),
+      food('tomsauce', 'Tomatensauce', 45, 1.5, 7, 1.2, { fib: 1.5, sug: 5.5, salt: 0.9 }, [{ l: 'Portion', g: 150 }], { u: 1, n: 1 })
+    ],
+    /* Eigene Gerichte: Zutaten in Gramm, Portionen */
+    recipes: [
+      { id: 'bowl', name: 'Hähnchen-Bowl', servings: 1, parts: [['chicken', 150], ['rice', 180], ['broccoli', 100], ['sauce', 20]] },
+      { id: 'oats', name: 'Overnight Oats', servings: 1, parts: [['oats', 60], ['skyr', 150], ['berries', 100], ['milk', 100]] },
+      { id: 'salmon', name: 'Lachs mit Kartoffeln', servings: 2, parts: [['salmon', 280], ['potato', 400], ['broccoli', 240], ['butter', 15]] }
+    ],
+    recent: ['skyr', 'r:bowl', 'banana', 'almonds', 'cappuccino', 'bar'],
+    favorites: ['skyr', 'oats', 'quark', 'egg'],
+    /* Protokoll der Woche: Mahlzeiten mit Einträgen (food = id, r: = Gericht; n Anzahl der Einheit u) */
+    days: {
+      0: { water: 9, meals: { fruehstueck: [it('oats', 1, 2), it('milk', 1, 1), it('banana', 1, 1), it('pb', 1, 1)], mittag: [it('pasta', 1.5, 1), it('tomsauce', 1, 1), it('chicken', 120)], snack: [it('quark', 1, 1), it('berries', 100), it('banana', 1, 1)], abend: [it('salmon', 1, 1), it('potato', 350), it('broccoli', 1, 1), it('butter', 10)] }, times: { fruehstueck: '07:20', mittag: '12:45', snack: '16:10', abend: '19:30' } },
+      1: { water: 10, meals: { fruehstueck: [it('bread', 2, 1), it('egg', 2, 1), it('avocado', 1, 1), it('cappuccino', 1, 1)], mittag: [it('r:bowl', 1)], snack: [it('bar', 1, 1), it('apple', 1, 1), it('almonds', 1, 1)], abend: [it('pasta', 2, 1), it('tomsauce', 1, 1), it('quark', 1, 1)] }, times: { fruehstueck: '07:05', mittag: '12:30', snack: '15:30', abend: '20:10' } },
+      2: { water: 7, meals: { fruehstueck: [it('r:oats', 1), it('cappuccino', 1, 1)], mittag: [it('r:bowl', 1)], snack: [it('almonds', 1, 1), it('apple', 1, 1)], abend: [it('bread', 2, 1), it('egg', 2, 1), it('avocado', 1, 1), it('butter', 10)] }, times: { fruehstueck: '08:10', mittag: '13:15', snack: '16:40', abend: '19:50' } },
+      3: { water: 8, meals: { fruehstueck: [it('r:oats', 1)], mittag: [it('salmon', 1, 1), it('potato', 250), it('broccoli', 1, 1), it('bread', 1, 1)], snack: [it('bar', 1, 1)], abend: [{ quick: true, kcal: 920, p: 38, c: 105, f: 36, name: 'Pizza Margherita' }, { quick: true, kcal: 330, p: 6, c: 32, f: 19, name: 'Tiramisu' }] }, times: { fruehstueck: '07:30', mittag: '12:20', snack: '16:00', abend: '19:40' } },
+      4: { water: 6, meals: { fruehstueck: [it('oats', 1, 2), it('skyr', 1, 1), it('berries', 100), it('cappuccino', 1, 1)], mittag: [it('r:bowl', 1, 0, { photo: true })], snack: [it('banana', 1, 1), it('almonds', 1, 1)], abend: [] }, times: { fruehstueck: '07:40', mittag: '12:30', snack: '15:45' } }
+    },
+    waterGoal: 10, glassMl: 250,
+    /* Ziel: Grundumsatz + Alltag; Training heute zur Hälfte eingerechnet */
+    goals: { mode: 'halten', pace: 0.5, training: true, preset: 'sportlich', custom: { p: 150, c: 300, f: 80 }, water: 2.5, weight: 77.9, bmr: 2040, daily: 210, trainingKcal: 600 },
+    /* Erkennung: Foto des Abendessens, Text, Barcode */
+    photo: { title: 'Lachs mit Ofenkartoffeln', items: [it('salmon', 1, 1, { sure: true }), it('potato', 200, 0, { sure: true }), it('broccoli', 1, 1, { sure: true }), it('butter', 10, 0, { sure: false })] },
+    text: { input: 'Zwei Eier und ein Vollkornbrot mit einer halben Avocado', items: [it('egg', 2, 1, { sure: true }), it('bread', 1, 1, { sure: true }), it('avocado', 1, 1, { sure: true })] },
+    barcode: 'bar',
+    ai: 'Noch {p} g Eiweiß offen. Nach den Intervallen passt etwas mit Eiweiß und Kohlenhydraten – zum Beispiel Lachs mit Kartoffeln.',
+    /* Verlauf: 90 Tage Kalorien und Ziel, Gewicht */
+    history: (function () {
+      var kcal = [], goal = [], weight = [], water = [], prot = [];
+      for (var i = 0; i < 90; i++) {
+        var g = [2450, 2600, 2250, 2250, 2550, 2250, 2700][(i + 3) % 7];
+        var noise = Math.sin(i * 1.7) * 210 + Math.cos(i * 0.6) * 140 + ((i * 37) % 11 - 5) * 18;
+        kcal.push(Math.round(g + noise - 60));
+        goal.push(g);
+        weight.push(Math.round((78.9 - i * 0.0115 + Math.sin(i * 0.9) * 0.22 + Math.cos(i * 0.37) * 0.15) * 10) / 10);
+        water.push(Math.round((2.35 + Math.sin(i * 1.3) * 0.4) * 10) / 10);
+        prot.push(Math.round(138 + Math.sin(i * 0.8) * 22));
+      }
+      return { kcal: kcal, goal: goal, weight: weight, water: water, protein: prot, endLabel: '6. Nov.' };
+    })()
+  };
+  function Seite() {
+    var st = React.useState({}), s = st[0], hide = !!s.windowOpen || !!s.pageOpen;
+    return h('div', { className: 'screen' },
+      h(N.Plasma, { color: N.tones.leaf, intensity: 0.6 }),
+      h(N.NutritionArea, { data: NUTRI, onState: st[1], initial: null }),
+      h('div', { className: 'bottomedge', 'aria-hidden': 'true' }),
+      h(N.GlassGroup, {
+        className: 'topglass', label: 'Schnellzugriff', style: { opacity: hide ? 0 : 1, pointerEvents: hide ? 'none' : 'auto' },
+        items: [{ label: 'AyriAI öffnen', content: h(N.AiOrb, { size: 28 }) }, { label: 'Profil öffnen', content: h('span', { className: 'avatar' }, 'AS') }]
+      }),
+      h(N.TabBar, { className: 'tabs', value: 2, style: { translate: hide ? '0px 130px' : '0px 0px' } }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>

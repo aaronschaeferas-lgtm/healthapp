@@ -1,0 +1,32 @@
+<!-- @dsCard group="Glas & Navigation" height=660 subtitle="Detail-Blatt: Inhalt weicht zurück, nach unten wischen schließt" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Sheet — Vorschau</title>
+<style>
+  .phone { position: relative; width: 390px; height: 640px; margin: 10px auto; overflow: hidden; border-radius: 44px; background: var(--ground); }
+  .stage { position: absolute; inset: 0; overflow: hidden; transition: transform var(--dur-sheet) var(--ease-luxe), border-radius var(--dur-sheet) var(--ease-luxe); }
+  .content { position: absolute; left: 16px; right: 16px; top: 64px; display: flex; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var F = [['HRV', '71 ms', 0.86], ['Ruhepuls', '52 bpm', 0.78], ['Schlafscore', '86', 0.86], ['Belastung gestern', '14,1', 0.62]];
+  function Demo() {
+    var s = React.useState(true), open = s[0];
+    return h('div', { className: 'phone' },
+      h(N.Plasma, { tone: open ? 'jade' : 'gold', speed: open ? 0.55 : 1, opacity: open ? 0.7 : 1 }),
+      h('div', { className: 'stage', style: { transform: open ? 'translateY(14px) scale(.93)' : 'none', borderRadius: open ? 40 : 0 } },
+        h('div', { className: 'content' },
+          h(N.MetricCard, { tone: 'jade', label: 'Erholung', value: '78', unit: '/ 100', caption: '▲ 8 über Ø 7 Tage', size: 'l', onPress: function () { s[1](true); } }))),
+      h(N.Sheet, { open: open, onClose: function () { s[1](false); }, tone: 'jade', label: 'Erholung', value: '78', unit: '/ 100', height: 520,
+        note: 'Dein Nervensystem ist gut erholt. Eine intensive Einheit ist heute sinnvoll, morgen eher locker.' },
+        h('div', { className: 'ng-col', style: { gap: 16 } }, F.map(function (f, i) {
+          return h(N.FactorRow, { key: i, name: f[0], value: f[1], ratio: f[2], tone: 'jade', active: open, delay: 0, stagger: 260 + i * 80 });
+        }))));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

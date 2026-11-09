@@ -1,0 +1,52 @@
+<!-- @dsCard group="Glas & Navigation" height=780 subtitle="Zeile zoomt zur Detailseite; Zurück, Esc oder nach unten ziehen schließt" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>ZoomTransition — Vorschau</title>
+<style>
+  .phone { position: relative; width: 390px; height: 760px; margin: 10px auto; overflow: hidden; border-radius: 44px; background: var(--ground); }
+  .behind { position: absolute; inset: 0; overflow: hidden; }
+  .content { position: absolute; left: 16px; right: 16px; top: 64px; display: flex; flex-direction: column; gap: 12px; }
+  .placeholder { flex: 1; min-height: 70px; border-radius: var(--radius-card); border: 1px dashed var(--hairline-strong); display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var NIGHTS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Mo', 'Di', 'Mi', 'Do', 'Heute'];
+  var VITALS = [
+    { key: 'atem', label: 'Atemfrequenz', value: 15.8, unit: '/min', decimals: 1, low: 13.2, high: 15.2, min: 11, max: 18, tone: 'moon',
+      series: [14.1, 14.3, 14.0, 14.4, 14.2, 14.5, 14.3, 14.6, 14.4, 14.8, 15.4, 15.8], average: 14.6, labels: NIGHTS },
+    { key: 'ruhepuls', label: 'Ruhepuls', value: 48, unit: 'bpm', low: 45, high: 54, min: 38, max: 64, tone: 'jade',
+      series: [52, 51, 52, 50, 51, 50, 49, 50, 49, 48, 49, 48], average: 50, labels: NIGHTS },
+    { key: 'hrv', label: 'HRV', value: 71, unit: 'ms', low: 52, high: 74, min: 40, max: 90, tone: 'gold',
+      series: [58, 60, 59, 61, 60, 62, 61, 63, 62, 64, 59, 71], average: 62, labels: NIGHTS },
+    { key: 'vo2', label: 'VO₂max', value: 50.4, unit: 'ml/kg/min', decimals: 1, low: 44.5, high: 52, min: 35, max: 60, tone: 'copper', period: 'Letzte 12 Wochen',
+      series: [48.1, 48.3, 48.2, 48.6, 48.9, 49.0, 49.2, 49.5, 49.7, 49.9, 50.1, 50.4], labels: ['KW 34', 'KW 35', 'KW 36', 'KW 37', 'KW 38', 'KW 39', 'KW 40', 'KW 41', 'KW 42', 'KW 43', 'KW 44', 'KW 45'] },
+    { key: 'spo2', label: 'Blutsauerstoff', value: 97, unit: '%', low: 95, high: 100, min: 90, max: 100, tone: 'moon',
+      series: [97, 96, 97, 98, 97, 97, 96, 97, 98, 97, 96, 97], labels: NIGHTS },
+    { key: 'temp', label: 'Hauttemperatur', value: 0.2, unit: '°C', decimals: 1, signed: true, low: -0.5, high: 0.5, min: -1.5, max: 1.5, tone: 'copper',
+      series: [-0.1, 0, 0.1, -0.2, 0, 0.1, 0, -0.1, 0.1, 0.2, 0.3, 0.2], labels: NIGHTS }
+  ];
+  var ITEMS = VITALS.slice(0, 3);
+  function Demo() {
+    var d = React.useState(null), shown = React.useState(null);
+    var src = React.useRef(null), back = React.useRef(null);
+    var item = ITEMS.filter(function (v) { return v.key === shown[0]; })[0];
+    return h('div', { className: 'phone' },
+      h('div', { ref: back, className: 'behind ng-backdrop' },
+        h('div', { className: 'content' },
+          h('h1', { className: 'title-large', style: { margin: '0 4px' } }, 'Heute'),
+          h(N.VitalsCard, { items: ITEMS, meta: 'Letzte Nacht', defaultOpen: 'atem',
+            onInfo: function (key, el) { src.current = el; shown[1](key); d[1](key); } }))),
+      h(N.ZoomTransition, { open: !!d[0], sourceRef: src, behindRef: back, label: item ? item.label : 'Details',
+        onClose: function () { d[1](null); }, onClosed: function () { shown[1](null); } },
+        item ? [
+          h(N.DetailHeader, { key: 'k', item: item, kicker: 'Vitalwerte · letzte Nacht' }),
+          h('div', { key: 'p', className: 'placeholder ng-zoom-in' }, h('span', { className: 'meta ng-muted' }, 'Inhalt der Detailseite folgt'))
+        ] : null));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!-- @dsCard group="Messwerte" height=240 subtitle="Material-Karte für einen Messwert" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>MetricCard — Vorschau</title>
+<style>.wrap { display: grid; grid-template-columns: repeat(2, 173px); gap: 12px; padding: 24px; min-height: 240px; box-sizing: border-box; }</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'wrap' },
+    h(N.MetricCard, { tone: 'copper', label: 'Belastung', value: '8,7', caption: 'Ziel 12–15', height: 178, onPress: function () {}, ariaLabel: 'Belastung 8,7, Details öffnen' },
+      h(N.LoadBars, { values: [9.8, 12.4, 6.1, 13.2, 11.0, 14.1, 8.7], target: [12, 15], max: 16 })),
+    h(N.MetricCard, { tone: 'moon', label: 'Schlaf', value: '7:42', unit: 'h', caption: 'Score 86', height: 178, onPress: function () {}, ariaLabel: 'Schlaf 7 Stunden 42, Details öffnen' },
+      h(N.StageBar, { stages: [{ label: 'Tief', value: 15 }, { label: 'Kern', value: 54 }, { label: 'REM', value: 26 }, { label: 'Wach', value: 5 }] }))));
+</script>
+</body>
+</html>

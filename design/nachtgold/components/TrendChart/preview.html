@@ -1,0 +1,30 @@
+<!-- @dsCard group="Messwerte" height=250 subtitle="Weiche Kurve, zeichnet sich selbst, mit dem Finger abfahrbar" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>TrendChart — Vorschau</title>
+<style>
+  .pad { padding: 24px; }
+  .card { width: 358px; box-sizing: border-box; border-radius: var(--radius-card); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .val { display: flex; align-items: baseline; gap: 6px; height: 46px; }
+</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var vals = [58, 60, 59, 61, 60, 62, 61, 63, 62, 64, 59, 71];
+  var days = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Mo', 'Di', 'Mi', 'Do', 'Heute'];
+  function Demo() {
+    var s = React.useState(-1), i = s[0];
+    return h('div', { className: 'pad' }, h('section', { className: 'ng-material card', 'aria-label': 'HRV der letzten 12 Nächte' },
+      h('div', { className: 'ng-row-between' }, h(N.Eyebrow, { tone: 'gold' }, 'HRV · 12 Nächte'), h('span', { className: 'meta', style: { color: 'var(--gold-light)' } }, '+9 ms zu Ø')),
+      h('div', { className: 'val' },
+        h('span', { className: 'metric-l ng-num', style: { color: 'var(--gold-light)' } }, i >= 0 ? vals[i] : 71),
+        h('span', { className: 'ng-unit' }, 'ms'),
+        h('span', { className: 'meta ng-muted', style: { marginLeft: 'auto', opacity: i >= 0 ? 1 : 0, transition: 'opacity 260ms ease' } }, i >= 0 ? days[i] : '')),
+      h(N.TrendChart, { values: vals, labels: days, average: 62, unit: 'ms', min: 54, max: 74, onScrub: s[1] })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

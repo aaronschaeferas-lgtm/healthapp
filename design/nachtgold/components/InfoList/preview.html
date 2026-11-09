@@ -1,0 +1,63 @@
+<!-- @dsCard group="Inhalt" height=270 subtitle="Ruhige Liste für Herkunft und Stand der Daten" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>InfoList — Vorschau</title>
+<style>
+  .pad { width: 390px; padding: 22px 16px; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .card { border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  /* Erholung — Beispieltag, so wie RecoveryScoreCalculator ihn liefert (Werte erfunden, Rechnung stimmt) */
+  var DAYS30 = (function () { var out = [], d; for (d = 8; d <= 31; d++) out.push(d + '. Okt'); for (d = 1; d <= 5; d++) out.push(d + '. Nov'); out.push('Heute'); return out; })();
+  var RECOVERY = {
+    title: 'Erholung', kicker: 'Freitag, 6. November', score: 78, normal: 70, delta: '▲ 8 über Ø 7 Tage',
+    lead: 'Besser erholt als an einem normalen Tag. Heute verträgst du hohe Intensität.',
+    summary: 'Alle drei Bausteine liegen über deinem Normal, am meisten zählt die HRV. Die erhöhte Atemfrequenz kostet 5 Punkte.',
+    parts: [
+      { key: 'hrv', label: 'HRV', tone: 'gold', weight: 0.5, score: 80, z: 0.56, value: 71, unit: 'ms',
+        sub: '71 ms · Basis 62 ms', verdict: 'etwas besser als üblich',
+        detail: 'Deine HRV lag 9 ms über deiner Basis, etwas besser als üblich. Ein ganz normaler Wert ergibt 70 Punkte, je weiter darüber, desto mehr.',
+        series: [63, 66, 58, 55, 67, 70, 61, 52, 64, 68, 72, 60, 57, 49, 62, 66, 69, 64, 58, 60, 59, 61, 60, 62, 61, 63, 62, 64, 59, 71],
+        labels: DAYS30, band: [49, 79], average: 62, bandLabel: 'üblich 49–79 ms', period: 'Letzte 30 Nächte' },
+      { key: 'ruhepuls', label: 'Ruhepuls', tone: 'jade', weight: 0.2, score: 86, z: 1.0, value: 48, unit: 'bpm',
+        sub: '48 bpm · Basis 50 bpm', verdict: 'deutlich besser als üblich',
+        detail: 'Zwei Schläge unter deiner Basis, genau eine übliche Schwankung besser. Das ergibt 86 Punkte.',
+        series: [51, 50, 53, 52, 49, 51, 50, 48, 52, 54, 51, 50, 49, 50, 52, 51, 50, 49, 52, 51, 52, 50, 51, 50, 49, 50, 49, 48, 49, 48],
+        labels: DAYS30, band: [48, 52], average: 50, bandLabel: 'üblich 48–52 bpm', period: 'Letzte 30 Nächte' },
+      { key: 'schlaf', label: 'Schlafleistung', tone: 'moon', weight: 0.3, score: 86, value: 86, unit: '',
+        sub: 'Score 86 · 7:42 h geschlafen', verdict: 'gut geschlafen',
+        detail: 'Der Schlafscore geht direkt ein: wie gut und wie ausreichend du letzte Nacht geschlafen hast.',
+        series: [78, 82, 74, 85, 80, 71, 79, 83, 88, 76, 81, 69, 84, 80, 77, 86, 82, 79, 75, 83, 80, 78, 84, 81, 79, 85, 77, 82, 80, 86],
+        labels: DAYS30, average: 80, period: 'Letzte 30 Nächte' }
+    ],
+    deductions: [
+      { key: 'atem', label: 'Atemfrequenz erhöht', tone: 'moon', points: -5, over: 1.9, threshold: 1.5, scaleMax: 3, unit: '/min', decimals: 1,
+        sub: '+1,9 /min über deinem Schnitt · zählt ab +1,5',
+        detail: 'Deine Atemfrequenz lag 1,9 Atemzüge pro Minute über deinem Schnitt von 13,9. Ab 1,5 zieht das bis zu 8 Punkte ab. Das kommt selten vor, oft bei Stress, Alkohol oder einem beginnenden Infekt.',
+        series: [13.4, 13.6, 13.2, 13.5, 13.7, 13.3, 13.4, 13.1, 13.6, 13.5, 13.2, 13.4, 13.3, 13.6, 13.5, 13.4, 13.2, 13.7, 14.1, 14.3, 14.0, 14.4, 14.2, 14.5, 14.3, 14.6, 14.4, 14.8, 15.4, 15.8],
+        labels: DAYS30, band: [12.4, 15.4], average: 13.9, bandLabel: 'Abzug ab 15,4 /min', period: 'Letzte 30 Nächte' }
+    ],
+    checks: [{ label: 'Hauttemperatur', value: '+0,2 °C' }, { label: 'Blutsauerstoff', value: '97 %' }],
+    history: [64, 71, 73, 68, 59, 62, 70, 75, 77, 72, 66, 58, 31, 61, 69, 74, 79, 81, 76, 70, 67, 72, 66, 69, 74, 71, 67, 68, 75, 78],
+    historyLabels: DAYS30,
+    curveMarkers: [{ label: 'HRV 80', z: 0.56, score: 80, tone: 'gold', place: 'nw' }, { label: 'Ruhepuls 86', z: 1.0, score: 86, tone: 'jade', place: 'se' }],
+    rules: [
+      'Ein normaler Tag ergibt 70, nicht 50. Ab etwa 85 ist es ein wirklich guter Tag.',
+      'HRV zählt 50 %, Schlaf 30 %, Ruhepuls 20 %. Die HRV wird logarithmisch verglichen, damit Ausschläge nach oben und unten gleich zählen.',
+      'Atemfrequenz, Hauttemperatur und Blutsauerstoff geben nur Abzüge, und nur wenn sie deutlich auffallen.',
+      'Fehlt ein Baustein, zählen die übrigen entsprechend mehr. Fehlt alles, steht der Wert neutral auf 50.',
+      'Eine eigene Basis entsteht ab 5 Tagen mit Daten.',
+      'Ist Google Health verbunden, kommen alle 30 Tage von dort. So stammen heute und deine Basis aus derselben Quelle.'
+    ],
+    foot: 'Apple Health · Basis aus 28 von 30 Nächten · berechnet heute um 6:42'
+  };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'pad' },
+    h(N.InfoList, { title: 'Daten', items: [{ label: 'Quelle', value: 'Apple Health' }, { label: 'Basis', value: '28 von 30 Nächten' }, { label: 'Berechnet', value: 'Heute, 6:42' }], note: 'Ist Google Health verbunden, kommen alle 30 Tage von dort.' })));
+</script>
+</body>
+</html>

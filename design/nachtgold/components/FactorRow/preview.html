@@ -1,0 +1,14 @@
+<!-- @dsCard group="Inhalt" height=230 subtitle="Einflussfaktor mit sich füllendem Balken" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>FactorRow — Vorschau</title></head>
+<body>
+<div id="root" style="padding: 24px"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var f = [['HRV', '71 ms', 0.86], ['Ruhepuls', '52 bpm', 0.78], ['Schlafscore', '86', 0.86], ['Belastung gestern', '14,1', 0.62]];
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'ng-col', style: { width: 330, gap: 16 } },
+    f.map(function (x, i) { return h(N.FactorRow, { key: i, name: x[0], value: x[1], ratio: x[2], tone: 'jade', stagger: i * 80 }); })));
+</script>
+</body>
+</html>

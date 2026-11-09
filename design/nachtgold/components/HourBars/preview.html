@@ -1,0 +1,14 @@
+<!-- @dsCard group="Messwerte" height=120 subtitle="Der Tag in Stunden bis jetzt, die laufende Stunde farbig" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>HourBars — Vorschau</title></head>
+<body>
+<div id="root" class="ng-preview" style="gap: 40px"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    h('div', { style: { width: 141 } }, h(N.HourBars, { values: [0, 0, 0, 0, 0, 0, 4, 58, 76, 18, 15, 22, 96, 30, 22, 28, 64, 94], label: 'Aktive Kalorien je Stunde bis jetzt' })),
+    h('div', { style: { width: 220 } }, h(N.HourBars, { values: [0, 0, 0, 0, 0, 0, 0, 12, 40, 8, 6, 10], height: 64 }))));
+</script>
+</body>
+</html>

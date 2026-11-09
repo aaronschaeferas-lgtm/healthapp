@@ -1,0 +1,27 @@
+<!-- @dsCard group="Aktionen" height=230 subtitle="Schieben zum Starten, zurückschieben zum Beenden; Antippen zeigt die Richtung" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>SlideToConfirm — Vorschau</title>
+<style>
+  .pad { padding: 24px 16px; display: flex; justify-content: center; }
+  .card { width: 358px; box-sizing: border-box; border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  function Demo() {
+    var s = React.useState(false), on = s[0];
+    return h('div', { className: 'pad' }, h('section', { className: 'ng-material card', 'aria-label': 'Schieber' },
+      h('div', { className: 'ng-row-between' },
+        h(N.Eyebrow, { tone: 'copper' }, on ? 'LÄUFT' : 'JETZT DRAN'),
+        h('span', { className: 'meta ng-muted' }, on ? 'zurückschieben beendet' : 'Antippen zeigt die Richtung')),
+      h(N.SlideToConfirm, { side: on ? 'end' : 'start', icon: 'play', endIcon: 'stop',
+        label: on ? 'Zum Beenden schieben' : 'Zum Starten schieben', ariaLabel: on ? 'Training beenden' : 'Training starten',
+        onConfirm: function () { s[1](!on); } })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

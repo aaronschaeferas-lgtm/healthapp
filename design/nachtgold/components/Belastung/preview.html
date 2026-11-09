@@ -1,0 +1,66 @@
+<!-- @dsCard group="Seiten" height=844 width=390 page subtitle="Unterseite Belastung: wächst aus der Belastungs-Karte, der Tag als Kurve mit Zielbereich, Zonen und Training" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Belastung — Seite</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
+  .behind { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 0 16px; }
+  .card { width: 173px; }
+  .hint { color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  /* Erholung — Beispieltag, so wie RecoveryScoreCalculator ihn liefert (Werte erfunden, Rechnung stimmt) */
+  var DAYS30 = (function () { var out = [], d; for (d = 8; d <= 31; d++) out.push(d + '. Okt'); for (d = 1; d <= 5; d++) out.push(d + '. Nov'); out.push('Heute'); return out; })();
+  /* Belastung — Beispieltag bis 13:10, so wie StrainScoreCalculator ihn liefert (Werte erfunden, Rechnung stimmt: Tageslast 82 → 8,7) */
+  var LOAD = {
+    title: 'Belastung', kicker: 'Freitag, 6. November', recovery: 78, value: 8.7, now: '13:10',
+    lead: 'Noch unter deinem Ziel. Bei hoher Erholung verträgst du heute mehr.',
+    segments: [['7:35', '7:47', 1], ['8:12', '8:15', 1], ['8:15', '8:24', 2], ['8:24', '8:29', 3], ['8:29', '8:31', 4], ['8:31', '8:35', 3], ['8:35', '8:43', 2], ['8:43', '8:46', 1],
+      ['8:50', '8:58', 1], ['10:30', '10:36', 1], ['12:05', '12:14', 1], ['12:14', '12:23', 2], ['12:23', '12:32', 1], ['12:50', '13:02', 1]],
+    zones: [62, 26, 9, 2, 0],
+    workouts: [{ label: 'Radfahren', from: '8:12', to: '8:46', zones: [6, 17, 9, 2, 0] }],
+    maxHr: 187, maxHrEstimated: true,
+    zonesLead: 'Fast alles in Zone 1 und 2. In Zone 4 warst du 2 Minuten, in Zone 5 gar nicht.',
+    splitLead: 'Gut die Hälfte kam von der Radfahrt am Morgen.',
+    history: [10.4, 13.6, 7.2, 14.8, 9.1, 12.9, 11.8, 13.9, 15.6, 8.4, 10.2, 9.6, 4.1, 11.4, 12.7, 6.8, 14.2, 16.1, 12.2, 9.9, 13.4, 10.6, 11.1, 9.8, 12.4, 6.1, 13.2, 11.0, 14.1, 8.7],
+    historyRecovery: [64, 71, 73, 68, 59, 62, 70, 75, 77, 72, 66, 58, 31, 61, 69, 74, 79, 81, 76, 70, 67, 72, 66, 69, 74, 71, 67, 68, 75, 78],
+    historyLabels: DAYS30, partialToday: true,
+    explainLead: 'Jede Minute über halbem Maximalpuls bringt Punkte, zusammen die Tageslast. Diese Kurve macht daraus 0 bis 21. Je höher du schon bist, desto mehr kostet jeder weitere Punkt.',
+    rules: [
+      'Nur dein Puls zählt, den ganzen Tag von 0 bis 24 Uhr, im Training wie im Alltag. Schritte, Kalorien und Distanz zählen nicht.',
+      'Unter 50 % deines Maximalpulses zählt nichts, Ruhe und Schlaf bringen also keine Punkte. Darüber zählt jede Minute 0,5 in Zone 1, 1 in Zone 2, 2 in Zone 3, 3,5 in Zone 4 und 5 in Zone 5.',
+      'Lücken über 15 Minuten zählen nicht; die Uhr gilt dann als nicht getragen.',
+      '21 wird praktisch nie erreicht. 45 bis 60 Minuten moderates Training landen bei etwa 10 bis 12.',
+      'Dein Ziel hängt von der Erholung ab: ab 67 sind es 12–15, von 34 bis 66 sind es 8–12, darunter 0–8.',
+      'Jedes Training bekommt eine eigene Belastung, nur aus seiner Zeit gerechnet. Zusammengezählt ergeben sie nicht die Tageszahl, weil die Kurve sättigt.',
+      'Ist dein Maximalpuls zu hoch geschätzt, fällt die Belastung zu niedrig aus.'
+    ],
+    foot: 'Apple Watch über Apple Health · Puls seit 0:00 · Stand 13:10'
+  };
+  LOAD.historyTargets = LOAD.historyRecovery.map(N.loadTarget);
+
+  function Seite() {
+    var o = React.useState(false), open = o[0];
+    var ph = React.useState('closed'), phase = ph[0];
+    var src = React.useRef(null), back = React.useRef(null);
+    React.useEffect(function () { var t = setTimeout(function () { o[1](true); }, 800); return function () { clearTimeout(t); }; }, []);
+    var zoomed = phase === 'opening' || phase === 'open';
+    return h('div', { className: 'screen' },
+      h(N.Plasma, { color: zoomed ? N.tones.copper : N.tones.gold, speed: zoomed ? 0.55 : 1, intensity: zoomed ? 1.12 : 1 }),
+      h('div', { ref: back, className: 'behind' },
+        h(N.MetricCard, { className: 'card', zoom: true, tone: 'copper', label: 'Belastung', value: '8,7', caption: 'Ziel 12–15', height: 178,
+          ariaLabel: 'Belastung 8,7, Ziel 12 bis 15, Details öffnen', onPress: function (e) { src.current = e.currentTarget; o[1](true); } },
+          h(N.LoadBars, { values: LOAD.history.slice(-7), target: [12, 15], max: 16, tone: 'copper', delay: 300 })),
+        h('span', { className: 'meta hint' }, 'Karte antippen öffnet die Seite')),
+      h(N.ZoomTransition, { open: open, sourceRef: function () { return src.current || document.querySelector('.behind .ng-card'); }, behindRef: back,
+        label: 'Belastung', title: 'Belastung', scroll: true, onClose: function () { o[1](false); }, onPhase: ph[1] },
+        h(N.LoadPage, { data: LOAD })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+# Übergabe: Nachtgold – neues Design für Vela Health
+
+Stand: 9. November 2026 · Branch `redesign/nachtgold` (von `redesign/vela` abgezweigt) · App: SwiftUI, iOS 17+, nur Dark Mode, deutsche Oberfläche
+
+Nachtgold ist das neue Design-System der App. Es wurde unabhängig vom bisherigen Vela-Design entworfen und ersetzt es. Alles liegt unter `design/nachtgold/`. **Die Funktionen bleiben, die echten Daten bleiben angebunden.** Neu sind Oberfläche, Struktur und einige Abläufe.
+
+---
+
+## 0. Auftrag
+
+1. **Phase 0, Einschätzung:** Erst lesen, nichts umbauen. Danach `docs/nachtgold-phase0.md` schreiben, committen, pushen und **stoppen, bis der Nutzer OK sagt**. Siehe Abschnitt 4.
+2. **Ab Phase 1, Umsetzung:** Nachtgold in Etappen in SwiftUI umsetzen, je Etappe ein oder mehrere Commits. Nach jeder Phase stoppen und auf OK warten, wie beim Vela-Overhaul.
+
+Es gelten alle Regeln aus `CLAUDE.md` (Deutsch, kein Compiler, `scripts/check_braces.py`, xcodegen-Hinweis, Swift-Fallstricke), mit einer Ausnahme: **Gepusht wird auf `redesign/nachtgold`**, nicht auf den alten Branch. Keinen Pull Request anlegen.
+
+---
+
+## 1. Was in `design/nachtgold/` liegt
+
+| Datei | Inhalt |
+|---|---|
+| `README.md` | Haltung, Ebenen, Farbe, Typografie, Abstände, Material und Glas, Ikonen, Sprache, Barrierefreiheit, Aufbau der Unterseiten. **Zuerst lesen.** |
+| `tokens.json` | Alle Tokens: Farben, Töne je Bereich, Typo, Abstände, Radien, Schatten, Unschärfen, Bewegung. Daraus entstehen die Swift-Tokens. |
+| `Bewegung.md` | Jede Bewegung mit Dauer, Kurve und Auslöser, Haptik, Regeln für „Bewegung reduzieren“. |
+| `Training.md`, `Ernaehrung.md`, `Tag.md` | Struktur, Funktionen (wo was landet), Regeln, Übergänge, Rechnung und Zustände je Tab. `Training.md` enthält eine Liste, wo jede bisherige Trainingsfunktion landet. |
+| `components/bundle.js`, `bundle.css` | **Referenz-Umsetzung** aller Komponenten (React + CSS). Nicht portieren, sondern lesen: Maße, Zustände, Logik und Animationen genau so nach SwiftUI übertragen. |
+| `components/index.d.ts` | Alle Komponenten mit Props und Doku-Kommentaren, also die API-Übersicht. |
+| `components/<Name>/preview.html` + `README.md` | Eine Vorschau je Screen oder Baustein mit Zuständen und Beschreibung. Der Kommentar in Zeile 1 nennt Gruppe und Untertitel. |
+| `prototyp.html` | Durchspielbarer Prototyp der ganzen App. **So soll es sich anfühlen.** Werte sind Beispieldaten. |
+| `design-system.json` | Metadaten, letzte Änderung |
+
+**Anschauen:** Die Vorschauen lesen `components/bundle.js` und `bundle.css` relativ ein. Am einfachsten im Ordner `design/nachtgold` `python3 -m http.server` starten und `prototyp.html` oder `components/<Name>/preview.html` öffnen. Für Screenshots ist Playwright mit Chromium vorinstalliert, Viewport 390 × 844.
+
+Online, nur für den Kontoinhaber: Design System https://claude.ai/artifact/Rg5WYw7YtuSBRHtVuwRRcD, Prototyp https://claude.ai/artifact/Q3m3NaovxuvAT5F3Via7jB. Maßgeblich ist der Stand in diesem Ordner.
+
+---
+
+## 2. Das Wichtigste in Kürze
+
+- **Ebenen:** Ganz hinten liegt ein lebendiges **Plasma** (Licht im Ton des Bereichs). Darüber kommt Inhalt auf **Material** (Karten, nie Glas). Darüber liegt alles Bedienbare als **Liquid Glass** (Tab-Leiste, Glas-Knöpfe, Live-Leiste). Dann Blätter, ganz vorn Detailseiten, die aus ihrer Zeile heranzoomen.
+- **Farbe:** warmes Fast-Schwarz, Champagner-Gold als einzige Aktionsfarbe. **Eine goldene Aktion je Ansicht.** Töne je Bereich: Erholung `jade`, Training/Belastung `copper`, Schlaf und Abend `moon`, Ernährung `leaf`, Morgen `dawn`. `alert` nur für auffällige Messwerte.
+- **Tabs:** Heute · Training · Ernährung · Tag. AyriAI ist kein Tab, sondern oben rechts (Orb) und auf „Heute“ als Zeile.
+- **Ring oben in jedem Tab** (`TabDial`): ein 270°-Zifferblatt wie auf „Heute“.
+  - Training: die Woche Mo–So, Einheiten als Punkte
+  - Ernährung: die Kalorien, Mahlzeiten als Punkte
+  - Tag: Aufstehen bis Bett, Termine als Punkte
+- **Training:** „Diese Woche“ als Ring ganz oben, darunter „Heute“ zugeklappt zum Aufklappen (Form der Einheit, Schieber zum Starten). Darunter Ziel als Weg mit Meilensteinen und Bestwerte als Momente. „Training erkannt“ ist eine Mitteilung oben links. Live-Screens sind OLED-schwarz, beendet wird durch Halten.
+- **Ernährung:** Kalorien-Ring, Makros, ein Ort zum Erfassen (Suche, Foto, Barcode, Sprache, nur kcal), Mahlzeiten-Seiten.
+- **Tag:** führt durch die Tageszeit, die gerade dran ist.
+  - Morgens: Erledigen → Einpacken → Losgehen
+  - Tagsüber: die Termine als Schritte
+  - Abends: Tag abschließen → richten → vor dem Schlafen → Wecker
+
+  Offen ist nur der Schritt, der dran ist. Der **Kalender** hat einen Planer mit drei Tagen, in dem Termine gezogen werden (Zeit, Tag, Dauer).
+- **Bewegung nur auf Handlung** (Öffnen zählt), nichts animiert beim Scrollen. „Bewegung reduzieren“ lässt alles stehen. Haptik ist in `Bewegung.md` beschrieben.
+
+---
+
+## 3. Bekannte Lücken und Punkte zur Einschätzung
+
+- **Tab „Körper“:** Die App hat heute fünf Tabs (`RootTab`: home, body, training, food, day), Nachtgold hat vier. Erholung, Schlaf und Belastung sind in Nachtgold Unterseiten von „Heute“. Wo AyriAge, Vitalwerte, Gewicht und Rückblick landen, ist ein Vorschlag nötig.
+- **Bisherige Abläufe:** Morgen-Tour, Tag planen, Tag abschließen (5 Schritte), Check-in und Wochenplan überschneiden sich mit dem neuen Tag-Tab, der selbst führt. Bitte vorschlagen, was aufgeht, bleibt oder entfällt.
+- **Kalender:** Das Ziehen von Terminen ist im Prototyp nur mit der Maus getestet. In SwiftUI per Long-Press und Drag umsetzen. Zurückschreiben in EventKit klären (Rechte, wiederkehrende Termine).
+- **Wege und Wetter:** Losgehen = Beginn − Weg − Puffer. Im Prototyp sind die Wege feste Minuten. Woher kommen sie echt (MapKit ETA)? Das Wetter kommt aus `PlannerContextService`.
+- **Plasma und Liquid Glass:** Performance und Akku (Shader, 60 fps, Hintergrund), iOS 17 ohne echtes Liquid Glass, also einen Ersatz definieren.
+- **Daten, die das Design zeigt, die App aber evtl. nicht hat**, bitte auflisten: zum Beispiel Bestwerte/e1RM-Momente, Form der Einheit aus dem Plan und Ernährungsziele je Trainingstag.
+- **Bestehende Vela-Bausteine** (`Views/Components/Vela/`, `VelaTokens`): Was wiederverwenden, was ersetzen? Gibt es Altlasten, die stören (Kaskaden-Übergang, Metall-Rahmen, Orb)?
+
+---
+
+## 4. Phase 0: was `docs/nachtgold-phase0.md` enthalten soll
+
+1. Kurzer Überblick über die App, wie sie jetzt ist (Architektur, Tabs, wichtige Stores und Services).
+2. **Gap-Analyse je Bereich:** Fundament (Tokens, Schrift, Plasma, Glas, Tab-Leiste), Heute (+ Erholung, Schlaf, Belastung), Training, Ernährung, Tag + Kalender, Detailseiten, Abläufe, AyriAI. Je Bereich: was existiert, was neu ist, was wegfällt und welche Daten fehlen.
+3. **Ehrliche Einschätzung,** was am Design noch angepasst werden sollte: auf iOS schwierig, Performance, Barrierefreiheit (Kontraste, Dynamic Type, VoiceOver), Widersprüche in der Doku, Dinge, die mit echten Daten anders aussehen.
+4. **Umsetzungsplan in Phasen**, jede für sich lauffähig, Vorschlag:
+   1. Fundament
+   2. Shell und Tab-Leiste
+   3. Heute + Unterseiten
+   4. Training
+   5. Ernährung
+   6. Tag + Kalender
+   7. Abläufe und Feinschliff
+5. **[ENTSCHEIDUNG]-Liste** mit Vorschlägen, die der Nutzer freigeben muss (mindestens zu den Punkten aus Abschnitt 3).
+
+Danach committen, pushen und dem Nutzer kurz auf Deutsch zusammenfassen, was er entscheiden muss. **Dann stoppen.**

@@ -1,0 +1,33 @@
+<!-- @dsCard group="Hintergrund" height=380 subtitle="Lebendiger Hintergrund, reagiert auf Zeiger, Kontext und Training" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Plasma — Vorschau</title>
+<style>
+  .stage { position: relative; height: 380px; overflow: hidden; background: var(--ground); }
+  .bar { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 2; }
+  .opt { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .hint { position: absolute; left: 20px; top: 18px; z-index: 2; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  var OPTS = [['gold', 'Ruhe'], ['jade', 'Erholung'], ['copper', 'Training'], ['moon', 'Schlaf']];
+  function Demo() {
+    var s = React.useState('gold'), tone = s[0];
+    var live = tone === 'copper';
+    return h('div', { className: 'stage' },
+      h(N.Plasma, { tone: tone, speed: live ? 2.3 : 1, pulse: live }),
+      h('div', { className: 'hint' }, h(N.Eyebrow, { tone: tone }, 'Plasma · ' + OPTS.filter(function (o) { return o[0] === tone; })[0][1])),
+      h('div', { className: 'bar' }, OPTS.map(function (o) {
+        var on = o[0] === tone;
+        return h('button', { key: o[0], className: 'opt ng-spring-btn', 'aria-pressed': on ? 'true' : 'false', onClick: function () { s[1](o[0]); },
+          style: { background: on ? 'var(--ink)' : 'var(--scrim-pill)', color: on ? 'var(--ground)' : 'var(--ink)' } },
+          h('span', { className: 'ng-dot', style: { background: 'var(--' + o[0] + ')' } }), o[1]);
+      })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

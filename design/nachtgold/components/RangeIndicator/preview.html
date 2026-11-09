@@ -1,0 +1,32 @@
+<!-- @dsCard group="Messwerte" height=250 subtitle="Rille = Skala, helle Spur = Normalbereich, Punkt = Wert; außerhalb in alert" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>RangeIndicator — Vorschau</title>
+<style>
+  .pad { padding: 20px 16px; }
+  .card { width: 358px; box-sizing: border-box; border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+  .row { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  function Row(p) {
+    var out = p.value > p.high || p.value < p.low;
+    return h('div', { className: 'row' },
+      h('div', { className: 'ng-row-between' },
+        h('span', { className: 'callout' }, p.name, out ? h('span', { className: 'meta', style: { color: 'var(--alert-light)', marginLeft: 8 } }, p.value > p.high ? 'erhöht' : 'niedrig') : null),
+        h('span', { className: 'meta ng-muted' }, p.text)),
+      h(N.RangeIndicator, p));
+  }
+  function Demo() {
+    return h('div', { className: 'pad' }, h('section', { className: 'ng-material card', 'aria-label': 'Bereichsbalken' },
+      h(Row, { name: 'Ruhepuls', text: '48 bpm · im Bereich', value: 48, low: 45, high: 54, min: 38, max: 64, unit: 'bpm', stagger: 0 }),
+      h(Row, { name: 'Atemfrequenz', text: '15,8 /min', value: 15.8, low: 13.2, high: 15.2, min: 11, max: 18, decimals: 1, unit: '/min', stagger: 70 }),
+      h(Row, { name: 'HRV · groß mit Grenzen', text: '71 ms', value: 71, low: 52, high: 74, min: 40, max: 90, unit: 'ms', size: 'l', labels: true, stagger: 140 })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

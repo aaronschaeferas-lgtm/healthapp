@@ -1,0 +1,15 @@
+<!-- @dsCard group="Messwerte" height=110 subtitle="Kurzer Zustand direkt auf dem Plasma" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>StatusPill — Vorschau</title></head>
+<body>
+<div id="root" class="ng-preview ng-backdrop" style="min-height: 110px"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität'),
+    h(N.StatusPill, { tone: 'copper' }, 'Belastung hoch'),
+    h(N.StatusPill, { tone: 'moon', icon: 'none' }, 'Schlafenszeit 22:45')));
+</script>
+</body>
+</html>

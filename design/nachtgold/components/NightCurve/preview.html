@@ -1,0 +1,75 @@
+<!-- @dsCard group="Messwerte" height=360 subtitle="Die Nacht als eine Linie: oben wach, unten Tiefschlaf, zum Abfahren" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>NightCurve — Vorschau</title>
+<style>
+  .pad { width: 390px; padding: 44px 16px 22px; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+</style>
+</head>
+<body>
+<div id="root" class="ng-backdrop"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  /* Erholung — Beispieltag, so wie RecoveryScoreCalculator ihn liefert (Werte erfunden, Rechnung stimmt) */
+  var DAYS30 = (function () { var out = [], d; for (d = 8; d <= 31; d++) out.push(d + '. Okt'); for (d = 1; d <= 5; d++) out.push(d + '. Nov'); out.push('Heute'); return out; })();
+  /* Schlaf — Beispielnacht (Werte erfunden, Rechnung stimmt; Gewichte angenommen, bis die echte Rechnung vorliegt) */
+  var SLEEP = {
+    title: 'Schlaf', kicker: 'Nacht auf Freitag, 6. November', score: 86, normal: 80, bed: '23:12',
+    segments: [['wach', 12], ['kern', 18], ['tief', 30], ['kern', 22], ['rem', 12], ['kern', 20], ['tief', 24], ['kern', 34], ['rem', 22], ['wach', 4], ['kern', 40],
+      ['tief', 12], ['kern', 30], ['rem', 28], ['kern', 44], ['wach', 6], ['tief', 6], ['kern', 26], ['rem', 36], ['kern', 38], ['rem', 20], ['wach', 8]],
+    stages: [{ label: 'Tief', value: 72, duration: '1:12' }, { label: 'Kern', value: 272, duration: '4:32' }, { label: 'REM', value: 118, duration: '1:58' }, { label: 'Wach', value: 30, duration: '0:30' }],
+    lead: 'Tief und ruhig geschlafen, nur später ins Bett als sonst.',
+    summary: 'Am meisten zählt die Dauer, und die war fast ausreichend. Punkte kostet vor allem die späte Schlafenszeit.',
+    parts: [
+      { key: 'dauer', label: 'Dauer', tone: 'moon', color: 'var(--moon)', weight: 0.4, score: 92, normal: 84, unit: 'h', format: function (v) { return N.formatDuration(v); },
+        sub: '7:42 h · Bedarf 8:00 h', verdict: 'knapp unter Bedarf',
+        detail: 'Du hast 7:42 h geschlafen, 18 Minuten unter deinem Bedarf von 8:00 h und 8 Minuten mehr als im Schnitt. Erst der volle Bedarf gibt die vollen Punkte.',
+        series: [445, 462, 430, 471, 455, 418, 452, 466, 480, 440, 458, 405, 470, 452, 446, 475, 460, 450, 438, 468, 455, 449, 472, 458, 447, 470, 441, 463, 455, 462],
+        labels: DAYS30, average: 454, bandLabel: 'Ø 7:34 h · Bedarf 8:00 h', period: 'Letzte 30 Nächte' },
+      { key: 'tief', label: 'Tiefschlaf', tone: 'moon', color: 'var(--stage-deep)', weight: 0.15, score: 88, normal: 76, unit: 'h', format: function (v) { return N.formatDuration(v); },
+        sub: '1:12 h · Basis 1:04 h', verdict: 'mehr als üblich',
+        detail: '8 Minuten mehr Tiefschlaf als deine Basis, das meiste davon in den ersten beiden Zyklen. So soll es sein.',
+        series: [62, 66, 58, 70, 64, 55, 63, 68, 74, 60, 65, 52, 69, 64, 61, 71, 66, 62, 58, 67, 64, 61, 70, 66, 60, 69, 59, 65, 63, 72],
+        labels: DAYS30, band: [52, 76], average: 64, bandLabel: 'üblich 0:52–1:16 h', period: 'Letzte 30 Nächte' },
+      { key: 'rem', label: 'REM-Schlaf', tone: 'moon', color: 'var(--stage-rem)', weight: 0.15, score: 90, normal: 78, unit: 'h', format: function (v) { return N.formatDuration(v); },
+        sub: '1:58 h · Basis 1:46 h', verdict: 'mehr als üblich',
+        detail: '12 Minuten mehr REM-Schlaf als üblich. Die langen REM-Phasen kamen, wie es sein soll, gegen Morgen.',
+        series: [104, 110, 98, 112, 106, 95, 105, 111, 116, 101, 108, 92, 113, 106, 102, 115, 109, 104, 99, 112, 106, 103, 114, 109, 101, 113, 100, 108, 105, 118],
+        labels: DAYS30, band: [92, 120], average: 106, bandLabel: 'üblich 1:32–2:00 h', period: 'Letzte 30 Nächte' },
+      { key: 'effizienz', label: 'Effizienz', tone: 'moon', color: 'rgba(247, 243, 236, .62)', weight: 0.15, score: 94, normal: 92, unit: '%',
+        sub: '94 % · 30 min wach im Bett', verdict: 'kaum wach',
+        detail: 'Von 8:12 h im Bett hast du 7:42 h geschlafen. 30 Minuten warst du wach, 12 davon beim Einschlafen.',
+        series: [91, 93, 90, 94, 92, 89, 93, 95, 92, 91, 94, 90, 93, 92, 91, 94, 93, 92, 90, 93, 91, 92, 94, 93, 91, 92, 93, 92, 91, 94],
+        labels: DAYS30, average: 92, period: 'Letzte 30 Nächte' },
+      { key: 'regel', label: 'Regelmäßigkeit', tone: 'copper', color: 'var(--stage-awake)', weight: 0.15, score: 56, normal: 82, unit: 'Uhr', format: function (v) { return N.formatClock(22 * 60 + v); },
+        sub: 'Ins Bett 23:12 · Ø 22:44', verdict: 'später als sonst', verdictTone: 'copper',
+        detail: 'Du bist um 23:12 ins Bett gegangen, 28 Minuten später als im Schnitt. Je näher an deiner gewohnten Zeit, desto mehr Punkte.',
+        series: [38, 45, 47, 50, 41, 33, 58, 47, 36, 44, 39, 52, 30, 46, 41, 49, 65, 58, 31, 44, 18, 40, 36, 90, 52, 28, 22, 47, 35, 72],
+        labels: DAYS30, band: [29, 59], average: 44, bandLabel: 'üblich 22:29–22:59', period: 'Ins Bett · letzte 30 Nächte' }
+    ],
+    windows: [
+      { label: 'Sa', bed: '23:05', wake: '8:05' }, { label: 'So', bed: '22:58', wake: '8:20' }, { label: 'Mo', bed: '22:31', wake: '6:58' }, { label: 'Di', bed: '22:44', wake: '7:12' },
+      { label: 'Mi', bed: '22:18', wake: '6:50' }, { label: 'Do', bed: '22:40', wake: '7:08' }, { label: 'Fr', bed: '22:36', wake: '7:01' }, { label: 'Sa', bed: '23:30', wake: '8:35' },
+      { label: 'So', bed: '22:52', wake: '7:40' }, { label: 'Mo', bed: '22:28', wake: '6:55' }, { label: 'Di', bed: '22:22', wake: '6:48' }, { label: 'Mi', bed: '22:47', wake: '7:10' },
+      { label: 'Do', bed: '22:35', wake: '7:02' }, { label: 'Heute', bed: '23:12', wake: '7:24' }
+    ],
+    history: [78, 82, 74, 85, 80, 71, 79, 83, 88, 76, 81, 69, 84, 80, 77, 86, 82, 79, 75, 83, 80, 78, 84, 81, 79, 85, 77, 82, 80, 86],
+    historyLabels: DAYS30,
+    explainLead: 'Der Schlafscore bewertet die letzte Nacht in fünf Bausteinen. Dauer und Effizienz zählen absolut, Tief- und REM-Schlaf gegen deine eigenen letzten 30 Nächte.',
+    rules: [
+      'Dauer zählt 40 %: deine Schlafzeit gegen deinen Bedarf von 8:00 h.',
+      'Tiefschlaf und REM-Schlaf zählen je 15 %, verglichen mit deinen letzten 30 Nächten.',
+      'Effizienz zählt 15 %: wie viel deiner Zeit im Bett du wirklich geschlafen hast.',
+      'Regelmäßigkeit zählt 15 %: wie nah du an deiner gewohnten Zeit ins Bett gehst.',
+      'Fehlen die Schlafphasen, zählen Dauer, Effizienz und Regelmäßigkeit allein und werden neu gewichtet.',
+      'Ab 80 gilt eine Nacht als gut, unter 60 als schwach.'
+    ],
+    foot: 'Apple Watch über Apple Health · ausgewertet heute um 7:31'
+  };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'pad' },
+    h(N.NightCurve, { bed: SLEEP.bed, segments: SLEEP.segments }),
+    h(N.StageBar, { stages: SLEEP.stages })));
+</script>
+</body>
+</html>

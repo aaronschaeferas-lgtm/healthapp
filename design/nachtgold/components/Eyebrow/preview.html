@@ -1,0 +1,14 @@
+<!-- @dsCard group="Grundelemente" height=80 subtitle="Kartenlabel mit Tonpunkt" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Eyebrow — Vorschau</title></head>
+<body>
+<div id="root" class="ng-preview" style="gap: 28px"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    h(N.Eyebrow, { tone: 'jade' }, 'Erholung'), h(N.Eyebrow, { tone: 'copper' }, 'Belastung'),
+    h(N.Eyebrow, { tone: 'moon' }, 'Schlaf'), h(N.Eyebrow, { tone: 'gold' }, 'HRV · 12 Nächte')));
+</script>
+</body>
+</html>

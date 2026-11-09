@@ -1,0 +1,174 @@
+<!-- @dsCard group="Training" height=844 width=390 page subtitle="Trainingsentwicklung: Zeitraum, vier Trends, Einheiten pro Woche, Kraft, Zonen" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Entwicklung — Seite</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; color: var(--ink); }
+  .screen.is-dark { background: #000; }
+  .body { position: absolute; inset: 0; container-type: size; overflow-y: auto; scrollbar-width: none; }
+  .pad { width: 390px; padding: 22px 16px; box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, noop = function () {};
+  /* Training — Beispielwoche (Woche 45), passend zur Startseite: Freitag, 6. November, Erholung 78, Intervalle geplant */
+  function ex(name, sets, reps, kg, last, extra) { return Object.assign({ name: name, sets: sets, reps: reps, kg: kg, last: last }, extra || {}); }
+  var TRAIN = {
+    now: 'Freitag, 6. November · 17:54', recovery: 78, maxHr: 187,
+    sensors: { hr: 'connected', bpm: 74, gps: 'ready', gpsAcc: 4 },
+    week: {
+      label: 'Woche 45', done: 2, goal: 4, paused: false, streak: 6,
+      days: [
+        { d: 'Mo', state: 'done', title: 'Push' }, { d: 'Di', state: 'done', title: 'Locker 6 km' }, { d: 'Mi', state: 'missed', title: 'Pull' },
+        { d: 'Do', state: 'free' }, { d: 'Fr', state: 'today', title: 'Intervalle', key: true }, { d: 'Sa', state: 'free' }, { d: 'So', state: 'planned', title: 'Lange Runde', key: true }
+      ]
+    },
+    today: {
+      state: 'goal', type: 'run', week: 5, title: 'Intervalle 6 × 800 m', time: '18:00', minutes: 50, detail: '800 m in 4:05–4:15', key: true,
+      action: 'Intervalle starten', after: 'Core · 10 min', info: 'Schlüssel-Einheiten sind die zwei Läufe der Woche, die dich deinem Ziel am meisten näherbringen. Die übrigen Läufe bleiben locker.',
+      rule: 'Erholung 78 – grünes Licht für harte Wiederholungen. Deine letzten 800er lagen bei 4:14 /km.',
+      unit: { title: '6 × 800 m', target: '4:05–4:15 /km · Zone 4', extra: '2 min Trab dazwischen · je 2 min ein- und auslaufen', plan: 'Ansage nach jeder Wiederholung mit Pace-Vergleich', info: true, action: 'Intervalle starten', reps: 6, dist: 0.8, rest: 120, paceLo: 245, paceHi: 255 }
+    },
+    detected: {
+      type: 'strength', when: 'gestern', day: 'Do', time: '18:02–18:47', from: '18:02', to: '18:47', minutes: 45, place: 'Fitnessstudio', more: 1,
+      suggestion: 'strength', confidence: 82, template: 'Pull', data: ['Puls Ø 118 · max 156', '312 kcal', 'Fitnessstudio'],
+      hr: [92, 104, 121, 132, 118, 141, 126, 148, 129, 152, 131, 146, 124, 156, 128, 139, 117, 135, 112, 104]
+    },
+    goals: [{
+      key: 'run', kind: 'run', event: 'Stadtlauf', date: 'So, 6. Dezember', dateLong: 'Sonntag, 6. Dezember', days: 30, title: '10 km unter 55:00', target: '55:00', start: '57:30',
+      phases: [{ name: 'Aufbau', weeks: 2 }, { name: 'Entwicklung', weeks: 3 }, { name: 'Spezifisch', weeks: 2 }, { name: 'Tapering', weeks: 2 }],
+      week: 5, weeks: 9, phase: 'Entwicklung', forecastLabel: 'Prognose', forecast: '55:40', status: 'Im Plan', runsPerWeek: 3
+    }],
+    recent: [
+      { id: 'w3', type: 'bike', title: 'Radfahren', when: 'Heute, 8:12', meta: '9,4 km · Ø 124 bpm', duration: '34 min', source: 'import', week: 45 },
+      { id: 'w2', type: 'run', title: 'Lockerer Lauf', when: 'Di, 18:05', meta: '6,2 km · Ø 138 bpm', duration: '36 min', week: 45 },
+      { id: 'w1', type: 'strength', title: 'Push', when: 'Mo, 18:10', meta: '5 Übungen · 4.250 kg', duration: '52 min', pr: true, week: 45 }
+    ],
+    moment: { kicker: 'Neuer Bestwert · Montag', title: 'Bankdrücken', value: '82,5 kg × 7', sub: 'e1RM 101,8 kg · +3,8 kg seit September', workout: 'w1' },
+    templates: [
+      { name: 'Push', last: 'Mo', exercises: [ex('Bankdrücken', 3, 8, 80, '3 × 8 · 80 kg'), ex('Schrägbankdrücken', 3, 10, 26, '3 × 10 · 26 kg'), ex('Schulterdrücken', 3, 8, 40, '3 × 8 · 37,5 kg'), ex('Seitheben', 3, 12, 10, '3 × 12 · 10 kg'), ex('Dips', 3, 10, 0, '3 × 9', { bodyweight: true })] },
+      { name: 'Pull', last: 'vor 9 Tagen', exercises: [ex('Klimmzüge', 3, 6, 0, '3 × 6', { bodyweight: true }), ex('Rudern Langhantel', 3, 8, 70, '3 × 8 · 67,5 kg'), ex('Latzug', 3, 10, 65, '3 × 10 · 62,5 kg'), ex('Face Pulls', 3, 15, 20, '3 × 15 · 20 kg'), ex('Bizepscurls', 3, 10, 14, '3 × 10 · 14 kg')] },
+      { name: 'Beine + Bauch', last: 'vor 4 Tagen', exercises: [ex('Kniebeugen', 3, 6, 100, '3 × 6 · 97,5 kg'), ex('Rumänisches Kreuzheben', 3, 8, 80, '3 × 8 · 80 kg'), ex('Beinpresse', 3, 10, 160, '3 × 10 · 150 kg'), ex('Ausfallschritte', 3, 10, 20, '3 × 10 · 20 kg'), ex('Wadenheben', 3, 15, 60, '3 × 15 · 60 kg'), ex('Beinheben hängend', 3, 12, 0, '3 × 12', { bodyweight: true })] }
+    ],
+    cardio: [{ type: 'run', sub: 'Draußen · Laufband' }, { type: 'bike', sub: 'Draußen · Indoor' }, { type: 'walk', sub: 'Draußen · Laufband' }, { type: 'swim', sub: 'Becken 25 · 50 m' }, { type: 'hiit', sub: 'Intervalle nach Zeit' }, { type: 'mobility', sub: 'Yoga · Dehnen' }, { type: 'other', sub: 'Eigener Name' }],
+    repeat: { type: 'run', title: 'Laufen draußen · Zone 2', meta: 'Di · 6,2 km · Ø 5:48 /km', settings: { type: 'run', mode: 'Draußen', goal: 'zone', zone: 2 } }
+  };
+  function routeLoop(km, seed) { var r = [], n = Math.round(km * 40); for (var i = 0; i <= n; i++) { var t = i / n * Math.PI * 2; r.push([Math.cos(t + seed) * 100 + Math.sin(t * 3) * 12, Math.sin(t + seed) * 60 + Math.cos(t * 2) * 9, i % 37 < 4 ? 3 : (i % 11 < 2 ? 1 : 2)]); } return r; }
+  TRAIN.plan = {
+    sub: '9 Wochen · 3 Läufe pro Woche · Kraft läuft weiter', scale: { now: 73 },
+    forecast: { values: [3450, 3436, 3410, 3388, 3340], labels: ['W1', 'W2', 'W3', 'W4', 'W5'] },
+    weeks: [{ volume: 18, phase: 0 }, { volume: 20, phase: 0 }, { volume: 22, phase: 1 }, { volume: 19, phase: 1, light: true, test: true }, { volume: 24, phase: 1, current: true }, { volume: 26, phase: 2 }, { volume: 27, phase: 2, peak: true }, { volume: 18, phase: 3, light: true }, { volume: 10, phase: 3, race: true }],
+    thisWeek: [
+      { day: 'Di', title: 'Locker 6 km', detail: 'Zone 2 · 5:50–6:10 /km', state: 'done' },
+      { day: 'Fr', title: 'Intervalle 6 × 800 m', detail: '4:05–4:15 /km · 2 min Trab', key: true, state: 'today', info: true },
+      { day: 'So', title: 'Lange Runde 14 km', detail: 'Zone 2 · locker', key: true, state: 'planned' }],
+    firstUnits: [
+      { day: 'Mo', title: 'Push', detail: 'Kraft bleibt', state: 'planned', type: 'strength', short: 'Kraft' },
+      { day: 'Di', title: 'Testlauf 5 km', detail: 'zügig und gleichmäßig', key: true, state: 'planned', type: 'run', short: 'Test' },
+      { day: 'Mi', title: 'Pull', detail: 'Kraft bleibt', state: 'planned', type: 'strength', short: 'Kraft' },
+      { day: 'Do', title: 'Locker 6 km', detail: 'Zone 2', state: 'planned', type: 'run', short: 'Locker' },
+      { day: 'So', title: 'Lange Runde 10 km', detail: 'Zone 2', key: true, state: 'planned', type: 'run', short: 'Lang' }],
+    milestones: [{ week: 4, title: 'Testlauf 5 km', target: 'unter 26:30', done: true }, { week: 7, title: 'Tempolauf 8 km', target: '4:58 /km' }, { week: 9, title: 'Stadtlauf 10 km', target: 'unter 55:00', race: true }],
+    note: 'Woche 5 ist die letzte der Entwicklungsphase. Danach wird es spezifischer: Tempo-Läufe im Zieltempo statt langer Intervalle.',
+    sceneText: 'Erster Lauf Dienstag · Kraft bleibt Mo, Mi.'
+  };
+  var W44 = 'Woche 44 · 26. Okt – 1. Nov', W43 = 'Woche 43 · 19.–25. Okt', W42 = 'Woche 42 · 12.–18. Okt';
+  TRAIN.history = [
+    { id: 'h1', type: 'run', title: 'Lange Runde', when: 'So, 1. Nov · 9:30', meta: '13,1 km · Ø 141 bpm', duration: '1:18 h', weekLabel: W44 },
+    { id: 'h2', type: 'strength', title: 'Beine + Bauch', when: 'Fr, 30. Okt · 18:20', meta: '6 Übungen · 9.840 kg', duration: '58 min', weekLabel: W44 },
+    { id: 'h3', type: 'run', title: 'Testlauf 5 km', when: 'Do, 29. Okt · 18:05', meta: '5,0 km · Ø 168 bpm', duration: '26:12', pr: true, weekLabel: W44 },
+    { id: 'h4', type: 'strength', title: 'Pull', when: 'Di, 27. Okt · 18:10', meta: '5 Übungen · 6.120 kg', duration: '49 min', weekLabel: W44 },
+    { id: 'h5', type: 'mobility', title: 'Yoga', when: 'Mo, 26. Okt · 7:00', meta: 'Ø 88 bpm', duration: '25 min', weekLabel: W44 },
+    { id: 'h6', type: 'run', title: 'Lange Runde', when: 'So, 25. Okt · 9:15', meta: '12,0 km · Ø 139 bpm', duration: '1:11 h', weekLabel: W43 },
+    { id: 'h7', type: 'strength', title: 'Push', when: 'Do, 22. Okt · 18:30', meta: '5 Übungen · 4.180 kg', duration: '50 min', weekLabel: W43 },
+    { id: 'h8', type: 'run', title: 'Intervalle 5 × 1.000 m', when: 'Di, 20. Okt · 18:00', meta: '8,4 km · Ø 152 bpm', duration: '48 min', weekLabel: W43 },
+    { id: 'h9', type: 'bike', title: 'Radfahren', when: 'Sa, 17. Okt · 10:00', meta: '32,5 km · Ø 128 bpm', duration: '1:24 h', source: 'import', weekLabel: W42 },
+    { id: 'h10', type: 'strength', title: 'Beine + Bauch', when: 'Mi, 14. Okt · 18:15', meta: '6 Übungen · 9.420 kg', duration: '55 min', weekLabel: W42 },
+    { id: 'h11', type: 'run', title: 'Locker 6 km', when: 'Di, 13. Okt · 18:05', meta: '6,0 km · Ø 136 bpm', duration: '35 min', weekLabel: W42 }
+  ];
+  TRAIN.workoutDetails = {
+    w2: { time: 'Di, 3. Nov · 18:05–18:41', hero: ['6,20', 'km'], sentence: 'Locker in Zone 2, der letzte Kilometer war der schnellste.', kcal: 402, hrAvg: 138, hrMax: 151, hr: [96, 112, 124, 131, 134, 136, 138, 137, 139, 140, 138, 141, 139, 142, 140, 143, 141, 144, 146, 148, 151, 147, 139, 128], z45: '0:00', rec1: 28, hrMin: 96, zonesSec: [180, 1500, 480, 0, 0],
+      splits: [{ km: 1, sec: 356, hr: 129, elev: 4 }, { km: 2, sec: 349, hr: 136, elev: -2 }, { km: 3, sec: 347, hr: 138, elev: 6 }, { km: 4, sec: 344, hr: 140, elev: -5 }, { km: 5, sec: 343, hr: 141, elev: 2 }, { km: 6, sec: 338, hr: 146, elev: -3 }], route: routeLoop(6.2, 0.4),
+      vsLast: 'Gegenüber dem letzten lockeren Lauf 6 s/km schneller bei gleichem Puls.', effect: [2.6, 0.4], text: 'Locker und gleichmäßig, der letzte Kilometer war der schnellste. Genau richtig vor den Intervallen am Freitag.' },
+    w1: { time: 'Mo, 2. Nov · 18:10–19:02', hero: ['4.250', 'kg'], sentence: 'Bewegtes Gewicht. Neuer Bestwert beim Bankdrücken.', kcal: 312, hrAvg: 121, hrMax: 156, hr: [92, 104, 141, 118, 146, 121, 148, 119, 152, 124, 143, 117, 147, 122, 149, 118, 138, 112, 141, 115, 136, 110, 104], setSpans: [[8, 13], [17, 22], [26, 31], [36, 41], [45, 50], [55, 60], [64, 69], [74, 79], [84, 89]],
+      peakAvg: 148, dropAvg: 24, setTime: '14:20', zonesSec: [960, 1080, 720, 120, 0],
+      exercises: [
+        { name: 'Bankdrücken', delta: '+2,5 kg', e1rm: '101,8 kg', pr: true, sets: [{ text: '80 × 8', hr: 148 }, { text: '80 × 8', hr: 152 }, { text: '82,5 × 7', hr: 156 }] },
+        { name: 'Schrägbankdrücken', delta: '±0', e1rm: '34,7 kg', sets: [{ text: '26 × 10', hr: 141 }, { text: '26 × 10', hr: 144 }, { text: '26 × 9', hr: 146 }] },
+        { name: 'Schulterdrücken', delta: '+2,5 kg', e1rm: '50,7 kg', sets: [{ text: '40 × 8', hr: 139 }, { text: '40 × 8', hr: 143 }, { text: '40 × 7', hr: 145 }] },
+        { name: 'Seitheben', delta: '±0', e1rm: '14,0 kg', sets: [{ text: '10 × 12' }, { text: '10 × 12' }, { text: '10 × 11' }] },
+        { name: 'Dips', delta: '+1 Wdh.', e1rm: null, sets: [{ text: '10 Wdh.' }, { text: '10 Wdh.' }, { text: '9 Wdh.' }] }],
+      effect: [1.8, 2.4], text: 'Neuer Bestwert beim Bankdrücken. Der Puls fiel in den Pausen im Schnitt um 24 bpm – du warst jeweils bereit für den nächsten Satz.' },
+    w3: { time: 'Heute · 8:12–8:46', hero: ['9,4', 'km'], sentence: 'Ruhige Runde zur Arbeit, meist in Zone 2.', kcal: 236, hrAvg: 124, hrMax: 153, hr: [98, 108, 117, 122, 126, 131, 138, 144, 151, 153, 146, 134, 126, 121, 118, 112], z45: '2 min', rec1: '–', hrMin: 98, zonesSec: [360, 1020, 540, 120, 0], route: routeLoop(9.4, 1.6), effect: [1.9, 0.6], text: 'Aus Apple Health importiert. Zählt mit 5,3 zur Belastung von heute.' }
+  };
+  TRAIN.exerciseDetail = {
+    name: 'Bankdrücken', group: 'Push', e1rm: '101,8', delta: '+3,8 kg', sessions: 9, since: 'Anfang September', prs: 3,
+    labels: ['7. Sep', '14. Sep', '21. Sep', '28. Sep', '5. Okt', '12. Okt', '22. Okt', '26. Okt', '2. Nov'],
+    series: { 'e1RM': [92, 93.5, 95, 94, 96.5, 97.5, 99, 98.5, 101.8], 'Top-Satz': [75, 75, 77.5, 77.5, 80, 80, 80, 80, 82.5], 'Volumen': [1680, 1800, 1860, 1740, 1920, 1920, 1980, 1920, 1960], 'Wdh.': [22, 24, 24, 22, 24, 24, 24, 23, 23] },
+    next: '82,5 kg × 8–9', forecast: '104,5 kg', nextWhy: 'Doppelte Progression: Du hast 3 × 8 mit 80 kg geschafft. Erst die Wiederholungen bis 10 steigern, dann 2,5 kg mehr.',
+    repMax: [[1, '—'], [3, '90 kg'], [5, '85 kg'], [8, '82,5 kg'], [10, '75 kg'], [12, '70 kg']],
+    history: [{ when: 'Mo, 2. Nov', sets: ['80 × 8', '80 × 8', '82,5 × 7'], pr: true }, { when: 'Do, 22. Okt', sets: ['80 × 8', '80 × 8', '80 × 7'] }, { when: 'Mo, 12. Okt', sets: ['77,5 × 8', '77,5 × 8', '77,5 × 8'] }]
+  };
+  (function () {
+    var wk13 = [[2, 2, 0], [2, 1, 1], [1, 2, 0], [2, 2, 0], [1, 1, 0], [2, 2, 1], [2, 1, 0], [2, 2, 0], [1, 3, 0], [2, 2, 1], [2, 2, 0], [2, 2, 1], [1, 2, 0]];
+    var lab13 = ['W33', 'W34', 'W35', 'W36', 'W37', 'W38', 'W39', 'W40', 'W41', 'W42', 'W43', 'W44', 'W45'];
+    function per(n, t, s) { return { trends: t, weeks: wk13.slice(-n), weekLabels: lab13.slice(-n), sentence: s, zones: [41000, 52000, 21000, 6200, 900].map(function (v) { return Math.round(v * n / 13); }) }; }
+    TRAIN.dev = {
+      periods: {
+        '4 W': per(4, [['Einheiten', '15', '+3', [3, 4, 4, 4]], ['Trainingszeit', '13:10 h', '+1:40 h', [3.1, 3.4, 3.3, 3.4]], ['Kraftzuwachs', '+1,4 %', '+0,6 %', [0, 0.3, 0.9, 1.4]], ['Ø Dauer', '53 min', '+2 min', [51, 52, 54, 53]]], 'Das Wochenziel hast du in 3 von 4 Wochen erreicht.'),
+        '3 M': per(13, [['Einheiten', '48', '+6', [3, 4, 3, 4, 2, 5, 3, 4, 4, 5, 4, 5, 3]], ['Trainingszeit', '42:30 h', '+5:10 h', [2.6, 3.4, 2.8, 3.5, 1.9, 4.1, 2.9, 3.4, 3.6, 4.2, 3.5, 4.4, 2.3]], ['Kraftzuwachs', '+3,1 %', '+0,8 %', [0, 0.4, 0.6, 1.1, 1.1, 1.6, 1.9, 2.2, 2.4, 2.6, 2.8, 3.0, 3.1]], ['Ø Dauer', '52 min', '−3 min', [55, 54, 55, 53, 52, 53, 51, 52, 52, 51, 52, 52, 50]]], 'Das Wochenziel hast du in 9 von 13 Wochen erreicht. Die Woche mit Erkältung im September zählt anteilig.'),
+        '6 M': per(13, [['Einheiten', '91', '+14', [12, 14, 15, 16, 17, 17]], ['Trainingszeit', '80:20 h', '+12:00 h', [11, 12.5, 13, 14, 14.5, 15.3]], ['Kraftzuwachs', '+7,9 %', '+2,1 %', [0, 1.5, 3, 4.6, 6.1, 7.9]], ['Ø Dauer', '53 min', '±0', [53, 54, 52, 53, 53, 53]]], 'Das Wochenziel hast du in 19 von 26 Wochen erreicht.'),
+        '1 J': per(13, [['Einheiten', '172', '+31', [10, 12, 14, 13, 15, 17]], ['Trainingszeit', '151 h', '+24 h', [9, 11, 12.5, 12, 14, 15.3]], ['Kraftzuwachs', '+14,2 %', '+5,0 %', [0, 2.5, 5.4, 8, 11, 14.2]], ['Ø Dauer', '53 min', '+4 min', [49, 50, 52, 53, 53, 53]]], 'Das Wochenziel hast du in 38 von 52 Wochen erreicht.')
+      },
+      strength: { prs: 6, up: 8, flat: 3, list: [
+        { name: 'Bankdrücken', e1rm: '101,8', group: 'Push', status: 'Bestwert' }, { name: 'Kniebeugen', e1rm: '120,0', group: 'Beine + Bauch', status: 'Steigend' },
+        { name: 'Schulterdrücken', e1rm: '50,7', group: 'Push', status: 'Steigend' }, { name: 'Klimmzüge', e1rmText: 'Eigengewicht + 6 kg', group: 'Pull', status: 'Stagniert' },
+        { name: 'Rudern Langhantel', e1rm: '86,0', group: 'Pull', status: 'Rückläufig' }, { name: 'Beinpresse', e1rm: '213', group: 'Beine + Bauch', status: 'neu' }] }
+    };
+  })();
+  /* Feste Momente für die Vorschauen der einzelnen Screens */
+  var HR5 = [138, 141, 146, 152, 158, 162, 164, 163, 151, 142, 138, 147, 156, 161, 165, 166, 164, 150, 141, 139, 149, 158, 163, 164];
+  var LIVE_IV = {
+    type: 'run', mode: 'Draußen', goal: { type: 'intervals' }, elapsed: 1094, total: 1112, distance: 3.86, pace: 249, avgPace: 283, hr: 164, hrAvg: 151, hrMax: 168, zone: 4,
+    hrSeries: HR5, zoneSec: [60, 280, 380, 290, 40], kcal: 286, elev: 18, cadence: 178, paused: false, hrState: 'connected', gpsAcc: 4,
+    splits: [{ km: 1, sec: 352, hr: 134, elev: 3 }, { km: 2, sec: 301, hr: 152, elev: -2 }, { km: 3, sec: 268, hr: 161, elev: 4 }], route: routeLoop(3.86, 0.2).slice(0, 120),
+    lastSplit: 'Km 3 · 4:28 · Ø 161 bpm',
+    interval: { phase: 'work', rep: 3, reps: 6, remainText: '312 m', remainUnit: 'bis zur Pause', progress: 0.61, check: { ok: true, text: 'Runde 2 · 4:09 /km · passt' }, workLabel: 'Schnell', restLabel: 'Trab' }
+  };
+  function sets(n, kg, reps, done) { return Array.apply(null, Array(n)).map(function (_, i) { return { kg: kg, reps: reps, done: i < done }; }); }
+  var STR = {
+    title: 'Push', elapsed: 1421, cur: 1, hr: 138, zone: 3, peakLast: 152, dropAvg: 24, volume: 2010, kcal: 168, rest: null, restOver: false, restDefault: 90, prFlash: -1, hrState: 'connected',
+    hrSeries: [96, 112, 141, 118, 146, 121, 148, 119, 152, 124, 143, 118, 147, 121, 138],
+    exercises: [
+      { name: 'Bankdrücken', last: '3 × 8 · 80 kg', sets: [{ kg: 80, reps: 8, done: true }, { kg: 80, reps: 8, done: true }, { kg: 82.5, reps: 7, done: true, pr: true }] },
+      { name: 'Schrägbankdrücken', last: '3 × 10 · 26 kg', sets: sets(3, 26, 10, 1) },
+      { name: 'Schulterdrücken', last: '3 × 8 · 37,5 kg', sets: sets(3, 40, 8, 0) },
+      { name: 'Seitheben', last: '3 × 12 · 10 kg', sets: sets(3, 10, 12, 0) },
+      { name: 'Dips', last: '3 × 9', bodyweight: true, sets: sets(3, 0, 10, 0) }]
+  };
+  var RESULT = {
+    type: 'run', title: 'Intervalle 6 × 800 m', start: '18:02', end: '18:47', durationSec: 2700, activeSec: 2640, distance: 8.42, avgPace: 313, hrAvg: 151, hrMax: 172, kcal: 612, elev: 38, cadence: 171, hrRecovery: 23,
+    zonesSec: [180, 720, 600, 960, 180], route: routeLoop(8.42, 0.7),
+    splits: [{ km: 1, sec: 368, hr: 128, elev: 4 }, { km: 2, sec: 331, hr: 149, elev: -3 }, { km: 3, sec: 268, hr: 161, elev: 6 }, { km: 4, sec: 291, hr: 158, elev: -2 }, { km: 5, sec: 264, hr: 163, elev: 3 }, { km: 6, sec: 287, hr: 160, elev: -4 }, { km: 7, sec: 262, hr: 166, elev: 2 }, { km: 8, sec: 372, hr: 141, elev: -6 }],
+    badges: [{ icon: 'flag', text: 'Ziel erreicht' }, { icon: 'trophy', text: 'Schnellste 800er seit Juli' }],
+    sentence: 'Starke Intervalle. Im Schnitt 4:09 /km, Ziel war 4:05–4:15.',
+    rule: 'Die Wiederholungen lagen gleichmäßig im Zielbereich, der Puls kam in den Trabpausen gut herunter. Am Sonntag folgt die lange Runde – locker, Zone 2.',
+    nutrition: 'Heute 612 kcal verbrannt – Protein-Ziel im Blick: noch 40 g offen.', corrections: []
+  };
+  var REVIEW = {
+    event: 'Stadtlauf', sub: '6 × 800 m · Ø 4:09 /km · Ziel war 4:05–4:15', before: '55:40', after: '55:22', diff: '−18 s · Ziel 55:00 rückt näher', week: 5, weeks: 9,
+    units: [{ day: 'Di', title: 'Locker 6 km', detail: 'Zone 2', state: 'done' }, { day: 'Fr', title: 'Intervalle 6 × 800 m', detail: 'Ø 4:09 /km', key: true, state: 'done' }, { day: 'So', title: 'Lange Runde 14 km', detail: 'Zone 2 · locker', key: true, state: 'planned' }],
+    ai: 'Gleichmäßige Wiederholungen, die letzte war die schnellste. Am Sonntag die lange Runde locker halten; ab Woche 6 beginnt die spezifische Phase mit Tempo-Läufen.'
+  };
+  var EVENT = { start: '9:00', title: 'Stadtlauf · 10 km unter 55:00', recovery: '81', forecast: '54:48', weather: '9 °C', pacePlan: [{ km: '1–2', pace: '5:35' }, { km: '3–5', pace: '5:28' }, { km: '6–8', pace: '5:26' }, { km: '9–10', pace: '5:15' }] };
+  var GOALRESULT = { reached: true, value: '54:31', line: 'Stadtlauf · 10 km · Ø 5:27 /km · 0:29 unter Ziel', tiles: [['Vor 9 Wochen', '57:30'], ['Verbessert', '−2:59'], ['Bestzeit', 'neu']] };
+
+  function Seite() {
+    return h('div', { className: 'screen ng-backdrop' }, h('div', { className: 'body' }, h(N.DevelopmentPage, { dev: TRAIN.dev, onBack: noop })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>
