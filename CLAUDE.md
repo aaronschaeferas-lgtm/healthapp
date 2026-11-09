@@ -113,8 +113,14 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 - **Nachtgold (aktuell, Branch `redesign/nachtgold`):** neues Design-System, ersetzt Vela. Alles unter
   `design/nachtgold/`, Auftrag und Ablauf in `design/handoff/NACHTGOLD.md` – **zuerst lesen**. Push auf
-  `redesign/nachtgold`. Phase 0 = Einschätzung und Plan in `docs/nachtgold-phase0.md` – **erledigt**, wartet auf OK zu den
-  [ENTSCHEIDUNG]-Punkten E1–E24, danach Phase 1 (Fundament).
+  `redesign/nachtgold`. Phase 0 (Plan, `docs/nachtgold-phase0.md`) erledigt, Entscheidungen freigegeben (Abschnitt
+  „Freigabe“ dort; Akku ist vorerst egal → Plasma, Unschärfe und Zoom wie im Design). Nach jeder Phase STOPP.
+  **Phase 1 (Fundament) erledigt:** `Utilities/NachtgoldTokens.swift` (NGColor, NGTone, NGFont/`.ngFont`, NGSpace,
+  NGLayout, NGRadius, NGShadow, NGBlur, NGMotion), Vela-Tokens auf Nachtgold umgelenkt, SF Pro statt Geist (Schriften
+  entfernt), Bausteine in `Views/Components/Nachtgold/`: `NGPlasma` (+ `.metal`, MTKView), `NGIcon` (erzeugt mit
+  `scripts/nachtgold_icons.py`), `NGSurfaces` (.ngMaterial, .ngGlass – ab iOS 26 `glassEffect` –, Blatt, Drück-Stile),
+  `NGBasics`, `NGControls`, `NGDial` (TabDial, RangeIndicator), Vorschau `NGGallery`; Haptik `Feedback.ng(_:)`.
+  Nächste: Phase 2 (Shell und Tab-Leiste).
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:

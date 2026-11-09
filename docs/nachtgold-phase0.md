@@ -411,4 +411,14 @@ die Umlaute deshalb kaputt; das betrifft nur die Vorschau.
 
 ---
 
-**Nächster Schritt:** Nach deinem OK (gern mit Änderungen je Nummer) beginnt Phase 1 (Fundament).
+## 6. Freigabe (9. November 2026)
+
+Alle Vorschläge sind freigegeben, mit einer Änderung: **Akku ist vorerst egal** – „kann man im Zweifelsfall später
+optimieren“. Damit gilt für **[E7]**: Plasma wie im Design (Volumen in 0,62-Auflösung, 60 Bilder/s, Kippen und
+Glühen unter dem Finger), Material mit echter Unschärfe, Vereisen beim Zoom mit Unschärfe. Optimierung erst, wenn
+es am Gerät ruckelt oder warm wird.
+
+Die Ergänzungen E20–E24 aus dem zweiten Durchlauf werden ebenfalls nach Vorschlag umgesetzt, sofern nichts
+anderes kommt.
+
+**Nächster Schritt:** Phase 1 (Fundament) – erledigt, siehe CLAUDE.md. Danach Phase 2 nach OK.

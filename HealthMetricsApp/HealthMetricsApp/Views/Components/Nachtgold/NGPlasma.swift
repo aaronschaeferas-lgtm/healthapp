@@ -130,7 +130,7 @@ final class NGPlasmaMTKView: MTKView {
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
-        center.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
     required init(coder: NSCoder) {
@@ -142,7 +142,11 @@ final class NGPlasmaMTKView: MTKView {
     }
 
     @objc private func willEnterForeground() {
-        applyRunState()
+        // applicationState ist hier noch .background – deshalb direkt weiterlaufen lassen.
+        let still = renderer?.settings.reduceMotion ?? false
+        enableSetNeedsDisplay = still
+        isPaused = still
+        if still { setNeedsDisplay() }
     }
 
     func configure(settings: NGPlasmaSettings) {

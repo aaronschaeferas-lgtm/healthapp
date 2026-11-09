@@ -256,6 +256,9 @@ private struct NGRepeatButton: View {
             .accessibilityLabel(accessibilityLabel)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { if enabled { action() } }
+            .onChange(of: enabled) { _, isEnabled in
+                if !isEnabled { stopRepeating() }
+            }
     }
 
     private func step() {
@@ -485,7 +488,7 @@ struct NGSlideToConfirm: View {
             .onEnded { value in
                 guard !disabled, !done else { return }
                 dragging = false
-                let progress = progressOf(dragX ?? 0, maxX: maxX)
+                let progress = progressOf(dragX ?? (side == .start ? 0 : maxX), maxX: maxX)
                 let velocity = (side == .start ? 1 : -1) * value.velocity.width
                 if progress >= threshold || (progress > 0.5 && velocity > 600) {
                     confirm()
@@ -580,6 +583,8 @@ struct NGHoldButton: View {
     @State private var holding = false
     @State private var progress: CGFloat = 0
     @State private var holdTask: Task<Void, Never>?
+    /// Dieser Fingerdruck ist verbraucht (abgebrochen oder fertig) – erst nach dem Loslassen geht es neu los.
+    @State private var gestureSpent = false
 
     var body: some View {
         let ring = size + 10
@@ -605,13 +610,18 @@ struct NGHoldButton: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
+                        guard !gestureSpent else { return }
                         if !holding && holdTask == nil {
                             start()
                         } else if holding && hypot(value.translation.width, value.translation.height) > 36 {
+                            gestureSpent = true
                             cancel()
                         }
                     }
-                    .onEnded { _ in cancel() }
+                    .onEnded { _ in
+                        cancel()
+                        gestureSpent = false
+                    }
             )
 
             if let label {
@@ -636,6 +646,7 @@ struct NGHoldButton: View {
             try? await Task.sleep(for: .seconds(duration))
             guard !Task.isCancelled, holding else { return }
             Feedback.vela(.confirm)
+            gestureSpent = true
             holding = false
             progress = 0
             holdTask = nil
