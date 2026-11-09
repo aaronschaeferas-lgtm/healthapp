@@ -132,7 +132,7 @@ struct VelaReadout: View {
         /// Karte (36)
         case medium
 
-        var font: Font { self == .large ? VelaFont.displayL : Font.custom(VelaFontName.ultraLight, size: 44, relativeTo: .title) }
+        var font: Font { self == .large ? VelaFont.displayL : VelaFont.scaled(44, weight: 200, relativeTo: .title) }
         var points: CGFloat { self == .large ? 64 : 44 }
     }
 

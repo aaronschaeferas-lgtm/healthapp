@@ -427,7 +427,7 @@ private struct AskAnswerView: View {
         }
         for range in strong {
             string[range].foregroundColor = VelaColor.textPrimary
-            string[range].font = Font.custom(VelaFontName.medium, size: 17, relativeTo: .body)
+            string[range].font = VelaFont.scaled(17, weight: 500, relativeTo: .body)
         }
         return string
     }

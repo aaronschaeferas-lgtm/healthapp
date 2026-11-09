@@ -100,15 +100,6 @@ targets:
         BGTaskSchedulerPermittedIdentifiers:
           - hm.trainingDetection.refresh
         NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
-        # Vela-Schrift Geist (UltraLight 200 bis SemiBold 600) – die Dateien liegen in
-        # HealthMetricsApp/Resources/Fonts und landen als Ressourcen im App-Bundle; ohne diese Liste kennt iOS
-        # die Schrift nicht und `Font.custom` fiele stillschweigend auf die Systemschrift zurück.
-        UIAppFonts:
-          - Geist-UltraLight.ttf
-          - Geist-Light.ttf
-          - Geist-Regular.ttf
-          - Geist-Medium.ttf
-          - Geist-SemiBold.ttf
         # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
         NSSupportsLiveActivities: true
         # Redirect-Ziel für den Google-OAuth-Login (Google Health API), siehe GoogleHealthAuthManager.
@@ -146,13 +137,10 @@ targets:
       - path: HealthWidgets
       - path: Shared
       - path: HealthMetricsApp/Utilities/AppPalette.swift
-      # Vela-Tokens und Geist auch in der Extension (Live Activities teilen das Design mit der App).
+      # Design-Tokens auch in der Extension (Live Activities teilen das Design mit der App). Nachtgold nutzt
+      # die Systemschrift (SF Pro) – keine eigenen Schriftdateien mehr.
+      - path: HealthMetricsApp/Utilities/NachtgoldTokens.swift
       - path: HealthMetricsApp/Utilities/VelaTokens.swift
-      - path: HealthMetricsApp/Resources/Fonts/Geist-UltraLight.ttf
-      - path: HealthMetricsApp/Resources/Fonts/Geist-Light.ttf
-      - path: HealthMetricsApp/Resources/Fonts/Geist-Regular.ttf
-      - path: HealthMetricsApp/Resources/Fonts/Geist-Medium.ttf
-      - path: HealthMetricsApp/Resources/Fonts/Geist-SemiBold.ttf
     # Zwei manuelle Ansätze (info.path auf eine handgeschriebene Datei, und eine direkt gesetzte
     # INFOPLIST_FILE-Build-Setting) führten beide dazu, dass im fertig gebauten .appex-Bundle der
     # NSExtension-Schlüssel fehlte – die Datei kam auf dem Gerät offenbar nie so an, wie sie auf der
@@ -165,12 +153,6 @@ targets:
         CFBundleDisplayName: Vela Health
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-        UIAppFonts:
-          - Geist-UltraLight.ttf
-          - Geist-Light.ttf
-          - Geist-Regular.ttf
-          - Geist-Medium.ttf
-          - Geist-SemiBold.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets

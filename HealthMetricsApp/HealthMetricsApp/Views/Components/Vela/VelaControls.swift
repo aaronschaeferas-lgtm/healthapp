@@ -278,7 +278,7 @@ struct VelaSegmented<Item: Hashable>: View {
                     withAnimation(VelaMotion.standard) { selection = item }
                 } label: {
                     Text(title(item))
-                        .font(Font.custom(VelaFontName.medium, size: 14, relativeTo: .subheadline))
+                        .font(VelaFont.scaled(14, weight: 500, relativeTo: .subheadline))
                         .foregroundStyle(off ? VelaColor.textDisabled : (active ? VelaColor.textPrimary : VelaColor.textSecondary))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -335,7 +335,7 @@ struct VelaTabs<Item: Hashable>: View {
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         Text(title(item))
-                            .font(Font.custom(VelaFontName.medium, size: 15, relativeTo: .subheadline))
+                            .font(VelaFont.scaled(15, weight: 500, relativeTo: .subheadline))
                             .foregroundStyle(active ? VelaColor.textPrimary : VelaColor.textTertiary)
                         Spacer(minLength: 0)
                         ZStack {

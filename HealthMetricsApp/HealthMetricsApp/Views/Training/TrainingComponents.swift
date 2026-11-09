@@ -263,7 +263,7 @@ struct TrainingStatTile: View {
                 .lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s1) {
                 Text(value)
-                    .font(.custom(VelaFontName.light, size: valueSize, relativeTo: .title))
+                    .font(VelaFont.scaled(valueSize, weight: 300, relativeTo: .title))
                     .monospacedDigit()
                     .foregroundStyle(color)
                     .rollingNumber(value)

@@ -75,7 +75,7 @@ struct TodayFocus: View {
                             .font(VelaFont.labelRegular)
                             .foregroundStyle(VelaColor.textSecondary)
                         Text(value.valueText ?? "– –")
-                            .font(Font.custom(VelaFontName.ultraLight, size: 80, relativeTo: .largeTitle))
+                            .font(VelaFont.scaled(80, weight: 200, relativeTo: .largeTitle))
                             .monospacedDigit()
                             .tracking(VelaFont.tracking(forSize: 80))
                             .foregroundStyle(value.valueText == nil ? VelaColor.textTertiary : VelaColor.textPrimary)
@@ -230,7 +230,7 @@ struct TodayAyriRow: View {
                 .foregroundStyle(VelaColor.accentRecovery)
             VStack(alignment: .leading, spacing: 2) {
                 Text(caption)
-                    .font(Font.custom(VelaFontName.medium, size: 12, relativeTo: .caption))
+                    .font(VelaFont.scaled(12, weight: 500, relativeTo: .caption))
                     .foregroundStyle(VelaColor.textTertiary)
                 content
             }
@@ -411,7 +411,7 @@ struct NowSlotCard: View {
                 HStack(alignment: .center, spacing: VelaSpace.s3) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.caption)
-                            .font(Font.custom(VelaFontName.medium, size: 12, relativeTo: .caption))
+                            .font(VelaFont.scaled(12, weight: 500, relativeTo: .caption))
                             .foregroundStyle(VelaColor.textTertiary)
                             .lineLimit(1)
                         Text(item.title)
@@ -432,7 +432,7 @@ struct NowSlotCard: View {
                     }
                     if let trailing = item.trailing {
                         Text(trailing)
-                            .font(Font.custom(VelaFontName.light, size: 28, relativeTo: .title2))
+                            .font(VelaFont.scaled(28, weight: 300, relativeTo: .title2))
                             .monospacedDigit()
                             .foregroundStyle(VelaColor.textPrimary)
                     }

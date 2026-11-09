@@ -185,7 +185,7 @@ struct VelaLargeHeader<Leading: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let subtitle {
                     Text(subtitle)
-                        .font(Font.custom(VelaFontName.regular, size: 13, relativeTo: .footnote))
+                        .font(VelaFont.scaled(13, weight: 400, relativeTo: .footnote))
                         .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                 }
@@ -238,7 +238,7 @@ struct VelaCompactHeader: View {
     var body: some View {
         ZStack {
             Text(title)
-                .font(Font.custom(VelaFontName.medium, size: 17, relativeTo: .headline))
+                .font(VelaFont.scaled(17, weight: 500, relativeTo: .headline))
                 .foregroundStyle(VelaColor.textPrimary)
                 .lineLimit(1)
                 .opacity(showsTitle ? 1 : 0)
@@ -480,7 +480,7 @@ struct VelaLiveBar: View {
                 }
                 Spacer(minLength: VelaSpace.s2)
                 Text(elapsed)
-                    .font(Font.custom(VelaFontName.light, size: 22, relativeTo: .title3))
+                    .font(VelaFont.scaled(22, weight: 300, relativeTo: .title3))
                     .monospacedDigit()
                     .foregroundStyle(VelaColor.textPrimary)
                 if let bpm {

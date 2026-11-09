@@ -1,6 +1,11 @@
 //
 //  VelaTokens.swift
-//  Vela Design System 1.0 – einzige Quelle für Farben, Schrift, Abstände, Radien, Tiefe, Bewegung, Haptik.
+//  Vela Design System 1.0 – Farben, Schrift, Abstände, Radien, Tiefe, Bewegung, Haptik.
+//
+//  Nachtgold (Phase 1): Farben und Schrift sind auf Nachtgold umgelenkt (`NachtgoldTokens.swift`): warmes
+//  Fast-Schwarz statt Ink, Gold statt Chalk als Primäraktion, Jade statt Tide, Kupfer statt Ember, SF Pro statt
+//  Geist. So sehen noch nicht umgebaute Screens schon nach Nachtgold aus. Neue Views nutzen direkt NG*-Tokens;
+//  diese Datei entfällt am Ende des Umbaus.
 //
 //  Regeln:
 //  • Views verwenden NUR die semantischen Tokens (VelaColor.bg…, .text…, .accent…, .state…),
@@ -27,36 +32,36 @@ extension Color {
 // MARK: - Primitive (nur hier verwenden)
 
 enum VelaPrimitive {
-    // Ink – Flächen
-    static let ink0 = Color(velaHex: 0x0A0B0D)
-    static let ink1 = Color(velaHex: 0x131417)
-    static let ink2 = Color(velaHex: 0x1A1B1F)
-    static let ink3 = Color(velaHex: 0x232429)
-    static let ink4 = Color(velaHex: 0x2E3036)
-    static let ink5 = Color(velaHex: 0x3C3E45)
-    // Chalk – Text und Primäraktion
-    static let chalk100 = Color(velaHex: 0xF2F2EF)
-    static let chalk70  = Color(velaHex: 0xA4A7AD)
-    static let chalk55  = Color(velaHex: 0x8A8E96)
-    static let chalk40  = Color(velaHex: 0x666971)
-    static let chalk30  = Color(velaHex: 0x4E5157)
-    // Tide – Erholung, positiv, Fokus
-    static let tide300 = Color(velaHex: 0xB9E3EE)
-    static let tide400 = Color(velaHex: 0x8FD0E2)
-    static let tide600 = Color(velaHex: 0x5E9FB3)
-    static let tide800 = Color(velaHex: 0x24424B)
-    static let tide900 = Color(velaHex: 0x14252A)
-    // Ember – Belastung, Achtung
-    static let ember300 = Color(velaHex: 0xF6B48C)
-    static let ember400 = Color(velaHex: 0xEE8A52)
-    static let ember600 = Color(velaHex: 0xB9622F)
-    static let ember800 = Color(velaHex: 0x4A2816)
-    static let ember900 = Color(velaHex: 0x28170E)
-    // Stone – Mitte · Critical – nur Systemfehler
+    // Ink – Flächen (Nachtgold: ground, surface und warme Stufen darüber)
+    static let ink0 = Color(velaHex: 0x0C0A08)
+    static let ink1 = Color(velaHex: 0x181512)
+    static let ink2 = Color(velaHex: 0x211D19)
+    static let ink3 = Color(velaHex: 0x2A2520)
+    static let ink4 = Color(velaHex: 0x36302A)
+    static let ink5 = Color(velaHex: 0x443D36)
+    // Chalk – Text (Nachtgold: ink, ink-muted und warme Abstufungen)
+    static let chalk100 = Color(velaHex: 0xF7F3EC)
+    static let chalk70  = Color(velaHex: 0xA39D95)
+    static let chalk55  = Color(velaHex: 0x8D8A85)
+    static let chalk40  = Color(velaHex: 0x6B6661)
+    static let chalk30  = Color(velaHex: 0x514C47)
+    // Tide → Jade (Erholung, erledigt)
+    static let tide300 = Color(velaHex: 0xA6E3C6)
+    static let tide400 = Color(velaHex: 0x7FCFAB)
+    static let tide600 = Color(velaHex: 0x51806A)
+    static let tide800 = Color(velaHex: 0x293B31)
+    static let tide900 = Color(velaHex: 0x1D2820)
+    // Ember → Kupfer (Belastung, Training)
+    static let ember300 = Color(velaHex: 0xF0A57C)
+    static let ember400 = Color(velaHex: 0xE08A5A)
+    static let ember600 = Color(velaHex: 0x8B5739)
+    static let ember800 = Color(velaHex: 0x412A1C)
+    static let ember900 = Color(velaHex: 0x2C1D14)
+    // Stone – Mitte · Critical → alert (nur auffällige Werte und Fehler)
     static let stone400 = Color(velaHex: 0xBDB6A6)
     static let stone800 = Color(velaHex: 0x37342D)
-    static let critical400 = Color(velaHex: 0xF06A5E)
-    static let critical900 = Color(velaHex: 0x321512)
+    static let critical400 = Color(velaHex: 0xEE6F6A)
+    static let critical900 = Color(velaHex: 0x2E1917)
 }
 
 // MARK: - Semantische Farben
@@ -65,7 +70,7 @@ enum VelaColor {
     private typealias P = VelaPrimitive
 
     // Hintergrund / Ebenen (elevation 0–3)
-    static let bgBase    = P.ink0          // App-Hintergrund
+    static let bgBase    = P.ink0          // App-Hintergrund (ground)
     static let bgSurface = P.ink1          // Karten, Listen
     static let bgRaised  = P.ink2          // Inputs, Elemente auf Karten
     static let bgOverlay = P.ink3          // Sheets, Toasts, aktives Segment
@@ -73,21 +78,21 @@ enum VelaColor {
     static let bgLive    = Color.black     // nur Live-Workout (OLED)
 
     // Linien
-    static let borderSubtle  = Color.white.opacity(0.06)
-    static let borderDefault = Color.white.opacity(0.10)
-    static let borderStrong  = Color.white.opacity(0.18)
+    static let borderSubtle  = NGColor.hairline
+    static let borderDefault = Color(ngRed: 255, 240, 215, 0.12)
+    static let borderStrong  = NGColor.hairlineStrong
 
     // Text (alle ≥ 4,5:1 auf base/surface/raised; tertiary nicht auf overlay < 4,7)
     static let textPrimary   = P.chalk100
     static let textSecondary = P.chalk70
     static let textTertiary  = P.chalk55
     static let textDisabled  = P.chalk30
-    static let textInverse   = P.ink0     // auf Chalk-Flächen (Primary Button)
+    static let textInverse   = NGColor.onGold // auf der Primärfläche (Gold)
 
     // Interaktion
-    static let actionPrimary        = P.chalk100   // Primary Button, Toggle an
-    static let actionPrimaryPressed = Color(velaHex: 0xD6D6D2)
-    static let focusRing            = P.tide300
+    static let actionPrimary        = NGColor.gold        // Primary Button, Toggle an (Nachtgold: Gold)
+    static let actionPrimaryPressed = NGColor.goldPressed
+    static let focusRing            = NGColor.focus
 
     // Bedeutung
     static let accentRecovery = P.tide400   // Erholung, Schlaf, Fortschritt
@@ -105,26 +110,26 @@ enum VelaColor {
 
     // Daten
     static let dataNeutral  = P.chalk40                 // nicht ausgewählte Balken (≥ 3:1)
-    static let dataGrid     = Color.white.opacity(0.05) // Rasterlinien
-    static let dataBaseline = Color.white.opacity(0.14) // Nulllinie
+    static let dataGrid     = Color(ngRed: 247, 243, 236, 0.05) // Rasterlinien
+    static let dataBaseline = Color(ngRed: 247, 243, 236, 0.14) // Nulllinie
     static let dataTickEmpty = P.ink4                   // leere Skala-Striche
-    static let normalBand   = P.tide400.opacity(0.07)   // persönlicher Normalbereich
-    static let normalBandEdge = P.tide400.opacity(0.30)
+    static let normalBand   = Color(ngRed: 247, 243, 236, 0.07)   // persönlicher Normalbereich (neutral)
+    static let normalBandEdge = NGColor.rangeNormal
     static let targetBand   = P.ember400.opacity(0.08)  // Zielbereich Belastung
 
-    // Herzfrequenzzonen (kühl → warm; Zonennummer immer mit anzeigen)
-    static let zone1 = Color(velaHex: 0x61808C)
-    static let zone2 = P.tide600
-    static let zone3 = P.stone400
-    static let zone4 = P.ember400
-    static let zone5 = P.ember300
+    // Herzfrequenzzonen (Nachtgold: Kupfer wird von Zone 1 bis 5 kräftiger; Zonennummer immer mit anzeigen)
+    static let zone1 = NGColor.pulseZones[0]
+    static let zone2 = NGColor.pulseZones[1]
+    static let zone3 = NGColor.pulseZones[2]
+    static let zone4 = NGColor.pulseZones[3]
+    static let zone5 = NGColor.pulseZones[4]
     static let zones: [Color] = [zone1, zone2, zone3, zone4, zone5]
 
     // Schlafphasen
-    static let sleepDeep  = Color(velaHex: 0x3E7486)
-    static let sleepCore  = P.tide600
-    static let sleepREM   = P.tide300
-    static let sleepAwake = P.stone400
+    static let sleepDeep  = NGColor.stageDeep
+    static let sleepCore  = NGColor.stageCore
+    static let sleepREM   = NGColor.stageRem
+    static let sleepAwake = NGColor.stageAwake
 
     /// Zustand eines 0–100-Scores
     /// Stimmung/Anspannung (Check-in, Abend) – eigener Name, Wert wie `stateMid`.
@@ -141,41 +146,61 @@ enum VelaColor {
     }
 }
 
-// MARK: - Typografie (Geist, Dynamic Type über relativeTo)
-
-enum VelaFontName {
-    static let ultraLight = "Geist-UltraLight" // 200
-    static let light      = "Geist-Light"      // 300
-    static let regular    = "Geist-Regular"    // 400
-    static let medium     = "Geist-Medium"     // 500
-    static let semiBold   = "Geist-SemiBold"   // 600 – nur Badges-Zahlen
-}
+// MARK: - Typografie (Nachtgold: SF Pro, Dynamic Type über UIFontMetrics, siehe `NGFont`)
 
 enum VelaFont {
-    // Kennzahlen – immer .monospacedDigit() (tabellarische Ziffern) anwenden
-    static let displayLive = Font.custom(VelaFontName.ultraLight, size: 112, relativeTo: .largeTitle) // Live-Workout
-    static let displayXL   = Font.custom(VelaFontName.ultraLight, size: 88,  relativeTo: .largeTitle) // Hero-Score
-    static let displayL    = Font.custom(VelaFontName.ultraLight, size: 64,  relativeTo: .largeTitle) // Readout Detail
-    static let displayM    = Font.custom(VelaFontName.light,      size: 48,  relativeTo: .title)      // Begleitwert live
-    static let displayS    = Font.custom(VelaFontName.light,      size: 36,  relativeTo: .title)      // Metrik-Karte
-    // Struktur
-    static let titleL  = Font.custom(VelaFontName.medium,  size: 30, relativeTo: .largeTitle) // Screen-Titel
-    static let titleM  = Font.custom(VelaFontName.medium,  size: 20, relativeTo: .title3)     // Abschnitt, Sheet
-    static let titleS  = Font.custom(VelaFontName.medium,  size: 17, relativeTo: .headline)   // Karten-Titel, Button L
-    static let bodyL   = Font.custom(VelaFontName.regular, size: 17, relativeTo: .body)
-    static let bodyM   = Font.custom(VelaFontName.regular, size: 15, relativeTo: .subheadline)
-    static let label   = Font.custom(VelaFontName.medium,  size: 13, relativeTo: .footnote)
-    static let caption = Font.custom(VelaFontName.regular, size: 12, relativeTo: .caption)
-    static let micro   = Font.custom(VelaFontName.medium,  size: 11, relativeTo: .caption2)   // Achsen
-    static let tab     = Font.custom(VelaFontName.medium,  size: 10, relativeTo: .caption2)
+    // Kennzahlen – immer .monospacedDigit() (tabellarische Ziffern) anwenden. Große Zahlen dünn wie auf einem
+    // Zifferblatt; sie folgen Dynamic Type wie bisher (relativ zu largeTitle bzw. title).
+    static var displayLive: Font { scaled(112, 200, .largeTitle) } // Live-Workout
+    static var displayXL: Font { scaled(88, 200, .largeTitle) }    // Hero-Score
+    static var displayL: Font { scaled(64, 200, .largeTitle) }     // Readout Detail
+    static var displayM: Font { scaled(48, 300, .title1) }         // Begleitwert live
+    static var displayS: Font { scaled(36, 300, .title1) }         // Metrik-Karte
+    // Struktur (Nachtgold: Titel kräftig, Hierarchie über Größe und Gewicht)
+    static var titleL: Font { scaled(30, 700, .largeTitle) }  // Screen-Titel
+    static var titleM: Font { scaled(20, 650, .title3) }      // Abschnitt, Sheet
+    static var titleS: Font { scaled(17, 600, .headline) }    // Karten-Titel, Button L
+    static var bodyL: Font { scaled(17, 400, .body) }
+    static var bodyM: Font { scaled(15, 400, .subheadline) }
+    static var label: Font { scaled(13, 600, .footnote) }
+    static var caption: Font { scaled(12, 400, .caption1) }
+    static var micro: Font { scaled(11, 600, .caption2) }     // Achsen
+    static var tab: Font { scaled(10, 600, .caption2) }
+
+    /// Systemschrift in der zur aktuellen Schriftgröße skalierten Größe.
+    private static func scaled(_ size: CGFloat, _ weight: CGFloat, _ style: UIFont.TextStyle) -> Font {
+        let scaledSize = UIFontMetrics(forTextStyle: style).scaledValue(for: size)
+        return Font(NGFont.uiFont(size: scaledSize, weight: weight, tabular: size >= 34))
+    }
+
+    /// Eigene Größe mit Dynamic Type (früher `Font.custom(Geist…, size:relativeTo:)`); `weight` als CSS-Gewicht.
+    static func scaled(_ size: CGFloat, weight: CGFloat, relativeTo style: Font.TextStyle) -> Font {
+        scaled(size, weight, uiTextStyle(style))
+    }
+
+    private static func uiTextStyle(_ style: Font.TextStyle) -> UIFont.TextStyle {
+        switch style {
+        case .largeTitle: return .largeTitle
+        case .title: return .title1
+        case .title2: return .title2
+        case .title3: return .title3
+        case .headline: return .headline
+        case .subheadline: return .subheadline
+        case .callout: return .callout
+        case .footnote: return .footnote
+        case .caption: return .caption1
+        case .caption2: return .caption2
+        default: return .body
+        }
+    }
 
     /// Laufweite in pt für die Display-Stufen (SwiftUI .tracking)
     static func tracking(forSize size: CGFloat) -> CGFloat {
         switch size {
-        case 100...: return -0.05 * size
-        case 80..<100: return -0.045 * size
-        case 60..<80: return -0.04 * size
-        case 30..<60: return -0.03 * size
+        case 100...: return -0.055 * size
+        case 70..<100: return -0.05 * size
+        case 40..<70: return -0.045 * size
+        case 30..<40: return -0.025 * size
         case 20..<30: return -0.02 * size
         default: return 0
         }
@@ -184,33 +209,22 @@ enum VelaFont {
     // Größen, die sich aus dem Layout ergeben (Ringe, Live Activity, Avatare): fest, ohne Dynamic Type.
     // Für alles mit fester Stufe gelten die Text-Stile oben.
 
-    /// Wörter in Geist; ab 34 pt als Kennzahl (`number`).
+    /// Wörter in der Systemschrift; ab 34 pt als Kennzahl (`number`).
     static func sized(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         if size >= 34 { return number(size, weight) }
-        return .custom(geistName(for: weight), fixedSize: size)
+        return .system(size: size, weight: weight)
     }
 
-    /// Zahlen in Geist: groß leicht (200–300), klein in der gewünschten Stärke.
+    /// Zahlen: groß dünn (200–300), klein in der gewünschten Stärke.
     static func number(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        if size >= 60 { return .custom(VelaFontName.ultraLight, fixedSize: size) }
-        if size >= 28 { return .custom(VelaFontName.light, fixedSize: size) }
-        return .custom(geistName(for: weight), fixedSize: size)
+        if size >= 60 { return NGFont.fixed(size, weight: 200) }
+        if size >= 28 { return NGFont.fixed(size, weight: 300) }
+        return .system(size: size, weight: weight)
     }
 
     /// SF Symbol in einer aus dem Layout abgeleiteten Größe.
     static func symbol(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight)
-    }
-
-    /// Geist reicht bis SemiBold (600): kräftigere Schnitte werden zu SemiBold.
-    private static func geistName(for weight: Font.Weight) -> String {
-        switch weight {
-        case .ultraLight, .thin: return VelaFontName.ultraLight
-        case .light: return VelaFontName.light
-        case .medium: return VelaFontName.medium
-        case .semibold, .bold, .heavy, .black: return VelaFontName.semiBold
-        default: return VelaFontName.regular
-        }
     }
 }
 

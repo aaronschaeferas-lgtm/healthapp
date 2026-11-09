@@ -32,7 +32,7 @@ struct BodyScoreCard: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(valueText ?? "– –")
-                        .font(Font.custom(VelaFontName.light, size: 32, relativeTo: .title))
+                        .font(VelaFont.scaled(32, weight: 300, relativeTo: .title))
                         .monospacedDigit()
                         .tracking(VelaFont.tracking(forSize: 32))
                         .foregroundStyle(valueText == nil ? VelaColor.textTertiary : VelaColor.textPrimary)
@@ -96,7 +96,7 @@ struct BodyAgeCard: View {
                     Text("AyriAge").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(VelaFormat.decimal(result.bodyAge, 1))
-                            .font(Font.custom(VelaFontName.light, size: 32, relativeTo: .title))
+                            .font(VelaFont.scaled(32, weight: 300, relativeTo: .title))
                             .monospacedDigit()
                             .tracking(VelaFont.tracking(forSize: 32))
                             .foregroundStyle(VelaColor.textPrimary)
@@ -126,7 +126,7 @@ struct BodyAgeCard: View {
     private func empty(available: Int) -> some View {
         VStack(alignment: .leading, spacing: VelaSpace.s3) {
             Text("AyriAge").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
-            Text("– –").font(Font.custom(VelaFontName.light, size: 32, relativeTo: .title)).foregroundStyle(VelaColor.textTertiary)
+            Text("– –").font(VelaFont.scaled(32, weight: 300, relativeTo: .title)).foregroundStyle(VelaColor.textTertiary)
             if birthDate == nil {
                 Text("Für dein AyriAge fehlt noch dein Geburtsdatum.")
                     .font(VelaFont.bodyM)

@@ -153,7 +153,7 @@ struct VelaZoneBar: View {
             ForEach(sorted) { zone in
                 HStack(spacing: VelaSpace.s3) {
                     Text("\(zone.zone)")
-                        .font(Font.custom(VelaFontName.semiBold, size: 12, relativeTo: .caption))
+                        .font(VelaFont.scaled(12, weight: 600, relativeTo: .caption))
                         .foregroundStyle(VelaColor.textInverse)
                         .frame(width: 24, height: 24)
                         .background(color(zone.zone), in: RoundedRectangle(cornerRadius: 6, style: .continuous))

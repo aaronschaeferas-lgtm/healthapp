@@ -115,7 +115,7 @@ private struct VelaButtonBody: View {
     private var font: Font {
         switch size {
         case .large: return VelaFont.titleS
-        case .medium: return Font.custom(VelaFontName.medium, size: 15, relativeTo: .subheadline)
+        case .medium: return VelaFont.scaled(15, weight: 500, relativeTo: .subheadline)
         case .small: return VelaFont.label
         case .icon, .hero: return VelaFont.titleS
         }

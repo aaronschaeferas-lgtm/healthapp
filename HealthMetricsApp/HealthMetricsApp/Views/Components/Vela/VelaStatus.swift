@@ -144,7 +144,7 @@ struct VelaBadge: View {
                 .background(VelaColor.stateHighTint, in: RoundedRectangle(cornerRadius: VelaRadius.sm, style: .continuous))
         case .counter(let count):
             Text("\(count)")
-                .font(Font.custom(VelaFontName.semiBold, size: 11, relativeTo: .caption2))
+                .font(VelaFont.scaled(11, weight: 600, relativeTo: .caption2))
                 .monospacedDigit()
                 .foregroundStyle(VelaColor.textInverse)
                 .frame(minWidth: 20, minHeight: 20)
@@ -178,7 +178,7 @@ struct VelaAvatar: View {
                 Circle().fill(VelaColor.bgRaised)
                 Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1)
                 Text(text)
-                    .font(Font.custom(VelaFontName.medium, size: size * 0.32, relativeTo: .footnote))
+                    .font(VelaFont.scaled(size * 0.32, weight: 500, relativeTo: .footnote))
                     .foregroundStyle(VelaColor.textPrimary)
             case .ayri:
                 Circle().fill(VelaColor.stateHighTint)
@@ -515,7 +515,7 @@ struct VelaDeviationBadge: View {
         HStack(spacing: 3) {
             VelaIcon(name: deviation.arrow, size: 14)
             if showsText {
-                Text(deviation.shortText).font(Font.custom(VelaFontName.medium, size: 11, relativeTo: .caption2))
+                Text(deviation.shortText).font(VelaFont.scaled(11, weight: 500, relativeTo: .caption2))
             }
         }
         .foregroundStyle(deviation.color)

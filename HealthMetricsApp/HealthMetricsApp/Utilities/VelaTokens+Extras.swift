@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Ergänzungen zu `VelaTokens.swift` für einzelne Komponenten, deren Werte DESIGN.md direkt als Primitive nennt.
 // Views nutzen auch hier nur diese semantischen Namen.
@@ -24,7 +25,9 @@ extension VelaColor {
 
 extension VelaFont {
     /// label in Regular (Untertitel, Meter-Beschriftung).
-    static let labelRegular = Font.custom(VelaFontName.regular, size: 13, relativeTo: .footnote)
+    static var labelRegular: Font {
+        Font(NGFont.uiFont(size: UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 13), weight: 400, tabular: false))
+    }
 }
 
 /// Deutsche Zahlen nach DESIGN.md §2.2: 8,7 · 12.480 · echtes Minus (−) · Delta immer mit Vorzeichen, ± bei null.
