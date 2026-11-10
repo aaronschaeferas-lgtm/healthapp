@@ -6,9 +6,10 @@ extension DashboardView {
     /// Die neue Tour erscheint nach dem Vela-Update einmal automatisch (auch für bestehende Nutzer).
     static let velaTourShownKey = "hm.vela.tourShown"
 
-    // MARK: - Tab Bar & Live-Leiste
+    // MARK: - Tab-Leiste & Live-Leiste
 
-    var tabBarVisible: Bool { screen == nil && !layoutEditing }
+    /// Tab-Leiste und Schnellzugriff gleiten weg, solange eine Seite, der Bearbeiten-Modus oder der AyriAI-Chat offen ist.
+    var tabBarVisible: Bool { screen == nil && !layoutEditing && !showingAyriChat }
 
     var liveBarVisible: Bool {
         guard let workout = workoutController.workout else { return false }
@@ -17,23 +18,22 @@ extension DashboardView {
 
     var studioPromptVisible: Bool { liveDetection.studioPrompt != nil && launch == .idle }
 
-    /// Platz unter den Tab-Inhalten: Tab Bar und – falls sichtbar – Live-Leiste bzw. Studio-Hinweis.
+    /// Platz über der sicheren Fläche unten, über dem Scroll-Inhalte enden: Tab-Leiste und – falls sichtbar –
+    /// Live-Leiste bzw. Studio-Hinweis.
     var bottomChromeHeight: CGFloat {
-        var height = VelaLayout.tabBarHeight
+        var height = NGLayout.tabBarHeight + NGSpace.xs
         if studioPromptVisible {
-            height += 148
+            height += 168
         } else if liveBarVisible {
-            height += 68
+            height += NGLayout.liveBarHeight + NGSpace.xs
         }
         return height
     }
 
-    var velaTabItems: [VelaTabItem<RootTab>] {
+    var ngTabItems: [NGTabBarItem] {
         RootTab.allCases.map { item in
-            VelaTabItem(
-                id: item,
-                title: item.title,
-                icon: item.icon,
+            NGTabBarItem(
+                tab: item,
                 // Training: erkannte, noch nicht übernommene Einheit (Teil 18).
                 hasDot: item == .training && !detection.openCandidates.isEmpty,
                 dotHint: item == .training ? "Training erkannt" : nil
@@ -41,12 +41,14 @@ extension DashboardView {
         }
     }
 
+    /// Unten: Studio-Hinweis bzw. Live-Leiste, darunter die Tab-Leiste (26 pt über dem Rand). Leisten eines Bereichs
+    /// (laufendes Training) bleiben beim Bereichswechsel stehen.
     var bottomChrome: some View {
-        VStack(spacing: VelaSpace.s2) {
+        VStack(spacing: NGSpace.xs) {
             Spacer(minLength: 0)
             if let prompt = liveDetection.studioPrompt, launch == .idle {
                 // Teil 18: "Im Studio angekommen" – ersetzt die Studio-Insel.
-                VelaStudioPromptBar(
+                NGStudioPromptBar(
                     prompt: prompt,
                     onStart: { liveDetection.startStrength(templateName: prompt.templateName) },
                     onOther: {
@@ -56,26 +58,28 @@ extension DashboardView {
                     onDismiss: { liveDetection.studioPrompt = nil }
                 )
                 .id(prompt.id)
+                .padding(.horizontal, NGLayout.margin)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if tabBarVisible {
-                VelaLiveBarHost(controller: workoutController, hiddenWorkoutID: $hiddenLiveWorkoutID)
+                NGLiveBarHost(controller: workoutController, hiddenWorkoutID: $hiddenLiveWorkoutID)
+                    .padding(.horizontal, NGLayout.margin)
             }
-            if tabBarVisible {
-                VelaTabBar(
-                    items: velaTabItems,
-                    selection: Binding(get: { tab }, set: { selectTab($0) }),
-                    onReselect: { selectTab($0) }
-                )
+            NGTabBar(items: ngTabItems, selection: tab, onSelect: selectTab)
                 .overlay(tabTourAnchors)
-                .transition(.move(edge: .bottom))
-            }
+                .padding(.horizontal, NGLayout.margin)
+                .offset(y: tabBarVisible ? 0 : 130)
+                .opacity(tabBarVisible ? 1 : 0)
+                .allowsHitTesting(tabBarVisible)
+                .accessibilityHidden(!tabBarVisible)
         }
-        .animation(VelaMotion.standard, value: tabBarVisible)
-        .animation(VelaMotion.standard, value: liveBarVisible)
-        .animation(VelaMotion.standard, value: studioPromptVisible)
+        .padding(.bottom, NGLayout.tabBarBottom)
+        .ignoresSafeArea(edges: .bottom)
+        .animation(NGMotion.luxe(0.62), value: tabBarVisible)
+        .animation(NGMotion.luxe(0.52), value: liveBarVisible)
+        .animation(NGMotion.luxe(0.52), value: studioPromptVisible)
     }
 
-    /// Unsichtbare Anker je Tab für die App-Tour (gleiche Aufteilung wie die Tab Bar).
+    /// Unsichtbare Anker je Tab für die App-Tour (gleiche Aufteilung wie die Tab-Leiste).
     private var tabTourAnchors: some View {
         HStack(spacing: 0) {
             ForEach(RootTab.allCases) { item in
@@ -84,7 +88,7 @@ extension DashboardView {
                     .tourTarget(item.tourTarget)
             }
         }
-        .padding(.horizontal, VelaSpace.s2)
+        .padding(.horizontal, NGSpace.xxs)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
