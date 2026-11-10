@@ -83,7 +83,7 @@ Eigene Strich-Icons (`Icon`): 24er-Raster, Strich 1,8–1,9, runde Enden. Play, 
 
 ## Komponenten benutzen
 
-Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brauchen React 18 auf der Seite; Styles in `components/bundle.css`. Eine Ansicht setzt sich so zusammen: `Plasma` hinten, darüber eine scrollende Inhaltsebene mit `InsightRow`, `RecoveryDial`, `MetricCard`s (Belastung, Schlaf, Kalorien, Schritte), `VitalsCard` und `SessionCard`, darüber `GlassGroup` oben rechts, `LiveActivity` und `TabBar` unten, dann `Sheet`, ganz vorn `ZoomTransition` mit `DetailHeader`. Wie sich das alles bewegt, steht im Abschnitt **Bewegung**.
+Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brauchen React 18 auf der Seite; Styles in `components/bundle.css`. Eine Ansicht setzt sich so zusammen: `Plasma` hinten, darüber die `TabStage` mit einer Ebene je Tab; auf „Heute“ eine scrollende Inhaltsebene mit `RecoveryDial`, `MetricCard`s (Belastung, Schlaf, Kalorien, Schritte), `VitalsCard` und `SessionCard`, darüber `GlassGroup` oben rechts (AyriAI als `AyriButton`, Profil), `LiveActivity` und `TabBar` unten, dann `Sheet` (auch der Chat `AyriChat`), ganz vorn `ZoomTransition` mit `DetailHeader`. Wie sich das alles bewegt, steht im Abschnitt **Bewegung**.
 
 **Seiten:** Die Startseite „Heute“ liegt fertig zusammengesetzt unter `components/Startseite/` – Vorschau zum Ausprobieren, `preview.html` als Vorlage für die Umsetzung, `README.md` mit Aufbau, Daten und Zuständen.
 
@@ -95,7 +95,13 @@ Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brau
 
 **Tag:** Der Tab „Tag“ liegt fertig als `DayArea` unter `components/Tag/`. Er führt durch die Tageszeit, die gerade dran ist: oben der Tagesring mit der einen Zeit, die jetzt zählt (Losgehen, nächster Beginn, ins Bett) und den Terminen als Punkten, darunter die Schritte der Phase – morgens Erledigen, Einpacken, Losgehen; tagsüber die Termine; abends Tag abschließen, richten, vor dem Schlafen, Wecker. Offen ist immer nur der Schritt, der dran ist. Im Kalender werden Termine im Planer gezogen und verschoben. Jeder Screen hat eine eigene Vorschau in der Gruppe „Tag“; Funktionen, Rechnung und Regeln stehen in **Tag.md**.
 
-**Ein Ring oben in jedem Tab:** Wie das Zifferblatt auf „Heute“ (270°, 60 Striche, Bezel, Marke mit Schein) steht oben in Training, Ernährung und Tag ein Ring aus `TabDial`: Training die Woche Mo–So mit den geplanten Einheiten als Punkten (`WeekDial`), Ernährung die Kalorien mit den Mahlzeiten als Punkten, Tag der Tag vom Aufstehen bis ins Bett mit den Terminen als Punkten (`DayDial`). Darunter Kapseln auf `scrim-pill` statt einer Karte. AyriAI steht als Zeile nur noch auf „Heute“.
+**Ein Ring oben in jedem Tab:** Wie das Zifferblatt auf „Heute“ (270°, 60 Striche, Bezel, Marke mit Schein) steht oben in Training, Ernährung und Tag ein Ring aus `TabDial`: Training die Woche Mo–So mit den geplanten Einheiten als Punkten (`WeekDial`), Ernährung die Kalorien mit den Mahlzeiten als Punkten, Tag der Tag vom Aufstehen bis ins Bett mit den Terminen als Punkten (`DayDial`). Darunter Kapseln auf `scrim-pill` statt einer Karte.
+
+**Kopf jedes Tabs** (`ng-trtab-head`): oben links auf Höhe des Schnellzugriffs die kleine Zeile (Datum, Woche), direkt darunter der große Titel, beide bündig am Seitenrand (16 px). Rechts neben dem Titel ist Platz für genau eine Sache (`ng-trhead-aside`): in Ernährung die Tagesauswahl (so viele Tage, wie passen, seitlich scrollbar, der gewählte Tag mittig), in Training die Mitteilung „Training erkannt“.
+
+**AyriAI** hat keine Zeile mehr in den Tabs. Neues (die Einschätzung des Tages) steht als erste Nachricht im Chat (`AyriChat`, Blatt mit Verlauf, Vorschlägen und Eingabe); am Orb oben rechts zeigt ein goldener Punkt, dass etwas Neues da ist (`AyriButton`). Öffnen nimmt den Punkt weg.
+
+**Bereichswechsel:** Die Tabs liegen in einer `TabStage`. Wer unten wechselt, sieht den alten Bereich leicht gegen die Richtung gleiten und ausblenden, der neue kommt aus der Richtung des Tabs, seine Blöcke steigen nacheinander auf und sein Ring leuchtet neu auf; das Plasma gleitet in den Ton des Bereichs. Details in **Bewegung.md**.
 
 **So entsteht jede Unterseite:**
 

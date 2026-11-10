@@ -19,7 +19,7 @@ Durchspielbar ist der Bereich auf der Seite **Ernährung** und im Prototyp über
 | Tag | Kalorien frei bzw. über dem Ziel; an vergangenen Tagen „gegessen“ mit Urteil | `NutritionTab`, Karte oben |
 | | Kalorien als Ring wie auf „Heute“: Striche in `leaf` bis zum Gegessenen (über dem Ziel `copper`), Mahlzeiten als Punkte an ihrer Summe, groß „noch frei“; darunter Kapseln „Ziel 2.550“ (öffnet Ziele) und „gegessen“ | `TabDial` |
 | | Eiweiß, Kohlenhydrate, Fett gegen das Ziel; über 110 % kupfern | `MacroTrio` → Seite Nährwerte |
-| | Woche Mo–So oben, Punkt je Tag (im Ziel, darunter, darüber), Tag wechseln, Nachtragen für vergangene Tage | `DayStrip` |
+| | Tagesauswahl im Kopf rechts neben „Ernährung“: so viele Tage, wie Platz haben, seitlich scrollbar, der gewählte Tag rückt in die Mitte; Punkt je Tag (im Ziel, darunter, darüber), Nachtragen für vergangene Tage | `DayStrip compact` |
 | | Makros und „Essen erfassen“ in der Karte unter dem Ring; keine AyriAI-Zeile im Tab | `MacroTrio` |
 | Mahlzeiten | Frühstück, Mittag, Snack, Abend mit Uhrzeit, Inhalt, Kalorien, Plus | `MealRow` |
 | | Seite je Mahlzeit: Kalorien, Anteil am Tag, Makros, Einträge ändern oder entfernen | `MealPage` |

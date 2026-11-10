@@ -501,6 +501,21 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: var
 .ng-nuring { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
 .ng-nuring-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -4px; }
 
+
+/* Kalorien als Ring wie auf „Heute“ */
+.ng-nuring { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
+.ng-nuring-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -4px; }
+
+
+/* Kalorien als Ring wie auf „Heute“ */
+.ng-nuring { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
+.ng-nuring-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -4px; }
+
+
+/* Kalorien als Ring wie auf „Heute“ */
+.ng-nuring { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
+.ng-nuring-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -4px; }
+
 /* ========== Ernährung ========== */
 .ng-copper { color: var(--copper-light); }
 .ng-nuarea .ng-empty-icon, .ng-nuwin .ng-empty-icon, .ng-nupage .ng-empty-icon { color: var(--leaf-light); }
@@ -1108,9 +1123,15 @@ div.ng-mtrio { cursor: default; }
 .ng-trarea { position: absolute; inset: 0; }
 .ng-trscroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
 .ng-trscroll::-webkit-scrollbar { display: none; }
-.ng-trcol { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 100px 16px 150px; }
+.ng-trcol { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 58px 16px 150px; }
 .ng-trtab { display: contents; }
-.ng-trtab-head { display: flex; flex-direction: column; gap: 4px; padding: 0 4px 4px; }
+.ng-trtab-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "kick kick" "title aside"; align-items: center; column-gap: 12px; row-gap: 16px; padding: 0 0 2px; }
+.ng-trtab-head > :first-child { grid-area: kick; justify-self: start; max-width: calc(100% - 112px); min-height: 22px; padding-top: 7px; display: flex; align-items: center; }
+.ng-trtab-head > h1 { grid-area: title; margin: 0; white-space: nowrap; }
+.ng-trhead-aside { grid-area: aside; justify-self: end; min-width: 0; display: flex; justify-content: flex-end; }
+.ng-trhead-aside.is-fill { justify-self: stretch; }
+.ng-trhead-aside .ng-trnote { height: 42px; animation-delay: 700ms; }
+.ng-trhead-aside .ng-trnote-icon { width: 30px; height: 30px; }
 .ng-tredge { position: absolute; left: 0; right: 0; top: 0; height: 100px; pointer-events: none; -webkit-backdrop-filter: blur(var(--blur-edge)); backdrop-filter: blur(var(--blur-edge)); -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); transition: opacity 260ms ease; }
 .ng-trinl { position: absolute; top: 58px; left: 50%; translate: -50% 0; pointer-events: none; transition: opacity 260ms ease; }
 /* Detailseiten über dem Tab zoomen aus ihrer Zeile (ZoomTransition); jede liegt in einer eigenen Ebene */
@@ -1750,8 +1771,7 @@ button.ng-moment { cursor: pointer; }
 .ng-tfold .ng-trstage-acts .ng-info-btn { margin: -6px 0; }
 .ng-tfold .ng-trstage-foot > .meta { white-space: nowrap; }
 
-.ng-trtab-head.has-note { padding-top: 12px; }
-.ng-trnote { position: absolute; top: 54px; left: 16px; z-index: 3; box-sizing: border-box; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 148px); height: 46px; padding: 0 16px 0 6px; border: 0; border-radius: 23px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; animation: ngNoteIn 640ms var(--ease-spring) 380ms both; }
+.ng-trnote { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 10px; max-width: 100%; height: 46px; padding: 0 16px 0 6px; border: 0; border-radius: 23px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; animation: ngNoteIn 640ms var(--ease-spring) 380ms both; }
 .ng-trnote-icon { position: relative; display: flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border-radius: 17px; background: color-mix(in srgb, var(--copper) 26%, transparent); color: var(--copper-light); }
 .ng-trnote-icon .ng-typeicon, .ng-trnote-icon > * { background: none; }
 .ng-trnote-dot { position: absolute; top: 0; right: 0; width: 9px; height: 9px; border-radius: 5px; background: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ground) 70%, transparent), 0 0 10px color-mix(in srgb, var(--gold) 70%, transparent); }
@@ -1798,3 +1818,68 @@ button.ng-moment { cursor: pointer; }
 .ng-tfold-card .ng-tfold { margin: 0; border-top: 0; border-radius: inherit; }
 @media (prefers-reduced-motion: reduce) { .ng-dialpt { transition: none; } }
 .ng-tfold-card { overflow: hidden; overflow: clip; }
+
+/* ---------- Kopf: Tagesauswahl neben dem Titel ---------- */
+.ng-daystrip.is-compact { display: flex; gap: 2px; margin: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); padding: 0 10px; }
+.ng-daystrip.is-compact::-webkit-scrollbar { display: none; }
+.ng-daystrip.is-compact .ng-nuday { flex: none; width: 42px; padding: 6px 0 7px; scroll-snap-align: center; }
+.ng-daystrip.is-compact .ng-nuday-num { font-size: 16px; }
+
+/* ---------- Tab-Bühne: Bereichswechsel ---------- */
+.ng-tabstage { position: absolute; inset: 0; }
+.ng-tabpane { position: absolute; inset: 0; pointer-events: none; }
+.ng-tabpane > * { pointer-events: auto; }
+.ng-tabpane.is-out > :is(.ng-trarea, .ng-tabcontent) { pointer-events: none; animation: ngPaneOut 300ms cubic-bezier(.4, 0, 1, 1) forwards; }
+.ng-tabpane.is-entering > :is(.ng-trarea, .ng-tabcontent) { animation: ngPaneIn 560ms var(--ease-luxe) backwards; }
+.ng-tabpane.is-entering .ng-trtab > *, .ng-tabpane.is-entering .ng-tabcascade > * { animation: ngPaneRise 640ms var(--ease-luxe) backwards; }
+.ng-tabpane.is-entering .ng-trtab > :nth-child(1), .ng-tabpane.is-entering .ng-tabcascade > :nth-child(1) { animation-delay: 60ms; }
+.ng-tabpane.is-entering .ng-trtab > :nth-child(2), .ng-tabpane.is-entering .ng-tabcascade > :nth-child(2) { animation-delay: 115ms; }
+.ng-tabpane.is-entering .ng-trtab > :nth-child(3), .ng-tabpane.is-entering .ng-tabcascade > :nth-child(3) { animation-delay: 170ms; }
+.ng-tabpane.is-entering .ng-trtab > :nth-child(4), .ng-tabpane.is-entering .ng-tabcascade > :nth-child(4) { animation-delay: 225ms; }
+.ng-tabpane.is-entering .ng-trtab > :nth-child(5), .ng-tabpane.is-entering .ng-tabcascade > :nth-child(5) { animation-delay: 280ms; }
+.ng-tabpane.is-entering .ng-trtab > :nth-child(n+6), .ng-tabpane.is-entering .ng-tabcascade > :nth-child(n+6) { animation-delay: 330ms; }
+@keyframes ngPaneIn { from { opacity: 0; translate: calc(var(--dir, 1) * 34px) 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes ngPaneOut { from { opacity: 1; translate: 0 0; scale: 1; } to { opacity: 0; translate: calc(var(--dir, 1) * -22px) 0; scale: .985; } }
+@keyframes ngPaneRise { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+
+/* ---------- AyriAI: Knopf mit Hinweis, Chat ---------- */
+.ng-ayribtn { position: relative; display: inline-flex; }
+.ng-ayribtn-dot { position: absolute; top: -2px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--gold-light); box-shadow: 0 0 0 2px var(--ground), 0 0 10px color-mix(in srgb, var(--gold) 80%, transparent); animation: ngDotIn 520ms var(--ease-spring) 900ms backwards; }
+@keyframes ngDotIn { from { scale: 0; } 60% { scale: 1.25; } to { scale: 1; } }
+.ng-ayrisheet .ng-sheet-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1; }
+.ng-chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 2px 0 6px; scrollbar-width: none; }
+.ng-chat::-webkit-scrollbar { display: none; }
+.ng-chat-row { display: flex; align-items: flex-end; gap: 8px; }
+.ng-chat-row.is-me { justify-content: flex-end; }
+.ng-chat-orb { flex: none; margin-bottom: 4px; }
+.ng-chat-orb.is-busy { animation: ngOrbBusy 1.2s ease-in-out infinite; }
+@keyframes ngOrbBusy { 50% { scale: .86; } }
+.ng-chat-bubble { margin: 0; max-width: 86%; padding: 12px 14px; border-radius: 20px; animation: ngBubbleIn 420ms var(--ease-luxe) backwards; }
+.ng-chat-bubble.is-ai { background: var(--fill-soft); border-bottom-left-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ng-chat-bubble.is-ai p { margin: 0; }
+.ng-chat-bubble.is-me { background: color-mix(in srgb, var(--gold) 22%, var(--surface, #1a1714)); color: var(--ink); border-bottom-right-radius: 8px; }
+.ng-chat-row.is-new .ng-chat-bubble { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
+.ng-chat-kicker { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+.ng-chat-new { padding: 2px 7px; border-radius: 9px; background: var(--gold); color: var(--on-gold); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.ng-chat-title { font-size: 17px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+.ng-chat-bubble.is-typing { flex-direction: row; gap: 5px; padding: 14px 16px; }
+.ng-chat-bubble.is-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); animation: ngTyping 1s ease-in-out infinite; }
+.ng-chat-bubble.is-typing i:nth-child(2) { animation-delay: 150ms; }
+.ng-chat-bubble.is-typing i:nth-child(3) { animation-delay: 300ms; }
+@keyframes ngTyping { 0%, 100% { opacity: .35; translate: 0 0; } 50% { opacity: 1; translate: 0 -3px; } }
+@keyframes ngBubbleIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+.ng-chat-sugg { display: flex; flex-wrap: wrap; gap: 8px; }
+.ng-chat-sugg .ng-tchip { cursor: pointer; border: 0; font: inherit; }
+.ng-chat-input { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
+.ng-chat-input .ng-input { flex: 1; min-width: 0; height: 46px; border-radius: 23px; padding: 0 16px; }
+.ng-chat-send { flex: none; width: 46px; height: 46px; border: 0; border-radius: 23px; display: grid; place-items: center; background: var(--gold); color: var(--on-gold); cursor: pointer; transition: opacity 200ms ease, scale 380ms var(--ease-luxe); }
+.ng-chat-send svg { rotate: -90deg; }
+.ng-chat-send:disabled { opacity: .35; cursor: default; }
+.ng-chat-send:not(:disabled):active { scale: .92; transition-duration: var(--dur-press); }
+.ng-chat-send:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-tabpane.is-out > :is(.ng-trarea, .ng-tabcontent) { animation: none; visibility: hidden; }
+  .ng-tabpane.is-entering > :is(.ng-trarea, .ng-tabcontent), .ng-tabpane.is-entering .ng-trtab > *, .ng-tabpane.is-entering .ng-tabcascade > * { animation: none; }
+  .ng-ayribtn-dot, .ng-chat-bubble, .ng-chat-orb.is-busy, .ng-chat-bubble.is-typing i { animation: none; }
+}

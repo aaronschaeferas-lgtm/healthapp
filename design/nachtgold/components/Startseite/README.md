@@ -9,17 +9,19 @@ Die Vorschau ist voll bedienbar. Ihr Code in `preview.html` ist die Vorlage: jed
 1. `Plasma` randlos auf `ground`.
 2. Zoom-Ebene (`behindRef` für `ZoomTransition`), darin der Scrollbereich.
 3. Scroll-Kante oben (`blur-edge`, blendet ab 46 px Scrollweg ein) mit eingeklapptem Titel „Heute“ in `headline`, weiche Unschärfe unten hinter der Tab-Leiste.
-4. Glas: `GlassGroup` oben rechts (AyriAI-Orb, Profil), `LiveActivity` 98 px über dem Rand, `TabBar` 26 px über dem Rand.
+4. Glas: `GlassGroup` oben rechts (AyriAI als `AyriButton` mit goldenem Punkt bei Neuem, Profil), `LiveActivity` 98 px über dem Rand, `TabBar` 26 px über dem Rand.
 5. `ZoomTransition` mit der Bereichs- oder Detailseite.
+6. `AyriChat` als Blatt: die Einschätzung des Tages als erste Nachricht („Neu“), Vorschläge, Eingabe.
+
+Die Ebenen 2–3 und die Bereiche der anderen Tabs liegen in einer `TabStage` (eine Ebene je Tab, Übergang siehe **Bewegung.md**, „Bereich wechseln“).
 
 Auf dem Tab „Training“ tritt `TrainingArea` an die Stelle der Inhaltsebene (siehe Seite **Training**), auf dem Tab „Ernährung“ `NutritionArea` (siehe Seite **Ernährung**), auf dem Tab „Tag“ `DayArea` (siehe Seite **Tag**).
 
 ## Inhalt in Reihenfolge
 
-Seitenrand 16 px, Abstand 14 px, oben 100 px Luft unter der Statusleiste.
+Seitenrand 16 px, Abstand 14 px, oben 58 px: die kleine Zeile steht auf Höhe des Schnellzugriffs.
 
-1. Kopf: Datum („Freitag, 6. November“, `meta` in `ink-soft`), darunter `title-large` „Heute“.
-2. `InsightRow` – AyriAI in einer Zeile, klappt auf.
+1. Kopf (`ng-trtab-head`): Datum („Freitag, 6. November“, `meta` in `ink-soft`) oben links neben dem Schnellzugriff, darunter `title-large` „Heute“. Keine AyriAI-Zeile: die Einschätzung steht im Chat.
 3. `RecoveryDial` (Erholung 78, öffnet die Seite **Erholung**), darunter `StatusPill` „Bereit für Intensität“.
 4. Zwei `MetricCard`s nebeneinander, 178 px hoch: Belastung mit `LoadBars` (Ziel 12–15, öffnet die Seite **Belastung**) und Schlaf mit `StageBar` (öffnet die Seite **Schlaf**).
 5. Darunter zwei weitere für den Tag bis jetzt, beide in `copper` wie alles, was Bewegung ist: **Kalorien** – verbrannt heute (Grundumsatz plus aktiv), „davon 527 aktiv“, `HourBars` mit den aktiven Kalorien je Stunde – und **Schritte** – „Ziel 10.000“, `GoalCurve` mit der Tagessumme gegen die Ziellinie.

@@ -9,9 +9,7 @@
   .topscrim { position: absolute; left: 0; right: 0; top: 0; height: 220px; background: linear-gradient(rgba(12, 10, 8, .55), rgba(12, 10, 8, 0)); pointer-events: none; }
   .scroller { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
   .scroller::-webkit-scrollbar { display: none; }
-  .col { padding: 100px var(--space-l) 128px; display: flex; flex-direction: column; gap: 14px; }
-  .hello { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
-  .hello h1 { margin: 0; }
+  .col { padding: 58px var(--space-l) 128px; display: flex; flex-direction: column; gap: 14px; }
   .date { color: var(--ink-soft); letter-spacing: .02em; }
   .dialwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 6px; }
   .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -501,10 +499,21 @@
     });
   }
 
+  /* AyriAI: die Einschätzung des Tages liegt im Chat, oben rechts zeigt ein Punkt, dass sie neu ist */
+  var AYRI = {
+    messages: [{ from: 'ai', isNew: true, kicker: 'Einschätzung · heute 7:12', title: 'HRV hoch – Intervalle passen.', text: 'Deine HRV liegt 9 ms über dem Schnitt, der Ruhepuls ist stabil. Heute verträgst du hohe Intensität: Halte die 800er bei 4:05–4:15 und gönn dir 2 Minuten Trabpause.' }],
+    suggestions: ['Warum ist meine HRV hoch?', 'Was esse ich vor den Intervallen?', 'Plan für heute anpassen'],
+    reply: function (q) {
+      if (/hrv/i.test(q)) return 'Du hast 7:42 h geschlafen, davon viel Tiefschlaf, und gestern nur locker trainiert. Das hebt die HRV. Ein Wert, kein Trend – morgen schauen wir wieder.';
+      if (/ess|nahrung|vor den/i.test(q)) return 'Zwei Stunden vorher etwas mit Kohlenhydraten und wenig Fett, etwa eine Banane und ein Brot mit Honig. Danach Eiweiß: Dir fehlen heute noch 64 g.';
+      if (/plan|anpass/i.test(q)) return 'Dein Plan passt zu deiner Erholung. Wenn du tauschen willst, ginge die lange Runde auf heute und die Intervalle auf Sonntag.';
+      return 'Im Prototyp antworte ich mit einem Beispiel. In der App kommt hier meine Antwort auf deine Frage.';
+    }
+  };
   function Startseite() {
     var r = useState(false), ready = r[0];
     var se = useState(false), settled = se[0];
-    var ins = useState(false), insight = ins[0];
+    var ins = useState(false), ayriOpen = ins[0], unr = useState(true), unread = unr[0];
     var tb = useState(0);
     var sc = useState(false), scrolled = sc[0];
     var rn = useState(null), run = rn[0];
@@ -531,7 +540,7 @@
     var onNutri = tb[0] === 2, onDay = tb[0] === 3, onTab = onTraining || onNutri || onDay, nuCover = (onNutri && (!!nus.windowOpen || !!nus.pageOpen)) || (onDay && (!!tgs.windowOpen || !!tgs.pageOpen));
     var color = onTraining && !zoomed ? N.tones.copper : onNutri && !zoomed ? N.tones.leaf : onDay && !zoomed ? N.tones[tgs.tone || 'gold'] : zoomed && recovery ? N.tones.jade : zoomed && sleep ? N.tones.moon : zoomed && load ? N.tones.copper : (zoomed && item ? (isOut(item) ? N.tones.alert : N.tones[item.tone]) : (live ? N.tones.copper : N.tones.gold));
     var speed = zoomed ? 0.55 : (live || (onTraining && trLive) ? 2.3 : 1);
-    var hideNav = zoomed || !!trs.windowOpen || (onTraining && !!trs.pageOpen) || nuCover;
+    var hideNav = zoomed || ayriOpen || !!trs.windowOpen || (onTraining && !!trs.pageOpen) || nuCover;
 
     function en(i, extra) {
       return {
@@ -562,26 +571,22 @@
     return h('div', { className: 'screen' },
       h(ScrollPlasma, { api: plasmaApi, slideApi: slideApi, warmable: !live && !zoomed && !onTab, color: color, speed: speed, intensity: zoomed ? 1.12 : (onTraining ? (trLive ? 0.9 : 0.62) : (onNutri ? 0.6 : (onDay ? 0.62 : 1))), pulse: (live || trLive) && !zoomed, dim: 1 }),
 
-      h('div', { ref: behindRef, className: 'zoomwrap' },
-        h('div', { className: 'stage', style: { visibility: onTab ? 'hidden' : 'visible' } },
+      h(N.TabStage, { value: tb[0], panes: [
+        function (c) { return h('div', { ref: behindRef, className: 'zoomwrap ng-tabcontent', style: { visibility: c.visible ? 'visible' : 'hidden' } },
+        h('div', { className: 'stage' },
           h('div', { className: 'topscrim', 'aria-hidden': 'true' }),
           h('div', { ref: scrollRef, className: 'scroller', onScroll: onScroll },
-            h('div', { className: 'col', style: { paddingBottom: run ? 200 : 128 } },
-              h('header', assignEn(en(0, 'hello')),
+            h('div', { className: 'col ng-tabcascade', style: { paddingBottom: run ? 200 : 128 } },
+              h('header', assignEn(en(0, 'ng-trtab-head')),
                 h('span', { className: 'meta date' }, 'Freitag, 6. November'),
                 h('h1', { className: 'title-large' }, 'Heute')),
-              h(N.InsightRow, assignEn(en(1), {
-                open: insight, onToggle: function (v) { ins[1](v); },
-                text: 'HRV hoch – Intervalle passen.',
-                detail: 'Deine HRV liegt 9 ms über dem Schnitt, der Ruhepuls ist stabil. Heute verträgst du hohe Intensität: Halte die 800er bei 4:05–4:15 und gönn dir 2 Minuten Trabpause.'
-              })),
               h('section', assignEn(en(2, 'dialwrap'), { 'aria-label': 'Erholung' }),
-                h(N.RecoveryDial, { zoom: 'dial', value: RECOVERY.score, label: 'Erholung', delta: RECOVERY.delta, onPress: function (e) { srcRef.current = e.currentTarget; ins[1](false); sh[1]('erholung'); dt[1]('erholung'); } }),
+                h(N.RecoveryDial, { zoom: 'dial', value: RECOVERY.score, label: 'Erholung', delta: RECOVERY.delta, onPress: function (e) { srcRef.current = e.currentTarget; sh[1]('erholung'); dt[1]('erholung'); } }),
                 h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität')),
               h('div', { className: 'grid2' },
-                h(N.MetricCard, assignEn(en(3), { zoom: true, tone: 'copper', label: 'Belastung', value: '8,7', caption: 'Ziel 12–15', height: 178, ariaLabel: 'Belastung 8,7, Ziel 12 bis 15, Details öffnen', onPress: function (e) { srcRef.current = e.currentTarget; ins[1](false); sh[1]('belastung'); dt[1]('belastung'); } }),
+                h(N.MetricCard, assignEn(en(3), { zoom: true, tone: 'copper', label: 'Belastung', value: '8,7', caption: 'Ziel 12–15', height: 178, ariaLabel: 'Belastung 8,7, Ziel 12 bis 15, Details öffnen', onPress: function (e) { srcRef.current = e.currentTarget; sh[1]('belastung'); dt[1]('belastung'); } }),
                   h(N.LoadBars, { values: LOAD.history.slice(-7), target: [12, 15], max: 16, tone: 'copper', delay: 520 })),
-                h(N.MetricCard, assignEn(en(4), { zoom: true, tone: 'moon', label: 'Schlaf', value: '7:42', unit: 'h', caption: 'Score ' + SLEEP.score, height: 178, ariaLabel: 'Schlaf 7 Stunden 42, Score 86, Details öffnen', onPress: function (e) { srcRef.current = e.currentTarget; ins[1](false); sh[1]('schlaf'); dt[1]('schlaf'); } }),
+                h(N.MetricCard, assignEn(en(4), { zoom: true, tone: 'moon', label: 'Schlaf', value: '7:42', unit: 'h', caption: 'Score ' + SLEEP.score, height: 178, ariaLabel: 'Schlaf 7 Stunden 42, Score 86, Details öffnen', onPress: function (e) { srcRef.current = e.currentTarget; sh[1]('schlaf'); dt[1]('schlaf'); } }),
                   h(N.StageBar, { zoom: 'stages', delay: 640, stages: SLEEP.stages }))),
               h('div', { className: 'grid2' },
                 h(N.MetricCard, assignEn(en(5), { tone: 'copper', label: 'Kalorien', value: de(ACTIVITY.rest + sum(ACTIVITY.active)), caption: 'davon ' + sum(ACTIVITY.active) + ' aktiv', height: 178, ariaLabel: 'Heute ' + de(ACTIVITY.rest + sum(ACTIVITY.active)) + ' Kilokalorien verbrannt, davon ' + sum(ACTIVITY.active) + ' aktiv' }),
@@ -598,20 +603,20 @@
                 onStart: function () { pz[1](false); rn[1]({ phase: 0, rep: 0, elapsed: 0, progress: 0 }); keepSliderClear(); },
                 onTick: function (info) { rn[1](info); },
                 onStop: function () { rn[1](null); pz[1](false); }
-              })))))),
-
-      h(N.TrainingArea, { data: TRAIN, visible: onTraining, onState: trS[1], onScroll: function (y) { if (plasmaApi.current) plasmaApi.current(y); } }),
-      h(N.NutritionArea, { data: NUTRI, visible: onNutri, onState: nuS[1], onScroll: function (y) { if (plasmaApi.current) plasmaApi.current(y); } }),
-      h(N.DayArea, { data: TAG, visible: onDay, simulate: true, onState: tgS[1], onTraining: function () { tb[1](1); }, onScroll: function (y) { if (plasmaApi.current) plasmaApi.current(y); } }),
+              })))))); },
+        function (c) { return h(N.TrainingArea, { data: TRAIN, visible: c.visible, enter: c.enter, onState: trS[1], onScroll: function (y) { if (plasmaApi.current) plasmaApi.current(y); } }); },
+        function (c) { return h(N.NutritionArea, { data: NUTRI, visible: c.visible, enter: c.enter, onState: nuS[1], onScroll: function (y) { if (plasmaApi.current) plasmaApi.current(y); } }); },
+        function (c) { return h(N.DayArea, { data: TAG, visible: c.visible, enter: c.enter, simulate: true, onState: tgS[1], onTraining: function () { tb[1](1); }, onScroll: function (y) { if (plasmaApi.current) plasmaApi.current(y); } }); }
+      ] }),
       h('div', { className: 'edge', 'aria-hidden': 'true', style: { opacity: scrolled && !onTab ? 1 : 0 } }),
       h('div', { className: 'bottomedge', 'aria-hidden': 'true' }),
       h('span', { className: 'headline inltitle', 'aria-hidden': 'true', style: { opacity: scrolled && !onTab ? 1 : 0, transform: scrolled ? 'translateY(0)' : 'translateY(6px)' } }, 'Heute'),
 
       h(N.GlassGroup, {
         className: 'topglass', label: 'Schnellzugriff',
-        style: { opacity: ready && !zoomed && !(onTraining && (trs.windowOpen || trs.pageOpen)) && !nuCover ? 1 : 0, pointerEvents: zoomed || (onTraining && (trs.windowOpen || trs.pageOpen)) || nuCover ? 'none' : 'auto' },
+        style: { opacity: ready && !zoomed && !ayriOpen && !(onTraining && (trs.windowOpen || trs.pageOpen)) && !nuCover ? 1 : 0, pointerEvents: zoomed || ayriOpen || (onTraining && (trs.windowOpen || trs.pageOpen)) || nuCover ? 'none' : 'auto' },
         items: [
-          { label: 'AyriAI öffnen', content: h(N.AiOrb, { size: 28 }), onPress: function () { ins[1](!insight); } },
+          { label: unread ? 'AyriAI öffnen, eine neue Einschätzung' : 'AyriAI öffnen', content: h(N.AyriButton, { size: 28, unread: unread }), onPress: function () { ins[1](true); unr[1](false); } },
           { label: 'Profil öffnen', content: h('span', { className: 'avatar' }, 'AS') }
         ]
       }),
@@ -629,7 +634,8 @@
       }, recovery ? h(N.RecoveryPage, { data: RECOVERY }) : sleep ? h(N.SleepPage, { data: SLEEP }) : load ? h(N.LoadPage, { data: LOAD }) : item ? [
         h(N.DetailHeader, { key: 'kopf', item: item, kicker: item.kicker, note: item.note }),
         h('div', { key: 'rest', className: 'placeholder ng-zoom-in' }, h('span', { className: 'meta ng-muted' }, 'Platzhalter · Inhalt der Detailseite folgt'))
-      ] : null));
+      ] : null),
+      h(N.AyriChat, { open: ayriOpen, onClose: function () { ins[1](false); }, messages: AYRI.messages, suggestions: AYRI.suggestions, reply: AYRI.reply }));
   }
   function assignEn(e, props) {
     var out = props || {};

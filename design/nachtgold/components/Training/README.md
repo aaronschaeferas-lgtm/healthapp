@@ -8,7 +8,7 @@ Der Tab „Training“, durchspielbar. Der ganze Ablauf liegt in `TrainingArea`:
 - Im Live: wischen zwischen drei Seiten, Pause, Sperre (1 s halten), Minimieren. Danach läuft die Live-Leiste über jedem Tab, Tippen führt zurück. Beenden durch Halten.
 - Nach den Intervallen: **Ziel-Einheit geschafft** → Abschluss → „Training sichern“. Danach ist die Heute-Karte „erledigt“, die Woche zählt mit, das Workout steht in „Zuletzt“.
 - **Anderes Training** (in Heute, aufgeklappt) → Auswahl: Kraft-Vorlage (Sätze, Pause, Bestwert, + Übung), Cardio-Typ mit Einrichtung, Wiederholen, Nachtragen.
-- **Mitteilung oben links** („Training erkannt“) → Training übernehmen → Abschluss.
+- **Mitteilung im Kopf rechts neben dem Titel** („Training erkannt“) → Training übernehmen → Abschluss.
 - **Zielkarte** → Zoom zum Zielplan. **+ Neues Ziel** → Formular, Datumsblatt, Einschätzung, Plan wird erstellt, Plan übernehmen mit Konfetti und Wochenplan.
 - **Alle** → Verlauf mit Filter → Workout-Detail → Übung. **Entwicklung**, **Vorlagen** bearbeiten.
 

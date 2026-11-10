@@ -84,3 +84,33 @@ Online, nur für den Kontoinhaber: Design System https://claude.ai/artifact/Rg5W
 5. **[ENTSCHEIDUNG]-Liste** mit Vorschlägen, die der Nutzer freigeben muss (mindestens zu den Punkten aus Abschnitt 3).
 
 Danach committen, pushen und dem Nutzer kurz auf Deutsch zusammenfassen, was er entscheiden muss. **Dann stoppen.**
+
+---
+
+## 5. Nachträge am Design (10. November 2026)
+
+Nach der Übergabe im Design-System geändert, in `design/nachtgold/` schon enthalten. Alles gehört zur **Shell (Phase 2)**:
+
+1. **Kopf jedes Tabs weiter oben links** (`ng-trtab-head` in `bundle.css`):
+   - Die kleine Zeile (Datum bzw. Woche) steht oben links auf Höhe des Schnellzugriffs, oben 58 pt Luft.
+   - Direkt darunter steht der große Titel, 16 pt Abstand. Beide sind bündig am Seitenrand (16 pt, kein Extra-Einzug).
+   - Rechts neben dem Titel ist ein Platz für genau eine Sache (`ng-trhead-aside`).
+2. **Ernährung:** Die Tagesauswahl sitzt im Kopf rechts neben „Ernährung“ (`DayStrip compact`):
+   - Sie zeigt so viele Tage, wie Platz haben, und ist seitlich scrollbar (Einrasten je Tag, weiche Kanten).
+   - Der gewählte Tag rückt in die Mitte, auch wenn der Tab erst später sichtbar wird.
+   - Die Wochenleiste unter dem Titel entfällt.
+3. **Training:** „Training erkannt“ steht als Kapsel im Kopf rechts neben „Training“, nicht mehr frei oben links.
+4. **AyriAI auf Heute:**
+   - Die AyriAI-Zeile entfällt.
+   - Die Einschätzung des Tages ist die erste Nachricht im AyriAI-Chat (`AyriChat`: Blatt mit Verlauf, Markierung „Neu“, Vorschlägen, Eingabe).
+   - Am Orb oben rechts zeigt ein goldener Punkt, dass etwas Neues da ist (`AyriButton`). Öffnen nimmt ihn weg.
+   - Solange der Chat offen ist, gleiten Tab-Leiste und Schnellzugriff weg.
+5. **Bereichswechsel über die Tab-Leiste** (`TabStage`, Werte in `Bewegung.md` → „Bereich wechseln“):
+   - Der alte Bereich gleitet 22 pt gegen die Richtung, sinkt auf 0,985 und blendet aus (300 ms).
+   - Der neue kommt 34 pt aus der Richtung (560 ms, `ease-luxe`). Seine Blöcke steigen nacheinander 16 pt auf (je 55 ms).
+   - Der Ring oben baut sich neu auf.
+   - Das Plasma gleitet in den Ton des Bereichs.
+   - Leisten eines Bereichs (laufendes Training) bleiben dabei in allen Tabs stehen.
+   - Bei „Bewegung reduzieren“ wechselt der Bereich sofort.
+
+Zum Ansehen: `prototyp.html` (Stand mit allen Nachträgen) und `components/Startseite/preview.html`.

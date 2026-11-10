@@ -15,9 +15,21 @@ Bewegung ist das halbe System. Zwei Charaktere, nie vermischt: **Inhalt gleitet 
 
 - Karten und Zifferblatt sinken auf 0,975 (`dur-press`) und gleiten zurück.
 - Glas wächst auf 1,06 und federt zurück (`dur-spring`, `ease-spring`); Play-Knöpfe sinken auf 0,9.
-- Tab-Wechsel: Die Linse gleitet mit `ease-lens`, dehnt sich dabei kurz (1,16 × 1,1) und hellt auf (`lens-lit`).
+- Tab-Wechsel: Die Linse gleitet mit `ease-lens`, dehnt sich dabei kurz (1,16 × 1,1) und hellt auf (`lens-lit`). Zum Bereichswechsel selbst siehe „Bereich wechseln“ unten.
 - Chart abfahren: Punkt, Haarlinie und Schild gleiten in 220 ms mit; nach dem Loslassen bleibt der Wert 1,1 s stehen.
 - Das Plasma kippt unter dem Zeiger und glüht an der Berührungsstelle auf.
+
+## Bereich wechseln (Tab-Leiste)
+
+Gesteuert von `TabStage`, die jeden Bereich in einer eigenen Ebene hält. Richtung = Reihenfolge der Tabs (nach rechts: +1, nach links: −1).
+
+- **Alter Bereich:** gleitet 22 px gegen die Richtung, sinkt auf 0,985 und blendet aus – 300 ms, `cubic-bezier(.4, 0, 1, 1)`. Danach wird er unsichtbar und nimmt keine Berührung mehr an.
+- **Neuer Bereich:** kommt 34 px aus der Richtung und blendet ein – 560 ms, `ease-luxe`. Gleichzeitig steigen seine Blöcke 16 px auf und blenden ein (640 ms, `ease-luxe`), Kopf zuerst, dann je Block 55 ms später (bis 330 ms).
+- **Ring:** Der Ring oben im Bereich baut sich neu auf – die Striche leuchten nacheinander (je 17 ms), dann Marke und Punkte.
+- **Plasma:** gleitet in den Ton des Bereichs (Kupfer, Grün, Ton der Tageszeit, auf „Heute“ der Erholungston), ohne Sprung.
+- **Linse** der Tab-Leiste gleitet wie oben; Haptik leicht.
+- Alter und neuer Bereich überlappen sich etwa 300 ms – es gibt keinen leeren Moment.
+- **Bewegung reduzieren:** sofortiger Wechsel, kein Gleiten, keine Kaskade; das Plasma wechselt den Ton trotzdem weich.
 
 ## Kontext
 

@@ -120,7 +120,8 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   entfernt), Bausteine in `Views/Components/Nachtgold/`: `NGPlasma` (+ `.metal`, MTKView), `NGIcon` (erzeugt mit
   `scripts/nachtgold_icons.py`), `NGSurfaces` (.ngMaterial, .ngGlass – ab iOS 26 `glassEffect` –, Blatt, Drück-Stile),
   `NGBasics`, `NGControls`, `NGDial` (TabDial, RangeIndicator), Vorschau `NGGallery`; Haptik `Feedback.ng(_:)`.
-  Nächste: Phase 2 (Shell und Tab-Leiste).
+  Nächste: Phase 2 (Shell und Tab-Leiste) – inklusive der Design-Nachträge vom 10.11. (Kopf oben links, Tagesauswahl
+  im Kopf, AyriAI-Chat mit Punkt am Orb statt AyriAI-Zeile, Bereichswechsel `TabStage`): `design/handoff/NACHTGOLD.md` §5.
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:

@@ -555,7 +555,7 @@ export interface TrainingData {
 }
 export interface TrainingState { windowOpen: boolean; pageOpen: boolean; running: boolean; paused: boolean; detected: boolean }
 /** Der ganze Bereich: Tab, Trainingsfenster (Auswahl → Einrichtung → Countdown → Live → Abschluss), Ziele, Verlauf, Live-Leiste. */
-export interface TrainingAreaProps { data: TrainingData; visible?: boolean; onState?: (s: TrainingState) => void; onScroll?: (y: number) => void; onSlide?: (progress: number) => void }
+export interface TrainingAreaProps { data: TrainingData; visible?: boolean; /** zählt jedes Betreten des Tabs (TabStage), baut den Ring neu auf */ enter?: number; onState?: (s: TrainingState) => void; onScroll?: (y: number) => void; onSlide?: (progress: number) => void }
 export declare function TrainingArea(props: TrainingAreaProps): React.ReactElement;
 export interface TrainingTabProps extends Base { data: TrainingData; /** Heute in „Diese Woche“ aufgeklappt beginnen */ todayOpen?: boolean; onStart?: () => void; onSlide?: (progress: number) => void; onOther?: () => void; onSwap?: () => void; onResume?: () => void; onInfo?: (text: string) => void; onGoal?: (g: TrainingGoal) => void; onCreateGoal?: () => void; onDetected?: () => void; onPlanWeek?: () => void; onWorkout?: (w: WorkoutItem) => void; onAll?: () => void; onDevelopment?: () => void; renderEvent?: () => React.ReactNode; renderPrompt?: () => React.ReactNode }
 export declare function TrainingTab(props: TrainingTabProps): React.ReactElement;
@@ -575,6 +575,12 @@ export declare function WeekCard(props: TodayCardProps & { week: TrainingWeek; d
 export declare function TodayFold(props: TodayCardProps & { defaultOpen?: boolean; onToggle?: (open: boolean) => void }): React.ReactElement;
 /** Mitteilung oben links neben dem Schnellzugriff („Training erkannt · gestern · 45 min“), Glas; gehört nicht zur Übersicht. */
 export declare function DetectedNote(props: { item: DetectedWorkout | null | undefined; onPress?: () => void; className?: string }): React.ReactElement | null;
+/** Tab-Bühne: eine Ebene je Tab. Wechsel: alter Bereich gleitet gegen die Richtung und blendet aus (300 ms), neuer kommt aus der Richtung (560 ms), Blöcke steigen nacheinander auf. render bekommt visible (auch während des Ausblendens), active und enter (zählt jedes Betreten, z. B. als key für den Ring). */
+export declare function TabStage(props: { value: number; panes: ((state: { visible: boolean; active: boolean; enter: number }) => React.ReactNode)[]; className?: string }): React.ReactElement;
+/** AyriAI-Orb für den Schnellzugriff; unread zeigt einen goldenen Punkt. */
+export declare function AyriButton(props: { unread?: boolean; size?: number }): React.ReactElement;
+/** AyriAI-Chat als Blatt: Verlauf (erste Nachricht z. B. die Einschätzung mit isNew), Vorschläge, Eingabe; reply liefert im Prototyp eine Antwort. */
+export declare function AyriChat(props: { open: boolean; onClose: () => void; messages?: { from: 'ai' | 'me'; text: string; title?: string; kicker?: string; isNew?: boolean }[]; suggestions?: string[]; reply?: (question: string) => string; height?: number }): React.ReactElement;
 /** Ring wie das Zifferblatt auf „Heute“: 270°-Skala aus 60 Strichen, Bezel, Marke mit Schein. fill 0–1 lässt die Striche aufleuchten, tickTone färbt je Strich (Tonname), points sitzen auf dem Bezel, labels innen (r 97) oder außen (r 152). */
 export declare function TabDial(props: { fill: number; tone?: Tone; tickTone?: ((q: number) => string) | null; markTone?: Tone; mark?: boolean; points?: { at: number; state?: string; tone?: string | null; key?: boolean; title?: string }[]; labels?: { at: number; text: string; r?: number; className?: string }[]; label?: string; labelTone?: Tone; value: React.ReactNode; unit?: string; numSize?: number; sub?: React.ReactNode; subTone?: Tone | null; size?: number; overlay?: React.ReactNode; ariaLabel?: string; onPress?: () => void; instant?: boolean; className?: string }): React.ReactElement;
 /** Die Woche als Ring: Mo–So, Striche bis heute in Kupfer, Einheiten als Punkte (erledigt, verpasst, geplant, Schlüssel), Mitte „2/4“. */
@@ -684,6 +690,8 @@ export interface FoodEntry { id: string; name: string; food?: Food; recipe?: Rec
 
 /** Der ganze Bereich: Tab, Erfassen-Fenster, Seiten, Bestätigung mit Rückgängig. Meldet über onState, ob Fenster oder Seite offen ist (dann Tab-Leiste weg). */
 export interface NutritionAreaProps {
+  /** zählt jedes Betreten des Tabs (TabStage), baut den Ring neu auf */
+  enter?: number;
   data: NutritionData; visible?: boolean; onState?: (s: { windowOpen: boolean; pageOpen: boolean }) => void; onScroll?: (y: number) => void;
   /** Vorschau: direkt mit einem Fenster beginnen ('log' | 'food' | 'camera' | 'ai' | 'text' | 'quick' | 'recipe' | 'goals' | 'weight'). */
   initial?: { window?: string; meal?: MealKey; day?: number; extra?: Record<string, unknown> };
@@ -704,7 +712,8 @@ export declare function MacroRows(props: { totals: Nutrients; targets: { p: numb
 /** Ein Glas je glassMl; Tippen füllt das nächste, das letzte volle leert sich. */
 export declare function WaterGlasses(props: { value: number; goal: number; ml?: number; onChange?: (glasses: number) => void }): React.ReactElement;
 export declare function MealRow(props: { meal: Meal; items: FoodItem[]; total: Nutrients; time?: string; db: NutritionDb; onOpen?: (el: HTMLElement) => void; onAdd?: (el: HTMLElement) => void }): React.ReactElement;
-export declare function DayStrip(props: { days: NutriWeekDay[]; value: number; onPick?: (idx: number) => void }): React.ReactElement;
+/** compact: neben dem Titel, so viele Tage wie Platz haben, seitlich scrollbar, der gewählte Tag mittig */
+export declare function DayStrip(props: { days: NutriWeekDay[]; value: number; compact?: boolean; onPick?: (idx: number) => void }): React.ReactElement;
 export declare function WeekBars(props: { days: NutriWeekDay[]; height?: number; delay?: number; label?: string }): React.ReactElement;
 /** Wie WeekBars, ab 15 Tagen schmal und ohne Tageslabels; ends = Datum links und rechts. */
 export declare function KcalBars(props: { items: NutriWeekDay[] | { eaten: number; goal: number; state: DayState }[]; height?: number; ends?: [string, string]; delay?: number; label?: string }): React.ReactElement;
@@ -743,6 +752,8 @@ export interface DayData {
 }
 /** Der ganze Bereich: Tab, Fenster „Neu“, Seiten Termin, Kalender, Routinen. onState meldet Fenster, Seite und den Ton der gezeigten Tageszeit fürs Plasma. */
 export interface DayAreaProps {
+  /** zählt jedes Betreten des Tabs (TabStage), baut den Ring neu auf */
+  enter?: number;
   data: DayData; visible?: boolean; /** Uhrzeit im Kopf antippbar (nur Prototyp) */ simulate?: boolean;
   onState?: (s: { windowOpen: boolean; pageOpen: boolean; tone: 'dawn' | 'gold' | 'moon' }) => void; onScroll?: (y: number) => void; onTraining?: () => void;
   initial?: { now?: number; phase?: DayPhase; window?: 'new'; extra?: Record<string, unknown> };
@@ -791,7 +802,7 @@ declare global {
       LoadDay: typeof LoadDay; LoadZones: typeof LoadZones; LoadSplit: typeof LoadSplit; LoadHistory: typeof LoadHistory; LoadCurve: typeof LoadCurve; LoadPage: typeof LoadPage;
       /** 21 × (1 − e^(−0,0065 × Tageslast)) */ strainFromLoad: (load: number) => number; zonesLoad: (minutes: number[]) => number; loadTarget: (recovery?: number | null) => [number, number];
       heartZones: { label: string; name: string; from: number; to: number }[];
-      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
+      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
       Segmented: typeof Segmented; ChipRow: typeof ChipRow; Stepper: typeof Stepper; Toggle: typeof Toggle; OptionRow: typeof OptionRow; HoldButton: typeof HoldButton; SensorPill: typeof SensorPill;
       StartPicker: typeof StartPicker; CardioSetup: typeof CardioSetup; MapPreview: typeof MapPreview; GoalBanner: typeof GoalBanner; Countdown: typeof Countdown; CardioLive: typeof CardioLive; ZoneMeter: typeof ZoneMeter; ZoneTimes: typeof ZoneTimes; RouteMap: typeof RouteMap; SplitList: typeof SplitList; HeartBeat: typeof HeartBeat; LiveTile: typeof LiveTile; Spark: typeof Spark;
       StrengthLive: typeof StrengthLive; SetTable: typeof SetTable; ExercisePicker: typeof ExercisePicker; WorkoutSummary: typeof WorkoutSummary; RpeScale: typeof RpeScale; KeyStats: typeof KeyStats; ConfirmDialog: typeof ConfirmDialog; AiNote: typeof AiNote;
