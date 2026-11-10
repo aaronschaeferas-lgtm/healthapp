@@ -213,9 +213,9 @@ private struct NGScrollReporter: ViewModifier {
                     Color.clear.preference(key: NGScrollOffsetKey.self, value: -proxy.frame(in: .named(space)).minY)
                 }
             )
-            .onPreferenceChange(NGScrollOffsetKey.self) { value in
-                guard let scrollKey else { return }
-                NGChrome.shared.report(value, for: scrollKey)
+            .onPreferenceChange(NGScrollOffsetKey.self) { [scrollKey] value in
+                guard let key = scrollKey else { return }
+                NGChrome.shared.report(value, for: key)
             }
     }
 }

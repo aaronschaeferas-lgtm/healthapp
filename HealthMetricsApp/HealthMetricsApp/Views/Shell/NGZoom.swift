@@ -127,6 +127,48 @@ extension AnyTransition {
     }
 }
 
+// MARK: - Runde Ecken ohne Beschneiden im Ruhezustand
+
+/// Rundet eine Ebene samt ihrer sicheren Ränder – aber nur, solange `radius` > 0 ist. Ohne Rundung schneidet sie
+/// nichts ab (Hintergründe und Inhalte, die unter Statusleiste und Home-Indikator reichen, bleiben sichtbar).
+private struct NGRoundedLayerClip: Shape {
+    var radius: CGFloat
+    var insets: EdgeInsets
+
+    var animatableData: CGFloat {
+        get { radius }
+        set { radius = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        guard radius > 0.5 else { return Path(rect.insetBy(dx: -3000, dy: -3000)) }
+        let full = CGRect(x: rect.minX - insets.leading, y: rect.minY - insets.top,
+                          width: rect.width + insets.leading + insets.trailing,
+                          height: rect.height + insets.top + insets.bottom)
+        return Path(roundedRect: full, cornerRadius: radius, style: .continuous)
+    }
+}
+
+/// Merkt sich die sicheren Ränder einer Ebene.
+private struct NGInsetsReader: View {
+    @Binding var insets: EdgeInsets
+    var size: Binding<CGSize>?
+
+    var body: some View {
+        GeometryReader { proxy in
+            Color.clear
+                .onAppear {
+                    insets = proxy.safeAreaInsets
+                    if let size { size.wrappedValue = proxy.size }
+                }
+                .onChange(of: proxy.size) { _, newSize in
+                    insets = proxy.safeAreaInsets
+                    if let size { size.wrappedValue = newSize }
+                }
+        }
+    }
+}
+
 // MARK: - Ansicht dahinter
 
 /// Die Ansicht hinter einer offenen Seite weicht zurück (0,95, gerundet) und vereist; beim Wischen kommt sie näher.
@@ -137,11 +179,13 @@ struct NGRecede: ViewModifier {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var insets = EdgeInsets()
 
     func body(content: Content) -> some View {
         let p = min(1, max(0, progress))
         content
-            .clipShape(RoundedRectangle(cornerRadius: active ? 42 * (1 - p) : 0, style: .continuous))
+            .background(NGInsetsReader(insets: $insets))
+            .clipShape(NGRoundedLayerClip(radius: active ? 42 * (1 - p) : 0, insets: insets))
             .scaleEffect(active && !reduceMotion ? 0.95 + 0.02 * p : 1)
             .blur(radius: active && !reduceTransparency ? NGBlur.zoom / 2 * (1 - p) : 0)
             .overlay {
@@ -170,22 +214,18 @@ struct NGZoomSwipe: ViewModifier {
     @State private var tracking: Axis?
     @State private var translation: CGSize = .zero
     @State private var size: CGSize = .zero
+    @State private var insets = EdgeInsets()
 
-    /// Nach unten wischen beginnt nur im Kopf der Seite.
-    private let downZone: CGFloat = 140
+    /// Nach unten wischen beginnt nur in der Kopfleiste der Seite (unter der Statusleiste), damit es nicht mit dem
+    /// Scrollen der Seite kollidiert.
+    private let downZone: CGFloat = 56
 
     func body(content: Content) -> some View {
         let p = min(1, max(0, progress))
         content
             .environment(\.edgeSwipeHandled, true)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear
-                        .onAppear { size = proxy.size }
-                        .onChange(of: proxy.size) { _, newSize in size = newSize }
-                }
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 42 * p, style: .continuous))
+            .background(NGInsetsReader(insets: $insets, size: $size))
+            .clipShape(NGRoundedLayerClip(radius: 42 * p, insets: insets))
             .scaleEffect(1 - 0.3 * p)
             .offset(x: translation.width * 0.6, y: translation.height * 0.6)
             .simultaneousGesture(
@@ -201,7 +241,7 @@ struct NGZoomSwipe: ViewModifier {
             let dy = value.translation.height
             if value.startLocation.x < 30, dx > abs(dy) {
                 tracking = .horizontal
-            } else if value.startLocation.y < downZone + 60, dy > abs(dx) * 1.4 {
+            } else if value.startLocation.y < insets.top + downZone, dy > abs(dx) * 1.4 {
                 tracking = .vertical
             } else {
                 return
