@@ -55,7 +55,7 @@ extension DashboardView {
     /// Öffnet den Tab „Tag“ (Leiste, Mitteilungen, Routine-Kästen, „Dein Tag“, Morgen-Tour …). Er zeigt immer die
     /// Phase, die zur Uhrzeit passt (Teil 13).
     func openPlanner() {
-        if screen != nil { close() }
+        closeAllScreens()
         if tab != .day { selectTab(.day) }
     }
 
@@ -70,7 +70,7 @@ extension DashboardView {
     /// Öffnet "Tag planen" (Leiste, Ende der Morgen-Tour, "Neu planen" ab Schritt 2). Nach "Später" geht es am
     /// gemerkten Schritt weiter.
     func openDayPlan(step: Int? = nil) {
-        if screen != nil { close() }
+        closeAllScreens()
         guard dayPlanModel == nil else { return }
         let calendar = Calendar.current
         let night = dataStore.today.flatMap { calendar.isDateInToday($0.date) ? $0 : nil }

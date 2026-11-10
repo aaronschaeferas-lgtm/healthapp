@@ -61,20 +61,15 @@ struct DashboardView: View {
     @ObservedObject var pauseStore = PauseStore.shared
     @State var pauseSheet: PauseSheetRequest?
     var layoutEditing: Bool { editingLayout != nil }
-    /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
-    @State var screen: PremiumScreen?
-    // Teil 12: Übergänge der Unterseiten.
-    /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
-    @State var screenSource: CGRect?
+    /// Nachtgold: Stapel der offenen Seiten (Schlaf, Erholung, Belastung, Rückblick …), oberste zuletzt.
+    @State var screenStack: [ScreenRoute] = []
     /// Zeitpunkt des letzten Tab-Wechsels (Blöcke des neuen Bereichs steigen nacheinander auf).
     @State var tabSwitchAt: Date?
     /// Richtung des letzten Bereichswechsels (nach rechts +1, nach links −1).
     @State var stageDirection: CGFloat = 1
-    /// Unterseite schiebt sich von rechts herein (Trends/Ziele der Ernährung).
-    @State var screenFromTrailing = false
     /// Teil 21: AyriAge-Seite (Unterseite von Heute) nach dem Anpassen wieder auf den ersten Bereich.
     @State var ageResetToken = 0
-    /// Fortschritt der Wischgeste vom linken Rand (0…1) – die Startseite tritt dabei wieder hervor.
+    /// Fortschritt der Wischgeste der obersten Seite (0…1) – die Ansicht dahinter kommt dabei näher.
     @State var screenEdgeProgress: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// Zwischenspeicher für `dayValues`.
@@ -288,14 +283,14 @@ struct DashboardView: View {
                         Color.clear.frame(height: bottomChromeHeight)
                     }
                     // Im Bearbeiten-Modus tritt die Seite zurück (88 %, abgedunkelt).
-                    .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale),
-                                 anchor: layoutEditing ? .center : rootRecedeAnchor)
+                    .scaleEffect(layoutEditing && !reduceMotion && screen == nil ? 0.88 : 1)
                     .overlay {
                         VelaColor.scrim.opacity(layoutEditing ? 1 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }
-                    .opacity(screen == nil ? 1 : rootRecede.opacity)
+                    // Nachtgold: hinter einer Seite weicht die Ansicht zurück (0,95, gerundet) und vereist.
+                    .ngRecede(screen != nil, progress: screenStack.count == 1 ? screenEdgeProgress : 0)
                     .allowsHitTesting(screen == nil && !layoutEditing)
                     // Verdeckt (Unterseite, Bearbeiten, Einstellungen) → Dauer-Animationen anhalten.
                     .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings)
@@ -326,18 +321,23 @@ struct DashboardView: View {
                 .animation(VelaMotion.enter(VelaMotion.slow), value: homeRevealed)
                 .zIndex(1)
 
-            if let screen {
-                premiumScreen(screen)
-                    .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
+            // Nachtgold: Seiten stapeln sich; jede zoomt aus ihrer Zeile, Zurück schließt nur die oberste.
+            ForEach(Array(screenStack.enumerated()), id: \.element.id) { index, route in
+                let isTop = index == screenStack.count - 1
+                premiumScreen(route.screen)
+                    .modifier(NGZoomSwipe(progress: isTop ? $screenEdgeProgress : .constant(0), onDismiss: dismissScreen))
+                    // Seite unter der obersten weicht zurück wie die Startseite.
+                    .ngRecede(!isTop, progress: index == screenStack.count - 2 ? screenEdgeProgress : 0)
                     // AyriAge-Seite anpassen: die Seite tritt zurück wie die Startseite.
                     .overlay {
                         VelaColor.scrim.opacity(layoutEditing ? 1 : 0)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
                     }
-                    .allowsHitTesting(!layoutEditing)
-                    .transition(screenTransition)
-                    .zIndex(2)
+                    .allowsHitTesting(isTop && !layoutEditing)
+                    .accessibilityHidden(!isTop)
+                    .transition(.ngRoute(route, reduceMotion: reduceMotion))
+                    .zIndex(2 + Double(index) * 0.01)
             }
 
             if let editingLayout {
@@ -649,7 +649,7 @@ struct DashboardView: View {
         .onReceive(notifications.$pendingTab) { target in
             guard let target else { return }
             notifications.pendingTab = nil
-            if screen != nil { close() }
+            closeAllScreens()
             selectTab(target)
         }
         // Planer-Mitteilungen (Los-Check, Routinen, Rückblick) → Tab „Tag“.
@@ -662,7 +662,7 @@ struct DashboardView: View {
         .onReceive(notifications.$pendingWeekPlan) { pending in
             guard pending else { return }
             notifications.pendingWeekPlan = false
-            if screen != nil { close() }
+            closeAllScreens()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
         }
         // Teil 20: Anpassungsvorschlag → Tab Training → Ziel-Detail.
@@ -675,7 +675,7 @@ struct DashboardView: View {
         .onChange(of: goalStore.request) { _, request in
             guard request != nil else { return }
             if showingSettings { closeSettings() }
-            if screen != nil { close() }
+            closeAllScreens()
             visitedTabs.insert(.training)
             if tab != .training { selectTab(.training) }
         }

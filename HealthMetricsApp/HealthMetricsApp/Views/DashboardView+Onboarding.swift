@@ -63,7 +63,7 @@ extension DashboardView {
     /// Fokus und den Jetzt-Slot auf Heute, die fünf Tabs und die globalen Knöpfe im Header.
     func goToStation(_ index: Int) {
         if tab != .home { tabRaw = RootTab.home.rawValue }
-        if screen != nil { withAnimation(PremiumMotion.pop) { screen = nil } }
+        closeAllScreens()
         if layoutEditing { withAnimation(.easeOut(duration: 0.2)) { editingLayout = nil } }
         if TourStation.all.indices.contains(index), TourStation.all[index].target == .todayFocus {
             homeResetToken += 1

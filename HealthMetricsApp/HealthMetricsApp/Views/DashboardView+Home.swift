@@ -21,7 +21,7 @@ extension DashboardView {
 
     /// Ernährung ist ein Tab (Teil 21) – Verweise wechseln dorthin statt eine Unterseite zu öffnen.
     func openNutritionTab() {
-        if screen != nil { close() }
+        closeAllScreens()
         selectTab(.food)
     }
 
@@ -69,7 +69,7 @@ extension DashboardView {
 
     /// Sonntagsablauf: aus dem Wochenrückblick direkt in die Wochenplanung.
     func planWeekAfterReview() {
-        close()
+        closeAllScreens()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
     }
 
@@ -222,7 +222,7 @@ extension DashboardView {
     /// seit Teil 21 eine Unterseite von "Heute", der Planer seit Teil 22 ein Sheet über Heute.
     func customizeFromSettings(_ page: LayoutPage) {
         closeSettings()
-        if screen != nil, !(page == .age && screen == .age) { close() }
+        if screen != nil, !(page == .age && screen == .age) { closeAllScreens() }
         var delay = 0.45
         switch page {
         case .home:
@@ -289,54 +289,79 @@ extension DashboardView {
 
     // MARK: - Unterseiten
 
-    /// Öffnet eine Unterseite (Teil 12): Die angetippte Karte wächst zur Seite – auch bei den drei Bögen der
-    /// Tagesform, wie überall sonst. Ohne bekannte Ausgangskarte (und für den Check-in als Blatt) fährt die
-    /// Seite wie bisher von unten ein.
+    /// Oberste offene Seite. Setzen ersetzt den ganzen Stapel (`nil` schließt alle Seiten ohne Übergang der Mitte).
+    var screen: PremiumScreen? {
+        get { screenStack.last?.screen }
+        nonmutating set {
+            if let newValue {
+                screenStack = [ScreenRoute(screen: newValue, origin: .bottom)]
+            } else {
+                screenStack = []
+                screenEdgeProgress = 0
+            }
+        }
+    }
+
+    /// Öffnet eine Seite. Von Heute, Training, Ernährung oder Tag aus zoomt sie aus dem angetippten Element (aus einem
+    /// Zifferblatt als Kreis); aus einer offenen Seite heraus kommt die nächste seitlich und legt sich darüber.
+    /// Ohne bekannte Ausgangskarte (und für den Check-in) kommt sie von unten.
     func openScreen(_ target: PremiumScreen) {
         if target == .review {
             preferences.reviewSeenWeek = WeeklyReview.weekKey(for: WeeklyReview.reviewWeekStart(now: now))
         }
-        screenEdgeProgress = 0
-        screenFromTrailing = false
-        let frames = CardFrames.shared
-        // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
-        let prefix = tab.cardPrefix + "/"
-        let source = target == .checkIn || reduceMotion ? nil : frames.visibleFrame(prefix + "screen-" + target.id, in: frames.screen)
-        screenSource = source
-
-        let animation: Animation = reduceMotion ? .easeInOut(duration: VelaMotion.fast) : (source == nil ? PremiumMotion.push : CardMotion.open)
-        withAnimation(animation) { screen = target }
-    }
-
-    /// Übergang der Unterseiten-Ebene: Karte wird Seite, mit "Bewegung reduzieren" nur Überblenden, sonst von unten.
-    var screenTransition: AnyTransition {
-        if reduceMotion { return .opacity }
-        if screenFromTrailing { return .move(edge: .trailing) }
-        guard let source = screenSource else { return .move(edge: .bottom) }
-        return .cardReveal(from: source)
-    }
-
-    /// Startseite hinter einer Unterseite; kommt beim Wischen vom linken Rand wieder hervor.
-    var rootRecede: (scale: CGFloat, opacity: Double) {
-        let p = screenEdgeProgress
-        if screenSource != nil {
-            // „Karte wird Seite“ wie der App-Start: Heute zoomt auf die Karte zu (108 %) und dunkelt um 45 % ab.
-            return (scale: 1.08 - 0.08 * p, opacity: 0.55 + 0.45 * Double(p))
+        guard screen != target else { return }
+        let origin: ScreenRoute.Origin
+        if !screenStack.isEmpty {
+            origin = .trailing
+        } else {
+            let frames = CardFrames.shared
+            // Ausgangselemente melden sich je Bereich an ("today/…", "plan/…") – ausgeblendete Bereiche zählen nicht.
+            let id = tab.cardPrefix + "/screen-" + target.id
+            if target != .checkIn, let source = frames.visibleFrame(id, in: frames.screen) {
+                origin = .zoom(source, circle: frames.circles.contains(id))
+            } else {
+                origin = .bottom
+            }
         }
-        return (scale: 0.96 + 0.04 * p, opacity: 0.6 + 0.4 * Double(p))
+        pushScreen(target, origin: origin)
     }
 
-    /// Bezugspunkt für das Zurücktreten: die Mitte der Ausgangskarte (sonst die Bildschirmmitte).
-    var rootRecedeAnchor: UnitPoint {
-        let bounds = CardFrames.shared.screen
-        guard let source = screenSource, bounds.width > 1, bounds.height > 1 else { return .center }
-        return UnitPoint(x: (source.midX - bounds.minX) / bounds.width, y: (source.midY - bounds.minY) / bounds.height)
+    func pushScreen(_ target: PremiumScreen, origin: ScreenRoute.Origin) {
+        screenEdgeProgress = 0
+        let animation: Animation
+        if reduceMotion {
+            animation = .easeInOut(duration: NGMotion.fade)
+        } else if case .zoom = origin {
+            animation = NGZoomMotion.open
+        } else {
+            animation = NGZoomMotion.slide
+        }
+        if case .zoom = origin { Feedback.ng(.veryLight) }
+        withAnimation(animation) { screenStack.append(ScreenRoute(screen: target, origin: origin)) }
     }
 
+    /// Schließt die oberste Seite – zurück in ihr Ausgangselement bzw. dorthin, woher sie kam.
     func close() {
-        let animation: Animation = reduceMotion ? .easeInOut(duration: VelaMotion.fast) : (screenSource != nil ? CardMotion.close : PremiumMotion.pop)
+        guard let top = screenStack.last else { return }
+        let animation: Animation
+        if reduceMotion {
+            animation = .easeInOut(duration: NGMotion.fade)
+        } else if case .zoom = top.origin {
+            animation = NGZoomMotion.close
+        } else {
+            animation = NGZoomMotion.slide
+        }
         withAnimation(animation) {
-            screen = nil
+            screenStack.removeLast()
+            screenEdgeProgress = 0
+        }
+    }
+
+    /// Schließt alle Seiten (Mitteilungen, Tab-Wechsel von außen, Einstellungen).
+    func closeAllScreens() {
+        guard !screenStack.isEmpty else { return }
+        withAnimation(reduceMotion ? .easeInOut(duration: NGMotion.fade) : NGZoomMotion.close) {
+            screenStack.removeAll()
             screenEdgeProgress = 0
         }
     }
@@ -366,7 +391,7 @@ extension DashboardView {
             WeeklyReviewArchiveScreen(
                 weeks: archiveWeeks,
                 summary: { start in makeReview(weekStart: start).headline },
-                onOpen: { start in withAnimation(PremiumMotion.push) { screen = .reviewWeek(start) } },
+                onOpen: { start in pushScreen(.reviewWeek(start), origin: .trailing) },
                 onClose: close
             )
         case .reviewWeek(let start):
@@ -374,7 +399,7 @@ extension DashboardView {
                 review: makeReview(weekStart: start),
                 preferences: preferences,
                 onSetFocus: setWeekFocus,
-                onClose: { withAnimation(PremiumMotion.pop) { screen = .reviewArchive } },
+                onClose: close,
                 journalDays: journalDays(weekStart: start),
                 onPlanWeek: nil,
                 parentTitle: "Frühere Wochen"
@@ -403,13 +428,13 @@ extension DashboardView {
         case .journal:
             JournalScreen(
                 planner: plannerStore, dataStore: dataStore, tagSource: journalTags,
-                onOpenEntry: { key in withAnimation(PremiumMotion.push) { screen = .journalEntry(key) } },
+                onOpenEntry: { key in pushScreen(.journalEntry(key), origin: .trailing) },
                 onClose: close
             )
         case .journalEntry(let key):
             JournalEntryScreen(
                 planner: plannerStore, dataStore: dataStore, dayKey: key, tagSource: journalTags,
-                onClose: { withAnimation(PremiumMotion.pop) { screen = .journal } }
+                onClose: close
             )
         case .routines:
             RoutinesScreen(
@@ -480,16 +505,14 @@ extension DashboardView {
     /// `safeAreaInset` (siehe `bottomChromeHeight`).
     static let tabBarClearance: CGFloat = 8
 
-    /// Trends/Ziele schieben sich von rechts über die Ernährung.
+    /// Trends/Ziele schieben sich von rechts über die Ernährung (bis Phase 5 die Seiten aus ihrer Zeile zoomen).
     func openNutritionSubpage(_ target: PremiumScreen) {
         Feedback.play(.press)
-        screenEdgeProgress = 0
-        screenSource = nil
-        screenFromTrailing = true
-        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : PremiumMotion.push) { screen = target }
+        guard screen != target else { return }
+        pushScreen(target, origin: .trailing)
     }
 
-    /// Wischen vom linken Rand schließt die Unterseite.
+    /// Wischen schließt die oberste Seite.
     func dismissScreen() {
         close()
     }

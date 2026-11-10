@@ -30,6 +30,13 @@ final class CardFrames {
 
     func set(_ frame: CGRect?, for id: String) { frames[id] = frame }
 
+    /// Quellen, aus denen die Seite als Kreis wächst (Zifferblätter, Nachtgold „Aus dem Zifferblatt“).
+    private(set) var circles: Set<String> = []
+
+    func setCircle(_ isCircle: Bool, for id: String) {
+        if isCircle { circles.insert(id) } else { circles.remove(id) }
+    }
+
     /// Rahmen nur, wenn das Element gerade (zumindest teilweise) auf dem Bildschirm liegt.
     func visibleFrame(_ id: String, in screen: CGRect) -> CGRect? {
         guard let frame = frames[id], frame.width > 1, frame.height > 1, frame.intersects(screen) else { return nil }
@@ -39,9 +46,10 @@ final class CardFrames {
 
 extension View {
     /// Meldet den Bildschirm-Rahmen dieses Elements unter `id` (z.B. "today/screen-recovery").
-    func cardFrame(_ id: String) -> some View {
+    func cardFrame(_ id: String, circle: Bool = false) -> some View {
         background(
             GeometryReader { proxy in
+                let _ = CardFrames.shared.setCircle(circle, for: id)
                 // Direkt beim Messen eintragen statt per `onChange`: Während der Spur-Animation ändert sich der
                 // Rahmen jedes Bild (teils mehrfach) – `onChange` meldete dann "tried to update multiple times
                 // per frame". `CardFrames` zeichnet nichts neu, der Eintrag ist also frei von Nebenwirkungen.
