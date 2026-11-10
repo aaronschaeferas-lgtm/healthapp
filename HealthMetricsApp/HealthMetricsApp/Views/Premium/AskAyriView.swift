@@ -65,18 +65,52 @@ struct AskTopicChip: View {
     }
 }
 
+// MARK: - Einschätzung des Tages (erste Nachricht)
+
+/// Die Einschätzung des Tages als erste Nachricht im Chat (Nachtgold `AyriChat`). Kommt aus der Shell über die
+/// Umgebung (`\.ayriBriefing`); ohne sie beginnt der Chat mit den Vorschlägen.
+struct AyriBriefingMessage {
+    enum State {
+        case briefing(String)
+        case loading
+        case failed
+        /// Schlüssel vorhanden, aber heute noch keine Einschätzung.
+        case offer
+        /// Noch kein Schlüssel hinterlegt.
+        case setup
+    }
+
+    var state: State
+    var generatedAt: Date?
+    /// Noch nicht gesehen: Markierung „Neu“.
+    var isNew = false
+    var onGenerate: () -> Void
+    var onSetup: () -> Void
+}
+
+private struct AyriBriefingKey: EnvironmentKey {
+    static let defaultValue: AyriBriefingMessage? = nil
+}
+
+extension EnvironmentValues {
+    var ayriBriefing: AyriBriefingMessage? {
+        get { self[AyriBriefingKey.self] }
+        set { self[AyriBriefingKey.self] = newValue }
+    }
+}
+
 // MARK: - Blatt
 
-/// Vela · AyriAI-Blatt: Kopf (Orbit, „AyriAI“, Schließen), Chip „Thema · …“ (entfernbar), im Leerzustand mittig der
-/// Avatar (Ghost) über den Vorschlägen,
-/// Unterhaltung (Frage rechts als Blase, Antwort als Text mit Ursachen ↑ ↓ –, Mini-Grafik, Quellen, Folgefragen) und
-/// die Eingabe mit Diktieren und Senden.
+/// Nachtgold · AyriAI-Chat (`AyriChat`): Blatt mit Verlauf. Die Einschätzung des Tages steht als erste Nachricht
+/// (mit „Neu“), darunter Vorschläge; eigene Fragen rechts in Gold, Antworten links neben dem Orb (mit Mini-Grafik,
+/// Ursachen, Quellen und Folgefragen). Unten die Eingabe mit Diktieren und Senden.
 struct AskAyriView: View {
     @ObservedObject var model: AskAyriModel
     let topic: AskTopic?
 
     @StateObject private var dictation = SpeechDictation()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.ayriBriefing) private var briefing
     @State private var input = ""
     @State private var topicCleared = false
     @FocusState private var inputFocused: Bool
@@ -92,24 +126,27 @@ struct AskAyriView: View {
             chips
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: VelaSpace.s6) {
+                    VStack(alignment: .leading, spacing: NGSpace.s) {
+                        if let briefing {
+                            briefingRow(briefing)
+                        }
+                        ForEach(model.messages) { message in
+                            messageView(message)
+                        }
                         if model.messages.isEmpty {
-                            emptyState
-                        } else {
-                            ForEach(model.messages) { message in
-                                messageView(message)
-                            }
+                            suggestions
+                                .padding(.top, NGSpace.xxs)
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
-                    .padding(.horizontal, VelaLayout.margin)
-                    .padding(.top, VelaSpace.s3)
-                    .padding(.bottom, VelaSpace.s4)
+                    .padding(.horizontal, NGSpace.xxl)
+                    .padding(.top, NGSpace.s)
+                    .padding(.bottom, NGSpace.l)
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: model.messages) { _, _ in
-                    withAnimation(VelaMotion.standard(VelaMotion.slow)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+                    withAnimation(NGMotion.luxe(0.42)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
                 }
             }
             inputBar
@@ -122,34 +159,29 @@ struct AskAyriView: View {
         .environment(\.askAyri, nil)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(VelaRadius.xxl)
+        .presentationCornerRadius(NGRadius.sheet)
         .presentationBackground {
-            VelaColor.bgRaised
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                NGColor.glassSheet
+            }
         }
     }
 
     // MARK: Kopf
 
     private var header: some View {
-        HStack(spacing: VelaSpace.s3) {
-            VelaIcon(name: .orbit, size: 24)
-                .foregroundStyle(VelaColor.accentRecovery)
-                .frame(width: 44, height: 44)
-                .background(VelaColor.stateHighTint, in: Circle())
-                .overlay(Circle().strokeBorder(VelaColor.normalBandEdge, lineWidth: 1))
-                .accessibilityHidden(true)
+        HStack(spacing: NGSpace.s) {
+            NGAiOrb(size: 28)
             Text("AyriAI")
-                .font(VelaFont.titleL)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.title)
+                .foregroundStyle(NGColor.ink)
                 .accessibilityAddTraits(.isHeader)
-            if model.isThinking {
-                VelaOrb(state: .working, size: .inline, tint: VelaColor.accentRecovery)
-            }
             Spacer()
-            VelaIconButton(icon: .close, label: "Schließen") { dismiss() }
+            NGRoundButton(label: "Schließen", icon: .close) { dismiss() }
         }
-        .padding(.horizontal, VelaLayout.margin)
-        .padding(.top, VelaSpace.s6)
+        .padding(.horizontal, NGSpace.xxl)
+        .padding(.top, NGSpace.xxl)
     }
 
     /// „Thema · Erholung ×“ (nur vor der ersten Frage wirksam).
@@ -158,92 +190,166 @@ struct AskAyriView: View {
         if let activeTopic, model.messages.isEmpty {
             HStack {
                 Button {
-                    withAnimation(VelaMotion.standard) { topicCleared = true }
+                    withAnimation(NGMotion.luxe(0.42)) { topicCleared = true }
                 } label: {
-                    HStack(spacing: VelaSpace.s2) {
+                    HStack(spacing: NGSpace.xs) {
                         Text("Thema · \(activeTopic.title)")
-                        VelaIcon(name: .close, size: 12)
+                        NGIcon(name: .close, size: 12, strokeWidth: 2.2)
                     }
-                    .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.stateHighText)
-                    .padding(.horizontal, VelaSpace.s4)
-                    .frame(height: 36)
-                    .background(VelaColor.stateHighTint, in: Capsule())
+                    .ngFont(.callout)
+                    .foregroundStyle(NGColor.goldLight)
+                    .padding(.horizontal, NGSpace.l)
+                    .frame(height: 34)
+                    .background(Capsule(style: .continuous).fill(NGColor.gold.opacity(0.16)))
                     .contentShape(Capsule())
                 }
-                .buttonStyle(VelaPlainPressStyle())
+                .buttonStyle(.ngGlass)
                 .accessibilityLabel("Thema \(activeTopic.title) entfernen")
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, VelaLayout.margin)
-            .padding(.top, VelaSpace.s4)
+            .padding(.horizontal, NGSpace.xxl)
+            .padding(.top, NGSpace.s)
         }
     }
 
-    // MARK: Leerzustand
+    // MARK: Einschätzung und Vorschläge
 
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s3) {
-            // AyriAI als Avatar, sofort beim Öffnen und mittig; Tippen lässt ihn hüpfen.
-            VelaBotAvatar(state: model.isThinking ? .working : .idle, size: 112)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, VelaSpace.s2)
-            VStack(spacing: 0) {
-                ForEach(Array(model.suggestions(for: activeTopic).enumerated()), id: \.element.id) { index, suggestion in
-                    if index > 0 { VelaListDivider() }
-                    Button { send(suggestion.text) } label: {
-                        HStack(spacing: VelaSpace.s3) {
-                            Image(systemName: suggestion.icon)
-                                .font(.subheadline)
-                                .foregroundStyle(VelaColor.textSecondary)
-                                .frame(width: 24)
-                                .accessibilityHidden(true)
-                            Text(suggestion.text)
-                                .font(VelaFont.bodyL)
-                                .foregroundStyle(VelaColor.textPrimary)
-                                .multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            VelaIcon(name: .arrowUp, size: 14)
-                                .foregroundStyle(VelaColor.textTertiary)
-                                .rotationEffect(.degrees(45))
-                        }
-                        .padding(.horizontal, VelaSpace.s4)
-                        .frame(minHeight: 56)
-                        .contentShape(Rectangle())
+    private func briefingRow(_ briefing: AyriBriefingMessage) -> some View {
+        aiRow(isNew: briefing.isNew, busy: Self.isLoading(briefing)) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    if briefing.isNew {
+                        Text("Neu")
+                            .font(NGFont.fixed(11, weight: 700, tabular: false))
+                            .foregroundStyle(NGColor.onGold)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule(style: .continuous).fill(NGColor.gold))
                     }
-                    .buttonStyle(VelaRowButtonStyle())
-                    .fadeUp(index + 1)
+                    Text(briefingKicker(briefing))
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                }
+                switch briefing.state {
+                case .briefing(let text):
+                    Text(text.replacingOccurrences(of: "**", with: ""))
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkBody)
+                        .fixedSize(horizontal: false, vertical: true)
+                case .loading:
+                    NGTypingDots()
+                        .padding(.vertical, 4)
+                        .accessibilityLabel("AyriAI denkt nach")
+                case .failed:
+                    Text("Die Einschätzung kam gerade nicht an.")
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkBody)
+                    NGTextButton("Noch einmal versuchen", action: briefing.onGenerate)
+                case .offer:
+                    Text("Für heute habe ich noch keine Einschätzung geschrieben.")
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkBody)
+                    NGTextButton("Einschätzung holen", action: briefing.onGenerate)
+                case .setup:
+                    Text("Hinterlege einen Schlüssel, dann schreibe ich dir jeden Morgen, was deine Werte heute heißen.")
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkBody)
+                        .fixedSize(horizontal: false, vertical: true)
+                    NGTextButton("AyriAI einrichten") {
+                        dismiss()
+                        briefing.onSetup()
+                    }
                 }
             }
-            .velaSurface()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static func isLoading(_ briefing: AyriBriefingMessage) -> Bool {
+        if case .loading = briefing.state { return true }
+        return false
+    }
+
+    private func briefingKicker(_ briefing: AyriBriefingMessage) -> String {
+        guard let date = briefing.generatedAt else { return "Einschätzung · heute" }
+        return "Einschätzung · heute " + PremiumFormat.time(date)
+    }
+
+    /// Vorschläge als Kapseln (nur vor der ersten eigenen Frage).
+    private var suggestions: some View {
+        NGFlowLayout(spacing: NGSpace.xs) {
+            ForEach(model.suggestions(for: activeTopic)) { suggestion in
+                Button { send(suggestion.text) } label: {
+                    Text(suggestion.text)
+                        .ngFont(.callout)
+                        .foregroundStyle(NGColor.ink)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 36)
+                        .background(Capsule(style: .continuous).fill(NGColor.fillSoft))
+                        .overlay(Capsule(style: .continuous).strokeBorder(NGColor.hairline, lineWidth: 0.5))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.ngGlass)
+                .disabled(model.isThinking)
+            }
+        }
     }
 
     // MARK: Unterhaltung
 
+    /// Nachricht von AyriAI: Orb links unten, Blase auf `fill-soft` (unten links weniger rund).
+    private func aiRow<Content: View>(isNew: Bool = false, busy: Bool = false,
+                                      @ViewBuilder content: () -> Content) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 8, bottomTrailingRadius: 20,
+                                           topTrailingRadius: 20, style: .continuous)
+        return HStack(alignment: .bottom, spacing: NGSpace.xs) {
+            NGAiOrb(size: 26)
+                .scaleEffect(busy ? 0.92 : 1)
+                .padding(.bottom, 4)
+            content()
+                .padding(.horizontal, 14)
+                .padding(.vertical, NGSpace.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(shape.fill(NGColor.fillSoft))
+                .overlay(shape.strokeBorder(isNew ? NGColor.gold.opacity(0.45) : .clear, lineWidth: 1))
+        }
+        .transition(.opacity.combined(with: .offset(y: 10)))
+    }
+
     @ViewBuilder
     private func messageView(_ message: AskMessage) -> some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s5) {
+        VStack(alignment: .leading, spacing: NGSpace.s) {
             HStack {
-                Spacer(minLength: 56)
+                Spacer(minLength: 48)
                 Text(message.question)
-                    .font(VelaFont.bodyL)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .padding(.horizontal, VelaSpace.s4)
-                    .padding(.vertical, VelaSpace.s3)
-                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .ngFont(.body)
+                    .foregroundStyle(NGColor.ink)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, NGSpace.s)
+                    .background(
+                        UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 8,
+                                               topTrailingRadius: 20, style: .continuous)
+                            .fill(NGColor.gold.opacity(0.22))
+                            .background(
+                                UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 8,
+                                                       topTrailingRadius: 20, style: .continuous)
+                                    .fill(NGColor.surface)
+                            )
+                    )
             }
 
-            Group {
+            aiRow(busy: message.isPending) {
                 switch message.state {
                 case .thinking:
-                    ThinkingDots()
+                    NGTypingDots()
+                        .padding(.vertical, 4)
+                        .accessibilityLabel("AyriAI schreibt")
                 case .streaming(let text):
                     // Text erscheint, während AyriAI schreibt; Grafik, Ursachen und Folgefragen folgen am Ende.
-                    (Text(text.replacingOccurrences(of: "**", with: "")) + Text(" ▍").foregroundColor(VelaColor.accentRecovery))
-                        .font(VelaFont.bodyL)
-                        .foregroundStyle(VelaColor.textPrimary)
+                    (Text(text.replacingOccurrences(of: "**", with: "")) + Text(" ▍").foregroundColor(NGColor.goldLight))
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkBody)
                         .fixedSize(horizontal: false, vertical: true)
                 case .answer(let answer):
                     AskAnswerView(answer: answer, model: model, onFollowUp: { send($0) })
@@ -262,39 +368,36 @@ struct AskAyriView: View {
                         dismiss()
                     }
                 case .failed(let reason):
-                    VStack(alignment: .leading, spacing: VelaSpace.s2) {
+                    VStack(alignment: .leading, spacing: NGSpace.xs) {
                         Text("AyriAI ist gerade nicht erreichbar")
-                            .font(VelaFont.titleS)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .ngFont(.headline)
+                            .foregroundStyle(NGColor.ink)
                         Text(reason)
-                            .font(VelaFont.caption)
-                            .foregroundStyle(VelaColor.textTertiary)
-                        Button("Erneut senden") { model.retry(message.id) }
-                            .buttonStyle(VelaButtonStyle(.secondary, size: .medium))
-                            .padding(.top, VelaSpace.s1)
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkMuted)
+                        NGTextButton("Erneut senden") { model.retry(message.id) }
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     // MARK: Eingabe
 
     private var inputBar: some View {
-        HStack(spacing: VelaSpace.s3) {
-            HStack(spacing: VelaSpace.s2) {
-                TextField("", text: $input, prompt: Text("Frag AyriAI …").foregroundStyle(VelaColor.textTertiary))
-                    .font(VelaFont.bodyL)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .tint(VelaColor.focusRing)
+        HStack(spacing: NGSpace.xs) {
+            HStack(spacing: NGSpace.xs) {
+                TextField("", text: $input, prompt: Text("Frag AyriAI").foregroundStyle(NGColor.inkMuted))
+                    .ngFont(.body)
+                    .foregroundStyle(NGColor.ink)
+                    .tint(NGColor.gold)
                     .focused($inputFocused)
                     .submitLabel(.send)
                     .onSubmit { send(input) }
                 if dictation.isAvailable {
                     Button { dictation.toggle() } label: {
-                        VelaIcon(name: dictation.isRecording ? .stop : .mic, size: 20)
-                            .foregroundStyle(dictation.isRecording ? VelaColor.accentStrain : VelaColor.textSecondary)
+                        NGIcon(name: dictation.isRecording ? .stop : .mic, size: 19)
+                            .foregroundStyle(dictation.isRecording ? NGColor.copperLight : NGColor.inkSoft)
                             .frame(width: 40, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -302,38 +405,71 @@ struct AskAyriView: View {
                     .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
                 }
             }
-            .padding(.leading, VelaSpace.s4)
-            .padding(.trailing, VelaSpace.s1)
-            .frame(minHeight: 52)
-            .background(VelaColor.bgSurface, in: Capsule())
-            .overlay(Capsule().strokeBorder(inputFocused ? VelaColor.focusRing : VelaColor.borderDefault, lineWidth: inputFocused ? 1.5 : 1))
-            // Lichtstrahl am Rand (border-beam „md“, colorful, Stärke 0,7).
-            .overlay { VelaBorderBeam(size: .md, variant: .colorful, strength: 0.7) }
+            .padding(.leading, NGSpace.l)
+            .padding(.trailing, NGSpace.xxs)
+            .frame(minHeight: 46)
+            .background(Capsule(style: .continuous).fill(NGColor.fillSoft))
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(inputFocused ? NGColor.focus : NGColor.hairlineStrong, lineWidth: inputFocused ? 1.5 : 0.5)
+            )
             let empty = input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isThinking
             Button { send(input) } label: {
-                VelaIcon(name: .arrowUp, size: 20)
-                    .foregroundStyle(VelaColor.textInverse)
-                    .frame(width: 52, height: 52)
-                    .background(VelaColor.actionPrimary, in: Circle())
+                NGIcon(name: .arrow, size: 18, strokeWidth: 2.4)
+                    .rotationEffect(.degrees(-90))
+                    .foregroundStyle(NGColor.onGold)
+                    .frame(width: 46, height: 46)
+                    .background(Circle().fill(NGColor.gold))
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngPlay)
             .disabled(empty)
-            .opacity(empty ? 0.4 : 1)
+            .opacity(empty ? 0.35 : 1)
             .accessibilityLabel("Senden")
         }
-        .padding(.horizontal, VelaLayout.margin)
-        .padding(.top, VelaSpace.s2)
-        .padding(.bottom, VelaSpace.s3)
+        .padding(.horizontal, NGSpace.xxl)
+        .padding(.top, NGSpace.xs)
+        .padding(.bottom, NGSpace.s)
     }
 
     private func send(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !model.isThinking else { return }
         if dictation.isRecording { dictation.stop() }
+        Feedback.ng(.veryLight)
         // Seiten-Kontext gilt für die erste Frage; Folgefragen bauen auf der Unterhaltung auf.
         model.ask(trimmed, topic: model.messages.isEmpty ? activeTopic : nil)
         input = ""
         inputFocused = false
+    }
+}
+
+/// Drei Punkte, die nacheinander aufleuchten (AyriAI schreibt). Bei „Bewegung reduzieren“ stehen sie.
+struct NGTypingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if reduceMotion {
+            HStack(spacing: 5) {
+                ForEach(0..<3, id: \.self) { _ in
+                    Circle().fill(NGColor.inkSoft).frame(width: 7, height: 7).opacity(0.6)
+                }
+            }
+        } else {
+            TimelineView(.animation) { context in
+                let t = context.date.timeIntervalSinceReferenceDate
+                HStack(spacing: 5) {
+                    ForEach(0..<3, id: \.self) { index in
+                        let phase = (t - Double(index) * 0.15).truncatingRemainder(dividingBy: 1)
+                        let wave = 0.5 - 0.5 * cos(phase * 2 * Double.pi)
+                        Circle()
+                            .fill(NGColor.inkSoft)
+                            .frame(width: 7, height: 7)
+                            .opacity(0.35 + 0.65 * wave)
+                            .offset(y: -3 * wave)
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -242,26 +242,22 @@ extension DashboardView {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { openLayoutEditor(page) }
     }
 
-    /// Vela: Kopf von Heute – Datum (am Wochenende mit „Wochenende bis …“), Titel, AyriAI und Profil.
+    /// Kopf von Heute: kleine Zeile mit dem Datum (am Wochenende mit „Wochenende bis …“), darunter „Heute“.
     var header: some View {
         VelaTabHeader(title: "Heute") {
             if let pause = activePause, pause.type == .weekend {
                 // Wochenend-Modus platzsparend in der Datumszeile; antippen öffnet die Details.
                 Button { openPauseDetails(pause) } label: {
                     Text(dateText + " · " + (pause.end.map { "\(pause.title) bis \(WeekPlan.weekdayShort($0)) \(PremiumFormat.time($0))" } ?? pause.title))
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .frame(minHeight: 20, alignment: .leading)
+                        .frame(minHeight: 22, alignment: .leading)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(PauseText.weekendBand(pause)) – Details öffnen")
             } else {
                 Text(dateText)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
                     .lineLimit(1)
             }
         }

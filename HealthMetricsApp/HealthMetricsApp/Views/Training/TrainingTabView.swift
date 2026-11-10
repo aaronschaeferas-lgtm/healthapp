@@ -96,9 +96,7 @@ struct TrainingTabView: View {
                     .velaCascade(1)
                 todayCard
                     .velaCascade(2)
-                if let candidate = detection.openCandidates.first {
-                    detectedRow(candidate, more: detection.openCandidates.count - 1)
-                }
+                // „Training erkannt“ steht seit Nachtgold als Kapsel im Kopf (`NGDetectedNote`).
                 weekCard
                     .velaCascade(3)
                 templatesSection
@@ -192,7 +190,8 @@ struct TrainingTabView: View {
 
     // MARK: Kopf
 
-    /// Vela-Kopf: Woche und Einheiten als Untertitel, „Neues Ziel“, AyriAI und Profil.
+    /// Nachtgold-Kopf: Woche als kleine Zeile, darunter „Training“; rechts daneben „Training erkannt“ als Kapsel.
+    /// „Neues Ziel“ bis Phase 4 als Knopf (ohne Mitteilung neben dem Titel, sonst darunter).
     private var header: some View {
         VelaTabHeader(subtitle: weekCaption, title: "Training", extras: [
             VelaHeaderExtra(icon: .goal, label: "Neues Ziel") {
@@ -200,7 +199,17 @@ struct TrainingTabView: View {
                 flowPreset = nil
                 showingGoalFlow = true
             }
-        ])
+        ], aside: detectedAside)
+    }
+
+    private var detectedAside: AnyView? {
+        guard let candidate = detection.openCandidates.first else { return nil }
+        return AnyView(
+            NGDetectedNote(candidate: candidate, more: detection.openCandidates.count - 1) {
+                onOpenDetected(candidate)
+            }
+            .id(candidate.id)
+        )
     }
 
     // MARK: Ziel (Teil 20)
@@ -618,38 +627,6 @@ struct TrainingTabView: View {
     }
 
     // MARK: Erkannt
-
-    private func detectedRow(_ candidate: DetectedWorkout, more: Int) -> some View {
-        VelaCard(compact: true, accessibilityHint: "Übernehmen oder verwerfen", action: { onOpenDetected(candidate) }) {
-            HStack(spacing: VelaSpace.s3) {
-                VelaIcon(name: .pulse, size: 20)
-                    .foregroundStyle(VelaColor.accentRecovery)
-                    .frame(width: 40, height: 40)
-                    .background(VelaColor.stateHighTint, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Training erkannt · \(Self.dayLabel(candidate.start))")
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
-                    Text(detectedSubtitle(candidate, more: more))
-                        .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: VelaSpace.s2)
-                VelaBadge(.highlight("Neu"))
-                VelaIcon(name: .chevronRight, size: 16)
-                    .foregroundStyle(VelaColor.textTertiary)
-            }
-        }
-    }
-
-    private func detectedSubtitle(_ candidate: DetectedWorkout, more: Int) -> String {
-        let minutes = max(1, Int(candidate.end.timeIntervalSince(candidate.start) / 60))
-        var parts = ["\(PremiumFormat.time(candidate.start)) · \(minutes) min", candidate.type.label]
-        if let place = candidate.placeName { parts[1] = place }
-        if more > 0 { parts.append("+\(more) weitere") }
-        return parts.joined(separator: " · ")
-    }
 
     // MARK: Woche
 

@@ -174,8 +174,8 @@ struct PlannerView: View {
 
     // MARK: Kopf
 
-    /// Vela-Kopf des Tabs „Tag“: Phase mit Endzeit als Untertitel (Tippen → Hinweis mit „Zeiten ändern“), Titel,
-    /// Knöpfe für Routinen/Listen und – wenn geplant – „Neu planen“, dazu AyriAI und Profil.
+    /// Kopf des Tabs „Tag“ (Nachtgold-Layout): Phase mit Endzeit als kleine Zeile (Tippen → Hinweis mit „Zeiten
+    /// ändern“), Titel, bis Phase 6 Knöpfe für Routinen/Listen und – wenn geplant – „Neu planen“.
     private var header: some View {
         VelaTabHeader(title: "Tag", extras: headerExtras) {
             phaseLine
@@ -195,10 +195,9 @@ struct PlannerView: View {
         let phase = shown.phase
         return Button { showingPhaseHint = true } label: {
             Text("\(phase.label) · bis \(PremiumFormat.time(shown.until))")
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-                .monospacedDigit()
-                .frame(minHeight: 20, alignment: .leading)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkSoft)
+                .frame(minHeight: 22, alignment: .leading)
                 .contentShape(Rectangle())
                 .id(phase)
                 .transition(phaseTransition)

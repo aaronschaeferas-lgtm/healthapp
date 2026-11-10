@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Vela-Navigations-Shell (Phase 3): Kopf jedes Tabs mit den globalen Knöpfen (AyriAI, Profil), Live-Leiste für
-// ein laufendes Training und der Hinweis „Im Studio angekommen“ über der Tab Bar.
+// Navigations-Shell: Kopf jedes Tabs (seit Nachtgold Phase 2 im Layout `ng-trtab-head`), dazu die früheren
+// Vela-Leisten (Live, Studio), die Phase 7 entfernt.
 
 // MARK: - Umgebung
 
@@ -28,72 +28,115 @@ struct VelaHeaderExtra: Identifiable {
     var id: String { label }
 }
 
-/// Großer Kopf eines Tabs (DESIGN.md §3 `VelaHeader`): Untertitel + Titel, rechts AyriAI-Orbit und Profil – in
-/// jedem Tab gleich. Beide Knöpfe sind Ziele der App-Tour.
+/// Kopf eines Tabs im Nachtgold-Layout (`ng-trtab-head`): oben links auf Höhe des Schnellzugriffs die kleine Zeile
+/// (Datum, Woche), direkt darunter der große Titel, beide bündig am Seitenrand. Rechts neben dem Titel ist Platz für
+/// genau eine Sache (`aside`). AyriAI und Profil liegen nicht mehr im Kopf, sondern als Schnellzugriff in der Shell.
+///
+/// Übergang bis zu den Phasen 4–6: Zusätzliche Knöpfe (`extras`) stehen ohne `aside` als runde Knöpfe neben dem
+/// Titel, mit `aside` als Kapseln unter dem Titel.
 struct VelaTabHeader<Subtitle: View>: View {
     var subtitle: String?
     let title: String
     var extras: [VelaHeaderExtra] = []
+    var aside: AnyView?
     let subtitleView: () -> Subtitle
 
-    @Environment(\.askAyri) private var askAyri
-    @Environment(\.velaOpenProfile) private var openProfile
-    @AppStorage("hm.userName") private var userName = ""
-
-    init(subtitle: String? = nil, title: String, extras: [VelaHeaderExtra] = [],
+    init(subtitle: String? = nil, title: String, extras: [VelaHeaderExtra] = [], aside: AnyView? = nil,
          @ViewBuilder subtitleView: @escaping () -> Subtitle) {
         self.subtitle = subtitle
         self.title = title
         self.extras = extras
+        self.aside = aside
         self.subtitleView = subtitleView
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: VelaSpace.s3) {
-            VStack(alignment: .leading, spacing: 2) {
-                if let subtitle {
-                    Text(subtitle)
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+        VStack(alignment: .leading, spacing: 0) {
+            // Kleine Zeile auf Höhe des Schnellzugriffs; rechts bleibt Platz für ihn.
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let subtitle {
+                        Text(subtitle)
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkSoft)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    subtitleView()
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkSoft)
                 }
-                subtitleView()
+                Spacer(minLength: NGHeadMetrics.quickAccessWidth)
+            }
+            .frame(minHeight: NGHeadMetrics.firstRow)
+
+            HStack(alignment: .center, spacing: NGSpace.s) {
                 Text(title)
-                    .font(VelaFont.titleL)
-                    .tracking(VelaFont.tracking(forSize: 30))
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .ngFont(.titleLarge)
+                    .foregroundStyle(NGColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .layoutPriority(1)
                     .accessibilityAddTraits(.isHeader)
+                if let aside {
+                    aside
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                } else {
+                    Spacer(minLength: 0)
+                    extraButtons
+                }
             }
-            Spacer(minLength: 0)
-            HStack(spacing: VelaSpace.s2) {
-                ForEach(extras) { extra in
-                    VelaIconButton(icon: extra.icon, label: extra.label, action: extra.action)
-                }
-                if let askAyri {
-                    VelaAyriButton { askAyri() }
-                        .tourTarget(.ayriButton)
-                }
-                if let openProfile {
-                    VelaProfileButton(initials: initials, action: openProfile)
-                        .tourTarget(.profileButton)
-                }
+            .frame(minHeight: 44)
+
+            if aside != nil, !extras.isEmpty {
+                extraChips
+                    .padding(.top, NGSpace.s)
             }
         }
-        .padding(.top, VelaSpace.s3)
     }
 
-    private var initials: String {
-        let name = userName.trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? "Du" : VelaAvatar.initials(from: name)
+    private var extraButtons: some View {
+        HStack(spacing: NGSpace.xs) {
+            ForEach(extras) { extra in
+                Button(action: extra.action) {
+                    VelaIcon(name: extra.icon, size: 19)
+                        .foregroundStyle(NGColor.ink)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(NGColor.fill))
+                        .frame(width: NGLayout.hitTarget, height: NGLayout.hitTarget)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.ngGlass)
+                .accessibilityLabel(extra.label)
+            }
+        }
+    }
+
+    private var extraChips: some View {
+        HStack(spacing: NGSpace.xs) {
+            ForEach(extras) { extra in
+                Button(action: extra.action) {
+                    HStack(spacing: 6) {
+                        VelaIcon(name: extra.icon, size: 15)
+                        Text(extra.label)
+                            .ngFont(.callout)
+                    }
+                    .foregroundStyle(NGColor.ink)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 34)
+                    .background(Capsule(style: .continuous).fill(NGColor.scrimPill))
+                    .frame(minHeight: NGLayout.hitTarget)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.ngGlass)
+            }
+        }
     }
 }
 
 extension VelaTabHeader where Subtitle == EmptyView {
-    init(subtitle: String? = nil, title: String, extras: [VelaHeaderExtra] = []) {
-        self.init(subtitle: subtitle, title: title, extras: extras, subtitleView: { EmptyView() })
+    init(subtitle: String? = nil, title: String, extras: [VelaHeaderExtra] = [], aside: AnyView? = nil) {
+        self.init(subtitle: subtitle, title: title, extras: extras, aside: aside, subtitleView: { EmptyView() })
     }
 }
 

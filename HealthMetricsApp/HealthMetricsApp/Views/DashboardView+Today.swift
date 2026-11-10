@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Vela · Heute (Phase 4): feste Struktur – Fokus-Skala → AyriAI-Zeile → zwei Metrik-Karten → Jetzt-Slot →
-// Tagesziele. Ersetzt Tagesform-Karte, Leiste „Als Nächstes“ und die Kontextkarten auf Heute.
+// Heute (Vela-Aufbau bis Nachtgold Phase 3): Fokus-Skala → zwei Metrik-Karten → Jetzt-Slot → Tagesziele. Die
+// AyriAI-Zeile ist seit Nachtgold Phase 2 entfallen (Einschätzung im Chat). Ersetzt Tagesform-Karte, Leiste „Als Nächstes“ und die Kontextkarten auf Heute.
 extension DashboardView {
     /// Gewählter Hauptwert (Einstellungen → Allgemein).
     var todayMain: TodayMainMetric { TodayMainMetric(stored: todayMainRaw) }
@@ -37,18 +37,6 @@ extension DashboardView {
             toast.show("Abendroutine erledigt – gute Nacht")
             Feedback.play(.success)
         }
-        .velaSheet(isPresented: $showingBriefing, detents: [.medium, .large]) {
-            TodayBriefingSheet(
-                text: fitnessBriefingStore.text ?? "",
-                generatedAt: fitnessBriefingStore.generatedAt,
-                canRegenerate: APIKeySettingsStore.hasAnyKey,
-                onRegenerate: {
-                    showingBriefing = false
-                    requestTodayBriefing()
-                },
-                onClose: { showingBriefing = false }
-            )
-        }
         .velaSheet(isPresented: $showingNowSlotList, detents: [.medium, .large]) {
             NowSlotListSheet(items: Array(nowSlotItems.dropFirst())) { showingNowSlotList = false }
         }
@@ -70,13 +58,7 @@ extension DashboardView {
             .padding(.bottom, VelaSpace.s1)
 
             VStack(spacing: 10) {
-                TodayAyriRow(
-                    state: todayAyriState,
-                    onOpen: { showingBriefing = true },
-                    onGenerate: requestTodayBriefing,
-                    onSetup: { openSettings(.calendar) }
-                )
-                .velaCascade(2)
+                // Nachtgold: keine AyriAI-Zeile mehr – die Einschätzung steht als erste Nachricht im Chat (Orb oben rechts).
                 HStack(alignment: .top, spacing: VelaLayout.gutter) {
                     ForEach(todayMain.others) { metric in
                         let value = todayValue(metric, focus: false)

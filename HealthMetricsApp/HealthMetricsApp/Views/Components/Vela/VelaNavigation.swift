@@ -372,14 +372,8 @@ struct VelaScreen<Header: View, Content: View>: View {
             let shouldCollapse = maxY < 24
             if shouldCollapse != collapsed { collapsed = shouldCollapse }
         }
-        .overlay(alignment: .top) {
-            if collapsed {
-                VelaCompactHeader(title: compactTitle)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: VelaMotion.fast), value: collapsed)
-        // Nachtgold: Tabs liegen auf dem Plasma der Shell.
+        // Nachtgold: Tabs liegen auf dem Plasma der Shell; Scroll-Kante und eingeklappter Titel zeichnet die Shell
+        // (`NGScrollEdge`) nach der gemeldeten Scroll-Lage.
     }
 }
 

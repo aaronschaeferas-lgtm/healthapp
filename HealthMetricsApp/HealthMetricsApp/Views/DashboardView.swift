@@ -146,6 +146,12 @@ struct DashboardView: View {
     @State var showingBriefing = false
     /// Nachtgold: AyriAI-Chat offen (Tab-Leiste und Schnellzugriff gleiten weg, das Plasma wird ruhig).
     @State var showingAyriChat = false
+    /// Seiten-Kontext, mit dem der Chat geöffnet wurde („Frag AyriAI zu …“).
+    @State var ayriChatTopic: AskTopic?
+    /// Die Einschätzung war beim Öffnen neu: Sie trägt im Chat „Neu“, bis er schließt.
+    @State var ayriShowNewMark = false
+    /// Zeitpunkt (Sekunden seit 1970) der zuletzt im Chat gesehenen Einschätzung – Neues zeigt den Punkt am Orb.
+    @AppStorage("hm.ayri.seenBriefing") var ayriSeenBriefing: Double = 0
     @State var showingNowSlotList = false
     @State var todayBriefingLoading = false
     @State var todayBriefingFailed = false
@@ -295,7 +301,25 @@ struct DashboardView: View {
                     .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings)
             }
 
-            // Vela: Tab Bar (5 Tabs) mit Live-Leiste bzw. Studio-Hinweis darüber.
+            if homeRevealed {
+                // Eingeklappter Titel mit Scroll-Kante (folgt der Scroll-Lage des aktiven Bereichs).
+                NGScrollEdge(title: tab.title, scrollKey: tab.rawValue, enabled: screen == nil && !layoutEditing)
+                    .zIndex(0.9)
+            }
+
+            // Schnellzugriff oben rechts: AyriAI (Punkt bei Neuem) und Profil.
+            NGQuickAccess(unread: ayriUnread, initials: profileInitials,
+                          onAyri: { openAyriChat() }, onProfile: { openSettings(nil) })
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .padding(.trailing, NGLayout.margin)
+                .opacity(quickAccessVisible ? 1 : 0)
+                .scaleEffect(quickAccessVisible ? 1 : 0.92, anchor: .topTrailing)
+                .allowsHitTesting(quickAccessVisible)
+                .accessibilityHidden(!quickAccessVisible)
+                .animation(.easeOut(duration: 0.42), value: quickAccessVisible)
+                .zIndex(1)
+
+            // Nachtgold: Tab-Leiste (4 Tabs) mit Live-Leiste bzw. Studio-Hinweis darüber.
             bottomChrome
                 .ignoresSafeArea(.keyboard)
                 .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
@@ -402,10 +426,15 @@ struct DashboardView: View {
 
             // Vela: Laden zeigt Heute als Skeleton mit Tick-Spinner (statt Ring an der Dynamic Island).
         }
-        // Vela: Profil-Knopf in jedem Tab-Header öffnet die Einstellungen.
+        // Profil im Schnellzugriff (und frühere Einstiege) öffnet die Einstellungen.
         .environment(\.velaOpenProfile, { openSettings(nil) })
-        .askAyriPresenter()
+        // Nachtgold: Alle Einstiege in AyriAI öffnen denselben Chat (Tab-Leiste und Schnellzugriff gleiten weg).
+        .environment(\.askAyri, AskAyriAction { topic in openAyriChat(topic) })
         .environment(\.askAyriModel, askModel)
+        .sheet(isPresented: $showingAyriChat, onDismiss: closeAyriChat) {
+            AskAyriView(model: askModel, topic: ayriChatTopic)
+                .environment(\.ayriBriefing, ayriBriefingMessage)
+        }
         .background(
             GeometryReader { proxy in
                 // Sichtbarer Bereich nur für "Karte wird Seite" – bewusst kein @State (jede Änderung, z.B. durch

@@ -57,8 +57,8 @@ struct NutritionView: View {
             }
             VStack(spacing: 0) {
                 header
-                    .padding(.horizontal, VelaLayout.margin)
-                    .padding(.top, VelaSpace.s2)
+                    .padding(.leading, VelaLayout.margin)
+                    .padding(.trailing, onClose == nil ? 0 : VelaLayout.margin)
                     .padding(.bottom, VelaSpace.s2)
                 list
             }
@@ -114,39 +114,55 @@ struct NutritionView: View {
 
     // MARK: Kopf
 
-    /// Vela-Kopf: Datum mit ‹ › als Untertitel (nach vorn höchstens bis heute), Titel, Trends und Ziele, AyriAI, Profil.
+    /// Nachtgold-Kopf: kleine Zeile mit dem gewählten Tag (antippen → zurück zu heute), darunter „Ernährung“; rechts
+    /// daneben die kompakte Tagesauswahl (`NGDayStrip`). Die Wochenleiste unter dem Titel entfällt.
     private var header: some View {
-        VelaTabHeader(title: "Ernährung", extras: headerExtras) {
-            HStack(spacing: VelaSpace.s1) {
-                dayButton(icon: .chevronLeft, label: "Vortag", enabled: true) { shiftDay(-1) }
-                Button {
-                    guard !isToday else { return }
-                    withAnimation(VelaMotion.standard) { day = todayKey }
-                    Feedback.play(.tick)
-                } label: {
-                    Text(dayTitle)
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .frame(minHeight: 28)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(isToday ? "" : "Zurück zu heute")
-                dayButton(icon: .chevronRight, label: "Nächster Tag", enabled: !isToday) { shiftDay(1) }
+        VelaTabHeader(title: "Ernährung", extras: headerExtras, aside: AnyView(dayStrip)) {
+            Button {
+                guard !isToday else { return }
+                withAnimation(VelaMotion.standard) { day = todayKey }
+                Feedback.play(.tick)
+            } label: {
+                Text(dayTitle)
+                    .frame(minHeight: 22, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .padding(.leading, -VelaSpace.s2)
+            .buttonStyle(.plain)
+            .accessibilityHint(isToday ? "" : "Zurück zu heute")
         }
     }
 
-    private func dayButton(icon: VelaIconName, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VelaIcon(name: icon, size: 16)
-                .foregroundStyle(enabled ? VelaColor.textSecondary : VelaColor.textDisabled)
-                .frame(width: 32, height: 28)
-                .contentShape(Rectangle())
+    /// Die letzten vier Wochen bis heute, mit Tagesurteil (90–110 % des Ziels im Ziel).
+    private var dayStrip: some View {
+        NGDayStrip(days: stripDays, selection: day) { key in
+            withAnimation(VelaMotion.standard) { day = key }
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .accessibilityLabel(label)
+    }
+
+    private var stripDays: [NGDayStripDay] {
+        guard let today = CheckInDay.date(todayKey) else { return [] }
+        let calendar = Calendar.current
+        return (0..<28).reversed().compactMap { back -> NGDayStripDay? in
+            guard let date = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
+            let key = CheckInDay.key(date)
+            var verdict = NGDayStripDay.Verdict.none
+            if !store.entries(on: key).isEmpty {
+                let goal = goals.targets(on: key).kcal
+                let eaten = store.totals(on: key).kcal
+                if goal > 0 {
+                    let ratio = eaten / goal
+                    verdict = ratio > 1.1 ? .over : (ratio < 0.9 ? .under : .ok)
+                }
+            }
+            return NGDayStripDay(
+                key: key,
+                weekday: PremiumFormat.weekdayShort(date),
+                number: "\(calendar.component(.day, from: date))",
+                label: back == 0 ? "Heute" : "\(PremiumFormat.weekdayShort(date)), \(PremiumFormat.dayMonth(date))",
+                state: verdict,
+                isToday: back == 0
+            )
+        }
     }
 
     private func shiftDay(_ offset: Int) {
