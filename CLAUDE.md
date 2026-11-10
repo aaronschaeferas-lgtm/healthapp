@@ -120,8 +120,13 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   entfernt), Bausteine in `Views/Components/Nachtgold/`: `NGPlasma` (+ `.metal`, MTKView), `NGIcon` (erzeugt mit
   `scripts/nachtgold_icons.py`), `NGSurfaces` (.ngMaterial, .ngGlass – ab iOS 26 `glassEffect` –, Blatt, Drück-Stile),
   `NGBasics`, `NGControls`, `NGDial` (TabDial, RangeIndicator), Vorschau `NGGallery`; Haptik `Feedback.ng(_:)`.
-  Nächste: Phase 2 (Shell und Tab-Leiste) – inklusive der Design-Nachträge vom 10.11. (Kopf oben links, Tagesauswahl
-  im Kopf, AyriAI-Chat mit Punkt am Orb statt AyriAI-Zeile, Bereichswechsel `TabStage`): `design/handoff/NACHTGOLD.md` §5.
+  **Phase 2 (Shell) erledigt, wartet auf OK:** 4 Tabs (`RootTab` ohne body; Körper-Inhalte bis Phase 3 unten auf Heute,
+  `homeBodySections`), `Views/Shell/NGShell.swift` (Plasma-Stimmung `plasmaMood`, `NGChrome` Scroll-Lage, `NGTabPane` =
+  TabStage), `NGTabBar.swift` (Glas-Tab-Leiste mit Linse, Live-Leiste, Studio-Hinweis), `NGTabHead.swift` (Schnellzugriff
+  mit AyriAI-Punkt, Scroll-Kante, „Training erkannt“-Kapsel, `NGDayStrip`), `VelaTabHeader` im Kopf-Layout `ng-trtab-head`
+  (`aside`), AyriAI-Chat = `AskAyriView` im Nachtgold-Stil mit Einschätzung als erster Nachricht
+  (`DashboardView+Ayri.swift`, `\.ayriBriefing`), `NGZoom.swift` (Routen-Stapel `screenStack`, Zoom, Vereisen, Wischen).
+  Nächste: Phase 3 (Heute + Unterseiten).
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:
