@@ -8,8 +8,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 - **Antworten immer auf Deutsch**, kurz und klar.
 - **Immer die iOS-App bauen** (SwiftUI) – keine HTML-Prototypen.
-- **Nach jeder Aufgabe/Etappe committen und pushen** auf `claude/ios-health-whoop-metrics-flwyzp`
-  (`git push -u origin claude/ios-health-whoop-metrics-flwyzp`). **Keinen Pull Request** anlegen.
+- **Einziger Arbeits-Branch: `redesign/nachtgold`.** Nach jeder Aufgabe/Etappe dort committen und pushen
+  (`git push -u origin redesign/nachtgold`). **Keinen Pull Request** anlegen. `redesign/vela` und
+  `claude/ios-health-whoop-metrics-flwyzp` sind ältere Stände und werden nicht mehr benutzt.
 - Commit-Nachrichten auf Deutsch, enden mit den Attributionszeilen aus dem System-Hinweis der Sitzung.
 - **Keine Modellbezeichnungen** (z. B. Claude-Modellnamen) in Code-Kommentaren oder Commits – Ausnahme: die
   technische Modell-ID in `Services/ClaudeService.swift`.
@@ -110,6 +111,10 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Zonen-Hinweis ab dann stumm.
 
 ## Offen / nächste Schritte
+
+- **Hinweis Training-Redesign:** `design/handoff/TRAINING_REDESIGN.md` ist eine Funktions-Inventur des
+  Trainingsbereichs (noch mit Vela-Regeln geschrieben); Inhalte, Zustände und Daten gelten weiter, Gestaltung
+  richtet sich nach Nachtgold.
 
 - **Nachtgold (aktuell, Branch `redesign/nachtgold`):** neues Design-System, ersetzt Vela. Alles unter
   `design/nachtgold/`, Auftrag und Ablauf in `design/handoff/NACHTGOLD.md` – **zuerst lesen**. Push auf
