@@ -8,8 +8,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 - **Antworten immer auf Deutsch**, kurz und klar.
 - **Immer die iOS-App bauen** (SwiftUI) – keine HTML-Prototypen.
-- **Nach jeder Aufgabe/Etappe committen und pushen** auf `claude/ios-health-whoop-metrics-flwyzp`
-  (`git push -u origin claude/ios-health-whoop-metrics-flwyzp`). **Keinen Pull Request** anlegen.
+- **Nach jeder Aufgabe/Etappe committen und pushen** auf `redesign/vela` (aktueller Arbeitsstand, dort liegt der
+  ganze Vela-Umbau; `claude/ios-health-whoop-metrics-flwyzp` ist der ältere Stand davor):
+  `git push -u origin redesign/vela`. **Keinen Pull Request** anlegen.
 - Commit-Nachrichten auf Deutsch, enden mit den Attributionszeilen aus dem System-Hinweis der Sitzung.
 - **Keine Modellbezeichnungen** (z. B. Claude-Modellnamen) in Code-Kommentaren oder Commits – Ausnahme: die
   technische Modell-ID in `Services/ClaudeService.swift`.
@@ -109,7 +110,21 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   lockeren Strecke Ansage, 15 s Vorlauf, dann Timer „Steigerung 2/4“ / „Locker“ (`ActiveWorkout.stridesFrom`),
   Zonen-Hinweis ab dann stumm.
 
+- **Letzte Sitzung (bis 10.11.):** Briefing-Karte auf Heute als Pille mit dauerhaft fließendem Metall-Rahmen;
+  Thinking-Orb in allen Touren; Border Beam ums AyriAI-Eingabefeld; „Karte wird Seite“ wie der App-Start auf dem
+  iPhone. Erklärt (für das UI-Redesign): Erholung = HRV 50 % / Ruhepuls 20 % / Schlaf 30 % gegen eigene 30 Tage
+  (normaler Tag ≈ 70) plus Abzüge (Atem, Temperatur, SpO2); Belastung = Zonenminuten × 0,5/1/2/3,5/5, Sättigung
+  21·(1−e^(−0,0065·Last)), Zielbereich nach Erholung.
+- **Übergabe Training-Redesign:** `design/handoff/TRAINING_REDESIGN.md` (Inventur aller Trainings-Screens, Zustände,
+  Daten, Schwächen). Ein anderer Claude gestaltet den Trainingsbereich neu; danach wird das Ergebnis hier in
+  SwiftUI umgesetzt (vor dem Bauen je Screen Layout als Text zur Abnahme).
+
 ## Offen / nächste Schritte
+- **UI-Redesign** steht an – der Nutzer braucht dafür immer wieder Erklärungen zu Berechnungen/Daten
+  (Quellen: `Calculators/*`, `Services/Training/*`, `design/handoff/TRAINING_REDESIGN.md` §11).
+- **Stress ohne Werte seit einigen Tagen** (zurückgestellt): Rechnung unverändert; vermutlich fehlen Tages-Pulswerte
+  in Apple Health. Angeboten: Diagnose-Zeile auf der Stress-Seite (Anzahl Pulswerte, wegen Bewegung ausgeschlossene
+  Viertelstunden).
 
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
