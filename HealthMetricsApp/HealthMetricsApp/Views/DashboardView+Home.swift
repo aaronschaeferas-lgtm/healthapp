@@ -2,8 +2,9 @@ import SwiftUI
 
 // Startseite: Bereiche, Kopfzeile, Routine-Kästen, Unterseiten und Bereichswechsel.
 extension DashboardView {
-    /// Teil 21: Wechsel mit gleitender Markierung (350 ms), Inhalt blendet mit leichtem Zoom über, Haptik
-    /// `selection`. Erneutes Tippen auf den aktiven Tab → nach oben bzw. erster Bereich im Fokus.
+    /// Nachtgold „Bereich wechseln“: Die Linse der Tab-Leiste gleitet, der alte Bereich gleitet gegen die Richtung
+    /// hinaus, der neue kommt aus der Richtung des Tabs (`NGTabPane`), das Plasma nimmt seinen Ton an; Haptik leicht.
+    /// Erneutes Tippen auf den aktiven Tab → nach oben.
     func selectTab(_ target: RootTab) {
         if target == tab {
             scrollTokens[target, default: 0] += 1
@@ -12,11 +13,10 @@ extension DashboardView {
         visitedTabs.insert(target)
         // Ernährungsziele mit aktuellen Daten (Trainingstag, Verbrauch) – wie früher beim Öffnen der Seite.
         if target == .food { refreshNutritionGoals() }
+        stageDirection = target.order >= tab.order ? 1 : -1
         tabSwitchAt = Date()
-        // Vela „Kaskade“ (§2.6): kurzer Crossfade (140 ms), die Blöcke steigen danach versetzt auf.
-        withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(0.14)) {
-            tabRaw = target.rawValue
-        }
+        Feedback.ng(.light)
+        tabRaw = target.rawValue
     }
 
     /// Ernährung ist ein Tab (Teil 21) – Verweise wechseln dorthin statt eine Unterseite zu öffnen.
@@ -214,7 +214,7 @@ extension DashboardView {
         case .home: homeResetToken += 1
         case .age: ageResetToken += 1
         case .planMorning, .planDay, .planEvening: plannerResetToken += 1
-        case .body: scrollTokens[.body, default: 0] += 1
+        case .body: break
         }
     }
 
@@ -228,7 +228,7 @@ extension DashboardView {
         case .home:
             if tab != .home { selectTab(.home) }
         case .age:
-            if tab != .home && tab != .body { selectTab(.body) }
+            if tab != .home { selectTab(.home) }
             if screen != .age {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openScreen(.age) }
             }
@@ -237,7 +237,7 @@ extension DashboardView {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { openPlanner() }
             delay = 0.95
         case .body:
-            if tab != .body { selectTab(.body) }
+            if tab != .home { selectTab(.home) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { openLayoutEditor(page) }
     }

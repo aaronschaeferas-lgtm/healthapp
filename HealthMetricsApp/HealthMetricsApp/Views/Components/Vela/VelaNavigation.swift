@@ -354,6 +354,7 @@ struct VelaScreen<Header: View, Content: View>: View {
                 header()
                     .velaCascade(0)
                     .id(Self.topID)
+                    .ngReportScroll(in: "velaScreen")
                     .background(
                         GeometryReader { proxy in
                             Color.clear.preference(key: VelaHeaderOffsetKey.self,
@@ -378,7 +379,7 @@ struct VelaScreen<Header: View, Content: View>: View {
             }
         }
         .animation(.easeInOut(duration: VelaMotion.fast), value: collapsed)
-        .background(VelaColor.bgBase.ignoresSafeArea())
+        // Nachtgold: Tabs liegen auf dem Plasma der Shell.
     }
 }
 

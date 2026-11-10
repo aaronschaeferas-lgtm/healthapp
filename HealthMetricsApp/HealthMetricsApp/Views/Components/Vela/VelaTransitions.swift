@@ -1,21 +1,25 @@
 import SwiftUI
 
-// Übergänge (DESIGN.md §2.6, entschieden): Tab-Wechsel „Kaskade“ und Seite öffnen „Karte wird Seite“.
+// Übergänge: Blöcke eines Bereichs steigen nacheinander auf – seit Nachtgold Teil des Bereichswechsels
+// (`NGTabPane`, Bewegung.md „Bereich wechseln“) und des Aufbaus einer Seite nach dem Zoom.
 // Die Kaskade lässt die ersten Blöcke eines Bereichs nacheinander aufsteigen – ausgelöst nur durch einen Tab-Wechsel
 // bzw. das Öffnen einer Seite aus einer Karte, nie beim Scrollen.
 
 /// Abstimmung der Kaskade.
 enum VelaCascadeStyle {
-    /// Tab-Wechsel: 10 pt, Start nach 100 ms, je 40 ms, 320 ms enter, höchstens 4 Blöcke.
+    /// Nachtgold „Bereich wechseln“ (`TabStage`): 16 pt, Kopf nach 60 ms, je Block 55 ms später (höchstens 330 ms),
+    /// 640 ms ease-luxe.
     case tab
-    /// Seite aus Karte: 8 pt, Start nach 160 ms, je 50 ms, 300 ms enter, höchstens 5 Blöcke.
+    /// Seite aus Karte (Nachtgold: Inhalt nach der Ankunft): 14 pt, Start nach 170 ms, je 45 ms, 500 ms.
     case page
 
-    var distance: CGFloat { self == .tab ? 10 : 8 }
-    var start: Double { self == .tab ? 0.10 : 0.16 }
-    var step: Double { self == .tab ? 0.04 : 0.05 }
-    var duration: Double { self == .tab ? 0.32 : 0.30 }
-    var maxBlocks: Int { self == .tab ? 4 : 5 }
+    var distance: CGFloat { self == .tab ? 16 : 14 }
+    var start: Double { self == .tab ? 0.06 : 0.17 }
+    var step: Double { self == .tab ? 0.055 : 0.045 }
+    var duration: Double { self == .tab ? 0.64 : 0.5 }
+    var maxBlocks: Int { self == .tab ? 12 : 8 }
+    /// Spätester Start eines Blocks.
+    var maxDelay: Double { self == .tab ? 0.33 : 0.5 }
 }
 
 private struct VelaCascadeActiveKey: EnvironmentKey {
@@ -76,11 +80,11 @@ private struct VelaCascade: ViewModifier {
         var instant = Transaction()
         instant.disablesAnimations = true
         withTransaction(instant) { hidden = true }
-        let delay = style.start + style.step * Double(index)
+        let delay = min(style.maxDelay, style.start + style.step * Double(index))
         let duration = style.duration
         // Erst im nächsten Durchlauf animieren, damit der versteckte Zustand wirklich gezeichnet wurde.
         DispatchQueue.main.async {
-            withAnimation(VelaMotion.enter(duration).delay(delay)) { hidden = false }
+            withAnimation(NGMotion.luxe(duration).delay(delay)) { hidden = false }
         }
     }
 }

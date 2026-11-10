@@ -5,16 +5,15 @@ import SwiftUI
 
 // MARK: - Bereiche
 
-/// Vela: fünf Tabs – Heute (handeln), Körper (verstehen), Training, Ernährung, Tag (organisieren).
-/// Gespeicherte Werte aus früheren Ständen werden beim Lesen übersetzt (`hm.tab`, Mitteilungen):
-/// "today" → Heute, "nutrition" → Ernährung, "plan" → Tag, "age" → Körper.
+/// Nachtgold: vier Tabs – Heute · Training · Ernährung · Tag. Gespeicherte Werte aus früheren Ständen werden beim
+/// Lesen übersetzt (`hm.tab`, Mitteilungen): "today" → Heute, "nutrition" → Ernährung, "plan" → Tag; der frühere Tab
+/// „Körper“ ("body", "age") ist in Heute aufgegangen.
 enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
-    case home, body, training, food, day
+    case home, training, food, day
 
     init?(rawValue: String) {
         switch rawValue {
-        case "home", "today": self = .home
-        case "body", "age": self = .body
+        case "home", "today", "body", "age": self = .home
         case "training": self = .training
         case "food", "nutrition": self = .food
         case "day", "plan": self = .day
@@ -25,7 +24,6 @@ enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
     var rawValue: String {
         switch self {
         case .home: return "home"
-        case .body: return "body"
         case .training: return "training"
         case .food: return "food"
         case .day: return "day"
@@ -34,10 +32,19 @@ enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
 
     var id: String { rawValue }
 
+    /// Stelle in der Tab-Leiste (Richtung des Bereichswechsels).
+    var order: Int {
+        switch self {
+        case .home: return 0
+        case .training: return 1
+        case .food: return 2
+        case .day: return 3
+        }
+    }
+
     var title: String {
         switch self {
         case .home: return "Heute"
-        case .body: return "Körper"
         case .training: return "Training"
         case .food: return "Ernährung"
         case .day: return "Tag"
@@ -47,10 +54,19 @@ enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
     var icon: VelaIconName {
         switch self {
         case .home: return .today
-        case .body: return .pulse
         case .training: return .strength
         case .food: return .bowl
         case .day: return .calendar
+        }
+    }
+
+    /// Nachtgold-Icon in der Tab-Leiste.
+    var ngIcon: NGIconName {
+        switch self {
+        case .home: return .heute
+        case .training: return .training
+        case .food: return .ernaehrung
+        case .day: return .tag
         }
     }
 
@@ -58,7 +74,6 @@ enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
     var cardPrefix: String {
         switch self {
         case .home: return "today"
-        case .body: return "body"
         case .training: return "training"
         case .food: return "nutrition"
         case .day: return "plan"
@@ -68,7 +83,6 @@ enum RootTab: CaseIterable, Identifiable, Hashable, RawRepresentable {
     var tourTarget: TourTarget? {
         switch self {
         case .home: return nil
-        case .body: return .tabBody
         case .training: return .tabTraining
         case .food: return .tabFood
         case .day: return .tabDay

@@ -66,8 +66,10 @@ struct DashboardView: View {
     // Teil 12: Übergänge der Unterseiten.
     /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
     @State var screenSource: CGRect?
-    /// Zeitpunkt des letzten Tab-Wechsels bzw. der Öffnung aus einer Karte (Kaskade, DESIGN.md §2.6).
+    /// Zeitpunkt des letzten Tab-Wechsels (Blöcke des neuen Bereichs steigen nacheinander auf).
     @State var tabSwitchAt: Date?
+    /// Richtung des letzten Bereichswechsels (nach rechts +1, nach links −1).
+    @State var stageDirection: CGFloat = 1
     /// Unterseite schiebt sich von rechts herein (Trends/Ziele der Ernährung).
     @State var screenFromTrailing = false
     /// Teil 21: AyriAge-Seite (Unterseite von Heute) nach dem Anpassen wieder auf den ersten Bereich.
@@ -79,8 +81,8 @@ struct DashboardView: View {
     @State var dayMemo = DayValuesMemo()
     /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
     @State var now = Date()
-    /// Aktiver Tab (Heute · Körper · Training · Ernährung · Tag), zuletzt gewählter bleibt gemerkt. Alte Werte
-    /// ("today", "nutrition" …) liest `RootTab` tolerant und schreibt sie beim Start neu.
+    /// Aktiver Tab (Heute · Training · Ernährung · Tag), zuletzt gewählter bleibt gemerkt. Alte Werte
+    /// ("today", "nutrition", "body" …) liest `RootTab` tolerant und schreibt sie beim Start neu.
     @AppStorage("hm.tab") var tabRaw = RootTab.home.rawValue
     /// Bereiche, die schon einmal geöffnet wurden – erst dann werden sie aufgebaut (sonst fragte z.B. der
     /// Planer schon beim App-Start nach Kalender und Standort).
@@ -142,6 +144,8 @@ struct DashboardView: View {
     // Vela · Heute
     @AppStorage(TodayMainMetric.storageKey) var todayMainRaw = TodayMainMetric.recovery.rawValue
     @State var showingBriefing = false
+    /// Nachtgold: AyriAI-Chat offen (Tab-Leiste und Schnellzugriff gleiten weg, das Plasma wird ruhig).
+    @State var showingAyriChat = false
     @State var showingNowSlotList = false
     @State var todayBriefingLoading = false
     @State var todayBriefingFailed = false
@@ -259,9 +263,13 @@ struct DashboardView: View {
         // Bewusst kein NavigationStack: Detailansichten laufen über .fullScreenCover() bzw. (Premium-
         // Unterseiten) als eigene Ebene in diesem ZStack.
         ZStack {
-            // Vela: flache Grundfläche (keine Verläufe, kein Leuchten).
-            VelaColor.bgBase
+            // Nachtgold: warmer Grund, darüber das Plasma im Ton des Bereichs, oben ein dunkler Verlauf für den Kopf.
+            NGColor.ground
                 .ignoresSafeArea()
+            NGShellPlasma(mood: plasmaMood)
+                .opacity(homeRevealed ? 1 : 0)
+                .animation(.easeOut(duration: 1.8), value: homeRevealed)
+            NGTopScrim()
 
             if homeRevealed {
                 rootScreens
@@ -561,12 +569,9 @@ struct DashboardView: View {
     @ViewBuilder
     var rootScreens: some View {
         ZStack {
+            // Nachtgold `TabStage`: jede Ebene bleibt aufgebaut, der Wechsel gleitet aus der Richtung des Tabs.
             homeScroll
-                .modifier(RootVisibility(isActive: tab == .home))
-            if visitedTabs.contains(.body) {
-                bodyTab
-                    .modifier(RootVisibility(isActive: tab == .body))
-            }
+                .ngTabPane(isActive: tab == .home, direction: stageDirection, scrollKey: RootTab.home.rawValue)
             // Teil 21: Tabs werden erst beim ersten Öffnen aufgebaut und behalten danach ihren Zustand.
             if visitedTabs.contains(.training) {
                 TrainingTabView(
@@ -580,17 +585,17 @@ struct DashboardView: View {
                     onOpenDetected: { candidate in detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type) },
                     onOpenWeekPlan: openWeekPlan
                 )
-                .modifier(RootVisibility(isActive: tab == .training))
+                .ngTabPane(isActive: tab == .training, direction: stageDirection, scrollKey: RootTab.training.rawValue)
             }
             if visitedTabs.contains(.food) {
                 nutritionTab
                     .velaCascade(0)
-                    .modifier(RootVisibility(isActive: tab == .food))
+                    .ngTabPane(isActive: tab == .food, direction: stageDirection, scrollKey: RootTab.food.rawValue)
             }
             if visitedTabs.contains(.day) {
                 dayTab
                     .velaCascade(0)
-                    .modifier(RootVisibility(isActive: tab == .day))
+                    .ngTabPane(isActive: tab == .day, direction: stageDirection, scrollKey: RootTab.day.rawValue)
             }
         }
         .environment(\.velaCascadeAt, tabSwitchAt)
@@ -728,29 +733,6 @@ struct DashboardView: View {
 
 #Preview {
     DashboardView()
-}
-
-/// Blendet einen Bereich weich ein/aus (Deckkraft + leichter Zoom), ohne ihn abzubauen – so bleibt die
-/// Scroll-Position je Bereich erhalten.
-private struct RootVisibility: ViewModifier {
-    let isActive: Bool
-    @Environment(\.decorativeMotion) private var parentMotion
-
-    func body(content: Content) -> some View {
-        content
-            // Ausgeblendete Bereiche bleiben aufgebaut, ihre Dauer-Animationen stehen aber still.
-            .environment(\.decorativeMotion, parentMotion && isActive)
-            // Vela „Kaskade“: der Bereich blendet über, seine ersten Blöcke steigen nacheinander auf (`velaCascade`).
-            .environment(\.velaCascadeActive, isActive)
-            .opacity(isActive ? 1 : 0)
-            .allowsHitTesting(isActive)
-            .accessibilityHidden(!isActive)
-            // Ausgeblendete Tabs melden keine Ziele der App-Tour (z. B. AyriAI-Knopf im Kopf jedes Tabs).
-            .transformAnchorPreference(key: TourTargetKey.self, value: .bounds) { value, _ in
-                if !isActive { value = [:] }
-            }
-            .zIndex(isActive ? 1 : 0)
-    }
 }
 
 /// Referenztyp im `@State`: Schreiben beim Zeichnen löst kein erneutes Zeichnen aus.

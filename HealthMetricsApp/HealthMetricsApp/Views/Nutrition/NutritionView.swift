@@ -51,7 +51,10 @@ struct NutritionView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            VelaColor.bgBase.ignoresSafeArea()
+            // Als Tab liegt die Ernährung auf dem Plasma der Shell.
+            if onClose != nil {
+                VelaColor.bgBase.ignoresSafeArea()
+            }
             VStack(spacing: 0) {
                 header
                     .padding(.horizontal, VelaLayout.margin)

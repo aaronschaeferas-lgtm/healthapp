@@ -5,8 +5,8 @@ import SwiftUI
 /// Elemente, die die App-Tour (Teil 11) hervorhebt. Sie werden über `.tourTarget(_:)` markiert und per
 /// Anker vermessen – keine festen Koordinaten, passt sich jeder Bildschirmgröße an.
 enum TourTarget: String, CaseIterable {
-    /// Vela: Anker der neuen Struktur (Heute-Fokus, Jetzt-Slot, fünf Tabs, globale Knöpfe im Header).
-    case todayFocus, nowSlot, tabBody, tabTraining, tabFood, tabDay, ayriButton, profileButton
+    /// Anker der Struktur (Heute-Fokus, Jetzt-Slot, vier Tabs, Schnellzugriff oben rechts).
+    case todayFocus, nowSlot, tabTraining, tabFood, tabDay, ayriButton, profileButton
 }
 
 struct TourTargetKey: PreferenceKey {
@@ -40,20 +40,17 @@ struct TourStation {
         TourStation(target: .nowSlot, title: "Was jetzt dran ist",
                     text: "Hier steht immer genau eine Sache, die gerade zählt – Los-Check, Training, Check-in oder dein nächster Termin.",
                     accent: VelaColor.textPrimary, radius: 22),
-        TourStation(target: .tabBody, title: "Körper",
-                    text: "Alle Messwerte mit Verlauf: Erholung, Schlaf, Belastung, Stress, Vitalwerte, AyriAge und der Wochenrückblick.",
-                    accent: VelaColor.accentRecovery, radius: 14),
         TourStation(target: .tabTraining, title: "Training",
                     text: "Heute laut Plan starten, dein Ziel verfolgen, Vorlagen und deine Entwicklung.",
-                    accent: VelaColor.textPrimary, radius: 14),
+                    accent: VelaColor.textPrimary, radius: 32),
         TourStation(target: .tabFood, title: "Ernährung",
                     text: "Essen erfassen, scannen oder fotografieren – mit Tagesbudget, Zielen, Trends und Intervallfasten.",
-                    accent: VelaColor.textPrimary, radius: 14),
+                    accent: VelaColor.textPrimary, radius: 32),
         TourStation(target: .tabDay, title: "Tag",
                     text: "Dein Planer: Los-Check, Top 3, Zeitleiste, Abendroutine und Journal.",
-                    accent: VelaColor.textPrimary, radius: 14),
+                    accent: VelaColor.textPrimary, radius: 32),
         TourStation(target: .ayriButton, title: "AyriAI",
-                    text: "Frag AyriAI zu deinen Daten – von jedem Bereich aus.",
+                    text: "Deine Einschätzung des Tages und alle Fragen zu deinen Daten – ein goldener Punkt zeigt, wenn etwas Neues da ist.",
                     accent: VelaColor.accentRecovery, radius: 22),
         TourStation(target: .profileButton, title: "Profil & Einstellungen",
                     text: "Ziele, Weckzeit, Kalender und Mitteilungen. Diese Tour findest du dort unter „Hilfe“.",
@@ -61,7 +58,7 @@ struct TourStation {
     ]
 }
 
-/// Ablauf: Willkommen → Stationen 1–8 → Startklar.
+/// Ablauf: Willkommen → Stationen 1–7 → Startklar.
 enum OnboardingStage: Equatable {
     case welcome
     case station(Int)
@@ -165,11 +162,10 @@ private struct OnboardingWelcome: View {
                     .padding(.top, 34)
                     .padding(.horizontal, 32)
 
-                    // Vela: fünf Tabs in zwei Reihen.
+                    // Vier Tabs in zwei Reihen.
                     VStack(spacing: 8) {
                         HStack(spacing: 8) {
                             pill(.home)
-                            pill(.body)
                             pill(.training)
                         }
                         HStack(spacing: 8) {

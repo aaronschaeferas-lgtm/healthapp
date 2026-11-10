@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Vela-Shell (Phase 3): Tab Bar mit fünf Tabs, Live-Leiste bzw. Studio-Hinweis darüber, Tab „Körper“ und Tab
-// „Tag“ (bisher Planer-Sheet).
+// Nachtgold-Shell (Phase 2): Tab-Leiste mit vier Tabs, Live-Leiste bzw. Studio-Hinweis darüber, Plasma-Stimmung,
+// die früheren Inhalte von „Körper“ (bis Phase 3 auf Heute) und Tab „Tag“.
 extension DashboardView {
     /// Die neue Tour erscheint nach dem Vela-Update einmal automatisch (auch für bestehende Nutzer).
     static let velaTourShownKey = "hm.vela.tourShown"
@@ -89,39 +89,94 @@ extension DashboardView {
         .accessibilityHidden(true)
     }
 
-    // MARK: - Tab „Körper“
+    // MARK: - Plasma
 
-    /// Vela · Körper: Tagesform 2 × 2, AyriAge, Vitalwerte, Körperdaten und Rückblick – Reihenfolge und Auswahl
-    /// aus der Layout-Seite „body“ (Langdruck → anpassen).
-    var bodyTab: some View {
-        VelaScreen(compactTitle: "Körper", bottomInset: VelaSpace.s6, onRefresh: pullRefresh,
-                   scrollToTopToken: scrollTokens[.body] ?? 0) {
-            VelaTabHeader(subtitle: bodySubtitle, title: "Körper")
-                .padding(.horizontal, VelaLayout.margin)
-                .padding(.bottom, VelaSpace.s4)
-        } content: {
-            VStack(alignment: .leading, spacing: VelaLayout.gutter) {
-                ForEach(Array(layouts.order(.body).enumerated()), id: \.element) { index, id in
-                    bodySection(id)
-                        .velaCascade(index + 1)
-                }
-            }
-            .padding(.horizontal, VelaLayout.margin)
-            .disabled(layoutEditing)
+    /// Ton, Tempo und Helligkeit des Plasmas (Bewegung.md „Bereich wechseln“ und „Kontext“): Heute im Ton der
+    /// Erholung, Training kupfern, Ernährung grün, Tag im Ton der Tageszeit. Eine offene Seite nimmt den Ton ihrer
+    /// Messgröße an und wird ruhiger; ein laufendes Training macht es kupfern, schneller und pulsierend.
+    var plasmaMood: NGPlasmaMood {
+        if let screen {
+            return NGPlasmaMood(tone: plasmaTone(for: screen), speed: 0.55, intensity: 1.12)
         }
-        // Langdruck → Körper anpassen. Außen um die Scroll-Fläche: der Modifier misst mit einem GeometryReader,
-        // der innerhalb der Scroll-Fläche nur eine Mindesthöhe bekäme (dann scrollt nichts).
-        .modifier(LayoutEditPress(page: .body))
+        if showingAyriChat {
+            return NGPlasmaMood(tone: .gold, speed: 0.55, intensity: 0.9, dim: 0.7, scrollKey: tab.rawValue)
+        }
+        if let workout = workoutController.workout, !workout.isPaused, tab == .home || tab == .training {
+            let bpm = workout.heartRate.last.map { Double($0.bpm) }
+            return NGPlasmaMood(tone: .copper, speed: 2.3, intensity: tab == .training ? 0.9 : 1, pulse: true, bpm: bpm,
+                                scrollKey: tab.rawValue)
+        }
+        switch tab {
+        case .home:
+            return NGPlasmaMood(tone: recoveryTone, scrollKey: tab.rawValue)
+        case .training:
+            return NGPlasmaMood(tone: .copper, intensity: 0.62, scrollKey: tab.rawValue)
+        case .food:
+            return NGPlasmaMood(tone: .leaf, intensity: 0.6, scrollKey: tab.rawValue)
+        case .day:
+            return NGPlasmaMood(tone: dayPhaseTone, intensity: 0.62, scrollKey: tab.rawValue)
+        }
+    }
+
+    /// Erholungston: ab 67 jade, 34–66 gold, darunter kupfern; ohne Wert gold.
+    var recoveryTone: NGTone {
+        guard let score = dataStore.todayRecovery.flatMap({ Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil }) else {
+            return .gold
+        }
+        if score >= 67 { return .jade }
+        if score >= 34 { return .gold }
+        return .copper
+    }
+
+    /// Ton der Tageszeit: morgens dawn, tagsüber gold, abends und nachts moon.
+    var dayPhaseTone: NGTone {
+        switch plannerPhase.phase {
+        case .morning: return .dawn
+        case .day: return .gold
+        case .evening, .night: return .moon
+        }
+    }
+
+    func plasmaTone(for screen: PremiumScreen) -> NGTone {
+        switch screen {
+        case .recovery: return .jade
+        case .sleep: return .moon
+        case .strain, .stress, .steps, .goal: return .copper
+        case .nutritionGoals, .nutritionTrends, .weight: return .leaf
+        case .journal, .journalEntry, .routines, .checkIn: return dayPhaseTone
+        case .age, .review, .reviewArchive, .reviewWeek: return .gold
+        case .vital(let key):
+            switch key {
+            case .respiratoryRate, .bloodOxygen: return .moon
+            case .rhr: return .jade
+            case .hrv: return .gold
+            case .vo2max, .skinTemperature: return .copper
+            }
+        }
+    }
+
+    // MARK: - Frühere Inhalte von „Körper“ (bis Phase 3 auf Heute)
+
+    /// Übergang bis Phase 3: Was bisher im Tab „Körper“ stand und auf Heute noch keinen Platz hat – Stress, AyriAge,
+    /// Vitalwerte, Körperdaten und Rückblick. Reihenfolge aus der Layout-Seite „body“.
+    var homeBodySections: some View {
+        VStack(alignment: .leading, spacing: VelaLayout.gutter) {
+            ForEach(layouts.order(.body), id: \.self) { id in
+                bodySection(id)
+            }
+        }
+        .padding(.top, VelaSpace.s5)
+        .disabled(layoutEditing)
     }
 
     @ViewBuilder
     private func bodySection(_ id: String) -> some View {
         switch id {
         case "tagesform":
-            bodyScoreGrid
+            bodyStressGroup
         case "ayriage":
             BodyAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
-                .cardFrame("body/screen-age")
+                .cardFrame("today/screen-age")
         case "vital":
             BodyVitalsSection(recoveryHistory: dataStore.recoveryHistory, onOpen: { openScreen(.vital($0)) })
                 .padding(.top, VelaSpace.s3)
@@ -143,51 +198,17 @@ extension DashboardView {
         }
     }
 
-    private var bodyScoreGrid: some View {
-        let recovery = todayValue(.recovery, focus: false)
-        let sleep = todayValue(.sleep, focus: false)
-        let strain = todayValue(.strain, focus: false)
-        let stress = dataStore.todayStress
-        let stressAverage = stress?.average
-        let stressLevel = stressAverage.map { StressLevel(value: $0) }
-        let stressDeviation = VelaDeviation.evaluate(stressAverage, history: dataStore.stressHistory.dropLast().compactMap(\.average),
-                                                     higherIsBetter: false)
-        let strainOver = (strain.dialValue ?? 0) > (strain.target?.upperBound ?? 21)
-        let columns = [GridItem(.flexible(), spacing: VelaLayout.gutter), GridItem(.flexible(), spacing: VelaLayout.gutter)]
-        return LazyVGrid(columns: columns, spacing: VelaLayout.gutter) {
-            BodyScoreCard(
-                title: "Erholung", dialValue: recovery.dialValue, valueText: recovery.valueText,
-                context: recovery.state?.word ?? "Keine Daten",
-                contextColor: recovery.state?.textColor ?? VelaColor.textTertiary,
-                deviation: recovery.deviation,
-                accessibility: recovery.accessibility, onOpen: { openScreen(.recovery) }
-            )
-            .cardFrame("body/screen-recovery")
-            BodyScoreCard(
-                title: "Schlaf", dialValue: sleep.dialValue, valueText: sleep.valueText, unit: "h",
-                context: dataStore.today.map { "Score \(Int($0.sleepPerformanceScore.rounded()))" } ?? "Keine Daten",
-                deviation: sleep.deviation,
-                accessibility: sleep.accessibility, onOpen: { openScreen(.sleep) }
-            )
-            .cardFrame("body/screen-sleep")
-            BodyScoreCard(
-                title: "Belastung", dialValue: strain.dialValue, scale: .strain, color: VelaColor.accentStrain,
-                target: strain.target, valueText: strain.valueText,
-                context: (strainOver ? "über Ziel · " : "Ziel ") + (strain.target.map { VelaFormat.range($0) } ?? ""),
-                contextColor: strainOver ? VelaColor.stateLowText : VelaColor.textTertiary,
-                accessibility: strain.accessibility, onOpen: { openScreen(.strain) }
-            )
-            .cardFrame("body/screen-strain")
-            BodyScoreCard(
-                title: "Stress", dialValue: stressAverage.map { $0 / 3 }, scale: .fraction, color: VelaColor.accentStrain,
-                valueText: stressAverage.map { VelaFormat.decimal($0, 1) }, unit: stressAverage == nil ? nil : "/ 3",
-                context: stressLevel.map { $0.label + " bisher" } ?? "Ab 06:00 aus deinem Puls in Ruhe",
-                deviation: stressDeviation,
-                accessibility: stressAverage.map { "Stress \(VelaFormat.decimal($0, 1)) von 3, \(StressLevel(value: $0).label)" } ?? "Stress, noch keine Werte",
-                onOpen: { openScreen(.stress) }
-            )
-            .cardFrame("body/screen-stress")
+    /// Stress als Zeile (Erholung, Schlaf und Belastung stehen auf Heute schon oben).
+    private var bodyStressGroup: some View {
+        let average = dataStore.todayStress?.average
+        let subtitle = average.map { VelaFormat.decimal($0, 1) + " / 3 · " + StressLevel(value: $0).label + " bisher" }
+            ?? "Ab 06:00 aus deinem Puls in Ruhe"
+        return VelaListGroup(title: "Anspannung") {
+            VelaListRow("Stress", subtitle: subtitle, icon: .pulse, accessory: .chevron) {
+                openScreen(.stress)
+            }
         }
+        .cardFrame("today/screen-stress")
     }
 
     private var bodyReviewGroup: some View {
@@ -201,12 +222,7 @@ extension DashboardView {
                 openScreen(.reviewArchive)
             }
         }
-        .cardFrame("body/screen-review")
-    }
-
-    private var bodySubtitle: String {
-        guard let night = dataStore.today else { return "Noch keine Werte der letzten Nacht" }
-        return "Letzte Nacht · aktualisiert " + PremiumFormat.time(night.wakeTime ?? now)
+        .cardFrame("today/screen-review")
     }
 
     private var reviewRowSubtitle: String {

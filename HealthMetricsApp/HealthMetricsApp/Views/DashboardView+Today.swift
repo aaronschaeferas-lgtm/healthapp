@@ -90,6 +90,8 @@ extension DashboardView {
                 TodayGoalsCard(rows: todayGoalRows)
                     .cardFrame("today/screen-steps")
                     .padding(.top, VelaSpace.s3)
+                // Nachtgold Phase 2: frühere Inhalte von „Körper“ (bis Heute in Phase 3 neu gebaut ist).
+                homeBodySections
             }
             .padding(.horizontal, VelaLayout.margin)
         }
