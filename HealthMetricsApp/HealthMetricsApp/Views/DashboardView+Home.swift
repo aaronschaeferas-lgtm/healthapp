@@ -374,7 +374,8 @@ extension DashboardView {
         case .recovery:
             NGRecoveryPage(dataStore: dataStore, googleConnected: googleHealthAuth.isConnected, onClose: close)
         case .strain:
-            StrainDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
+            NGLoadPage(dataStore: dataStore, googleConnected: googleHealthAuth.isConnected, onClose: close,
+                       onOpenStress: { pushScreen(.stress, origin: .trailing) })
         case .stress:
             StressDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
         case .review:

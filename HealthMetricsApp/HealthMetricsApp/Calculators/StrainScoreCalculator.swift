@@ -21,4 +21,36 @@ enum StrainScoreCalculator {
         let zones = HeartRateZoneCalculator.zoneDurations(for: samples, maxHeartRate: maxHeartRate)
         return (score(forZoneDurations: zones), zones)
     }
+    // MARK: - Lesende Hilfen (Belastungsseite)
+
+    /// Tageslast: Minuten je Zone × Punkte je Minute (dieselbe Summe wie in `score(forZoneDurations:)`).
+    static func load(forZoneDurations zoneDurations: [HeartRateZoneDuration]) -> Double {
+        zoneDurations.reduce(0.0) { $0 + ($1.duration / 60) * $1.zone.strainMultiplier }
+    }
+
+    /// Belastung 0–21 aus einer Tageslast (Sättigungskurve wie in `score(forZoneDurations:)`).
+    static func strain(forLoad load: Double) -> Double {
+        Statistics.clamp(maxStrain * (1 - exp(-saturationConstant * max(0, load))), 0, maxStrain)
+    }
+
+    /// Verlauf der Belastung über einen Tag: nach jedem Pulswert die bis dahin aufgelaufene Belastung (gleiche Regeln
+    /// wie `HeartRateZoneCalculator`: Zeit zählt in der Zone des ersten Werts, Lücken über 15 Minuten zählen nicht).
+    static func cumulative(samples: [HeartRateSample], maxHeartRate: Double) -> [(date: Date, strain: Double)] {
+        guard samples.count > 1, maxHeartRate > 0 else { return [] }
+        let sorted = samples.sorted { $0.date < $1.date }
+        var load = 0.0
+        var result: [(date: Date, strain: Double)] = [(date: sorted[0].date, strain: 0)]
+        for index in 0..<(sorted.count - 1) {
+            let current = sorted[index]
+            let next = sorted[index + 1]
+            let gap = next.date.timeIntervalSince(current.date)
+            if gap > 0, gap <= 15 * 60,
+               let zone = HeartRateZoneCalculator.zone(forPercentOfMax: current.bpm / maxHeartRate) {
+                load += gap / 60 * zone.strainMultiplier
+            }
+            result.append((date: next.date, strain: strain(forLoad: load)))
+        }
+        return result
+    }
 }
+
