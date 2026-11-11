@@ -370,7 +370,7 @@ extension DashboardView {
     func premiumScreen(_ target: PremiumScreen) -> some View {
         switch target {
         case .sleep:
-            SleepDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
+            NGSleepPage(dataStore: dataStore, googleConnected: googleHealthAuth.isConnected, onClose: close)
         case .recovery:
             NGRecoveryPage(dataStore: dataStore, googleConnected: googleHealthAuth.isConnected, onClose: close)
         case .strain:

@@ -19,8 +19,9 @@ struct NGRecoveryPage: View {
     private var baseline: [RecoveryMetrics] { Array(history.dropLast().suffix(30)) }
 
     var body: some View {
-        NGAreaPage(kicker: day.map { PremiumFormat.headerDate($0.date) }, title: "Erholung", foot: foot, onClose: onClose) {
+        NGAreaPage(kicker: day.map { PremiumFormat.headerDate($0.date) }, title: "Erholung", foot: foot, onClose: onClose) { available in
             firstScreen
+                .frame(height: available)
         } rest: {
             if let day {
                 breakdown(day)

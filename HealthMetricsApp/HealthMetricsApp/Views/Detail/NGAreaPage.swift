@@ -2,8 +2,8 @@ import SwiftUI
 
 // Gerüst einer Nachtgold-Bereichsseite (bundle.css `ng-page`, README „So entsteht jede Unterseite“):
 // • Glas-Zurück-Knopf oben links; beim Scrollen blendet der Titel in die Leiste ein (Scroll-Kante).
-// • Erster Bildschirm allein: Datum, Titel und das Bild der Seite füllen den Bildschirm, der nächste Abschnitt ragt
-//   nicht herein.
+// • Erster Bildschirm allein: Datum, Titel und das Bild der Seite füllen den Bildschirm (der Inhalt bekommt die
+//   verbleibende Höhe), der nächste Abschnitt ragt nicht herein.
 // • Danach die Abschnitte, ganz unten eine Fußzeile mit Quelle, Basis und Zeitpunkt.
 // Die Seite liegt ohne eigenen Grund auf dem Plasma (die Zoom-Ebene legt `zoom-page` darunter).
 
@@ -12,7 +12,8 @@ struct NGAreaPage<First: View, Rest: View>: View {
     let title: String
     var foot: String?
     let onClose: () -> Void
-    @ViewBuilder var first: () -> First
+    /// Erster Bildschirm; bekommt die Höhe, die unter dem Kopf bis zum unteren Rand bleibt.
+    @ViewBuilder var first: (CGFloat) -> First
     @ViewBuilder var rest: () -> Rest
 
     @State private var scrolled = false
@@ -26,9 +27,8 @@ struct NGAreaPage<First: View, Rest: View>: View {
                     VStack(alignment: .leading, spacing: NGSpace.m) {
                         VStack(alignment: .leading, spacing: NGSpace.m) {
                             header
-                            first()
+                            first(max(420, viewport - 160))
                         }
-                        .frame(minHeight: max(0, viewport - 72), alignment: .top)
                         rest()
                         if let foot {
                             Text(foot)
