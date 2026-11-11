@@ -59,7 +59,7 @@ struct GoalFlowView: View {
                 }
             }
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
+        .background(NGTrainingBackdrop())
         .preferredColorScheme(.dark)
         .onAppear(perform: prepare)
         .onDisappear { planTask?.cancel() }
@@ -359,7 +359,7 @@ struct GoalFormView: View {
     @State private var exerciseInput = ""
     @State private var touchedKinds: Set<GoalKind> = [.run]
 
-    private static let peach = VelaColor.accentStrain
+    private static let peach = NGColor.copper
 
     private var currentAssessment: GoalAssessment {
         GoalAssessment.make(draft, history: history, maxHeartRate: maxHeartRate)
@@ -373,17 +373,16 @@ struct GoalFormView: View {
     var body: some View {
         let assessment = currentAssessment
         ZStack {
-            ScreenGlow(colors: (Self.peach.opacity(0.12), VelaColor.accentRecovery.opacity(0.08)))
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: NGSpace.m) {
                     topBar
-                    intro
                     kindTiles
                     targetCard
                     if draft.kind == .run { runDaysSection }
                     assessmentCard(assessment)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, NGSpace.s)
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
@@ -410,28 +409,7 @@ struct GoalFormView: View {
     // MARK: Kopf
 
     private var topBar: some View {
-        ZStack {
-            Text("Ziel")
-                .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
-            HStack {
-                IconCircleButton(systemImage: "xmark", accessibilityLabel: "Schließen", action: onClose)
-                Spacer()
-            }
-        }
-        .padding(.top, 8)
-    }
-
-    private var intro: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Neues Ziel")
-                .font(VelaFont.titleL)
-                .foregroundStyle(VelaColor.textPrimary)
-            Text("Ein Ziel mit Datum – AyriAI plant jede Woche darauf hin.")
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        NGWindowHead(kicker: "Ein Ziel mit Datum – AyriAI plant jede Woche darauf hin.", title: "Neues Ziel", onClose: onClose)
     }
 
     private var kindTiles: some View {
@@ -444,32 +422,32 @@ struct GoalFormView: View {
 
     private func kindTile(_ kind: GoalKind) -> some View {
         let selected = draft.kind == kind
-        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let icon: NGIconName = kind == .run ? .run : (kind == .strength ? .training : .flag)
         return Button { select(kind) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: kind.icon)
-                    .font(.body)
-                    .foregroundStyle(kind.color)
+            VStack(alignment: .leading, spacing: 10) {
+                NGIcon(name: icon, size: 18)
+                    .foregroundStyle(NGColor.copperLight)
                     .frame(height: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind.title)
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .font(Font(NGFont.uiFont(size: 15, weight: 600, tabular: false)))
+                        .foregroundStyle(NGColor.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(kind.subtitle)
-                        .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textTertiary)
-                        .lineLimit(2, reservesSpace: true)
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .lineLimit(3, reservesSpace: true)
                 }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? Self.peach.opacity(0.08) : VelaColor.bgRaised, in: shape)
-            .overlay(shape.strokeBorder(selected ? Self.peach.opacity(0.85) : VelaColor.bgOverlay, lineWidth: selected ? 1.5 : 1))
+            .ngMaterial(radius: 22)
+            .overlay(shape.strokeBorder(selected ? NGColor.goldLight.opacity(0.85) : .clear, lineWidth: 1.5))
             .contentShape(shape)
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -490,17 +468,17 @@ struct GoalFormView: View {
     private var targetCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Ziel")
-                .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
             switch draft.kind {
             case .run: runTarget
             case .strength: strengthTarget
             case .custom: customTarget
             }
-            Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
+            Rectangle().fill(NGColor.fill).frame(height: 1)
             dateRow
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     private var runTarget: some View {
@@ -627,11 +605,11 @@ struct GoalFormView: View {
         VStack(spacing: 16) {
             TextField("Was? z. B. Klimmzüge am Stück", text: $draft.customTitle)
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .padding(.horizontal, 14)
                 .frame(height: 48)
-                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(NGColor.hairlineStrong, lineWidth: 1))
             bigStepper(
                 label: "Ziel",
                 value: GoalFormat.number(draft.customValue),
@@ -667,21 +645,21 @@ struct GoalFormView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(GoalFormat.day(draft.date))
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     Text(dateSubtitle)
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.footnote)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
     }
 
     private var dateSubtitle: String {
@@ -700,7 +678,7 @@ struct GoalFormView: View {
                 Spacer()
                 Text(strengthDays.isEmpty ? "Kraft planst du flexibel" : "Kraft bleibt " + strengthDays.map { GoalPlanSession.weekdayNames[$0 - 1] }.joined(separator: " · "))
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
@@ -717,14 +695,14 @@ struct GoalFormView: View {
         let selected = draft.runDays.contains(day)
         return Button { toggle(day) } label: {
             Text(GoalPlanSession.weekdayNames[day - 1])
-                .font(VelaFont.label)
-                .foregroundStyle(selected ? VelaColor.bgBase : VelaColor.textSecondary)
+                .ngFont(.callout)
+                .foregroundStyle(selected ? NGColor.ground : NGColor.ink)
                 .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .background(selected ? Self.peach : VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .frame(height: 40)
+                .background(selected ? NGColor.ink : NGColor.fillSoft, in: Capsule(style: .continuous))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -745,7 +723,7 @@ struct GoalFormView: View {
 
     private func assessmentCard(_ assessment: GoalAssessment) -> some View {
         let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-        let lilac = VelaColor.accentRecovery
+        let lilac = NGColor.jade
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center, spacing: 8) {
                 Image(systemName: "sparkle")
@@ -758,13 +736,13 @@ struct GoalFormView: View {
                 ratingPill(assessment)
             }
             HStack(spacing: 8) {
-                tile("Heute möglich", value: currentText(assessment), color: VelaColor.textPrimary)
+                tile("Heute möglich", value: currentText(assessment), color: NGColor.ink)
                 tile("Ziel", value: targetText, color: Self.peach)
-                tile("Nötig", value: neededText(assessment), color: assessment.rating?.color ?? VelaColor.textSecondary)
+                tile("Nötig", value: neededText(assessment), color: assessment.rating?.color ?? NGColor.inkSoft)
             }
             Text(assessment.sentence(draft))
                 .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             if assessment.laterDate != nil || assessment.easierTarget != nil {
                 suggestions(assessment)
@@ -772,7 +750,7 @@ struct GoalFormView: View {
         }
         .padding(18)
         .background(
-            VelaColor.bgSurface,
+            NGColor.surface,
             in: shape
         )
         .overlay(shape.strokeBorder(lilac.opacity(0.22), lineWidth: 1))
@@ -789,7 +767,7 @@ struct GoalFormView: View {
             case .custom: return "Startwert fehlt"
             }
         }()
-        let color = assessment.rating?.color ?? VelaColor.accentRecovery
+        let color = assessment.rating?.color ?? NGColor.jade
         Text(title)
             .font(VelaFont.label)
             .foregroundStyle(color)
@@ -814,7 +792,7 @@ struct GoalFormView: View {
                 .contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
-        .subTile(padding: 12)
+        .padding(12).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func currentText(_ assessment: GoalAssessment) -> String {
@@ -875,16 +853,16 @@ struct GoalFormView: View {
         } label: {
             Text(title)
                 .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity)
                 .frame(height: 40)
-                .background(VelaColor.bgOverlay, in: Capsule())
-                .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                .background(NGColor.fill, in: Capsule())
+                .overlay(Capsule().strokeBorder(NGColor.hairlineStrong, lineWidth: 1))
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
     }
 
     // MARK: Plan erstellen
@@ -894,33 +872,21 @@ struct GoalFormView: View {
             if let replacing {
                 Text("Ersetzt dein Ziel „\(replacing.title)“ – es wandert ins Archiv.")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button {
-                Feedback.play(.press)
+            NGGoldButton(title: "Plan erstellen") {
                 onCreate(assessment.current)
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkle").font(.subheadline)
-                    Text("Plan erstellen").font(VelaFont.titleS)
-                }
-                .foregroundStyle(VelaColor.bgBase)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(VelaColor.accentRecovery, in: Capsule())
             }
-            .buttonStyle(VelaPlainPressStyle())
             .disabled(!draft.isValid)
             .opacity(draft.isValid ? 1 : 0.4)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, NGLayout.margin)
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(
-            LinearGradient(colors: [VelaColor.bgBase.opacity(0), VelaColor.bgBase.opacity(0.92), VelaColor.bgBase],
-                           startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [NGColor.ground.opacity(0), NGColor.ground.opacity(0.92)], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         )
     }
@@ -930,17 +896,17 @@ struct GoalFormView: View {
     private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(selected ? VelaColor.bgBase : VelaColor.textSecondary)
+                .ngFont(.callout)
+                .foregroundStyle(selected ? NGColor.ground : NGColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 14)
                 .frame(minWidth: 44)
-                .frame(height: 40)
-                .background(selected ? Self.peach : VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .frame(height: 38)
+                .background(selected ? NGColor.ink : NGColor.fillSoft, in: Capsule(style: .continuous))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -949,20 +915,23 @@ struct GoalFormView: View {
         HStack(spacing: 8) {
             roundButton("minus", label: "Weniger", action: minus)
             VStack(spacing: 2) {
-                PremiumLabel(text: label, color: VelaColor.textTertiary)
+                Text(label)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(value)
-                    .font(VelaFont.titleL)
-                    .monospacedDigit()
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .font(NGFont.fixed(68, weight: 200))
+                    .tracking(-2)
+                    .foregroundStyle(NGColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 Text(caption)
-                    .font(VelaFont.label)
-                    .foregroundStyle(Self.peach)
-                    .lineLimit(1)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity)
@@ -974,13 +943,13 @@ struct GoalFormView: View {
         HStack(spacing: 10) {
             Text(title)
                 .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
             Spacer()
             roundButton("minus", label: "\(title) weniger", size: 36, action: minus)
             Text(value)
                 .font(VelaFont.bodyM)
                 .monospacedDigit()
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .frame(minWidth: 44)
                 .contentTransition(.numericText())
             roundButton("plus", label: "\(title) mehr", size: 36, action: plus)
@@ -992,14 +961,13 @@ struct GoalFormView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(VelaFont.symbol(size > 40 ? 17 : 14, .semibold))
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .frame(width: size, height: size)
-                .background(VelaColor.bgOverlay, in: Circle())
-                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                .background(NGColor.fill, in: Circle())
                 .frame(width: max(size, 44), height: max(size, 44))
                 .contentShape(Circle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(label)
     }
@@ -1016,36 +984,36 @@ private struct GoalDateSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Datum & Name")
                     .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .padding(.top, 24)
                 DatePicker("", selection: $draft.date, in: GoalDraft.dateRange, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(VelaColor.accentStrain)
+                    .tint(NGColor.copper)
                     .environment(\.locale, Locale(identifier: "de_DE"))
-                    .subTile(padding: 8)
+                    .padding(8).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 VStack(alignment: .leading, spacing: 8) {
                     PremiumLabel(text: "Name (optional)")
                     TextField("z. B. Stadtlauf", text: $draft.name)
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .submitLabel(.done)
                         .padding(.horizontal, 14)
                         .frame(height: 48)
-                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+                        .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(NGColor.hairlineStrong, lineWidth: 1))
                 }
                 Toggle(isOn: $draft.addToCalendar) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("In Kalender eintragen")
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                         Text("Termin am \(GoalFormat.day(draft.date)), sobald du den Plan übernimmst.")
                             .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textTertiary)
+                            .foregroundStyle(NGColor.inkMuted)
                     }
                 }
-                .tint(VelaColor.accentStrain)
+                .tint(NGColor.copper)
                 Button {
                     Feedback.play(.select)
                     dismiss()
@@ -1055,15 +1023,15 @@ private struct GoalDateSheet: View {
                         .foregroundStyle(VelaColor.bgBase)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
-                        .background(VelaColor.accentRecovery, in: Capsule())
+                        .background(NGColor.jade, in: Capsule())
                 }
-                .buttonStyle(VelaPlainPressStyle())
+                .buttonStyle(.ngCard)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(VelaColor.bgSurface.ignoresSafeArea())
+        .background(NGColor.surface.ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
 }

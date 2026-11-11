@@ -12,7 +12,7 @@ struct GoalEventCard: View {
 
     @ObservedObject private var weekPlans = WeekPlanStore.shared
 
-    private static let peach = VelaColor.accentStrain
+    private static let peach = NGColor.copper
 
     private var startText: String? {
         let _ = weekPlans.revision
@@ -32,18 +32,18 @@ struct GoalEventCard: View {
                 if let startText {
                     Text("Start \(startText)")
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                 }
             }
             Text(goal.kind == .run ? "\(goal.eventName) · \(goal.title)" : goal.title)
                 .font(VelaFont.titleM)
                 .tracking(-0.5)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                tile("Erholung", recovery.map { "\(Int($0.rounded())) %" } ?? "–", VelaColor.accentRecovery)
+                tile("Erholung", recovery.map { "\(Int($0.rounded())) %" } ?? "–", NGColor.jade)
                 tile(GoalText.forecastLabel(goal.kind), goal.prediction.map(goal.formatted) ?? "–", Self.peach)
-                tile("Wetter", weatherText, VelaColor.accentRecovery)
+                tile("Wetter", weatherText, NGColor.jade)
             }
             if goal.kind == .run {
                 pacePlan
@@ -66,11 +66,11 @@ struct GoalEventCard: View {
                 .frame(height: 54)
                 .background(Self.peach, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
         }
         .padding(20)
         .background(
-            VelaColor.bgSurface,
+            NGColor.surface,
             in: shape
         )
         .background(VelaColor.bgBase.opacity(0.55), in: shape)
@@ -94,22 +94,22 @@ struct GoalEventCard: View {
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
-        .subTile(padding: 12)
+        .padding(12).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var pacePlan: some View {
         let plan = GoalLifecycle.pacePlan(for: goal)
-        let colors: [Color] = [VelaColor.accentRecovery, VelaColor.accentRecovery, VelaColor.accentRecovery, Self.peach, Self.peach]
+        let colors: [Color] = [NGColor.jade, NGColor.jade, NGColor.jade, Self.peach, Self.peach]
         return VStack(alignment: .leading, spacing: 8) {
             Text("Pace-Plan")
                 .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
             HStack(spacing: 6) {
                 ForEach(plan.segments) { segment in
                     VStack(spacing: 4) {
                         Text(segment.label)
                             .font(VelaFont.caption)
-                            .foregroundStyle(VelaColor.textTertiary)
+                            .foregroundStyle(NGColor.inkMuted)
                         Text(segment.pace.map { TrainingMath.pace($0) } ?? "alles")
                             .font(VelaFont.bodyM)
                             .monospacedDigit()
@@ -119,7 +119,7 @@ struct GoalEventCard: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
             }
         }
@@ -132,7 +132,7 @@ struct GoalEventCard: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text("Aufwärmen")
                 .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
             HStack(spacing: 6) {
                 ForEach(steps.indices, id: \.self) { index in
                     let label = steps[index].0
@@ -140,17 +140,17 @@ struct GoalEventCard: View {
                     VStack(spacing: 4) {
                         Text(label)
                             .font(VelaFont.caption)
-                            .foregroundStyle(VelaColor.textTertiary)
+                            .foregroundStyle(NGColor.inkMuted)
                         Text(GoalFormat.kg(GoalProgress.roundKg(target * share)))
                             .font(VelaFont.label)
                             .monospacedDigit()
-                            .foregroundStyle(share == 1 ? Self.peach : VelaColor.accentRecovery)
+                            .foregroundStyle(share == 1 ? Self.peach : NGColor.jade)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
             }
         }
@@ -169,7 +169,7 @@ struct GoalResultCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popped = false
 
-    private var medal: Color { result.achieved ? VelaColor.stateLowText : VelaColor.textSecondary }
+    private var medal: Color { result.achieved ? NGColor.copperLight : NGColor.inkSoft }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
@@ -179,22 +179,22 @@ struct GoalResultCard: View {
             Text(goal.formatted(result.value))
                 .font(VelaFont.titleL)
                 .monospacedDigit()
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(subtitle)
                 .font(VelaFont.labelRegular)
                 .monospacedDigit()
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                tile("Vor \(goal.planWeeks) Wochen", goal.startValue.map(goal.formatted) ?? "–", VelaColor.textSecondary)
-                tile("Verbessert", improvement ?? "–", VelaColor.accentRecovery)
+                tile("Vor \(goal.planWeeks) Wochen", goal.startValue.map(goal.formatted) ?? "–", NGColor.inkSoft)
+                tile("Verbessert", improvement ?? "–", NGColor.jade)
                 if result.personalBest {
-                    tile("Bestzeit", goal.kind == .run ? GoalFormat.distance(goal.distanceKm ?? 10) : "1RM", VelaColor.stateLowText)
+                    tile("Bestzeit", goal.kind == .run ? GoalFormat.distance(goal.distanceKm ?? 10) : "1RM", NGColor.copperLight)
                 } else {
-                    tile("Ziel", goal.targetValue.map(goal.formatted) ?? "–", VelaColor.accentStrain)
+                    tile("Ziel", goal.targetValue.map(goal.formatted) ?? "–", NGColor.copper)
                 }
             }
             Button {
@@ -208,13 +208,13 @@ struct GoalResultCard: View {
                 .foregroundStyle(VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
-                .background(VelaColor.accentRecovery, in: Capsule())
+                .background(NGColor.jade, in: Capsule())
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
             .padding(.top, 4)
             Text("AyriAI plant danach eine Erholungswoche.")
                 .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textTertiary)
+                .foregroundStyle(NGColor.inkMuted)
         }
         .padding(20)
         .frame(maxWidth: .infinity)
@@ -222,13 +222,13 @@ struct GoalResultCard: View {
             RadialGradient(colors: [medal.opacity(0.16), Color.clear], center: .top, startRadius: 0, endRadius: 260),
             in: shape
         )
-        .background(VelaColor.bgRaised, in: shape)
+        .background(NGColor.fillSoft, in: shape)
         .overlay(shape.strokeBorder(medal.opacity(0.35), lineWidth: 1))
         .overlay(alignment: .topTrailing) {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.footnote)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -249,7 +249,7 @@ struct GoalResultCard: View {
             .foregroundStyle(VelaColor.bgBase)
             .frame(width: 76, height: 76)
             .background(
-                RadialGradient(colors: [VelaColor.textPrimary, medal, medal.opacity(0.7)],
+                RadialGradient(colors: [NGColor.ink, medal, medal.opacity(0.7)],
                                center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 60),
                 in: Circle()
             )
@@ -304,6 +304,6 @@ struct GoalResultCard: View {
                 .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, minHeight: 66)
-        .subTile(padding: 10)
+        .padding(10).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

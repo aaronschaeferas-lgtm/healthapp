@@ -47,7 +47,8 @@ struct GoalPlanView: View {
 
     var body: some View {
         ZStack {
-            VelaColor.bgBase.ignoresSafeArea()
+            // Im Ablauf „Neues Ziel“ liegt das Plasma schon darunter.
+            if onAdopt == nil { NGTrainingBackdrop() }
             if adoptPhase >= .stage {
                 VStack(spacing: 0) {
                     topBar
@@ -80,7 +81,7 @@ struct GoalPlanView: View {
 
     private var planScroll: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: VelaSpace.s6) {
+            VStack(alignment: .leading, spacing: NGSpace.m) {
                 titleBlock.appear(0, appeared, reduceMotion)
                 if goal.kind == .strength && onAdopt == nil {
                     // Kraft-Ziel: 1RM-Verlauf, Kacheln, nächste Einheit.
@@ -88,8 +89,10 @@ struct GoalPlanView: View {
                     strengthTiles.appear(2, appeared, reduceMotion)
                     nextStrengthCard.appear(2, appeared, reduceMotion)
                 } else {
-                    statsRow.appear(1, appeared, reduceMotion)
-                    if let scale = scaleValues {
+                    heroBlock.appear(1, appeared, reduceMotion)
+                    if goal.kind == .run {
+                        journeyBlock.appear(1, appeared, reduceMotion)
+                    } else if let scale = scaleValues {
                         GoalTargetScale(lower: scale.lower, upper: scale.upper, target: scale.target, current: scale.current,
                                         format: goal.formatted)
                             .appear(1, appeared, reduceMotion)
@@ -114,8 +117,9 @@ struct GoalPlanView: View {
                     deleteButton.appear(6, appeared, reduceMotion)
                 }
             }
-            .padding(.horizontal, VelaLayout.margin)
-            .padding(.bottom, VelaSpace.s10)
+            .padding(.horizontal, NGLayout.margin)
+            .padding(.top, NGSpace.xs)
+            .padding(.bottom, 48)
         }
         .scrollIndicators(.hidden)
     }
@@ -132,71 +136,91 @@ struct GoalPlanView: View {
         .opacity(adoptPhase == .idle ? 1 : 0)
     }
 
-    /// „Ziel-Event · So., 22. November“, Titel, darunter die Eckdaten des Plans.
+    /// „Stadtlauf · Sonntag, 6. Dezember“, Titel groß, darunter die Eckdaten des Plans als Satz.
     private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s1) {
+        VStack(alignment: .leading, spacing: 4) {
             Text((onAdopt != nil ? "Dein Plan · " : "") + goal.eventName + " · " + Self.longDate(goal.date))
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkSoft)
             Text(goal.title)
-                .font(VelaFont.titleL)
-                .tracking(VelaFont.tracking(forSize: 30))
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.titleLarge)
+                .foregroundStyle(NGColor.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(heroSubtitle)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+                .font(Font(NGFont.uiFont(size: NGFont.size(.headline), weight: 400, tabular: false)))
+                .foregroundStyle(NGColor.inkBody)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, VelaSpace.s1)
+                .padding(.top, 4)
         }
     }
 
+    /// „9 Wochen, 3 Läufe pro Woche, Kraft läuft weiter.“
     private var heroSubtitle: String {
         let weeksText = "\(remainingWeeks) Woche\(remainingWeeks == 1 ? "" : "n")"
         switch goal.kind {
         case .run:
             let runs = goal.runDays.isEmpty ? 3 : goal.runDays.count
-            return "\(weeksText) · \(runs) Läufe pro Woche" + (strengthDays.isEmpty ? "" : " · Kraft läuft weiter")
+            return "\(weeksText), \(runs) Läufe pro Woche" + (strengthDays.isEmpty ? "." : ", Kraft läuft weiter.")
         case .strength:
-            return "\(weeksText) · ein Topsatz pro Woche · Testtag am Ende"
+            return "\(weeksText), ein Topsatz pro Woche, Testtag am Ende."
         case .custom:
             let sessions = plan.weeks.first?.sessions.count ?? 3
-            return "\(weeksText) · \(sessions) Einheit\(sessions == 1 ? "" : "en") pro Woche"
+            return "\(weeksText), \(sessions) Einheit\(sessions == 1 ? "" : "en") pro Woche."
         }
     }
 
-    /// Noch · Ziel · Prognose (Prognose in Tide).
-    private var statsRow: some View {
+    /// Tage bis zum Ziel groß, daneben „bis zum Stadtlauf“ und „Prognose 55:40 · Ziel 55:00“.
+    private var heroBlock: some View {
         let days = Self.daysUntil(goal.date)
-        return HStack(alignment: .top, spacing: VelaSpace.s3) {
-            statColumn("Noch", value: days > 0 ? "\(days)" : (days == 0 ? "Heute" : "–"), unit: days > 0 ? (days == 1 ? "Tag" : "Tage") : nil,
-                       color: VelaColor.textPrimary)
-            statColumn("Ziel", value: goal.targetValue.map(goal.formatted) ?? "– –", unit: nil, color: VelaColor.textPrimary)
-            statColumn(GoalText.forecastLabel(goal.kind), value: goal.prediction.map(goal.formatted) ?? "– –", unit: nil,
-                       color: goal.prediction == nil ? VelaColor.textTertiary : VelaColor.accentRecovery)
+        return HStack(alignment: .center, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(days > 0 ? "\(days)" : (days == 0 ? "Heute" : "–"))
+                    .font(NGFont.fixed(days > 0 ? 58 : 34, weight: 200))
+                    .tracking(-2)
+                    .foregroundStyle(NGColor.ink)
+                if days > 0 {
+                    Text(days == 1 ? "Tag" : "Tage")
+                        .font(Font(NGFont.uiFont(size: 15, weight: 500, tabular: false)))
+                        .foregroundStyle(NGColor.inkMuted)
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("bis zum " + goal.eventName)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+                Text([goal.prediction.map { GoalText.forecastLabel(goal.kind) + " " + goal.formatted($0) },
+                      goal.targetValue.map { "Ziel " + goal.formatted($0) }].compactMap { $0 }.joined(separator: " · "))
+                    .font(Font(NGFont.uiFont(size: 15, weight: 600, tabular: true)))
+                    .foregroundStyle(NGColor.ink)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 
-    private func statColumn(_ label: String, value: String, unit: String?, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s1) {
-            Text(label)
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s1) {
-                Text(value)
-                    .font(VelaFont.displayS)
-                    .monospacedDigit()
-                    .foregroundStyle(color)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let unit {
-                    Text(unit).font(VelaFont.bodyM).foregroundStyle(VelaColor.textSecondary)
+    /// Lauf: der Weg von der Start- zur Zielzeit, darunter der Stand zur Ideallinie.
+    private var journeyBlock: some View {
+        let week = goal.planWeek(for: Date()) ?? (onAdopt != nil ? 0 : 1)
+        return VStack(alignment: .leading, spacing: 10) {
+            NGGoalJourney(
+                week: max(1, week), weeks: plan.weeks.count,
+                milestones: plan.milestones.map { NGJourneyMilestone(week: $0.week, done: $0.week < week, race: $0.kind == "event") },
+                start: goal.startValue.map(goal.formatted),
+                target: goal.targetValue.map(goal.formatted) ?? "",
+                height: 112
+            )
+            if onAdopt == nil {
+                HStack {
+                    Text("Stand zur Ideallinie")
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                    Spacer()
+                    statusLabel
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     /// Maßstab Ziel ↔ jetzt (mit etwas Rand), nur wenn beide Werte da sind.
@@ -211,46 +235,27 @@ struct GoalPlanView: View {
     // MARK: Fortschritt (Ziel-Detail)
 
     private var progressCard: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s2) {
+        VStack(alignment: .leading, spacing: NGSpace.s) {
             HStack {
                 Text("Verlauf der Prognose")
-                    .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .ngFont(.sectionTitle)
+                    .foregroundStyle(NGColor.ink)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                statusLabel
+                if goal.kind != .run { statusLabel }
             }
-            VelaCard {
-                GoalProgressSection(goal: goal, chartHeight: 110)
-            }
+            GoalProgressSection(goal: goal, chartHeight: 110)
         }
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
-    /// Status gegen die Ideallinie: Farbe + Zeichen + Wort.
+    /// Status gegen die Ideallinie als Kapsel (Jade = im Plan oder voraus, sonst Kupfer).
     private var statusLabel: some View {
         let status = GoalText.paused ? nil : goal.status()
         let title = GoalText.paused ? "Pausiert" : (status?.title ?? (goal.kind == .run ? "Testlauf zuerst" : "Startwert folgt"))
-        let color: Color
-        let glyph: String
-        switch status {
-        case .ahead?:
-            color = VelaColor.stateHighText
-            glyph = "↑ "
-        case .onTrack?:
-            color = VelaColor.stateHighText
-            glyph = "✓ "
-        case .close?:
-            color = VelaColor.stateMid
-            glyph = "→ "
-        case .behind?:
-            color = VelaColor.stateLowText
-            glyph = "↓ "
-        case nil:
-            color = VelaColor.textSecondary
-            glyph = ""
-        }
-        return Text(glyph + title)
-            .font(VelaFont.label)
-            .foregroundStyle(color)
+        let tone: NGTone = status == .ahead || status == .onTrack ? .jade : (status == nil ? .gold : .copper)
+        return NGToneChip(text: title, tone: tone, height: 32)
     }
 
     // MARK: Kraft-Ziel
@@ -260,16 +265,16 @@ struct GoalPlanView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Geschätztes 1RM")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Spacer()
                 if let prediction = goal.prediction {
                     Text("jetzt")
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                     Text(goal.formatted(prediction))
                         .font(VelaFont.titleS)
                         .monospacedDigit()
-                        .foregroundStyle(VelaColor.accentRecovery)
+                        .foregroundStyle(NGColor.jade)
                 }
             }
             statusLabel
@@ -278,12 +283,12 @@ struct GoalPlanView: View {
                     GoalProgressChart(goal: goal)
                         .frame(height: 190)
                     HStack(spacing: VelaSpace.s4) {
-                        legendItem(Capsule().fill(VelaColor.accentRecovery).frame(width: 14, height: 3), "du")
-                        legendItem(Capsule().fill(VelaColor.textTertiary).frame(width: 14, height: 2), "Plan")
-                        legendItem(RoundedRectangle(cornerRadius: 3).fill(VelaColor.bgPressed).frame(width: 10, height: 10), "Entlastungswoche")
+                        legendItem(Capsule().fill(NGColor.jade).frame(width: 14, height: 3), "du")
+                        legendItem(Capsule().fill(NGColor.inkMuted).frame(width: 14, height: 2), "Plan")
+                        legendItem(RoundedRectangle(cornerRadius: 3).fill(NGColor.fillStrong).frame(width: 10, height: 10), "Entlastungswoche")
                     }
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                 }
             }
         }
@@ -318,22 +323,22 @@ struct GoalPlanView: View {
         VStack(alignment: .leading, spacing: VelaSpace.s1) {
             Text(label)
                 .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
             Text(value)
                 .font(VelaFont.titleM)
                 .monospacedDigit()
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(caption)
                 .font(VelaFont.caption)
-                .foregroundStyle(VelaColor.textTertiary)
+                .foregroundStyle(NGColor.inkMuted)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(14)
-        .velaSurface()
+        .ngMaterial()
         .accessibilityElement(children: .combine)
     }
 
@@ -352,25 +357,25 @@ struct GoalPlanView: View {
                         HStack(spacing: VelaSpace.s3) {
                             Text("\(index + 1)")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textTertiary)
+                                .foregroundStyle(NGColor.inkMuted)
                                 .frame(width: 18, alignment: .leading)
                             Text("\(set.kgText) kg × \(set.repsText)")
                                 .font(VelaFont.bodyL)
                                 .monospacedDigit()
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             Spacer()
                             Text(setRole(index: index, link: link, lastTop: lastTop))
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(index == 0 && link.kind != "test" ? VelaColor.stateHighText : VelaColor.textSecondary)
+                                .foregroundStyle(index == 0 && link.kind != "test" ? NGColor.jadeLight : NGColor.inkSoft)
                         }
                         .padding(.horizontal, VelaSpace.s4)
                         .frame(minHeight: 52)
                     }
                 }
-                .velaSurface()
+                .ngMaterial()
                 Text("Wird in Kraft-Live als „Jetzt“-Vorschlag vorausgefüllt.")
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
         }
     }
@@ -398,7 +403,7 @@ struct GoalPlanView: View {
                         Text(GoalFormat.number(value))
                             .font(VelaFont.displayS)
                             .monospacedDigit()
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .frame(maxWidth: .infinity)
                             .contentTransition(.numericText())
                         stepButton(.add, label: "Mehr") { customValue = value + 1 }
@@ -420,11 +425,11 @@ struct GoalPlanView: View {
             withAnimation(VelaMotion.standard) { action() }
         } label: {
             VelaIcon(name: icon, size: 18)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .frame(width: 48, height: 48)
-                .background(VelaColor.bgRaised, in: Circle())
+                .background(NGColor.fillSoft, in: Circle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .accessibilityLabel(label)
     }
 
@@ -436,16 +441,16 @@ struct GoalPlanView: View {
             VStack(alignment: .leading, spacing: VelaSpace.s3) {
                 HStack(alignment: .top, spacing: VelaSpace.s3) {
                     VelaIcon(name: .orbit, size: 18)
-                        .foregroundStyle(VelaColor.accentRecovery)
+                        .foregroundStyle(NGColor.jade)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: VelaSpace.s1) {
                         Text("AyriAI schlägt vor")
                             .font(VelaFont.label)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                         Text(adjustText(ideal: ideal))
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -521,10 +526,10 @@ struct GoalPlanView: View {
         let maximum = max(weeks.map(\.volume).max() ?? 1, 0.001)
         let peak = goal.kind == .run ? plan.peakWeek?.n : nil
         let tests = plan.testWeeks
-        return VStack(alignment: .leading, spacing: VelaSpace.s3) {
+        return VStack(alignment: .leading, spacing: NGSpace.s) {
             Text("Plan · \(weeks.count) Woche\(weeks.count == 1 ? "" : "n")")
-                .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textSecondary)
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: VelaSpace.s2) {
                 ForEach(weeks) { week in
@@ -541,10 +546,12 @@ struct GoalPlanView: View {
             }
             if goal.kind != .run {
                 Text(goal.kind == .strength ? "Geschätztes 1RM je Woche" : "Zielwert je Woche")
-                    .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
         }
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
     private func rowStyle(_ week: GoalPlanWeek, peak: Int?) -> GoalWeekVolumeRow.Style {
@@ -578,7 +585,7 @@ struct GoalPlanView: View {
                     sessionRow(session, week: week.n, status: statuses[session.id])
                 }
             }
-            .velaSurface()
+            .ngMaterial()
         }
     }
 
@@ -598,35 +605,35 @@ struct GoalPlanView: View {
         let trailingColor: Color
         if done {
             trailing = nil
-            trailingColor = VelaColor.textSecondary
+            trailingColor = NGColor.inkSoft
         } else if status == .missed {
             trailing = "verpasst"
-            trailingColor = VelaColor.stateLowText
+            trailingColor = NGColor.copperLight
         } else if isToday {
             trailing = "heute"
-            trailingColor = VelaColor.textPrimary
+            trailingColor = NGColor.ink
         } else if session.key {
             trailing = session.kind == "race" ? "Ziel" : "Schlüssel"
-            trailingColor = VelaColor.stateHighText
+            trailingColor = NGColor.jadeLight
         } else {
             trailing = nil
-            trailingColor = VelaColor.textSecondary
+            trailingColor = NGColor.inkSoft
         }
         return HStack(alignment: .center, spacing: VelaSpace.s3) {
             Text(session.dayName)
                 .font(isToday ? VelaFont.label : VelaFont.labelRegular)
-                .foregroundStyle(isToday ? VelaColor.textPrimary : VelaColor.textSecondary)
+                .foregroundStyle(isToday ? NGColor.ink : NGColor.inkSoft)
                 .frame(width: 28, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.title)
                     .font(VelaFont.bodyL)
-                    .strikethrough(done, color: VelaColor.textTertiary)
-                    .foregroundStyle(done ? VelaColor.textTertiary : VelaColor.textPrimary)
+                    .strikethrough(done, color: NGColor.inkMuted)
+                    .foregroundStyle(done ? NGColor.inkMuted : NGColor.ink)
                     .lineLimit(2)
                 if !session.detail.isEmpty {
                     Text(session.detail)
                         .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                         .lineLimit(2)
                 }
             }
@@ -634,7 +641,7 @@ struct GoalPlanView: View {
             Spacer(minLength: VelaSpace.s2)
             if done {
                 VelaIcon(name: .check, size: 16)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                     .accessibilityLabel("erledigt")
             } else if let trailing {
                 Text(trailing)
@@ -659,7 +666,7 @@ struct GoalPlanView: View {
                     milestoneRow(milestone)
                 }
             }
-            .velaSurface()
+            .ngMaterial()
         }
     }
 
@@ -668,18 +675,18 @@ struct GoalPlanView: View {
         let title = isEvent ? "\(GoalFormat.dayShort(goal.date)) · \(milestone.title)" : "Woche \(milestone.week) · \(milestone.title)"
         return HStack(spacing: VelaSpace.s3) {
             VelaIcon(name: isEvent ? .goal : .timer, size: 18)
-                .foregroundStyle(isEvent ? VelaColor.accentStrain : VelaColor.textSecondary)
+                .foregroundStyle(isEvent ? NGColor.copper : NGColor.inkSoft)
                 .frame(width: 22)
                 .accessibilityHidden(true)
             Text(title)
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(2)
             Spacer(minLength: VelaSpace.s2)
             Text(milestone.target)
                 .font(VelaFont.label)
                 .monospacedDigit()
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
         }
         .padding(.horizontal, VelaSpace.s4)
@@ -690,25 +697,27 @@ struct GoalPlanView: View {
     // MARK: AyriAI-Satz
 
     private var noteBox: some View {
-        HStack(alignment: .top, spacing: VelaSpace.s3) {
-            VelaIcon(name: .orbit, size: 18)
-                .foregroundStyle(VelaColor.accentRecovery)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: VelaSpace.s1) {
-                Text(plan.note)
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if plan.fromRules {
-                    Text("Nach festen Regeln erstellt – AyriAI war gerade nicht erreichbar.")
-                        .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                NGAiOrb(size: 20)
+                Text("AyriAI")
+                    .ngFont(.callout)
+                    .foregroundStyle(NGColor.ink)
             }
-            Spacer(minLength: 0)
+            Text(plan.note)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.inkBody)
+                .fixedSize(horizontal: false, vertical: true)
+            if plan.fromRules {
+                Text("Nach festen Regeln erstellt – AyriAI war gerade nicht erreichbar.")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .padding(NGSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ngMaterial()
     }
 
     // MARK: Texte
@@ -737,7 +746,7 @@ struct GoalPlanView: View {
                     .lineLimit(1)
                     .opacity(morphed ? 0 : 1)
                     if adoptPhase == .saving {
-                        VelaSpinner(size: 22, color: VelaColor.textInverse)
+                        VelaSpinner(size: 22, color: NGColor.onGold)
                             .transition(.opacity)
                     }
                     if adoptPhase >= .saved {
@@ -745,17 +754,17 @@ struct GoalPlanView: View {
                             .transition(.scale(scale: 0.3).combined(with: .opacity))
                     }
                 }
-                .foregroundStyle(VelaColor.textInverse)
+                .foregroundStyle(NGColor.onGold)
                 .frame(maxWidth: morphed ? 56 : .infinity)
                 .frame(height: 56)
-                .background(VelaColor.actionPrimary, in: RoundedRectangle(cornerRadius: morphed ? 28 : VelaRadius.lg, style: .continuous))
+                .background(NGColor.gold, in: RoundedRectangle(cornerRadius: morphed ? 28 : VelaRadius.lg, style: .continuous))
                 .scaleEffect(pressing ? 0.96 : 1)
             }
             .buttonStyle(.plain)
             .disabled(adoptPhase != .idle)
             .accessibilityLabel(adoptPhase >= .saved ? "Plan übernommen" : "Plan übernehmen")
             if adoptPhase >= .saved && !reduceMotion {
-                GoalConfetti(colors: [VelaColor.accentRecovery, VelaColor.accentStrain, VelaColor.textPrimary, VelaColor.stateMid])
+                GoalConfetti(colors: [NGColor.jade, NGColor.copper, NGColor.ink, NGColor.goldLight])
                     .allowsHitTesting(false)
             }
         }
@@ -804,9 +813,9 @@ struct GoalPlanView: View {
     }
 
     private var deleteButton: some View {
-        Button("Ziel entfernen") { confirmingDelete = true }
-            .buttonStyle(VelaButtonStyle(.destructive, fullWidth: true))
-            .padding(.top, VelaSpace.s2)
+        NGTextButton("Ziel entfernen", role: .danger) { confirmingDelete = true }
+            .frame(maxWidth: .infinity)
+            .padding(.top, NGSpace.xs)
     }
 }
 
@@ -839,16 +848,16 @@ private struct GoalTargetScale: View {
                         let value = lower + (upper - lower) * share
                         let between = value >= low && value <= high
                         Rectangle()
-                            .fill(between ? VelaColor.accentRecovery : VelaColor.dataNeutral)
+                            .fill(between ? NGColor.jade : NGColor.fillStrong)
                             .frame(width: 1.5, height: index % 4 == 0 ? 16 : 10)
                             .position(x: width * CGFloat(share), y: 20)
                     }
                     Rectangle()
-                        .fill(VelaColor.textPrimary)
+                        .fill(NGColor.ink)
                         .frame(width: 3, height: 26)
                         .position(x: width * fraction(target), y: 20)
                     Rectangle()
-                        .fill(VelaColor.accentRecovery)
+                        .fill(NGColor.jade)
                         .frame(width: 3, height: 32)
                         .position(x: width * fraction(current), y: 20)
                 }
@@ -858,17 +867,17 @@ private struct GoalTargetScale: View {
                 let width = proxy.size.width
                 ZStack(alignment: .topLeading) {
                     Text(format(lower))
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(format(upper))
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     Text("Ziel")
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .fixedSize()
                         .position(x: min(max(width * fraction(target), 24), width - 24), y: 8)
                     Text("jetzt")
-                        .foregroundStyle(VelaColor.accentRecovery)
+                        .foregroundStyle(NGColor.jade)
                         .fixedSize()
                         .position(x: min(max(width * fraction(current), 24), width - 24), y: 8)
                 }
@@ -898,11 +907,11 @@ private struct GoalWeekVolumeRow: View {
 
     private var barColor: Color {
         switch style {
-        case .past: return VelaColor.textPrimary
-        case .current: return VelaColor.dataNeutral
-        case .peak: return VelaColor.accentStrain
-        case .taper: return VelaColor.accentRecovery
-        case .future: return VelaColor.dataNeutral
+        case .past: return NGColor.ink
+        case .current: return NGColor.fillStrong
+        case .peak: return NGColor.copper
+        case .taper: return NGColor.jade
+        case .future: return NGColor.fillStrong
         }
     }
 
@@ -911,11 +920,11 @@ private struct GoalWeekVolumeRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
                     .font(style == .current ? VelaFont.label : VelaFont.labelRegular)
-                    .foregroundStyle(style == .current ? VelaColor.textPrimary : VelaColor.textSecondary)
+                    .foregroundStyle(style == .current ? NGColor.ink : NGColor.inkSoft)
                 if let mark {
                     Text(mark)
                         .font(VelaFont.micro)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                 }
             }
             .frame(width: 76, alignment: .leading)
@@ -925,7 +934,7 @@ private struct GoalWeekVolumeRow: View {
                     Capsule().fill(barColor)
                     if let progress {
                         Capsule()
-                            .fill(VelaColor.textPrimary)
+                            .fill(NGColor.ink)
                             .frame(width: width * CGFloat(min(max(progress, 0), 1)))
                     }
                 }
@@ -933,7 +942,7 @@ private struct GoalWeekVolumeRow: View {
                 .padding(style == .current ? 3 : 0)
                 .overlay {
                     if style == .current {
-                        Capsule().strokeBorder(VelaColor.textSecondary, lineWidth: 1)
+                        Capsule().strokeBorder(NGColor.inkSoft, lineWidth: 1)
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -942,7 +951,7 @@ private struct GoalWeekVolumeRow: View {
             Text(valueText)
                 .font(VelaFont.labelRegular)
                 .monospacedDigit()
-                .foregroundStyle(style == .current ? VelaColor.textPrimary : VelaColor.textSecondary)
+                .foregroundStyle(style == .current ? NGColor.ink : NGColor.inkSoft)
                 .frame(minWidth: 52, alignment: .trailing)
         }
         .frame(minHeight: 32)

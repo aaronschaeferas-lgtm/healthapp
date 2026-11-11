@@ -21,7 +21,7 @@ struct GoalAdoptStage: View {
     @State private var flagShown = false
     @State private var textShown = false
 
-    private static let peach = VelaColor.accentStrain
+    private static let peach = NGColor.copper
     private static let space = "goal-adopt"
 
     /// Plan-Woche, die gerade läuft (vor dem Start: Woche 1).
@@ -63,7 +63,7 @@ struct GoalAdoptStage: View {
                 Spacer()
                 Label(lockText, systemImage: "lock")
                     .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             HStack(spacing: 6) {
                 ForEach(1...7, id: \.self) { day in
@@ -90,13 +90,13 @@ struct GoalAdoptStage: View {
         return VStack(spacing: 6) {
             Text(GoalPlanSession.weekdayNames[day - 1])
                 .font(VelaFont.caption)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
             ZStack {
                 if let session {
                     tile(icon: session.icon, color: session.color, size: 30)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else if strength {
-                    tile(icon: "dumbbell.fill", color: VelaColor.accentRecovery, size: 30)
+                    tile(icon: "dumbbell.fill", color: NGColor.jade, size: 30)
                 }
             }
             .frame(width: 30, height: 30)
@@ -115,8 +115,8 @@ struct GoalAdoptStage: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(VelaColor.bgRaised, in: shape)
-        .overlay(shape.strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+        .background(NGColor.fillSoft, in: shape)
+        .overlay(shape.strokeBorder(NGColor.hairline, lineWidth: 1))
         .overlay {
             if session != nil && !reduceMotion { LandingFlash(shape: shape) }
         }
@@ -139,13 +139,13 @@ struct GoalAdoptStage: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(countText)
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 Text("bis \(GoalFormat.dateShort(goal.date))")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             HStack(spacing: 8) {
                 HStack(spacing: 4) {
@@ -158,13 +158,13 @@ struct GoalAdoptStage: View {
                     }
                 }
                 ZStack {
-                    if flagShown && !reduceMotion { LandingRing(color: VelaColor.stateLowText) }
+                    if flagShown && !reduceMotion { LandingRing(color: NGColor.copperLight) }
                     Image(systemName: "flag")
                         .font(.footnote)
                         .foregroundStyle(VelaColor.bgBase)
                         .frame(width: 30, height: 30)
                         .background(
-                            RadialGradient(colors: [VelaColor.textPrimary, VelaColor.stateLowText, VelaColor.stateMid],
+                            RadialGradient(colors: [NGColor.ink, NGColor.copperLight, NGColor.goldLight],
                                            center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30),
                             in: Circle()
                         )
@@ -196,19 +196,19 @@ struct GoalAdoptStage: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Diese Woche · \(week?.phase.title ?? "")")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Spacer(minLength: 8)
                 if goal.kind == .run, let week {
                     Text("\(GoalFormat.number(week.volume)) km")
                         .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                 }
             }
             ForEach(week?.sessions ?? []) { session in
                 row(session)
             }
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     private func row(_ session: GoalPlanSession) -> some View {
@@ -223,13 +223,13 @@ struct GoalAdoptStage: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(session.dayName) · \(session.title)")
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 if !session.detail.isEmpty {
                     Text(session.detail)
                         .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                         .lineLimit(1)
                 }
             }
@@ -245,10 +245,10 @@ struct GoalAdoptStage: View {
             } else if session.key {
                 Text("Schlüssel")
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.accentRecovery)
+                    .foregroundStyle(NGColor.jade)
                     .padding(.horizontal, 9)
                     .frame(height: 24)
-                    .background(VelaColor.accentRecovery.opacity(0.1), in: Capsule())
+                    .background(NGColor.jade.opacity(0.1), in: Capsule())
             }
         }
         .frame(minHeight: 56)
@@ -260,10 +260,10 @@ struct GoalAdoptStage: View {
         VStack(spacing: 8) {
             Text("Plan steht.")
                 .font(VelaFont.titleL)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
             Text(summary)
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -417,7 +417,7 @@ private struct LandingFlash<S: InsettableShape>: View {
 
     var body: some View {
         shape
-            .strokeBorder(VelaColor.accentStrain.opacity(faded ? 0 : 0.9), lineWidth: faded ? 1 : 2)
+            .strokeBorder(NGColor.copper.opacity(faded ? 0 : 0.9), lineWidth: faded ? 1 : 2)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 0.7)) { faded = true }
@@ -471,7 +471,7 @@ private struct ConfettiDots: View, Animatable {
                 let angle = Double(index) / 14 * 2 * .pi + (index.isMultiple(of: 2) ? 0.12 : -0.08)
                 let distance = 70 + Double(index % 3) * 20
                 Circle()
-                    .fill(colors.isEmpty ? VelaColor.accentStrain : colors[index % colors.count])
+                    .fill(colors.isEmpty ? NGColor.copper : colors[index % colors.count])
                     .frame(width: index % 3 == 0 ? 7 : 5, height: index % 3 == 0 ? 7 : 5)
                     .offset(x: CGFloat(cos(angle) * distance * progress), y: CGFloat(sin(angle) * distance * progress))
                     .opacity(progress < 0.6 ? 1 : max(0, (1 - progress) / 0.4))

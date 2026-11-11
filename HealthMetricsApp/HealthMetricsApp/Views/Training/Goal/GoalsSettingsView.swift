@@ -9,7 +9,7 @@ struct GoalsSettingsView: View {
     @ObservedObject private var goals = GoalStore.shared
     @Environment(\.dismiss) private var dismiss
 
-    private static let peach = VelaColor.accentStrain
+    private static let peach = NGColor.copper
 
     var body: some View {
         let reached = goals.archive.filter { $0.result?.achieved == true }
@@ -19,11 +19,11 @@ struct GoalsSettingsView: View {
                 HStack {
                     Text("Ziele")
                         .font(VelaFont.titleM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     Spacer()
                     Button("Fertig") { dismiss() }
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.accentRecovery)
+                        .foregroundStyle(NGColor.jade)
                         .frame(minHeight: 44)
                         .buttonStyle(.plain)
                 }
@@ -33,7 +33,7 @@ struct GoalsSettingsView: View {
                     if goals.active.isEmpty {
                         Text("Kein aktives Ziel – setz dir eins mit Datum, AyriAI plant bis dahin.")
                             .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                             .padding(16)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
@@ -56,7 +56,7 @@ struct GoalsSettingsView: View {
                     .frame(height: 52)
                     .background(Self.peach, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                 }
-                .buttonStyle(VelaPlainPressStyle())
+                .buttonStyle(.ngCard)
 
                 if !reached.isEmpty {
                     section("Erreicht") {
@@ -73,7 +73,7 @@ struct GoalsSettingsView: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .background(VelaColor.bgSurface.ignoresSafeArea())
+        .background(NGColor.surface.ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
 
@@ -84,8 +84,8 @@ struct GoalsSettingsView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+            .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(NGColor.hairline, lineWidth: 1))
         }
     }
 
@@ -99,17 +99,17 @@ struct GoalsSettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(goal.title)
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .lineLimit(1)
                     Text("\(goal.eventName) · \(GoalFormat.dayShort(goal.date)) · \(GoalText.countdown(goal.date))")
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.right")
                     .font(.footnote)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 60)
@@ -120,17 +120,17 @@ struct GoalsSettingsView: View {
 
     private func archivedRow(_ goal: TrainingGoal) -> some View {
         let result = goal.result
-        let color = result?.achieved == true ? VelaColor.stateLowText : (result != nil ? VelaColor.textSecondary : VelaColor.textTertiary)
+        let color = result?.achieved == true ? NGColor.copperLight : (result != nil ? NGColor.inkSoft : NGColor.inkMuted)
         return HStack(spacing: 14) {
             icon(result == nil ? "flag.slash" : "trophy.fill", color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(goal.title)
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .lineLimit(1)
                 Text(archiveSubtitle(goal))
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                     .lineLimit(2)
             }
             Spacer(minLength: 6)

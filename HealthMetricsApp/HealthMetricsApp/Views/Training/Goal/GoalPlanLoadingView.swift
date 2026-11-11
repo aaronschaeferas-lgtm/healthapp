@@ -34,15 +34,15 @@ struct GoalPlanLoadingView: View {
     private static let popAnimation = VelaMotion.sheet
     private static let ringColor = VelaColor.bgBase
     private static let routeGradient = Gradient(stops: [
-        .init(color: VelaColor.accentRecovery, location: 0),
-        .init(color: VelaColor.accentRecovery, location: 0.5),
-        .init(color: VelaColor.accentStrain, location: 0.8),
+        .init(color: NGColor.jade, location: 0),
+        .init(color: NGColor.jade, location: 0.5),
+        .init(color: NGColor.copper, location: 0.8),
         .init(color: VelaColor.mood, location: 1),
     ])
     private static let flagGradient = Gradient(stops: [
-        .init(color: VelaColor.textPrimary, location: 0),
-        .init(color: VelaColor.stateLowText, location: 0.6),
-        .init(color: VelaColor.stateMid, location: 1),
+        .init(color: NGColor.ink, location: 0),
+        .init(color: NGColor.copperLight, location: 0.6),
+        .init(color: NGColor.goldLight, location: 1),
     ])
 
     private var weeks: Int { max(1, goal.weeks) }
@@ -55,7 +55,6 @@ struct GoalPlanLoadingView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-                .padding(.top, 24)
             routeCanvas
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             statusList
@@ -65,11 +64,10 @@ struct GoalPlanLoadingView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 10)
         }
-        .background(ScreenGlow(colors: (VelaColor.accentRecovery.opacity(0.18), VelaColor.accentStrain.opacity(0.10))))
         .overlay(alignment: .topLeading) {
             if showsCancel && flagTime == nil {
-                IconCircleButton(systemImage: "xmark", accessibilityLabel: "Abbrechen", action: onCancel)
-                    .padding(.leading, 16)
+                NGGlassButton(label: "Abbrechen", icon: .close, size: 44, action: onCancel)
+                    .padding(.leading, NGLayout.margin)
                     .padding(.top, 8)
                     .transition(.opacity)
             }
@@ -84,25 +82,25 @@ struct GoalPlanLoadingView: View {
 
     // MARK: Kopf
 
+    /// „AyriAI plant“ mit dem Orb, darunter „Dein Weg zum Stadtlauf“ groß.
     private var header: some View {
-        VStack(spacing: 10) {
-            AuroraOrb(size: 64, period: 6)
-            HStack(spacing: 6) {
-                Image(systemName: "sparkle")
-                    .font(.caption2)
-                    .foregroundStyle(VelaColor.accentRecovery)
-                PremiumLabel(text: "AyriAI plant", color: VelaColor.accentRecovery)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                NGAiOrb(size: 20)
+                Text("AyriAI plant")
+                    .ngFont(.callout)
+                    .foregroundStyle(NGColor.inkSoft)
             }
-            .padding(.top, 4)
             Text(goal.pathTitle)
-                .font(VelaFont.titleM)
-                .tracking(-0.6)
-                .foregroundStyle(VelaColor.textPrimary)
-                .multilineTextAlignment(.center)
+                .ngFont(.titleLarge)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
-                .padding(.horizontal, 24)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, NGLayout.margin)
+        .padding(.top, 56)
     }
 
     // MARK: Route
@@ -145,11 +143,11 @@ struct GoalPlanLoadingView: View {
 
     private func drawRoute(_ context: GraphicsContext, frame: RouteFrame, t: Double) {
         let path = GoalRoute.shared.path(in: frame)
-        context.stroke(path, with: .color(VelaColor.borderDefault), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 6]))
+        context.stroke(path, with: .color(NGColor.hairlineStrong), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 6]))
         let progress = routeProgress(t)
         if progress > 0.001 {
             var glow = context
-            glow.addFilter(.shadow(color: VelaColor.accentStrain.opacity(0.45), radius: 6))
+            glow.addFilter(.shadow(color: NGColor.copper.opacity(0.45), radius: 6))
             glow.stroke(
                 path.trimmedPath(from: 0, to: progress),
                 with: .linearGradient(Self.routeGradient, startPoint: frame.point(GoalRoute.start), endPoint: frame.point(GoalRoute.end)),
@@ -158,7 +156,7 @@ struct GoalPlanLoadingView: View {
         }
         // Start "Heute" mit Pille darunter.
         let origin = frame.point(GoalRoute.start)
-        dot(context, at: origin, radius: 6, color: VelaColor.textPrimary, glow: false)
+        dot(context, at: origin, radius: 6, color: NGColor.ink, glow: false)
         if let pill = context.resolveSymbol(id: 2) {
             let position = CGPoint(x: max(8, frame.point(CGPoint(x: 4, y: 0)).x), y: max(frame.point(CGPoint(x: 0, y: 276)).y, origin.y + 12))
             context.draw(pill, at: position, anchor: .topLeading)
@@ -202,7 +200,7 @@ struct GoalPlanLoadingView: View {
                 let position = CGPoint(x: center.x + location.normal.dx * (distance + 8),
                                        y: center.y + location.normal.dy * (distance + 6))
                 label.draw(
-                    Text("W\(week)").font(VelaFont.micro).foregroundStyle(VelaColor.textTertiary),
+                    Text("W\(week)").font(VelaFont.micro).foregroundStyle(NGColor.inkMuted),
                     at: position, anchor: .center
                 )
             }
@@ -226,10 +224,10 @@ struct GoalPlanLoadingView: View {
         let point = frame.point(GoalRoute.shared.location(at: routeProgress(t)).point)
         let glowRadius = 18 * pulse
         context.fill(circle(point, glowRadius), with: .radialGradient(
-            Gradient(colors: [VelaColor.accentStrain.opacity(0.8 * opacity), VelaColor.accentStrain.opacity(0)]),
+            Gradient(colors: [NGColor.copper.opacity(0.8 * opacity), NGColor.copper.opacity(0)]),
             center: point, startRadius: 0, endRadius: glowRadius
         ))
-        context.fill(circle(point, 6), with: .color(VelaColor.textPrimary.opacity(opacity)))
+        context.fill(circle(point, 6), with: .color(NGColor.ink.opacity(opacity)))
     }
 
     /// Gold-Flagge mit zwei Ringen (Gold, dann Pfirsich) und der Pille "So, 6. Dez · 55:00".
@@ -240,7 +238,7 @@ struct GoalPlanLoadingView: View {
         let center = frame.point(GoalRoute.end)
 
         if !reduceMotion {
-            for (delay, color) in [(0.1, VelaColor.stateLowText), (0.4, VelaColor.accentStrain)] {
+            for (delay, color) in [(0.1, NGColor.copperLight), (0.4, NGColor.copper)] {
                 let ringLocal = local - delay
                 guard ringLocal > 0, ringLocal < 1.4 else { continue }
                 let progress = Self.outEase.value(ringLocal / 1.4)
@@ -254,7 +252,7 @@ struct GoalPlanLoadingView: View {
         let scale = max(0.01, Self.popEase.value(local / 0.5))
         layer.scaleBy(x: scale, y: scale)
         layer.fill(circle(.zero, 40), with: .radialGradient(
-            Gradient(colors: [VelaColor.stateLowText.opacity(0.5), VelaColor.stateLowText.opacity(0)]),
+            Gradient(colors: [NGColor.copperLight.opacity(0.5), NGColor.copperLight.opacity(0)]),
             center: .zero, startRadius: 0, endRadius: 40
         ))
         layer.fill(circle(.zero, 22), with: .radialGradient(
@@ -295,28 +293,28 @@ struct GoalPlanLoadingView: View {
         Text("\(GoalFormat.dayShort(goal.date)) · \(GoalPlanner.eventTarget(goal).replacingOccurrences(of: "unter ", with: ""))")
             .font(VelaFont.caption)
             .monospacedDigit()
-            .foregroundStyle(VelaColor.stateLowText)
+            .foregroundStyle(NGColor.copperLight)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .frame(height: 26)
-            .background(VelaColor.stateLowText.opacity(0.14), in: Capsule())
-            .overlay(Capsule().strokeBorder(VelaColor.stateLowText.opacity(0.3), lineWidth: 1))
+            .background(NGColor.copperLight.opacity(0.14), in: Capsule())
+            .overlay(Capsule().strokeBorder(NGColor.copperLight.opacity(0.3), lineWidth: 1))
     }
 
     private var todayPill: some View {
         HStack(spacing: 6) {
             Text("Heute")
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
             Text(todayValue)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
         }
         .font(VelaFont.caption)
         .monospacedDigit()
         .lineLimit(1)
         .padding(.horizontal, 10)
         .frame(height: 26)
-        .background(VelaColor.bgOverlay, in: Capsule())
-        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+        .background(NGColor.fill, in: Capsule())
+        .overlay(Capsule().strokeBorder(NGColor.hairlineStrong, lineWidth: 1))
     }
 
     private var todayValue: String {
@@ -389,9 +387,9 @@ struct GoalPlanLoadingView: View {
                 if done {
                     Image(systemName: "checkmark")
                         .font(.caption2)
-                        .foregroundStyle(VelaColor.accentRecovery)
+                        .foregroundStyle(NGColor.jade)
                         .frame(width: 24, height: 24)
-                        .background(VelaColor.accentRecovery.opacity(0.16), in: Circle())
+                        .background(NGColor.jade.opacity(0.16), in: Circle())
                         .transition(.scale(scale: 0.4).combined(with: .opacity))
                 } else {
                     GoalSpinner()
@@ -402,10 +400,10 @@ struct GoalPlanLoadingView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(line.title)
                     .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Text(line.detail)
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -419,17 +417,7 @@ struct GoalPlanLoadingView: View {
     }
 
     private var doneButton: some View {
-        Button(action: finish) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.subheadline)
-                Text("Plan ist fertig").font(VelaFont.titleS)
-            }
-            .foregroundStyle(VelaColor.bgBase)
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(VelaColor.accentRecovery, in: Capsule())
-        }
-        .buttonStyle(VelaPlainPressStyle())
+        NGGoldButton(title: "Plan ansehen", icon: .check, action: finish)
         .opacity(showsButton ? 1 : 0)
         .offset(y: showsButton || reduceMotion ? 0 : 10)
         .allowsHitTesting(showsButton)
@@ -491,10 +479,10 @@ private struct GoalSpinner: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(VelaColor.borderDefault, lineWidth: 2)
+            Circle().stroke(NGColor.hairlineStrong, lineWidth: 2)
             Circle()
                 .trim(from: 0, to: 0.25)
-                .stroke(VelaColor.accentRecovery, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .stroke(NGColor.jade, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 .rotationEffect(.degrees(spinning ? 360 : 0))
         }
         .frame(width: 20, height: 20)
