@@ -22,8 +22,10 @@ struct NutritionView: View {
     var scrollToTopToken = 0
     /// Verlauf mit Gewicht (Veränderung über 30 Tage).
     var recoveryHistory: [RecoveryMetrics] = []
-    /// Seite Gewicht; `nil` = keine Gewichtszeile.
-    var onOpenWeight: (() -> Void)?
+    /// Öffnet Seiten aus dem Tab (Mahlzeit, Nährwerte, Gewicht); sie zoomen aus ihrer Zeile.
+    var onOpenScreen: ((PremiumScreen) -> Void)?
+    /// Gewicht eintragen (Apple Health); `nil` = keine Gewichtszeile.
+    var onSaveWeight: ((Double, Date) async -> Void)?
 
     private struct CaptureRequest: Identifiable {
         let id = UUID()
@@ -33,8 +35,7 @@ struct NutritionView: View {
 
     @State private var day = NutritionStore.dayKey(for: Date())
     @State private var capture: CaptureRequest?
-    @State private var editing: FoodEntry?
-    @State private var expandedMeal: Int?
+    @State private var weighing = false
     @State private var toast: NGToastData?
     @State private var removedTrigger = 0
     @State private var savingMeal: MealConfig?
@@ -94,14 +95,13 @@ struct NutritionView: View {
         .onChange(of: scrollToTopToken) { _, _ in
             withAnimation(NGMotion.luxe(0.4)) { day = todayKey }
         }
-        .onChange(of: day) { _, _ in expandedMeal = nil }
         .sheet(item: $capture) { request in
             FoodCaptureView(store: store, day: day, targets: targets, initialMeal: request.meal, startAction: request.start) { capture = nil }
                 .presentationDragIndicator(.visible)
         }
-        .sheet(item: $editing) { entry in
-            editSheet(entry)
-                .presentationDragIndicator(.visible)
+        .sheet(isPresented: $weighing) {
+            NGWeightForm(lastKg: weightKg, onSave: { kg, date in await onSaveWeight?(kg, date) }) { weighing = false }
+                .presentationDetents([.medium])
         }
         .alert("Mahlzeit speichern", isPresented: Binding(get: { savingMeal != nil }, set: { if !$0 { savingMeal = nil } })) {
             TextField("Name", text: $savingName)
@@ -283,7 +283,10 @@ struct NutritionView: View {
                 .foregroundStyle(NGColor.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 2)
-            NGMacroTrio(totals: totals, targets: targets)
+            NGMacroTrio(totals: totals, targets: targets) {
+                onOpenScreen?(.nutrients(day))
+            }
+            .cardFrame("nutrition/screen-" + PremiumScreen.nutrients(day).id)
             NGGoldButton(title: isToday ? "Essen erfassen" : "Essen nachtragen", icon: .plus) {
                 capture = CaptureRequest(meal: isToday ? store.defaultMeal() : max(0, store.meals.count - 1))
             }
@@ -343,58 +346,18 @@ struct NutritionView: View {
                     if index > 0 {
                         Rectangle().fill(NGColor.hairline).frame(height: 0.5)
                     }
-                    NGMealRow(meal: meal, entries: entries, expanded: expandedMeal == meal.id) {
-                        withAnimation(NGMotion.luxe(0.4)) {
-                            expandedMeal = expandedMeal == meal.id ? nil : meal.id
-                        }
+                    NGMealRow(meal: meal, entries: entries) {
+                        onOpenScreen?(.nutritionMeal(day, meal.id))
                     } onAdd: {
                         capture = CaptureRequest(meal: meal.id)
                     }
+                    .cardFrame("nutrition/screen-" + PremiumScreen.nutritionMeal(day, meal.id).id)
                     .contextMenu { mealMenu(meal, entries: entries) }
-                    if expandedMeal == meal.id, !entries.isEmpty {
-                        VStack(spacing: 0) {
-                            ForEach(entries) { entry in
-                                NGFoodEntryRow(entry: entry, subtitle: subtitle(entry),
-                                               favorite: entry.foodId.map { store.isFavorite($0) } ?? false) {
-                                    editing = entry
-                                }
-                                .contextMenu { entryMenu(entry) }
-                            }
-                        }
-                        .padding(.bottom, 6)
-                        .transition(.opacity)
-                    }
                 }
             }
         }
         .padding(NGSpace.l)
         .ngMaterial()
-    }
-
-    @ViewBuilder
-    private func entryMenu(_ entry: FoodEntry) -> some View {
-        Button {
-            editing = entry
-        } label: {
-            Label("Ändern", systemImage: "pencil")
-        }
-        Menu {
-            ForEach(store.meals.filter { $0.id != entry.meal }) { meal in
-                Button(meal.name) {
-                    withAnimation(NGMotion.luxe(0.4)) { store.move(entry.id, to: meal.id) }
-                    Feedback.ng(.veryLight)
-                }
-            }
-        } label: {
-            Label("Verschieben nach …", systemImage: "arrow.left.arrow.right")
-        }
-        Button(role: .destructive) {
-            if let removed = store.delete(entry.id) {
-                showUndo("„\(removed.name)“ gelöscht", [removed])
-            }
-        } label: {
-            Label("Löschen", systemImage: "trash")
-        }
     }
 
     @ViewBuilder
@@ -466,15 +429,6 @@ struct NutritionView: View {
         if targetKey != day, dayOffset == 0 {
             withAnimation(NGMotion.luxe(0.4)) { self.day = targetKey }
         }
-    }
-
-    private func subtitle(_ entry: FoodEntry) -> String {
-        guard entry.source == .quick else { return entry.amountText }
-        if entry.imported == true { return "frühere Ernährungs-App" }
-        if entry.protein + entry.carbs + entry.fat > 0 {
-            return "P \(NutritionFormat.grams(entry.protein)) · K \(NutritionFormat.grams(entry.carbs)) · F \(NutritionFormat.grams(entry.fat))"
-        }
-        return "nur Kalorien"
     }
 
     // MARK: Wasser
@@ -552,55 +506,20 @@ struct NutritionView: View {
         }
         .padding(NGSpace.l)
         .ngMaterial()
+        .cardFrame("nutrition/screen-" + PremiumScreen.nutritionTrends.id)
     }
 
     // MARK: Gewicht
 
     @ViewBuilder
     private var weightRow: some View {
-        if let onOpenWeight, let kg = weightKg {
+        if onSaveWeight != nil, let kg = weightKg {
             let points = WeightTrend.series(recoveryHistory)
             let monthAgo = Calendar.current.date(byAdding: .day, value: -30, to: Calendar.current.startOfDay(for: Date())) ?? Date()
             let change = points.last.flatMap { last in WeightTrend.value(points, at: monthAgo).map { last.trend - $0 } }
-            NGWeightRow(kg: kg, change30: change, onOpen: onOpenWeight, onAdd: onOpenWeight)
+            NGWeightRow(kg: kg, change30: change, onOpen: { onOpenScreen?(.weight) }, onAdd: { weighing = true })
+                .cardFrame("nutrition/screen-weight")
         }
-    }
-
-    // MARK: Bearbeiten
-
-    @ViewBuilder
-    private func editSheet(_ entry: FoodEntry) -> some View {
-        if let food = store.food(entry.foodId) ?? Self.fallbackFood(entry) {
-            FoodDetailView(
-                store: store, food: food, day: entry.day, targets: targets, entry: entry, initialMeal: entry.meal,
-                onDone: { _ in editing = nil },
-                onBack: { editing = nil }
-            )
-        } else {
-            QuickAddView(store: store, day: entry.day, meal: entry.meal, entry: entry) {
-                editing = nil
-            } onBack: {
-                editing = nil
-            }
-        }
-    }
-
-    /// Lebensmittel nicht mehr bekannt (z.B. KI-Schätzung) → aus dem Eintrag zurückrechnen.
-    private static func fallbackFood(_ entry: FoodEntry) -> FoodItem? {
-        guard entry.grams > 0, entry.source != .quick else { return nil }
-        let factor = 100 / entry.grams
-        let isLiquid = entry.unit == "ml"
-        var units: [FoodUnit] = []
-        if entry.unit != "g", entry.unit != "ml", entry.amount > 0 {
-            units = [FoodUnit(name: entry.unit, grams: entry.grams / entry.amount)]
-        }
-        return FoodItem(
-            id: entry.foodId ?? "custom:" + entry.id.uuidString, name: entry.name, brand: entry.brand, source: entry.source,
-            kcal: entry.kcal * factor, protein: entry.protein * factor, carbs: entry.carbs * factor, fat: entry.fat * factor,
-            fiber: entry.fiber.map { $0 * factor }, sugar: entry.sugar.map { $0 * factor },
-            satFat: entry.satFat.map { $0 * factor }, salt: entry.salt.map { $0 * factor },
-            units: units, isLiquid: isLiquid
-        )
     }
 
     // MARK: Rückgängig

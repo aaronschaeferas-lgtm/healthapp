@@ -146,7 +146,7 @@ extension DashboardView {
         case .recovery: return .jade
         case .sleep: return .moon
         case .strain, .stress, .steps, .goal: return .copper
-        case .nutritionGoals, .nutritionTrends, .weight: return .leaf
+        case .nutritionGoals, .nutritionTrends, .weight, .nutritionMeal, .nutrients: return .leaf
         case .journal, .journalEntry, .routines, .checkIn: return dayPhaseTone
         case .age, .review, .reviewArchive, .reviewWeek: return .gold
         case .vital(let key):

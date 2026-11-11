@@ -21,6 +21,9 @@ enum PremiumScreen: Identifiable, Equatable {
     case vital(VitalzeichenCard.TrendMetricKey)
     /// Vela: Gewicht und Schritte (ersetzen GoalDetailView).
     case weight, steps
+    /// Nachtgold: Mahlzeit eines Tages (Tag, Mahlzeit-ID) und Nährwerte eines Tages.
+    case nutritionMeal(String, Int)
+    case nutrients(String)
 
     var id: String {
         switch self {
@@ -42,6 +45,8 @@ enum PremiumScreen: Identifiable, Equatable {
         case .vital(let key): return "vital-" + key.rawValue
         case .weight: return "weight"
         case .steps: return "steps"
+        case .nutritionMeal(let day, let meal): return "meal-\(day)-\(meal)"
+        case .nutrients(let day): return "nutrients-" + day
         }
     }
 }

@@ -184,7 +184,6 @@ struct NGValueUnit: View {
 struct NGMealRow: View {
     let meal: MealConfig
     let entries: [FoodEntry]
-    var expanded = false
     let onOpen: () -> Void
     let onAdd: () -> Void
 
@@ -237,59 +236,10 @@ struct NGMealRow: View {
             .buttonStyle(.ngRow)
             .disabled(!hasEntries)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(hasEntries ? (expanded ? "Einträge zuklappen" : "Einträge zeigen") : "")
+            .accessibilityHint(hasEntries ? "Mahlzeit öffnen" : "")
             NGRowPlus(label: "\(meal.name): Essen erfassen", action: onAdd)
                 .padding(.trailing, -4)
         }
-    }
-}
-
-/// Eintrag unter einer aufgeklappten Mahlzeit: Name, Menge, Kalorien.
-struct NGFoodEntryRow: View {
-    let entry: FoodEntry
-    let subtitle: String
-    var favorite = false
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button {
-            Feedback.ng(.veryLight)
-            onOpen()
-        } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(entry.name)
-                            .ngFont(.body)
-                            .foregroundStyle(NGColor.ink)
-                            .lineLimit(1)
-                        if favorite {
-                            NGIcon(name: .starFill, size: 12)
-                                .foregroundStyle(NGColor.goldLight)
-                                .accessibilityLabel("Favorit")
-                        }
-                        if entry.source == .ai {
-                            NGBadge(text: "Schätzung")
-                        }
-                    }
-                    Text(subtitle)
-                        .ngFont(.meta)
-                        .foregroundStyle(NGColor.inkMuted)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Text(PremiumFormat.num(entry.kcal) + " kcal")
-                    .font(NGFont.fixed(15, weight: 500))
-                    .foregroundStyle(NGColor.inkSoft)
-            }
-            .padding(.leading, 50)
-            .padding(.vertical, 8)
-            .frame(minHeight: NGLayout.hitTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.ngRow)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Tippen zum Ändern, lange drücken für mehr")
     }
 }
 
@@ -451,32 +401,47 @@ struct NGWeekBarDay: Identifiable {
 struct NGWeekBars: View {
     let days: [NGWeekBarDay]
     var height: CGFloat = 64
+    /// Viele Tage (Verlauf): schmale Balken ohne Tageskürzel, dafür Anfang und Ende darunter.
+    var ends: (start: String, end: String)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ready = false
 
     var body: some View {
         let goalY = height * 0.77
+        let dense = days.count > 14
         VStack(spacing: 6) {
             ZStack(alignment: .bottom) {
                 Line()
                     .stroke(NGColor.hairlineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .frame(height: 1)
                     .offset(y: -goalY)
-                HStack(alignment: .bottom, spacing: 8) {
+                HStack(alignment: .bottom, spacing: dense ? 2 : 8) {
                     ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                        bar(day, index: index, goalY: goalY)
+                        bar(day, index: index, goalY: goalY, dense: dense)
                             .frame(maxWidth: .infinity)
                     }
                 }
             }
             .frame(height: height, alignment: .bottom)
-            HStack(spacing: 8) {
-                ForEach(days) { day in
-                    Text(day.label)
-                        .ngFont(.meta)
-                        .foregroundStyle(day.state == .today ? NGColor.ink : NGColor.inkMuted)
-                        .frame(maxWidth: .infinity)
+            if dense {
+                if let ends {
+                    HStack {
+                        Text(ends.start)
+                        Spacer()
+                        Text(ends.end)
+                    }
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+                }
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(days) { day in
+                        Text(day.label)
+                            .ngFont(.meta)
+                            .foregroundStyle(day.state == .today ? NGColor.ink : NGColor.inkMuted)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
@@ -490,7 +455,7 @@ struct NGWeekBars: View {
     }
 
     @ViewBuilder
-    private func bar(_ day: NGWeekBarDay, index: Int, goalY: CGFloat) -> some View {
+    private func bar(_ day: NGWeekBarDay, index: Int, goalY: CGFloat, dense: Bool) -> some View {
         if day.state == .later {
             Capsule().fill(NGColor.fillSoft)
                 .frame(maxWidth: 30)
@@ -498,14 +463,15 @@ struct NGWeekBars: View {
         } else {
             let ratio = day.goal > 0 ? day.eaten / day.goal : 0
             let barHeight = max(3, CGFloat(min(1.3, ratio)) * goalY)
-            let shape = UnevenRoundedRectangle(topLeadingRadius: 7, bottomLeadingRadius: 3, bottomTrailingRadius: 3,
-                                               topTrailingRadius: 7, style: .continuous)
+            let top: CGFloat = dense ? 2 : 7
+            let shape = UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: dense ? 1 : 3,
+                                               bottomTrailingRadius: dense ? 1 : 3, topTrailingRadius: top, style: .continuous)
             fill(day.state)
                 .clipShape(shape)
                 .frame(maxWidth: 30)
                 .frame(height: barHeight)
                 .scaleEffect(x: 1, y: ready ? 1 : 0, anchor: .bottom)
-                .animation(reduceMotion ? nil : NGMotion.luxe(0.9).delay(Double(index) * 0.05), value: ready)
+                .animation(reduceMotion ? nil : NGMotion.luxe(0.9).delay(Double(index) * (dense ? 0.006 : 0.05)), value: ready)
         }
     }
 

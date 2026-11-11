@@ -449,10 +449,18 @@ extension DashboardView {
                 onClose: close
             )
         case .nutritionTrends:
-            NutritionTrendsView(
-                store: NutritionStore.shared, goals: NutritionGoals.shared, recoveryHistory: dataStore.recoveryHistory,
+            NGNutritionHistoryPage(
+                store: NutritionStore.shared, goals: NutritionGoals.shared, water: WaterStore.shared,
+                recoveryHistory: dataStore.recoveryHistory,
+                lastWeightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
+                onSaveWeight: { kg, date in await viewModel.saveWeight(kg, date: date) },
                 onClose: close
             )
+        case .nutritionMeal(let day, let meal):
+            NGMealPage(store: NutritionStore.shared, goals: NutritionGoals.shared, day: day, mealID: meal, onClose: close)
+        case .nutrients(let day):
+            NGNutrientsPage(store: NutritionStore.shared, goals: NutritionGoals.shared, water: WaterStore.shared, day: day,
+                            onGoals: { pushScreen(.nutritionGoals, origin: .trailing) }, onClose: close)
         case .goal(let id):
             if let goal = goalStore.goals.first(where: { $0.id == id }), let plan = goal.plan {
                 GoalPlanView(
@@ -494,13 +502,14 @@ extension DashboardView {
             weightKg: dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
             strainHistory: dataStore.strainHistory,
             training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
-            onOpenTrends: { openNutritionSubpage(.nutritionTrends) },
+            onOpenTrends: { openScreen(.nutritionTrends) },
             onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
             onClose: nil,
             bottomInset: Self.tabBarClearance,
             scrollToTopToken: scrollTokens[.food] ?? 0,
             recoveryHistory: dataStore.recoveryHistory,
-            onOpenWeight: { openScreen(.weight) }
+            onOpenScreen: { openScreen($0) },
+            onSaveWeight: { kg, date in await viewModel.saveWeight(kg, date: date) }
         )
         .onAppear(perform: refreshNutritionGoals)
     }
