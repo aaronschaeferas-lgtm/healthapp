@@ -139,7 +139,16 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   `StrainScoreCalculator.cumulative`, Stress-Streifen `NGStressStrip` → Stress-Seite). Übrige Seiten (Vital, Stress, AyriAge,
   Rückblick/Archiv, Gewicht, Schritte) behalten ihren Inhalt; Kopf `VelaCompactHeader` = Glas-Zurück + Glas-Gruppe, kein
   eigener Grund. Archiv über langes Drücken auf den Kopf von Heute. Alte Recovery/Sleep/StrainDetailScreen gelöscht.
-  „Maximalpuls anpassen“ fehlt (kein Eingabefeld in der App). Nächste: Phase 4 (Training).
+  „Maximalpuls anpassen“ fehlt (kein Eingabefeld in der App).
+  **Phase 4 (Training) erledigt, wartet auf OK** – Testliste `docs/nachtgold-phase4-tests.md`. Bausteine
+  `Views/Training/NGTrainingParts.swift` (Typ-Symbol, `NGSessionShape`, `NGTodayFold`, `NGTodayStateCard`, `NGGoalJourney`,
+  `NGPhaseBar`, `NGMomentCard`, `NGWorkoutRow`, `NGGoldButton`), Fenster `NGTrainingWindow.swift` (`NGTrainingBackdrop` mit
+  Kupfer-Plasma, `NGWindowHead`, Sensor-Pillen, `NGStartTile`), Live `NGLiveChrome.swift` (Kopf, Glas-Knöpfe, Sperre). Tab =
+  Wochenring + Heute zugeklappt + Ziel als Weg + Zuletzt mit Bestwert-Moment (Vorlagen-Karussell nur noch in Auswahl/Alle
+  Workouts). Kraft-Live mit Sperre und Halten zum Beenden. Übernehmen mit 5-min-Steppern. Alle Workouts über alle Wochen
+  („Ältere Wochen laden“). Vorlagen bearbeiten/sortieren (`TrainingAvatarStore.updateTemplate`, `moveTemplate`).
+  Umstellhilfe `scripts/nachtgold_restyle.py` (Vela-Farben/Flächen → Nachtgold). Offen: Wochenplan im Zielplan als Säulen,
+  Kraft-Ziel-Seite und Entwicklung/Übung nur farblich/Flächen. Nächste: Phase 5 (Ernährung).
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:

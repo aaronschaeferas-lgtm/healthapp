@@ -78,8 +78,6 @@ struct TrainingDevelopmentView: View {
 
     var body: some View {
         ZStack {
-            ScreenGlow(style: .home)
-
             VStack(spacing: 16) {
                 VStack(spacing: 16) {
                     DetailHeader(title: "Trainingsentwicklung", dateText: period.caption, info: .development) { dismiss() }
@@ -109,7 +107,7 @@ struct TrainingDevelopmentView: View {
                 .zIndex(2)
             }
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
+        .background(NGTrainingBackdrop())
         // Frag AyriAI von der Übungsseite aus (Blatt muss von dieser Vollbild-Seite aus erscheinen).
         .askAyriPresenter()
     }
@@ -120,7 +118,7 @@ struct TrainingDevelopmentView: View {
         let current = entries.filter { $0.date >= periodStart && $0.date <= periodEnd }
         let previous = entries.filter { $0.date >= previousPeriodStart && $0.date < periodStart }
         let progressList = exerciseProgress
-        let color = VelaColor.actionPrimary
+        let color = NGColor.gold
 
         var list: [FocusSection] = [
             FocusSection("Trends", color: color) {
@@ -154,10 +152,10 @@ struct TrainingDevelopmentView: View {
                 Text("Trends")
                     .font(VelaFont.titleM)
                     .tracking(-0.4)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Text("\(period.caption) im Vergleich zur Vorperiode")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
             }
             .padding(.horizontal, 4)
             .padding(.top, 8)
@@ -165,13 +163,13 @@ struct TrainingDevelopmentView: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 TrendTile(
                     label: "Einheiten", value: "\(current.count)", unit: nil,
-                    values: buckets.map { Double($0.count) }, color: VelaColor.actionPrimary,
+                    values: buckets.map { Double($0.count) }, color: NGColor.gold,
                     caption: previous.isEmpty && current.isEmpty ? "–" : (unitDelta == 0 ? "wie Vorperiode" : "\(unitDelta > 0 ? "+" : "−")\(abs(unitDelta)) ggü. Vorperiode"),
                     captionColor: deltaColor(Double(unitDelta))
                 )
                 TrendTile(
                     label: "Trainingszeit", value: DevFormat.hoursMinutes(minutes), unit: "h",
-                    values: buckets.map { Double($0.minutes) }, color: VelaColor.accentRecovery,
+                    values: buckets.map { Double($0.minutes) }, color: NGColor.jade,
                     caption: minutesPercent.map { DevFormat.signedPercent(Double($0)) } ?? "–",
                     captionColor: deltaColor(Double(minutesPercent ?? 0))
                 )
@@ -181,12 +179,12 @@ struct TrainingDevelopmentView: View {
                     unit: strength == nil ? nil : "%",
                     values: strength?.curve ?? [], color: VelaColor.mood,
                     caption: strength == nil ? "Noch keine Kraftdaten" : "Ø e1RM aller Übungen",
-                    captionColor: strength == nil ? VelaColor.textTertiary : VelaColor.actionPrimary
+                    captionColor: strength == nil ? NGColor.inkMuted : NGColor.gold
                 )
                 TrendTile(
                     label: "Ø Dauer", value: current.isEmpty ? "–" : "\(average)", unit: current.isEmpty ? nil : "min",
                     values: buckets.compactMap { $0.count > 0 ? Double($0.minutes) / Double($0.count) : nil },
-                    color: VelaColor.accentStrain,
+                    color: NGColor.copper,
                     caption: previous.isEmpty || current.isEmpty ? "–" : (average == previousAverage ? "±0 min" : "\(average > previousAverage ? "+" : "−")\(abs(average - previousAverage)) min"),
                     captionColor: deltaColor(Double(average - previousAverage))
                 )
@@ -195,9 +193,9 @@ struct TrainingDevelopmentView: View {
     }
 
     private func deltaColor(_ delta: Double) -> Color {
-        if delta > 0 { return VelaColor.actionPrimary }
-        if delta < 0 { return VelaColor.accentStrain }
-        return VelaColor.textSecondary
+        if delta > 0 { return NGColor.gold }
+        if delta < 0 { return NGColor.copper }
+        return NGColor.inkSoft
     }
 
     /// Acht gleich lange Abschnitte des Zeitraums (Grundlage der Sparklines).
@@ -292,11 +290,11 @@ struct TrainingDevelopmentView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(period == .oneYear ? "Einheiten pro Monat" : "Einheiten pro Woche")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Spacer()
                 Text("gestrichelt: Ziel")
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
 
             GeometryReader { geo in
@@ -308,9 +306,9 @@ struct TrainingDevelopmentView: View {
                     HStack(alignment: .bottom, spacing: spacing) {
                         ForEach(buckets) { bucket in
                             VStack(spacing: 3) {
-                                segment(bucket.mobility, color: VelaColor.accentRecovery, unit: unit, radius: radius)
-                                segment(bucket.cardio, color: VelaColor.accentStrain, unit: unit, radius: radius)
-                                segment(bucket.kraft, color: VelaColor.actionPrimary.opacity(0.85), unit: unit, radius: radius)
+                                segment(bucket.mobility, color: NGColor.jade, unit: unit, radius: radius)
+                                segment(bucket.cardio, color: NGColor.copper, unit: unit, radius: radius)
+                                segment(bucket.kraft, color: NGColor.gold.opacity(0.85), unit: unit, radius: radius)
                             }
                             .frame(width: barWidth)
                             .frame(maxHeight: .infinity, alignment: .bottom)
@@ -336,9 +334,9 @@ struct TrainingDevelopmentView: View {
                         anchor: (Double(selected) + 0.5) / Double(buckets.count),
                         title: (period == .oneYear ? bucket.label : "Woche ab \(bucket.label)") + " · \(bucket.total)",
                         lines: [
-                            TooltipLine(text: "Kraft \(bucket.kraft)", color: VelaColor.actionPrimary),
-                            TooltipLine(text: "Cardio \(bucket.cardio)", color: VelaColor.accentStrain),
-                            TooltipLine(text: "Mobility \(bucket.mobility)", color: VelaColor.accentRecovery),
+                            TooltipLine(text: "Kraft \(bucket.kraft)", color: NGColor.gold),
+                            TooltipLine(text: "Cardio \(bucket.cardio)", color: NGColor.copper),
+                            TooltipLine(text: "Mobility \(bucket.mobility)", color: NGColor.jade),
                         ],
                         yOffset: -10
                     )
@@ -353,10 +351,10 @@ struct TrainingDevelopmentView: View {
                         VStack(spacing: 2) {
                             Text("\(bucket.total)")
                                 .font(VelaFont.label)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             Text(bucket.label)
                                 .font(VelaFont.caption)
-                                .foregroundStyle(VelaColor.textTertiary)
+                                .foregroundStyle(NGColor.inkMuted)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -374,18 +372,18 @@ struct TrainingDevelopmentView: View {
                     }
                 }
                 .font(VelaFont.caption)
-                .foregroundStyle(VelaColor.textTertiary)
+                .foregroundStyle(NGColor.inkMuted)
             }
 
             HStack(spacing: 16) {
-                legend(VelaColor.actionPrimary, "Kraft")
-                legend(VelaColor.accentStrain, "Cardio")
-                legend(VelaColor.accentRecovery, "Mobility")
+                legend(NGColor.gold, "Kraft")
+                legend(NGColor.copper, "Cardio")
+                legend(NGColor.jade, "Mobility")
             }
 
             InsightBox(text: weeklyInsight(current: current, previous: previous))
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
     }
 
     @ViewBuilder
@@ -400,7 +398,7 @@ struct TrainingDevelopmentView: View {
     private func legend(_ color: Color, _ label: String) -> some View {
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 8, height: 8)
-            Text(label).font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
+            Text(label).font(VelaFont.caption).foregroundStyle(NGColor.inkSoft)
         }
     }
 
@@ -469,29 +467,29 @@ struct TrainingDevelopmentView: View {
             HStack(spacing: 14) {
                 Image(systemName: "dumbbell.fill")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(VelaColor.actionPrimary)
+                    .foregroundStyle(NGColor.gold)
                     .frame(width: 44, height: 44)
-                    .background(VelaColor.actionPrimary.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(NGColor.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Kraft · Fortschritt pro Übung")
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     Text(active.isEmpty
                          ? "Noch keine Krafteinheiten \(period.within)"
                          : "\(active.count) Übungen · \(bests) \(bests == 1 ? "neuer Bestwert" : "neue Bestwerte")")
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                 }
                 Spacer(minLength: 6)
                 Image(systemName: "chevron.right")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             .padding(18)
-            .playfulCard(padding: 0)
+            .padding(0).ngMaterial()
             .contentShape(Rectangle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .cardFrame("dev/strength")
     }
 
@@ -507,7 +505,6 @@ struct TrainingDevelopmentView: View {
         let selected = filtered.first { $0.name == selectedExercise } ?? filtered.first
 
         return ZStack {
-            ScreenGlow(style: .home)
             VStack(spacing: 0) {
                 DetailHeader(title: "Kraft", dateText: period.caption, info: .exercise) {
                     withAnimation(strengthSource == nil ? PremiumMotion.pop : CardMotion.close) { showingStrength = false }
@@ -521,15 +518,15 @@ struct TrainingDevelopmentView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Letzte 8 Einheiten je Übung · tippe eine Übung an")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                                 .padding(.horizontal, 4)
 
                             if active.isEmpty {
                                 Text("In diesem Zeitraum gibt es noch keine Krafteinheiten mit abgehakten Sätzen.")
                                     .font(VelaFont.labelRegular)
-                                    .foregroundStyle(VelaColor.textSecondary)
+                                    .foregroundStyle(NGColor.inkSoft)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .subTile(padding: 16)
+                                    .padding(16).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             } else {
                                 summaryTiles(active)
 
@@ -579,7 +576,7 @@ struct TrainingDevelopmentView: View {
                 }
             }
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
+        .background(NGTrainingBackdrop())
         // Vom linken Rand wischen = zurück (wie bei den übrigen Unterseiten).
         .simultaneousGesture(
             DragGesture(minimumDistance: 20, coordinateSpace: .global)
@@ -597,8 +594,8 @@ struct TrainingDevelopmentView: View {
         let rising = comparable.filter { $0.status == .best || $0.status == .rising }.count
         let stagnant = comparable.filter { $0.status == .stagnant }
         return HStack(spacing: 8) {
-            summaryTile(label: "Bestwerte", value: "\(bests)", suffix: nil, color: VelaColor.actionPrimary, caption: period.within)
-            summaryTile(label: "Steigend", value: "\(rising)", suffix: " / \(comparable.count)", color: VelaColor.textPrimary, caption: "Übungen")
+            summaryTile(label: "Bestwerte", value: "\(bests)", suffix: nil, color: NGColor.gold, caption: period.within)
+            summaryTile(label: "Steigend", value: "\(rising)", suffix: " / \(comparable.count)", color: NGColor.ink, caption: "Übungen")
             summaryTile(label: "Stagniert", value: "\(stagnant.count)", suffix: nil, color: VelaColor.mood,
                         caption: stagnant.first.map { $0.name } ?? "keine")
         }
@@ -614,31 +611,31 @@ struct TrainingDevelopmentView: View {
                 if let suffix {
                     Text(suffix)
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                 }
             }
             .monospacedDigit()
             Text(caption)
                 .font(VelaFont.caption)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .subTile(padding: 14)
+        .padding(14).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func chip(_ title: String, isActive: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(VelaFont.label)
-                .foregroundStyle(isActive ? VelaColor.actionPrimary : VelaColor.textPrimary)
+                .foregroundStyle(isActive ? NGColor.gold : NGColor.ink)
                 .padding(.horizontal, 18)
                 .frame(height: 40)
-                .background(isActive ? VelaColor.actionPrimary.opacity(0.12) : VelaColor.bgRaised, in: Capsule())
-                .overlay(Capsule().strokeBorder(isActive ? VelaColor.actionPrimary.opacity(0.45) : VelaColor.bgOverlay, lineWidth: 1))
+                .background(isActive ? NGColor.gold.opacity(0.12) : NGColor.fillSoft, in: Capsule())
+                .overlay(Capsule().strokeBorder(isActive ? NGColor.gold.opacity(0.45) : NGColor.fill, lineWidth: 1))
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .appHaptic(.selection, trigger: isActive)
     }
 
@@ -658,11 +655,11 @@ struct TrainingDevelopmentView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(progress.name)
                         .font(VelaFont.titleM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     if !progress.subtitle.isEmpty {
                         Text(progress.subtitle)
                             .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                     }
                 }
                 Spacer()
@@ -673,7 +670,7 @@ struct TrainingDevelopmentView: View {
                         Text("Details").font(VelaFont.label)
                         Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                     }
-                    .foregroundStyle(VelaColor.actionPrimary)
+                    .foregroundStyle(NGColor.gold)
                     .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -688,16 +685,16 @@ struct TrainingDevelopmentView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(metric.format(last, bodyweight: progress.isBodyweight))
                     .font(VelaFont.titleL)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .contentTransition(.numericText())
                 Text(metric.unit(bodyweight: progress.isBodyweight))
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                 Spacer(minLength: 4)
                 if values.count >= 2 {
                     Text("\(delta >= 0 ? "+" : "−")\(metric.format(abs(delta), bodyweight: progress.isBodyweight))\(progress.isBodyweight || metric == .reps ? "" : " kg") · \(DevFormat.signedPercent(percent))")
                         .font(VelaFont.label)
-                        .foregroundStyle(delta > 0 ? VelaColor.actionPrimary : (delta < 0 ? VelaColor.accentStrain : VelaColor.mood))
+                        .foregroundStyle(delta > 0 ? NGColor.gold : (delta < 0 ? NGColor.copper : VelaColor.mood))
                         .monospacedDigit()
                 }
             }
@@ -713,8 +710,8 @@ struct TrainingDevelopmentView: View {
             .id("\(progress.name)-\(metric.rawValue)")
 
             HStack(spacing: 6) {
-                Circle().fill(VelaColor.actionPrimary).frame(width: 8, height: 8)
-                Text("Bestwert erreicht").font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
+                Circle().fill(NGColor.gold).frame(width: 8, height: 8)
+                Text("Bestwert erreicht").font(VelaFont.caption).foregroundStyle(NGColor.inkSoft)
             }
 
             HStack(alignment: .top, spacing: 10) {
@@ -723,12 +720,12 @@ struct TrainingDevelopmentView: View {
                     if let best = progress.heaviestSet {
                         Text("\(best.set.longText) · \(DevFormat.shortDate(best.date))")
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .subTile(padding: 14)
+                .padding(14).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 10) {
                     PremiumLabel(text: "Letzte Einheit", size: 9.5)
@@ -736,15 +733,15 @@ struct TrainingDevelopmentView: View {
                         ForEach(Array((progress.last?.sets ?? []).enumerated()), id: \.offset) { _, set in
                             Text(set.shortText)
                                 .font(VelaFont.label)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                                 .padding(.horizontal, 8)
                                 .frame(height: 26)
-                                .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .background(NGColor.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .subTile(padding: 14)
+                .padding(14).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
 
             if let suggestion = progress.suggestion {
@@ -757,7 +754,7 @@ struct TrainingDevelopmentView: View {
                         PremiumLabel(text: "Nächstes Mal", color: VelaColor.mood, size: 10)
                         Text(suggestion.short)
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -768,7 +765,7 @@ struct TrainingDevelopmentView: View {
                 .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.mood.opacity(0.2), lineWidth: 1))
             }
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
         .animation(.premium(0.35), value: progress.name)
     }
 
@@ -776,7 +773,7 @@ struct TrainingDevelopmentView: View {
 
     private func exerciseRow(_ progress: ExerciseProgress, isSelected: Bool, action: @escaping () -> Void) -> some View {
         let status = progress.status
-        let statusColor: Color = status == .stagnant ? VelaColor.mood : (status == .falling ? VelaColor.accentStrain : VelaColor.actionPrimary)
+        let statusColor: Color = status == .stagnant ? VelaColor.mood : (status == .falling ? NGColor.copper : NGColor.gold)
         let percent = progress.change?.percent ?? 0
         let subtitle = progress.last.map { "\($0.topSet.longText) · \(PremiumFormat.weekdayShort($0.date))" } ?? ""
 
@@ -786,7 +783,7 @@ struct TrainingDevelopmentView: View {
                     HStack(spacing: 8) {
                         Text(progress.name)
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .lineLimit(1)
                         if let badge = status.badge {
                             StatusBadge(text: badge, color: statusColor)
@@ -794,7 +791,7 @@ struct TrainingDevelopmentView: View {
                     }
                     Text(subtitle)
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 6)
@@ -802,7 +799,7 @@ struct TrainingDevelopmentView: View {
                     .frame(width: 76, height: 24)
                 Text(progress.sessions.count >= 2 ? DevFormat.signedPercent(percent) : "neu")
                     .font(VelaFont.label)
-                    .foregroundStyle(progress.sessions.count >= 2 ? statusColor : VelaColor.textTertiary)
+                    .foregroundStyle(progress.sessions.count >= 2 ? statusColor : NGColor.inkMuted)
                     .monospacedDigit()
                     .frame(minWidth: 52, alignment: .trailing)
             }
@@ -812,7 +809,7 @@ struct TrainingDevelopmentView: View {
             .overlay(alignment: .leading) {
                 if isSelected {
                     Capsule()
-                        .fill(VelaColor.actionPrimary)
+                        .fill(NGColor.gold)
                         .frame(width: 3)
                         .padding(.vertical, 12)
                         .transition(.opacity)
@@ -844,21 +841,21 @@ struct TrainingDevelopmentView: View {
                             HStack(spacing: 14) {
                                 Image(systemName: "arrow.up")
                                     .font(.footnote.weight(.bold))
-                                    .foregroundStyle(VelaColor.actionPrimary)
+                                    .foregroundStyle(NGColor.gold)
                                     .frame(width: 34, height: 34)
-                                    .background(VelaColor.actionPrimary.opacity(0.12), in: Circle())
+                                    .background(NGColor.gold.opacity(0.12), in: Circle())
                                 Text(entry.0)
                                     .font(VelaFont.bodyM)
-                                    .foregroundStyle(VelaColor.textPrimary)
+                                    .foregroundStyle(NGColor.ink)
                                     .lineLimit(1)
                                 Spacer(minLength: 6)
                                 Text(entry.1.topSet.longText)
                                     .font(VelaFont.label)
-                                    .foregroundStyle(VelaColor.textPrimary)
+                                    .foregroundStyle(NGColor.ink)
                                     .monospacedDigit()
                                 Text(DevFormat.weekdayDate(entry.1.date))
                                     .font(VelaFont.labelRegular)
-                                    .foregroundStyle(VelaColor.textTertiary)
+                                    .foregroundStyle(NGColor.inkMuted)
                                     .frame(minWidth: 62, alignment: .trailing)
                             }
                             .padding(.horizontal, 18)
@@ -900,11 +897,11 @@ struct TrainingDevelopmentView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Herzfrequenzzonen")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Spacer()
                 Text("alle Workouts mit Puls")
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             if total > 0 {
                 GeometryReader { geo in
@@ -928,11 +925,11 @@ struct TrainingDevelopmentView: View {
                             Circle().fill(Self.zoneColor(zone)).frame(width: 8, height: 8)
                             Text(Self.zoneLabel(zone))
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             Spacer()
                             Text(DevFormat.longDuration(totals[zone] ?? 0))
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                                 .monospacedDigit()
                         }
                         .frame(minHeight: 32)
@@ -941,10 +938,10 @@ struct TrainingDevelopmentView: View {
             } else {
                 Text("Noch keine Workouts mit Puls in diesem Zeitraum.")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
             }
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
     }
 }
 
@@ -966,12 +963,12 @@ private struct TrendTile: View {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
                     .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .monospacedDigit()
                 if let unit {
                     Text(unit)
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                 }
             }
             Sparkline(values: values, color: color)
@@ -983,6 +980,6 @@ private struct TrendTile: View {
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .subTile(padding: 14)
+        .padding(14).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

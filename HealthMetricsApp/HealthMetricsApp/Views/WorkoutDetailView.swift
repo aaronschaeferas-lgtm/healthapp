@@ -121,17 +121,17 @@ struct WorkoutDetailView: View {
     // MARK: - Farben (1:1 aus der Vorlage)
 
     fileprivate enum Tone {
-        static let text = VelaColor.textPrimary
-        static let muted = VelaColor.textSecondary
-        static let faint = VelaColor.textTertiary
-        static let good = VelaColor.accentRecovery
-        static let bad = VelaColor.stateLowText
-        static let coral = VelaColor.accentStrain
+        static let text = NGColor.ink
+        static let muted = NGColor.inkSoft
+        static let faint = NGColor.inkMuted
+        static let good = NGColor.jade
+        static let bad = NGColor.copperLight
+        static let coral = NGColor.copper
         static let purple = VelaColor.mood
-        static let blue = VelaColor.stateHighText
+        static let blue = NGColor.jadeLight
         static let background = VelaColor.bgBase
         /// Farben der Übungen (Punkt, Satz-Markierung im Pulsverlauf, Span-Leiste).
-        static let exercises = [VelaColor.mood, VelaColor.stateHighText, VelaColor.accentRecovery, VelaColor.accentStrain, VelaColor.stateLowText]
+        static let exercises = [VelaColor.mood, NGColor.jadeLight, NGColor.jade, NGColor.copper, NGColor.copperLight]
     }
 
     /// Die fünf Zonen der Vorlage (Grenzen = 50/60/70/80/90 % der maximalen Herzfrequenz, wie `HeartRateZone`).
@@ -381,7 +381,7 @@ struct WorkoutDetailView: View {
 
     var body: some View {
         ZStack {
-            backdrop.ignoresSafeArea()
+            NGTrainingBackdrop()
             VStack(spacing: 14) {
                 header
                     .padding(.horizontal, 14)
@@ -436,8 +436,8 @@ struct WorkoutDetailView: View {
 
     /// Farbe der Leiste rechts – passend zu den Lichthöfen im Hintergrund.
     private var sectionColor: Color {
-        if isStrength { return VelaColor.accentStrain }
-        return entry.type.group == .mobility ? VelaColor.accentRecovery : VelaColor.accentStrain
+        if isStrength { return NGColor.copper }
+        return entry.type.group == .mobility ? NGColor.jade : NGColor.copper
     }
 
     /// Hintergrund wie in der Vorlage: dunkle Fläche mit zwei farbigen Lichthöfen in der Akzentfarbe der
@@ -460,28 +460,8 @@ struct WorkoutDetailView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(Tone.text)
-                    .frame(width: 44, height: 44)
-                    .glassPill()
-            }
-            .accessibilityLabel("Zurück")
-            .buttonStyle(VelaPlainPressStyle())
-
-            VStack(spacing: 3) {
-                GlassLabel(Self.headerDateFormatter.string(from: entry.date))
-                Text(entry.title)
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(Tone.text)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-
-            Color.clear.frame(width: 40, height: 40)
-        }
+        NGWindowHead(kicker: Self.headerDateFormatter.string(from: entry.date), title: entry.title, small: true,
+                     onBack: { dismiss() })
     }
 
     // MARK: Hero
@@ -542,7 +522,7 @@ struct WorkoutDetailView: View {
             }
             .padding(.top, 18)
         }
-        .playfulCard(padding: 22)
+        .padding(22).ngMaterial()
     }
 
     // MARK: Herzfrequenz
@@ -557,7 +537,7 @@ struct WorkoutDetailView: View {
         setInfos.compactMap { info in
             guard let start = info.start, let end = info.end else { return nil }
             let color = Tone.exercises[info.exerciseIndex % Tone.exercises.count]
-            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == info.exerciseIndex ? color.opacity(0.26) : VelaColor.bgRaised)
+            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == info.exerciseIndex ? color.opacity(0.26) : NGColor.fillSoft)
         }
     }
 
@@ -566,7 +546,7 @@ struct WorkoutDetailView: View {
             let infos = setInfos.filter { $0.exerciseIndex == index }
             guard let start = infos.compactMap(\.start).min(), let end = infos.compactMap(\.end).max() else { return nil }
             let color = Tone.exercises[index % Tone.exercises.count]
-            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == nil || selectedExercise == index ? color : VelaColor.bgPressed)
+            return WorkoutHeartRateChart.Span(start: start, end: end, color: selectedExercise == nil || selectedExercise == index ? color : NGColor.fillStrong)
         }
     }
 
@@ -616,7 +596,7 @@ struct WorkoutDetailView: View {
                 if isStrength && !exerciseSpans.isEmpty {
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(VelaColor.bgRaised)
+                            Capsule().fill(NGColor.fillSoft)
                             ForEach(Array(exerciseSpans.enumerated()), id: \.offset) { _, span in
                                 let x0 = proxy.size.width * CGFloat(span.start.timeIntervalSince(interval.start) / interval.duration)
                                 let x1 = proxy.size.width * CGFloat(span.end.timeIntervalSince(interval.start) / interval.duration)
@@ -646,7 +626,7 @@ struct WorkoutDetailView: View {
                 }
                 .padding(.top, 16)
             }
-            .playfulCard(padding: 18)
+            .padding(18).ngMaterial()
         }
     }
 
@@ -682,7 +662,7 @@ struct WorkoutDetailView: View {
                             }
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 4).fill(VelaColor.bgOverlay)
+                                    RoundedRectangle(cornerRadius: 4).fill(NGColor.fill)
                                     RoundedRectangle(cornerRadius: 4).fill(Self.zoneColors[index])
                                         .frame(width: proxy.size.width * CGFloat(zoneDurations[index] / maxZone))
                                 }
@@ -698,7 +678,7 @@ struct WorkoutDetailView: View {
                 }
             }
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     // MARK: Sätze & Gewichte
@@ -751,7 +731,7 @@ struct WorkoutDetailView: View {
                 }
             }
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     @ViewBuilder
@@ -787,7 +767,7 @@ struct WorkoutDetailView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
 
             Text(exerciseMeta(setCount: sets.count, reps: reps, volume: volume, top: top, topReps: topReps, bodyweight: bodyweight))
                 .font(VelaFont.caption)
@@ -798,7 +778,7 @@ struct WorkoutDetailView: View {
 
             setColumns(GlassLabel("Satz", size: 8), GlassLabel("Last", size: 8), GlassLabel("Puls max", size: 8), GlassLabel("Pause", size: 8))
             .padding(.bottom, 6)
-            .overlay(alignment: .bottom) { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(NGColor.fill).frame(height: 1) }
 
             ForEach(Array(sets.enumerated()), id: \.offset) { setIndex, set in
                 setRow(
@@ -809,8 +789,8 @@ struct WorkoutDetailView: View {
             }
         }
         .padding(14)
-        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).stroke(selected ? color : VelaColor.borderDefault, lineWidth: 1))
+        .background(NGColor.fill, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).stroke(selected ? color : NGColor.hairlineStrong, lineWidth: 1))
     }
 
     // Kleine Hilfsfunktionen für `exerciseCard` – als ein einziger verschachtelter Ausdruck war die Karte
@@ -856,7 +836,7 @@ struct WorkoutDetailView: View {
             }
         }
         .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { Rectangle().fill(VelaColor.bgRaised).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(NGColor.fillSoft).frame(height: 1) }
     }
 
     private func setNumberBadge(_ number: Int) -> some View {
@@ -864,7 +844,7 @@ struct WorkoutDetailView: View {
             .font(VelaFont.micro)
             .foregroundStyle(Tone.text)
             .frame(width: 20, height: 20)
-            .background(VelaColor.bgOverlay, in: Circle())
+            .background(NGColor.fill, in: Circle())
     }
 
     private func loadCell(_ text: String, showsPR: Bool) -> some View {
@@ -894,7 +874,7 @@ struct WorkoutDetailView: View {
                 .foregroundStyle(Tone.coral)
                 .multilineTextAlignment(.leading)
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
         .padding(.leading, 34)
         .padding(.top, 7)
     }
@@ -925,7 +905,7 @@ struct WorkoutDetailView: View {
                 GlassLabel("Ø Puls", size: 8).frame(width: 52, alignment: .trailing)
             }
             .padding(.bottom, 6)
-            .overlay(alignment: .bottom) { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(NGColor.fill).frame(height: 1) }
 
             ForEach(Array(splits.enumerated()), id: \.offset) { index, split in
                 let isFastest = split.pace == fastest
@@ -966,7 +946,7 @@ struct WorkoutDetailView: View {
             }
             .padding(.top, 14)
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     private var cadenceLabel: String {
@@ -1005,7 +985,7 @@ struct WorkoutDetailView: View {
                         ForEach(0..<5, id: \.self) { segment in
                             GeometryReader { proxy in
                                 ZStack(alignment: .leading) {
-                                    RoundedRectangle(cornerRadius: 4).fill(VelaColor.bgOverlay)
+                                    RoundedRectangle(cornerRadius: 4).fill(NGColor.fill)
                                     RoundedRectangle(cornerRadius: 4).fill(row.color)
                                         .frame(width: proxy.size.width * CGFloat(Statistics.clamp(row.value - Double(segment), 0, 1)))
                                 }
@@ -1018,7 +998,7 @@ struct WorkoutDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     // MARK: Einordnung
@@ -1067,12 +1047,12 @@ struct WorkoutDetailView: View {
             GlassLabel("Einordnung", color: Tone.good)
             Text(insight)
                 .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     // MARK: Einstellungen (Wochenziel, RPE/Notiz, Löschen)
@@ -1107,7 +1087,7 @@ struct WorkoutDetailView: View {
             if let note = session?.note, !note.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     GlassLabel("Notiz")
-                    Text(note).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textPrimary)
+                    Text(note).font(VelaFont.labelRegular).foregroundStyle(NGColor.ink)
                 }
             }
 
@@ -1117,15 +1097,15 @@ struct WorkoutDetailView: View {
                 } label: {
                     Text("Workout löschen")
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.statusCritical)
+                        .foregroundStyle(NGColor.alertLight)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
-                        .background(VelaColor.statusCritical.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .background(NGColor.alertLight.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 }
-                .buttonStyle(VelaPlainPressStyle())
+                .buttonStyle(.ngCard)
             }
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 
     private func applyCountsTowardGoal(_ newValue: Bool) {
@@ -1149,7 +1129,7 @@ struct WorkoutDetailView: View {
                          ? "Vollständig für \(minutes) Min."
                          : "Puls für ca. \(Int((coverage * Double(minutes)).rounded())) von \(minutes) Min. – fehlende Werte werden automatisch nachgeladen, sobald Google Health sie hat.")
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     if let pulseRefreshNote {
                         Text(pulseRefreshNote)
@@ -1169,9 +1149,9 @@ struct WorkoutDetailView: View {
                 .foregroundStyle(Tone.text)
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(VelaColor.bgOverlay, in: Capsule())
+                .background(NGColor.fill, in: Capsule())
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
             .disabled(refreshingPulse)
         }
     }
@@ -1208,7 +1188,7 @@ struct WorkoutDetailView: View {
             RouteCanvas(route: route, maxHeartRate: maxHeartRate)
                 .frame(height: 220)
         }
-        .playfulCard(padding: 18)
+        .padding(18).ngMaterial()
     }
 }
 
@@ -1296,15 +1276,15 @@ private struct LeftStatBox: View {
 private extension View {
     func glassBox(radius: CGFloat) -> some View {
         background(Material.ultraThinMaterial.opacity(0.6), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(VelaColor.borderStrong, lineWidth: 1))
+            .background(NGColor.fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(NGColor.hairlineStrong, lineWidth: 1))
             .environment(\.colorScheme, .dark)
     }
 
     func glassPill() -> some View {
-        background(VelaColor.bgOverlay, in: Capsule())
+        background(NGColor.fill, in: Capsule())
             .background(Material.ultraThinMaterial.opacity(0.6), in: Capsule())
-            .overlay(Capsule().stroke(VelaColor.borderStrong, lineWidth: 1))
+            .overlay(Capsule().stroke(NGColor.hairlineStrong, lineWidth: 1))
             .environment(\.colorScheme, .dark)
     }
 }
@@ -1412,7 +1392,7 @@ struct WorkoutHeartRateChart: View {
                         var line = Path()
                         line.move(to: CGPoint(x: 0, y: y(bound)))
                         line.addLine(to: CGPoint(x: size.width, y: y(bound)))
-                        context.stroke(line, with: .color(VelaColor.borderDefault), style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
+                        context.stroke(line, with: .color(NGColor.hairlineStrong), style: StrokeStyle(lineWidth: 1, dash: [3, 5]))
                     }
                     guard points.count >= 2 else { return }
                     let shading = GraphicsContext.Shading.linearGradient(gradient, startPoint: .zero, endPoint: CGPoint(x: 0, y: chartHeight))
@@ -1445,20 +1425,20 @@ struct WorkoutHeartRateChart: View {
                         .frame(width: 1, height: chartHeight)
                         .position(x: point.x, y: chartHeight / 2)
                     Circle()
-                        .fill(VelaColor.textPrimary)
+                        .fill(NGColor.ink)
                         .overlay(Circle().stroke(VelaColor.bgBase, lineWidth: 2))
                         .frame(width: 11, height: 11)
                         .position(point)
                 } else if let peak {
                     let point = CGPoint(x: x(peak.date, width: width), y: y(peak.bpm))
                     Circle()
-                        .fill(VelaColor.stateLowText)
+                        .fill(NGColor.copperLight)
                         .overlay(Circle().stroke(VelaColor.bgBase, lineWidth: 2))
                         .frame(width: 10, height: 10)
                         .position(point)
                     Text("\(Int(peak.bpm.rounded())) bpm")
                         .font(VelaFont.micro)
-                        .foregroundStyle(VelaColor.stateLowText)
+                        .foregroundStyle(NGColor.copperLight)
                         .fixedSize()
                         .position(x: Statistics.clamp(point.x, 28, width - 28), y: point.y - 14)
                 }
@@ -1485,7 +1465,7 @@ struct WorkoutHeartRateChart: View {
 
     private func zoneColor(for bpm: Double) -> Color {
         guard let zone = HeartRateZoneCalculator.zone(forPercentOfMax: bpm / max(maxHeartRate, 1)),
-              zoneColors.indices.contains(zone.rawValue - 1) else { return VelaColor.textPrimary }
+              zoneColors.indices.contains(zone.rawValue - 1) else { return NGColor.ink }
         return zoneColors[zone.rawValue - 1]
     }
 }

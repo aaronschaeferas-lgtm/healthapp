@@ -416,72 +416,124 @@ struct TrainingPickerView: View {
 
 // MARK: - Vorlagen bearbeiten
 
-/// Bestehende Vorlagenverwaltung: Kraft-Vorlagen ansehen, löschen und neu anlegen.
+/// Nachtgold · Vorlagen (TemplatesPage): alle Vorlagen in der Reihenfolge, in der sie in „Training starten“ und
+/// „Alle Workouts“ stehen. Je Vorlage: Bearbeiten, Nach oben/unten, Löschen (mit Rückfrage); „Neue Vorlage“ in Gold.
 struct TemplateManagerSheet: View {
     @ObservedObject var store: TrainingAvatarStore
     @Environment(\.dismiss) private var dismiss
     @State private var showingNew = false
+    @State private var editing: WorkoutTemplate?
+    @State private var pendingDelete: WorkoutTemplate?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Vorlagen")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Spacer()
-                IconCircleButton(systemImage: "xmark", accessibilityLabel: "Schließen") { dismiss() }
-            }
-            ScrollView {
-                VStack(spacing: 10) {
-                    ForEach(store.templates.filter(\.type.isStrength)) { template in
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(template.name)
-                                    .font(VelaFont.bodyM)
-                                    .foregroundStyle(VelaColor.textPrimary)
-                                Text(template.exerciseNames.joined(separator: " · "))
-                                    .font(VelaFont.labelRegular)
-                                    .foregroundStyle(VelaColor.textSecondary)
-                                    .lineLimit(2)
-                            }
-                            Spacer()
-                            Button {
-                                withAnimation(.premium(0.3)) { store.deleteTemplate(template) }
-                            } label: {
-                                Image(systemName: "trash")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(VelaColor.statusCritical)
-                                    .frame(width: 40, height: 40)
-                                    .background(VelaColor.statusCritical.opacity(0.1), in: Circle())
-                            }
-                            .buttonStyle(VelaPlainPressStyle())
-                            .accessibilityLabel("\(template.name) löschen")
+        ScrollView {
+            VStack(alignment: .leading, spacing: NGSpace.m) {
+                NGWindowHead(title: "Vorlagen", onClose: { dismiss() })
+                if store.templates.isEmpty {
+                    Text("Noch keine Vorlagen. Leg eine an, dann startest du sie mit einem Tipp.")
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(store.templates.enumerated()), id: \.element.id) { index, template in
+                            row(template, index: index)
+                                .overlay(alignment: .top) {
+                                    if index > 0 { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                                }
                         }
-                        .padding(14)
-                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
                     }
+                    .padding(.horizontal, NGSpace.l)
+                    .ngMaterial()
+                    Text("Übungen bleiben Freitext. Bisherige Workouts ändern sich nicht.")
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .padding(.horizontal, 4)
                 }
             }
-            Button { showingNew = true } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "plus").font(.subheadline.weight(.bold))
-                    Text("Neue Vorlage").font(VelaFont.bodyM)
-                }
-                .foregroundStyle(VelaColor.bgBase)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .background(VelaColor.actionPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            }
-            .buttonStyle(VelaPlainPressStyle())
+            .padding(.horizontal, NGLayout.margin)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
         }
-        .padding(20)
-        .background(VelaColor.bgBase.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom) {
+            NGGoldButton(title: "Neue Vorlage", icon: .plus) { showingNew = true }
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.bottom, 8)
+        }
+        .ngSheetBackground()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $showingNew) {
             NewTemplateSheet { name, type, exercises in
                 store.addTemplate(name: name, type: type, exerciseNames: exercises)
             }
         }
+        .sheet(item: $editing) { template in
+            NewTemplateSheet(initial: template) { name, type, exercises in
+                var changed = template
+                changed.name = name
+                changed.type = type
+                changed.exerciseNames = exercises
+                store.updateTemplate(changed)
+            }
+        }
+        .confirmationDialog("Vorlage „\(pendingDelete?.name ?? "")“ löschen?",
+                            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                            titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) {
+                if let template = pendingDelete {
+                    withAnimation(NGMotion.luxe(0.3)) { store.deleteTemplate(template) }
+                }
+                pendingDelete = nil
+            }
+            Button("Abbrechen", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text("Bisherige Workouts bleiben erhalten.")
+        }
+    }
+
+    private func row(_ template: WorkoutTemplate, index: Int) -> some View {
+        HStack(spacing: NGSpace.s) {
+            NGTypeIcon(type: template.type)
+            Button { editing = template } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(template.name)
+                        .font(Font(NGFont.uiFont(size: 16, weight: 600, tabular: false)))
+                        .foregroundStyle(NGColor.ink)
+                    Text(template.type.isStrength
+                         ? (template.exerciseNames.isEmpty ? "Noch keine Übungen" : template.exerciseNames.joined(separator: " · "))
+                         : template.type.label)
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Bearbeiten")
+            Menu {
+                Button { editing = template } label: { Label("Bearbeiten", systemImage: "pencil") }
+                if index > 0 {
+                    Button { withAnimation(NGMotion.luxe(0.3)) { store.moveTemplate(id: template.id, by: -1) } } label: {
+                        Label("Nach oben", systemImage: "arrow.up")
+                    }
+                }
+                if index < store.templates.count - 1 {
+                    Button { withAnimation(NGMotion.luxe(0.3)) { store.moveTemplate(id: template.id, by: 1) } } label: {
+                        Label("Nach unten", systemImage: "arrow.down")
+                    }
+                }
+                Button(role: .destructive) { pendingDelete = template } label: { Label("Löschen", systemImage: "trash") }
+            } label: {
+                NGIcon(name: .dots, size: 18)
+                    .foregroundStyle(NGColor.inkMuted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Optionen für \(template.name)")
+        }
+        .padding(.vertical, 10)
     }
 }

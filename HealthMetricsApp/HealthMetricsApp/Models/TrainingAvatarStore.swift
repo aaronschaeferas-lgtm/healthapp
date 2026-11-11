@@ -253,6 +253,23 @@ final class TrainingAvatarStore: ObservableObject {
         persistTemplates()
     }
 
+    /// Name, Art und Übungen einer Vorlage ändern (Nutzung bleibt erhalten).
+    func updateTemplate(_ template: WorkoutTemplate) {
+        guard let index = templates.firstIndex(where: { $0.id == template.id }) else { return }
+        templates[index] = template
+        persistTemplates()
+    }
+
+    /// Vorlage in der Reihenfolge um `offset` Plätze verschieben (−1 = nach oben).
+    func moveTemplate(id: UUID, by offset: Int) {
+        guard let index = templates.firstIndex(where: { $0.id == id }) else { return }
+        let target = min(max(0, index + offset), templates.count - 1)
+        guard target != index else { return }
+        let template = templates.remove(at: index)
+        templates.insert(template, at: target)
+        persistTemplates()
+    }
+
     private func persistHistory() {
         if let encoded = try? JSONEncoder().encode(history) {
             defaults.set(encoded, forKey: Self.historyKey)

@@ -336,7 +336,8 @@ struct DetailHeader: View {
     var body: some View {
         if let range {
             HStack(spacing: 8) {
-                IconCircleButton(systemImage: closeIcon, accessibilityLabel: "Zurück", action: onBack)
+                NGGlassButton(label: closeIcon == "xmark" ? "Schließen" : "Zurück", icon: closeIcon == "xmark" ? .close : .back,
+                              size: 44, action: onBack)
                 titleBlock(alignment: .leading)
                 Spacer(minLength: 4)
                 RangeToggle(selection: range)
@@ -351,7 +352,8 @@ struct DetailHeader: View {
                 titleBlock(alignment: .center)
                     .padding(.horizontal, 56)
                 HStack {
-                    IconCircleButton(systemImage: closeIcon, accessibilityLabel: "Zurück", action: onBack)
+                    NGGlassButton(label: closeIcon == "xmark" ? "Schließen" : "Zurück", icon: closeIcon == "xmark" ? .close : .back,
+                                  size: 44, action: onBack)
                     Spacer()
                     if let info {
                         InfoButton(info: info, values: infoValues, size: 44)
@@ -365,12 +367,14 @@ struct DetailHeader: View {
 
     private func titleBlock(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 3) {
-            PremiumLabel(text: dateText, size: 10)
+            Text(dateText)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Text(title)
-                .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.headline)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }

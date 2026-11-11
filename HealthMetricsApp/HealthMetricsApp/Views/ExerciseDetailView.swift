@@ -94,10 +94,10 @@ struct ExerciseDetailView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 AnimatedNumber(value: bodyweight ? last : StrengthMath.roundToHalf(last), decimals: bodyweight || last == last.rounded() ? 0 : 1)
                     .font(VelaFont.titleL)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Text(bodyweight ? "Wdh." : "kg")
                     .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                 Spacer(minLength: 6)
                 if recent.count >= 2 {
                     HStack(spacing: 6) {
@@ -107,16 +107,16 @@ struct ExerciseDetailView: View {
                             .font(VelaFont.label)
                             .monospacedDigit()
                     }
-                    .foregroundStyle(delta >= 0 ? VelaColor.actionPrimary : VelaColor.accentStrain)
+                    .foregroundStyle(delta >= 0 ? NGColor.gold : NGColor.copper)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
-                    .background((delta >= 0 ? VelaColor.actionPrimary : VelaColor.accentStrain).opacity(0.12), in: Capsule())
+                    .background((delta >= 0 ? NGColor.gold : NGColor.copper).opacity(0.12), in: Capsule())
                 }
             }
             if let firstDate = recent.first?.date {
                 Text("in \(recent.count) Einheit\(recent.count == 1 ? "" : "en") seit \(Self.longDate.string(from: firstDate)) · \(prs) Bestwert\(prs == 1 ? "" : "e")")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
             }
         }
         .padding(.horizontal, 4)
@@ -151,8 +151,8 @@ struct ExerciseDetailView: View {
 
             HStack(spacing: 16) {
                 HStack(spacing: 6) {
-                    Circle().fill(VelaColor.actionPrimary).frame(width: 8, height: 8)
-                    Text("Bestwert").font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary)
+                    Circle().fill(NGColor.gold).frame(width: 8, height: 8)
+                    Text("Bestwert").font(VelaFont.caption).foregroundStyle(NGColor.inkSoft)
                 }
                 if let forecast {
                     HStack(spacing: 6) {
@@ -162,12 +162,12 @@ struct ExerciseDetailView: View {
                             .frame(width: 14, height: 1)
                         Text("Prognose: \(format(forecast)) \(unit == "kg e1RM" ? "kg" : unit) in 4 Wochen")
                             .font(VelaFont.caption)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                     }
                 }
             }
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
     }
 
     // MARK: Nächstes Mal
@@ -182,10 +182,10 @@ struct ExerciseDetailView: View {
             Text(suggestion.headline)
                 .font(VelaFont.titleM)
                 .tracking(-0.4)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
             Text(suggestion.detail)
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
@@ -199,12 +199,12 @@ struct ExerciseDetailView: View {
                          : (template.map { "In Vorlage „\($0)“ übernehmen" } ?? "Als Ziel fürs nächste Mal merken"))
                         .font(VelaFont.bodyM)
                 }
-                .foregroundStyle(done ? VelaColor.textPrimary : VelaColor.bgBase)
+                .foregroundStyle(done ? NGColor.ink : VelaColor.bgBase)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
-                .background(done ? VelaColor.bgOverlay : VelaColor.textPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .background(done ? NGColor.fill : NGColor.ink, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
             .disabled(done)
             .appHaptic(.success, trigger: adopted)
             .padding(.top, 4)
@@ -212,7 +212,7 @@ struct ExerciseDetailView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            VelaColor.bgSurface,
+            NGColor.surface,
             in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
         )
         .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.mood.opacity(0.25), lineWidth: 1))
@@ -228,11 +228,11 @@ struct ExerciseDetailView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Wiederholungs-Maxima")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Spacer()
                 Text("geschätzt")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(reps, id: \.self) { count in
@@ -242,24 +242,24 @@ struct ExerciseDetailView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 3) {
                             Text(StrengthMath.kg(StrengthMath.weight(forReps: count, e1RM: e1RM)))
                                 .font(VelaFont.titleM)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                                 .monospacedDigit()
                             Text("kg")
                                 .font(VelaFont.caption)
-                                .foregroundStyle(VelaColor.textTertiary)
+                                .foregroundStyle(NGColor.inkMuted)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(isUsual ? VelaColor.actionPrimary.opacity(0.07) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(isUsual ? VelaColor.actionPrimary.opacity(0.45) : VelaColor.bgOverlay, lineWidth: 1))
+                    .background(isUsual ? NGColor.gold.opacity(0.07) : NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(isUsual ? NGColor.gold.opacity(0.45) : NGColor.fill, lineWidth: 1))
                 }
             }
             Text("Markiert: dein üblicher Bereich (\(progress.usualReps) Wdh.)")
                 .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
     }
 
     // MARK: Bestleistungen
@@ -268,7 +268,7 @@ struct ExerciseDetailView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Bestleistungen")
                 .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
             HStack(spacing: 8) {
                 if bodyweight {
                     bestTile("Meiste Wdh.", progress.mostRepsSet.map { "\($0.set.reps)" } ?? "–", progress.mostRepsSet?.date)
@@ -282,7 +282,7 @@ struct ExerciseDetailView: View {
                 }
             }
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
     }
 
     private func bestTile(_ label: String, _ value: String, _ date: Date?) -> some View {
@@ -292,18 +292,18 @@ struct ExerciseDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             if let date {
                 Text(DevFormat.shortDate(date))
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .subTile(padding: 12)
+        .padding(12).background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     // MARK: Verlauf
@@ -318,7 +318,7 @@ struct ExerciseDetailView: View {
                 Spacer()
                 Text("\(sessions.count) Einheit\(sessions.count == 1 ? "" : "en")")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
             }
             .padding(.horizontal, 4)
             .padding(.top, 6)
@@ -330,24 +330,24 @@ struct ExerciseDetailView: View {
                         HStack(spacing: 8) {
                             Text(DevFormat.weekdayDate(session.date))
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             if session.isPR {
-                                StatusBadge(text: "PR", color: VelaColor.actionPrimary)
+                                StatusBadge(text: "PR", color: NGColor.gold)
                             }
                             Spacer()
                             Text(session.isBodyweight ? "\(session.totalReps) Wdh." : "\(PremiumFormat.num(session.volume)) kg")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                                 .monospacedDigit()
                         }
                         FlowLayout(spacing: 8, lineSpacing: 8) {
                             ForEach(Array(session.sets.enumerated()), id: \.offset) { _, set in
                                 Text(set.kg > 0 ? "\(StrengthMath.kg(set.kg)) × \(set.reps) kg" : "\(set.reps) Wdh.")
                                     .font(VelaFont.label)
-                                    .foregroundStyle(VelaColor.textPrimary)
+                                    .foregroundStyle(NGColor.ink)
                                     .padding(.horizontal, 10)
                                     .frame(height: 32)
-                                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                                    .background(NGColor.fill, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                             }
                         }
                     }
@@ -362,7 +362,7 @@ struct ExerciseDetailView: View {
                 } label: {
                     Text(showsAllSessions ? "Weniger anzeigen" : "Alle Einheiten anzeigen")
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.actionPrimary)
+                        .foregroundStyle(NGColor.gold)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 44)
                 }
@@ -377,7 +377,7 @@ struct ExerciseDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Notiz zur Übung")
                 .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
             DebouncedTextField(
                 placeholder: "z. B. Sitzhöhe, Griffbreite, Einstellungen …",
                 initial: store.exerciseNotes[progress.name] ?? "",
@@ -387,6 +387,6 @@ struct ExerciseDetailView: View {
             }
             .id("note-" + progress.name)
         }
-        .playfulCard()
+        .padding(20).ngMaterial()
     }
 }
