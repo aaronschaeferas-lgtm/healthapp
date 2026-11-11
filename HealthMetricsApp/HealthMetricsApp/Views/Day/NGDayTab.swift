@@ -7,7 +7,7 @@ struct NGDayTab: View {
     @ObservedObject var planner: PlannerStore
     @ObservedObject var calendar: CalendarService
     @ObservedObject var weather: WeatherService
-    let flow: NGDayFlow
+    let dayFlow: NGDayFlow
     var bottomInset: CGFloat = 0
     var scrollToTopToken = 0
     var trainingNames: [String] = []
@@ -15,6 +15,9 @@ struct NGDayTab: View {
     let onOpenScreen: (PremiumScreen) -> Void
     let onToast: (String) -> Void
 
+    @ObservedObject private var travel = TravelTimes.shared
+    @ObservedObject private var reminders = RemindersService.shared
+    @State private var taskItems: [RemindersService.Item] = []
     @State private var confirmLeave = false
     @State private var newTask = ""
     @State private var addingTask = false
@@ -22,7 +25,16 @@ struct NGDayTab: View {
     @FocusState private var taskFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Rechnung mit den aktuellen Wegen aus Apple Karten.
+    private var flow: NGDayFlow {
+        var current = dayFlow
+        current.travel = travel.minutes
+        return current
+    }
+
     private var day: Date { flow.day }
+    /// Aufgaben in der Erinnerungen-App (Liste „Vela“, E6); ohne Zugriff bleiben sie in der App.
+    private var usesReminders: Bool { reminders.access == .granted }
     private var phase: NGDayPhase { flow.phase }
 
     var body: some View {
@@ -63,6 +75,9 @@ struct NGDayTab: View {
             planner.carryOverIfNeeded()
             await calendar.refresh(trainingNames: trainingNames)
             await weather.refresh()
+            let current = flow
+            await travel.update(events: current.timed, mode: planner.routines.commuteMode, isAway: current.isAway)
+            await loadTasks()
         }
         .confirmationDialog("Noch nicht alles erledigt", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Trotzdem losgehen") { leave() }
@@ -452,10 +467,26 @@ struct NGDayTab: View {
 
     // MARK: Aufgaben (tagsüber)
 
+    private func loadTasks() async {
+        guard usesReminders else { return }
+        let items = await reminders.tasks(on: Date())
+        withAnimation(NGMotion.luxe(0.4)) { taskItems = items }
+    }
+
+    /// Frist einer Aufgabe: „bis 15:00 · in 40 min“, knapp (45 min) kupfern.
+    private func dueText(_ item: RemindersService.Item) -> (text: String, soon: Bool)? {
+        guard let due = item.due, item.hasTime else { return nil }
+        let minutes = Int(due.timeIntervalSince(flow.now) / 60)
+        if item.done { return (text: "bis " + PremiumFormat.time(due), soon: false) }
+        if minutes < 0 { return (text: "fällig seit " + PremiumFormat.time(due), soon: true) }
+        if minutes <= 45 { return (text: "bis \(PremiumFormat.time(due)) · in \(NGDayFlow.duration(max(1, minutes)))", soon: true) }
+        return (text: "bis " + PremiumFormat.time(due), soon: false)
+    }
+
     private var tasksCard: some View {
-        let tasks = flow.state.top3
-        let open = tasks.filter { !$0.done }
-        let done = tasks.filter(\.done)
+        let localTasks = flow.state.top3
+        let total = usesReminders ? taskItems.count : localTasks.count
+        let doneCount = usesReminders ? taskItems.filter(\.done).count : localTasks.filter(\.done).count
         return VStack(alignment: .leading, spacing: NGSpace.s) {
             HStack {
                 Text("Aufgaben")
@@ -463,7 +494,7 @@ struct NGDayTab: View {
                     .foregroundStyle(NGColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("\(done.count) / \(tasks.count)")
+                Text("\(doneCount) / \(total)")
                     .ngFont(.meta)
                     .foregroundStyle(NGColor.inkMuted)
                 NGGlassButton(label: addingTask ? "Schließen" : "Aufgabe hinzufügen", icon: addingTask ? .close : .plus, size: 36) {
@@ -489,17 +520,38 @@ struct NGDayTab: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
             VStack(spacing: 0) {
-                ForEach(open + done) { task in
-                    NGDayCheckRow(item: NGDayCheck(id: task.id.uuidString, text: task.title, why: task.fromYesterday ? "von gestern" : nil),
-                                  done: task.done) { value in
-                        withAnimation(NGMotion.luxe(0.42)) { setTask(task.id, done: value) }
+                if usesReminders {
+                    let open = taskItems.filter { !$0.done }
+                    let done = taskItems.filter(\.done)
+                    ForEach(open + done) { item in
+                        let due = dueText(item)
+                        NGDayCheckRow(item: NGDayCheck(id: item.id, text: item.title, why: due?.text), done: item.done,
+                                      soon: due?.soon ?? false) { value in
+                            setReminder(item.id, done: value)
+                        }
+                    }
+                } else {
+                    let open = localTasks.filter { !$0.done }
+                    let done = localTasks.filter(\.done)
+                    ForEach(open + done) { task in
+                        NGDayCheckRow(item: NGDayCheck(id: task.id.uuidString, text: task.title, why: task.fromYesterday ? "von gestern" : nil),
+                                      done: task.done) { value in
+                            withAnimation(NGMotion.luxe(0.42)) { setTask(task.id, done: value) }
+                        }
                     }
                 }
-                if tasks.isEmpty {
+                if total == 0 {
                     Text("Nichts offen.")
                         .ngFont(.meta)
                         .foregroundStyle(NGColor.inkMuted)
                         .padding(.vertical, 4)
+                }
+            }
+            if reminders.access == .unknown {
+                NGTextButton("Mit Erinnerungen abgleichen", icon: .list) {
+                    Task {
+                        if await reminders.requestAccess() { await loadTasks() }
+                    }
                 }
             }
         }
@@ -515,8 +567,27 @@ struct NGDayTab: View {
             return
         }
         Feedback.ng(.snap)
-        withAnimation(NGMotion.luxe(0.4)) { planner.update(day) { $0.top3.append(PlannerTask(title: title)) } }
         newTask = ""
+        if usesReminders {
+            Task {
+                await reminders.addTask(title: title, due: Date())
+                await loadTasks()
+            }
+        } else {
+            withAnimation(NGMotion.luxe(0.4)) { planner.update(day) { $0.top3.append(PlannerTask(title: title)) } }
+        }
+    }
+
+    private func setReminder(_ id: String, done: Bool) {
+        reminders.setDone(id, done: done)
+        guard let index = taskItems.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation(NGMotion.luxe(0.42)) { taskItems[index].done = done }
+    }
+
+    private func postponeReminder(_ id: String) {
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        reminders.postpone(id, to: tomorrow)
+        withAnimation(NGMotion.luxe(0.42)) { taskItems.removeAll { $0.id == id } }
     }
 
     private func setTask(_ id: UUID, done: Bool) {
@@ -571,15 +642,32 @@ struct NGDayTab: View {
     private func closeBody(closed: Bool) -> some View {
         let pastEvents = flow.timed.filter { $0.end <= flow.now }
         let trainings = pastEvents.filter { $0.kind == .training }
-        let tasksDone = flow.state.top3.filter(\.done).count
+        let tasksDone = usesReminders ? taskItems.filter(\.done).count : flow.state.top3.filter(\.done).count
         let openTasks = flow.state.top3.filter { !$0.done }
+        let openReminders = taskItems.filter { !$0.done }
         return VStack(alignment: .leading, spacing: NGSpace.s) {
             NGDayDoneRings(items: [
                 (count: pastEvents.count, label: pastEvents.count == 1 ? "Termin" : "Termine"),
                 (count: trainings.count, label: trainings.first.map { PlannerDayContext.shortTitle($0.title) } ?? "Training"),
                 (count: tasksDone, label: tasksDone == 1 ? "Aufgabe" : "Aufgaben")
             ])
-            if !openTasks.isEmpty {
+            if usesReminders, !openReminders.isEmpty {
+                Text(openReminders.count == 1 ? "Noch offen" : "Noch offen · \(openReminders.count)")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+                ForEach(openReminders) { item in
+                    HStack(spacing: NGSpace.xs) {
+                        Text(item.title)
+                            .ngFont(.body)
+                            .foregroundStyle(NGColor.ink)
+                            .lineLimit(2)
+                        Spacer(minLength: 4)
+                        NGDaySoftButton(title: "Erledigt") { setReminder(item.id, done: true) }
+                        NGDaySoftButton(title: "Morgen") { postponeReminder(item.id) }
+                    }
+                }
+            }
+            if !usesReminders, !openTasks.isEmpty {
                 Text(openTasks.count == 1 ? "Noch offen" : "Noch offen · \(openTasks.count)")
                     .ngFont(.meta)
                     .foregroundStyle(NGColor.inkSoft)

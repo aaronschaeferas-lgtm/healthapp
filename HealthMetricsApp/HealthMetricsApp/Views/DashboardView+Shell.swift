@@ -154,7 +154,8 @@ extension DashboardView {
             context: PlannerDayContext(date: info.logicalDay, events: calendarService.today, weather: weatherService.today, routines: routines),
             tomorrow: PlannerDayContext(date: tomorrowDate, events: calendarService.tomorrow, weather: weatherService.tomorrow, routines: routines),
             state: plannerStore.state(for: info.logicalDay),
-            alarmAt: WakeAlarm.scheduledAt
+            alarmAt: WakeAlarm.scheduledAt,
+            travel: TravelTimes.shared.minutes
         )
     }
 
@@ -200,7 +201,7 @@ extension DashboardView {
             planner: plannerStore,
             calendar: calendarService,
             weather: weatherService,
-            flow: dayFlow,
+            dayFlow: dayFlow,
             bottomInset: Self.tabBarClearance,
             scrollToTopToken: plannerResetToken + (scrollTokens[.day] ?? 0),
             trainingNames: trainingStore.templates.map(\.name),
