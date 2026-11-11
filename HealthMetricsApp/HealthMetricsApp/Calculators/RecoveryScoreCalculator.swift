@@ -114,4 +114,55 @@ enum RecoveryScoreCalculator {
             + spo2Penalty(current: spo2)
         return Statistics.clamp(base - penalties, 0, 100)
     }
+    // MARK: - Aufschlüsselung (nur lesend, für die Erholungsseite)
+
+    /// Ein Baustein mit seiner Abweichung (z, in Streuungen, positiv = besser) und seinem Teilwert.
+    struct Part {
+        let z: Double?
+        let score: Double
+    }
+
+    /// Wie der Wert heute zustande kommt – dieselben Formeln wie `recoveryScore`, aber in Teilen.
+    struct Breakdown {
+        var hrv: Part?
+        var rhr: Part?
+        var sleep: Double?
+        var respiratoryPenalty: Double
+        var skinTemperaturePenalty: Double
+        var spo2Penalty: Double
+    }
+
+    static func breakdown(
+        rhr: Double?, rhrHistory: [Double],
+        hrv: Double?, hrvHistory: [Double],
+        sleepPerformanceScore: Double?,
+        respiratoryRate: Double?, respiratoryRateBaseline: Double?,
+        skinTemperature: Double?, skinTemperatureBaseline: Double?,
+        spo2: Double?
+    ) -> Breakdown {
+        var result = Breakdown(
+            hrv: nil, rhr: nil, sleep: nil,
+            respiratoryPenalty: respiratoryPenalty(current: respiratoryRate, baseline: respiratoryRateBaseline),
+            skinTemperaturePenalty: skinTemperaturePenalty(current: skinTemperature, baseline: skinTemperatureBaseline),
+            spo2Penalty: spo2Penalty(current: spo2)
+        )
+        let validHRV = hrvHistory.filter { $0 > 0 }
+        if let hrv, hrv > 0, validHRV.count >= minimumBaselineDays {
+            let ln = validHRV.map { log($0) }
+            let stdDev = max(Statistics.standardDeviation(ln), minimumLnHRVStdDev)
+            let z = (log(hrv) - Statistics.mean(ln)) / stdDev
+            result.hrv = Part(z: z, score: score(forZ: z))
+        }
+        let validRHR = rhrHistory.filter { $0 > 0 }
+        if let rhr, rhr > 0, validRHR.count >= minimumBaselineDays {
+            let stdDev = max(Statistics.standardDeviation(validRHR), minimumRHRStdDev)
+            let z = (Statistics.mean(validRHR) - rhr) / stdDev
+            result.rhr = Part(z: z, score: score(forZ: z))
+        }
+        if let sleepPerformanceScore, sleepPerformanceScore > 0 {
+            result.sleep = Statistics.clamp(sleepPerformanceScore, 0, 100)
+        }
+        return result
+    }
 }
+

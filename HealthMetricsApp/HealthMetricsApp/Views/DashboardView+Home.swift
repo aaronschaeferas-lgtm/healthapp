@@ -372,7 +372,7 @@ extension DashboardView {
         case .sleep:
             SleepDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
         case .recovery:
-            RecoveryDetailScreen(dataStore: dataStore, checkIns: checkInStore, parentTitle: tab.title, onClose: close)
+            NGRecoveryPage(dataStore: dataStore, googleConnected: googleHealthAuth.isConnected, onClose: close)
         case .strain:
             StrainDetailScreen(dataStore: dataStore, parentTitle: tab.title, onClose: close)
         case .stress:
