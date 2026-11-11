@@ -609,7 +609,8 @@ struct DashboardView: View {
                     maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate(),
                     scrollToTopToken: scrollTokens[.training] ?? 0,
                     onOpenDetected: { candidate in detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type) },
-                    onOpenWeekPlan: openWeekPlan
+                    onOpenWeekPlan: openWeekPlan,
+                    onStartEvent: startEventDay
                 )
                 .ngTabPane(isActive: tab == .training, direction: stageDirection, scrollKey: RootTab.training.rawValue)
             }

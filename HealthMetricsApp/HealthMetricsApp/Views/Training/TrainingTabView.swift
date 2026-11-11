@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// Vela · Tab "Training": Ziel-Kopf (Event, Countdown, Phasenleiste, Prognose) bzw. "Ziel setzen", Heute-Karte
-/// ("Heute laut Plan" mit Primary "Starten", AyriAI-Hinweis zur Erholung, "Tauschen"/"Anderes"), erkanntes Training
-/// (Teil 18), "Diese Woche" (7 Tage: erledigt/geplant/verpasst), Vorlagen zum Wischen und die letzten drei Workouts
-/// mit "Alle" und "Entwicklung". Teil 20: Ziel-Knopf im Kopf und Ziel-Kopf öffnen "Ziel anlegen" bzw. den Plan.
+/// Nachtgold · Tab „Training“ (Training.md „Ausdruck und Ordnung“): Kopf (Woche · Phase, „Training erkannt“ als
+/// Mitteilung), **Diese Woche** als Ring (`NGTabDial` in Kupfer, Einheiten als Punkte, Schlüssel-Einheit gold) mit Kapseln
+/// „n Wochen in Folge“ und „Woche planen“, darunter **Heute** zugeklappt (`NGTodayFold`: Form der Einheit, Bereitschaft,
+/// Schieber). Läuft, krank, erledigt, freier Tag, Event-Tag und Ergebnis stehen als eigene Karte darunter. Danach
+/// **Dein Ziel** (Weg zum Ziel bzw. Phasenleiste) und **Zuletzt** mit dem jüngsten Bestwert als Moment.
+/// Vorlagen stehen nicht mehr im Tab, sondern in „Training starten“ und in „Alle Workouts“.
 struct TrainingTabView: View {
     @ObservedObject var store: TrainingAvatarStore
     @ObservedObject var goalsStore: FitnessGoalsStore
     let strainHistory: [StrainMetrics]
     let recoveryHistory: [RecoveryMetrics]
-    /// Erholung von heute (für "Heute laut Plan").
+    /// Erholung von heute (Bereitschaft auf der Heute-Karte).
     let recoveryToday: Double?
     let maxHeartRate: Double
     /// Erneutes Tippen auf den Tab → erster Bereich.
@@ -17,6 +19,8 @@ struct TrainingTabView: View {
     /// Erkanntes Training übernehmen (Blatt aus Teil 18).
     let onOpenDetected: (DetectedWorkout) -> Void
     let onOpenWeekPlan: () -> Void
+    /// Event-Tag starten (wie auf Heute).
+    var onStartEvent: ((TrainingGoal) -> Void)?
 
     @ObservedObject private var training = ActiveWorkoutController.shared
     @ObservedObject private var weekPlans = WeekPlanStore.shared
@@ -25,8 +29,8 @@ struct TrainingTabView: View {
     @ObservedObject private var goals = GoalStore.shared
     @State private var showingGoalFlow = false
     @State private var viewingGoal: TrainingGoal?
-    /// Teil 20 · Ende der Hinzufügen-Animation: Tab wächst von 93 %, die neue Ziel-Zeile klappt mit
-    /// Pfirsich-Halo auf, danach ploppen die Ziel-Einheiten im Wochenstreifen auf.
+    /// Teil 20 · Ende der Hinzufügen-Animation: Tab wächst von 93 %, die neue Zielkarte erscheint mit goldenem Schein,
+    /// danach ploppen die Ziel-Einheiten auf dem Wochenring auf.
     @State private var revealing = false
     @State private var hiddenGoalID: UUID?
     @State private var haloGoalID: UUID?
@@ -36,9 +40,6 @@ struct TrainingTabView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingWorkouts = false
     @State private var showingDevelopment = false
-    @State private var showingNewTemplate = false
-    @State private var editingTemplates = false
-    @State private var templatePendingDelete: WorkoutTemplate?
     @State private var detailEntry: WorkoutDisplayEntry?
     @Namespace private var zoom
 
@@ -46,13 +47,16 @@ struct TrainingTabView: View {
 
     private var weekGoal: Int? { PauseCenter.weeklyGoal(base: goalsStore.targetWeeklyWorkouts) }
 
-    private var weekCaption: String {
+    /// „Woche 45 · Entwicklungsphase“, „· Ziel pausiert“.
+    private var headKicker: String {
         let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: Date())
-        let done = store.doneCount()
-        guard let goal = weekGoal, !PauseCenter.trainingGoalPausedNow else {
-            return "Woche \(week) · \(done) Einheit\(done == 1 ? "" : "en") · Ziel pausiert"
+        var parts = ["Woche \(week)"]
+        if let goal = activeGoals.first, let n = goal.planWeek(for: Date()),
+           let phase = goal.plan?.weeks.first(where: { $0.n == n })?.phase {
+            parts.append(Self.phaseName(phase))
         }
-        return "Woche \(week) · \(done) von \(goal) Einheiten"
+        if PauseCenter.trainingGoalPausedNow { parts.append("Ziel pausiert") }
+        return parts.joined(separator: " · ")
     }
 
     /// Heute noch offene Einheiten aus dem übernommenen Wochenplan – Ziel-Einheiten zuerst (Teil 20).
@@ -74,13 +78,17 @@ struct TrainingTabView: View {
         store.templates.max { ($0.lastUsedAt ?? .distantPast) < ($1.lastUsedAt ?? .distantPast) }
     }
 
-    private var recentRows: [WorkoutDisplayEntry] {
-        Array(WorkoutDisplayEntry.rows(store: store).prefix(3))
-    }
+    private var allRows: [WorkoutDisplayEntry] { WorkoutDisplayEntry.rows(store: store) }
 
     private var isSick: Bool {
         guard let pause = PauseCenter.pauseAt(), pause.type == .sick else { return false }
         return pause.effects.trainingGoal
+    }
+
+    private var activeGoals: [TrainingGoal] {
+        goals.active
+            .filter { $0.id != hiddenGoalID }
+            .sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }
     }
 
     // MARK: Ansicht
@@ -88,29 +96,26 @@ struct TrainingTabView: View {
     var body: some View {
         VelaScreen(compactTitle: "Training", bottomInset: VelaSpace.s6, scrollToTopToken: scrollToTopToken) {
             header
-                .padding(.horizontal, VelaLayout.margin)
-                .padding(.bottom, VelaSpace.s4)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.bottom, NGSpace.xs)
         } content: {
-            VStack(alignment: .leading, spacing: VelaLayout.gutter) {
-                goalRows
+            VStack(alignment: .leading, spacing: NGSpace.m) {
+                weekSection
                     .velaCascade(1)
-                todayCard
+                todayStateCard
                     .velaCascade(2)
-                // „Training erkannt“ steht seit Nachtgold als Kapsel im Kopf (`NGDetectedNote`).
-                weekCard
-                    .velaCascade(3)
-                templatesSection
-                    .padding(.top, VelaSpace.s3)
+                goalSection
+                    .velaCascade(2)
                 recentSection
-                    .padding(.top, VelaSpace.s3)
+                    .velaCascade(3)
             }
-            .padding(.horizontal, VelaLayout.margin)
+            .padding(.horizontal, NGLayout.margin)
         }
         .scaleEffect(revealing ? 0.93 : 1)
         .opacity(revealing ? 0.5 : 1)
         .fullScreenCover(isPresented: $showingGoalFlow) {
             GoalFlowView(store: store, maxHeartRate: maxHeartRate, preset: flowPreset, onAdopt: { goal in
-                // Gespeichert wird beim Übernehmen (hinter dem Blatt); die Zeile erscheint erst beim Aufklappen.
+                // Gespeichert wird beim Übernehmen (hinter dem Blatt); die Karte erscheint erst beim Aufklappen.
                 hiddenGoalID = goal.id
                 goalMarksHidden = true
                 if !reduceMotion { revealing = true }
@@ -127,7 +132,7 @@ struct TrainingTabView: View {
                     onBack: { viewingGoal = nil },
                     onDelete: {
                         viewingGoal = nil
-                        withAnimation(.premium(0.5)) { GoalSchedule.remove(goal) }
+                        withAnimation(NGMotion.luxe(0.5)) { GoalSchedule.remove(goal) }
                     },
                     history: store.history
                 )
@@ -165,41 +170,13 @@ struct TrainingTabView: View {
             )
             .cardDestination("workout-\(entry.id)", in: zoom)
         }
-        .sheet(isPresented: $showingNewTemplate) {
-            NewTemplateSheet { name, type, exercises in
-                store.addTemplate(name: name, type: type, exerciseNames: exercises)
-            }
-        }
-        .confirmationDialog(
-            "Vorlage „\(templatePendingDelete?.name ?? "")“ löschen?",
-            isPresented: Binding(get: { templatePendingDelete != nil }, set: { if !$0 { templatePendingDelete = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Löschen", role: .destructive) {
-                if let template = templatePendingDelete {
-                    withAnimation(.premium(0.3)) { store.deleteTemplate(template) }
-                    Feedback.play(.tick)
-                }
-                templatePendingDelete = nil
-            }
-            Button("Abbrechen", role: .cancel) { templatePendingDelete = nil }
-        } message: {
-            Text("Bisherige Workouts bleiben erhalten.")
-        }
     }
 
     // MARK: Kopf
 
-    /// Nachtgold-Kopf: Woche als kleine Zeile, darunter „Training“; rechts daneben „Training erkannt“ als Kapsel.
-    /// „Neues Ziel“ bis Phase 4 als Knopf (ohne Mitteilung neben dem Titel, sonst darunter).
+    /// Woche · Phase als kleine Zeile, darunter „Training“; rechts daneben „Training erkannt“ als Mitteilung.
     private var header: some View {
-        VelaTabHeader(subtitle: weekCaption, title: "Training", extras: [
-            VelaHeaderExtra(icon: .goal, label: "Neues Ziel") {
-                Feedback.play(.press)
-                flowPreset = nil
-                showingGoalFlow = true
-            }
-        ], aside: detectedAside)
+        VelaTabHeader(subtitle: headKicker, title: "Training", aside: detectedAside)
     }
 
     private var detectedAside: AnyView? {
@@ -212,117 +189,599 @@ struct TrainingTabView: View {
         )
     }
 
+    // MARK: Diese Woche
+
+    private enum DayState { case done, missed, planned, today, free }
+
+    private struct WeekDay {
+        let label: String
+        let state: DayState
+        let title: String?
+        let key: Bool
+        let isToday: Bool
+        let isPast: Bool
+    }
+
+    private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+    private var weekDays: [WeekDay] {
+        let calendar = DateHelpers.mondayFirstCalendar
+        let today = calendar.startOfDay(for: Date())
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
+        let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)
+        let plan = weekPlans.plan(containing: today).flatMap { $0.adoptedAt == nil ? nil : $0 }
+        return (0..<7).compactMap { offset -> WeekDay? in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
+            let done = sessions.first { calendar.isDate($0.date, inSameDayAs: day) }
+            let planned = (plan?.sessions(on: day) ?? []).filter { $0.status != .moved && (!goalMarksHidden || $0.goal == nil) }
+            let first = planned.first { $0.goal != nil } ?? planned.first
+            let isToday = calendar.isDate(day, inSameDayAs: today)
+            let isPast = day < today
+            let state: DayState
+            if done != nil {
+                state = .done
+            } else if isToday {
+                state = .today
+            } else if isPast && first != nil {
+                state = .missed
+            } else if first != nil {
+                state = .planned
+            } else {
+                state = .free
+            }
+            let title = first?.template ?? done?.type.shortLabel
+            return WeekDay(label: Self.weekdaySymbols[offset], state: state, title: title,
+                           key: first?.goal?.key == true, isToday: isToday, isPast: isPast)
+        }
+    }
+
+    private var weekSection: some View {
+        let days = weekDays
+        let todayIndex = days.firstIndex(where: \.isToday) ?? 0
+        let done = store.doneCount()
+        let goal = weekGoal
+        let paused = PauseCenter.trainingGoalPausedNow
+        let reached = goal.map { done >= $0 } ?? false
+        var points: [NGDialPoint] = []
+        var labels: [NGDialLabel] = []
+        for (index, day) in days.enumerated() {
+            let at = (Double(index) + 0.5) / 7
+            labels.append(NGDialLabel(at: at, text: day.label, radius: 152,
+                                      style: day.isToday ? .today : (day.isPast ? .past : .normal), fontSize: 13))
+            guard day.title != nil, day.state != .free, day.state != .today else { continue }
+            let state: NGDialPoint.State = day.state == .done ? .done : (day.state == .missed ? .missed : .upcoming)
+            points.append(NGDialPoint(at: at, state: state, tone: .copper, isKey: day.key))
+        }
+        let sub: String
+        if paused {
+            sub = "Ziel pausiert"
+        } else if reached {
+            sub = "Wochenziel erreicht"
+        } else if let goal {
+            sub = "noch \(max(0, goal - done)) offen"
+        } else {
+            sub = done == 1 ? "1 Einheit" : "\(done) Einheiten"
+        }
+        let streak = goal.map { store.activeWeekStreak(goal: $0) } ?? 0
+        let mode = todayMode
+        return VStack(spacing: NGSpace.m) {
+            NGTabDial(
+                fill: (Double(todayIndex) + 0.5) / 7, tone: .copper, markTone: .gold, points: points, labels: labels,
+                label: "Diese Woche", value: "\(done)", unit: goal.map { "/\($0)" }, sub: sub,
+                subTone: reached && !paused ? .jade : nil,
+                accessibilityText: weekAccessibility(days, done: done, goal: goal)
+            )
+            .padding(.top, 24)
+            .padding(.bottom, 6)
+            .frame(maxWidth: .infinity)
+            HStack(spacing: NGSpace.xs) {
+                if streak >= 2 {
+                    HStack(spacing: 6) {
+                        NGIcon(name: .bolt, size: 14, strokeWidth: 2.2)
+                            .foregroundStyle(NGColor.goldLight)
+                        Text("\(streak) Wochen in Folge")
+                            .ngFont(.callout)
+                            .foregroundStyle(NGColor.ink)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .background(Capsule(style: .continuous).fill(NGColor.scrimPill))
+                }
+                Button {
+                    Feedback.ng(.veryLight)
+                    onOpenWeekPlan()
+                } label: {
+                    Text("Woche planen")
+                        .ngFont(.callout)
+                        .foregroundStyle(NGColor.goldLight)
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(Capsule(style: .continuous).fill(NGColor.scrimPill))
+                        .frame(minHeight: NGLayout.hitTarget)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.ngGlass)
+            }
+            if case .plan(let data) = mode {
+                NGTodayFold(data: data)
+            }
+        }
+    }
+
+    private func weekAccessibility(_ days: [WeekDay], done: Int, goal: Int?) -> String {
+        let head = goal.map { "Diese Woche: \(done) von \($0) Einheiten. " } ?? "Diese Woche: \(done) Einheiten. "
+        let list = days.map { day -> String in
+            let state: String
+            switch day.state {
+            case .done: state = "erledigt"
+            case .missed: state = "verpasst"
+            case .planned: state = "geplant"
+            case .today: state = "heute"
+            case .free: state = "frei"
+            }
+            return day.label + " " + state + (day.title.map { " " + $0 } ?? "")
+        }
+        return head + list.joined(separator: ", ")
+    }
+
+    // MARK: Heute
+
+    private enum TodayMode {
+        case running(ActiveWorkout)
+        case result(TrainingGoal, GoalResult)
+        case event(TrainingGoal)
+        case sick
+        case plan(NGTodayPlanData)
+        case done(WorkoutDisplayEntry)
+        case freeEmpty
+    }
+
+    private var todayMode: TodayMode {
+        if let running = training.workout { return .running(running) }
+        if let goal = goals.unseenResult, let result = goal.result { return .result(goal, result) }
+        if let goal = GoalLifecycle.eventToday(now: Date()) { return .event(goal) }
+        if isSick { return .sick }
+        if let session = plannedToday { return .plan(planData(session)) }
+        if let today = allRows.first(where: { Calendar.current.isDateInToday($0.date) }) { return .done(today) }
+        if let template = lastTemplate { return .plan(suggestionData(template)) }
+        return .freeEmpty
+    }
+
+    @ViewBuilder
+    private var todayStateCard: some View {
+        switch todayMode {
+        case .running(let running):
+            TimelineView(.periodic(from: running.startedAt, by: 1)) { context in
+                NGTodayStateCard(
+                    kicker: .pulse(paused: running.isPaused),
+                    kickerText: running.isPaused ? "Pausiert" : "Läuft gerade",
+                    title: running.title,
+                    gold: (title: "Fortsetzen", icon: .play, sub: TrainingMath.clock(running.activeTime(at: context.date)),
+                           action: { training.open() })
+                )
+            }
+        case .result(let goal, let result):
+            NGTodayStateCard(
+                kicker: .icon(.trophy, .gold),
+                kickerText: "Ergebnis",
+                title: result.achieved ? "Ziel erreicht" : "Ergebnis eingetragen",
+                text: goal.title + (result.personalBest ? " · neue Bestzeit" : ""),
+                links: [
+                    NGSessionButton(title: "Nächstes Ziel") {
+                        goals.markResultSeen(goal.id)
+                        flowPreset = nil
+                        showingGoalFlow = true
+                    },
+                    NGSessionButton(title: "Schließen", role: .quiet) {
+                        withAnimation(NGMotion.luxe(NGMotion.fade)) { goals.markResultSeen(goal.id) }
+                    }
+                ]
+            )
+        case .event(let goal):
+            NGTodayStateCard(
+                kicker: .icon(.flag, .gold),
+                kickerText: goal.kind == .run ? "Heute ist dein Event" : "Heute ist dein Testtag",
+                title: goal.title,
+                text: "Pace-Plan und Aufwärmen sind vorbereitet.",
+                recovery: NGRecoveryLine(recovery: recoveryToday),
+                slide: (label: "Zum Starten schieben", accessibility: goal.kind == .run ? "Ziel-Lauf starten" : "Testtag starten",
+                        action: { startEvent(goal) }),
+                links: goal.plan == nil ? [] : [NGSessionButton(title: "Zum Plan", role: .quiet) { viewingGoal = goal }]
+            )
+        case .sick:
+            NGTodayStateCard(
+                kickerText: "Krank gemeldet",
+                title: "Erholung geht vor",
+                text: "Heute kein Training geplant – gute Besserung.",
+                links: [NGSessionButton(title: "Trotzdem trainieren", role: .quiet) { training.open() }]
+            )
+        case .done(let entry):
+            NGTodayStateCard(
+                kicker: .check,
+                kickerText: "Heute erledigt",
+                title: entry.title,
+                text: doneText(entry),
+                links: [NGSessionButton(title: "Noch etwas trainieren", role: .quiet) { training.open() }]
+            )
+        case .freeEmpty:
+            NGTodayStateCard(
+                kickerText: "Freier Tag",
+                title: "Bereit für heute",
+                text: "Kraft aus einer Vorlage oder Cardio mit Live-Puls.",
+                recovery: NGRecoveryLine(recovery: recoveryToday),
+                gold: (title: "Training starten", icon: nil, sub: nil, action: { training.open() })
+            )
+        case .plan:
+            EmptyView()
+        }
+    }
+
+    private func doneText(_ entry: WorkoutDisplayEntry) -> String {
+        var parts = [PremiumFormat.time(entry.date), "\(entry.durationMinutes) min"]
+        if let distance = entry.distanceKm { parts.append(VelaFormat.decimal(distance, 1) + " km") }
+        if let hr = entry.avgHeartRate { parts.append("Ø \(Int(hr.rounded())) bpm") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func startEvent(_ goal: TrainingGoal) {
+        if let onStartEvent {
+            onStartEvent(goal)
+        } else {
+            training.open()
+        }
+    }
+
+    /// Geplante Einheit (Ziel-Einheit oder Vorlage aus dem Wochenplan).
+    private func planData(_ session: WeekPlan.Session) -> NGTodayPlanData {
+        let parts = NGTodayPlanData.split(session.template)
+        let link = session.goal
+        let detail = link?.detail ?? ""
+        let pace = Self.paceRange(in: detail)
+        let canSwap = link != nil && (recoveryToday ?? 100) < 50 && GoalSchedule.canSwap(session)
+        var stats = [NGKeyStat(label: "Start", value: session.startText),
+                     NGKeyStat(label: "Dauer", value: "\(session.durationMin)", unit: "min")]
+        var summary = [session.startText, "\(session.durationMin) min"]
+        let planTemplate = template(named: session.template)
+        if let pace {
+            stats.append(NGKeyStat(label: "Pace /km", value: pace))
+            summary.append(pace + " /km")
+        } else if let planTemplate, planTemplate.type.isStrength, !planTemplate.exerciseNames.isEmpty {
+            stats.append(NGKeyStat(label: "Übungen", value: "\(planTemplate.exerciseNames.count)"))
+            summary.append("\(planTemplate.exerciseNames.count) Übungen")
+        } else if !detail.isEmpty {
+            stats.append(NGKeyStat(label: "Plan", value: detail))
+            summary.append(detail)
+        }
+        var recovery = NGRecoveryLine(recovery: recoveryToday)
+        var swapAction: (() -> Void)?
+        if canSwap {
+            recovery = NGRecoveryLine(tone: .copper, text: "Erholung niedrig – heute lieber locker und \(session.template) morgen.")
+            swapAction = {
+                if GoalSchedule.swapKeyToTomorrow(session) { Feedback.play(.success) } else { Feedback.play(.error) }
+            }
+        }
+        let next = plannedTodaySessions.dropFirst().first
+        return NGTodayPlanData(
+            type: session.type,
+            kicker: link.map { "Heute · Woche \($0.week)" } ?? "Heute laut Plan",
+            isKey: link?.key == true,
+            name: parts.name,
+            number: parts.number,
+            summary: summary.joined(separator: " · "),
+            segments: segments(for: session, template: planTemplate),
+            stats: stats,
+            recovery: recovery,
+            actionLabel: link.map { Self.startTitle($0.kind) } ?? "\(session.template) starten",
+            after: next.map { "\($0.template) · \($0.durationMin) min" },
+            info: link.map { "\(session.template) · \($0.detail)" },
+            onStart: { start(session) },
+            onSwap: swapAction,
+            onOther: { training.open() }
+        )
+    }
+
+    /// Freier Tag: die zuletzt genutzte Vorlage als Vorschlag.
+    private func suggestionData(_ template: WorkoutTemplate) -> NGTodayPlanData {
+        let parts = NGTodayPlanData.split(template.name)
+        let minutes = allRows.first { $0.title == template.name }?.durationMinutes
+        var stats = [NGKeyStat(label: "Start", value: "jetzt"),
+                     NGKeyStat(label: "Dauer", value: minutes.map { "\($0)" } ?? "–", unit: minutes == nil ? nil : "min")]
+        var summary: [String] = []
+        if let minutes { summary.append("etwa \(minutes) min") }
+        if template.type.isStrength {
+            stats.append(NGKeyStat(label: "Übungen", value: "\(template.exerciseNames.count)"))
+            summary.append(template.exerciseNames.count == 1 ? "1 Übung" : "\(template.exerciseNames.count) Übungen")
+        } else {
+            stats.append(NGKeyStat(label: "Art", value: template.type.shortLabel))
+            summary.append(template.type.label)
+        }
+        if let last = template.lastUsedAt { summary.append("zuletzt " + Self.relative(last)) }
+        return NGTodayPlanData(
+            type: template.type,
+            kicker: "Vorschlag für heute",
+            name: parts.name,
+            number: parts.number,
+            summary: summary.joined(separator: " · "),
+            segments: template.type.isStrength ? strengthSegments(template.exerciseNames) : NGSessionShapes.steady,
+            stats: stats,
+            recovery: NGRecoveryLine(recovery: recoveryToday),
+            actionLabel: "\(template.name) starten",
+            onStart: { start(template) },
+            onOther: { training.open() }
+        )
+    }
+
+    private func segments(for session: WeekPlan.Session, template: WorkoutTemplate?) -> [NGShapeSegment] {
+        if let template, template.type.isStrength, !template.exerciseNames.isEmpty {
+            return strengthSegments(template.exerciseNames)
+        }
+        if let link = session.goal, link.kind == "interval" || link.kind == "tempo" || link.kind == "test" {
+            let text = session.template + " " + link.detail
+            let pace = GoalProgress.paceSeconds(in: link.detail) ?? 300
+            if let reps = GoalProgress.repetitions(in: text, pace: pace), reps.rounds > 1 {
+                let rest = Double(GoalProgress.restSeconds(in: text, pace: pace) ?? 120)
+                let edge = min(10, Double(session.durationMin) / 4) * 60
+                return NGSessionShapes.intervals(rounds: reps.rounds, workSeconds: Double(reps.workSeconds),
+                                                 restSeconds: rest, edgeSeconds: max(120, edge))
+            }
+        }
+        return NGSessionShapes.steady
+    }
+
+    /// Kraft: Höhe der Sätze nach dem zuletzt bewegten Gewicht je Übung.
+    private func strengthSegments(_ names: [String]) -> [NGShapeSegment] {
+        let progress = ExerciseProgress.cached(store: store)
+        let kgs = names.map { name -> Double in
+            let last = progress.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.last?.heaviest ?? 0
+            return last > 0 ? last : 20
+        }
+        return kgs.isEmpty ? NGSessionShapes.steady : NGSessionShapes.strength(kgs: kgs)
+    }
+
+    /// „4:05–4:15“ aus der Vorgabe.
+    private static func paceRange(in text: String) -> String? {
+        guard let range = text.range(of: #"\d{1,2}:\d{2}\s*[–-]\s*\d{1,2}:\d{2}"#, options: .regularExpression) else { return nil }
+        return text[range].replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "-", with: "–")
+    }
+
+    private static func startTitle(_ kind: String) -> String {
+        switch kind {
+        case "interval": return "Intervalle starten"
+        case "tempo": return "Tempolauf starten"
+        case "test": return "Testlauf starten"
+        case "race": return "Ziel-Lauf starten"
+        default: return "Starten"
+        }
+    }
+
     // MARK: Ziel (Teil 20)
 
-    /// Aktive Ziele (Lauf zuerst) als Ziel-Kopf, sonst "Ziel setzen".
     @ViewBuilder
-    private var goalRows: some View {
-        let active = goals.active
-            .filter { $0.id != hiddenGoalID }
-            .sorted { ($0.kind == .run ? 0 : 1) < ($1.kind == .run ? 0 : 1) }
+    private var goalSection: some View {
+        let active = activeGoals
         if active.isEmpty {
-            setGoalRow
+            emptyGoal
                 .transition(.opacity)
         } else {
-            ForEach(active) { goal in
-                goalRow(goal)
+            ForEach(Array(active.enumerated()), id: \.element.id) { index, goal in
+                goalCard(goal, index: index)
                     .overlay {
                         if haloGoalID == goal.id { GoalRowHalo() }
                     }
                     .transition(.asymmetric(insertion: .scale(scale: 0.6, anchor: .top).combined(with: .opacity), removal: .opacity))
             }
+            if active.count < 2 {
+                NGTextButton("Weiteres Ziel", icon: .plus) {
+                    Feedback.ng(.veryLight)
+                    flowPreset = nil
+                    showingGoalFlow = true
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 
-    /// Ziel-Kopf: Event mit Datum, Titel, Countdown rechts, Phasenleiste, Plan-Woche und Prognose.
-    private func goalRow(_ goal: TrainingGoal) -> some View {
+    /// Zielkarte: Status, Tage bis zum Ziel, Event und Titel, der Weg (Lauf) bzw. die Phasenleiste, Woche und Prognose.
+    private func goalCard(_ goal: TrainingGoal, index: Int) -> some View {
         let days = Self.daysUntil(goal.date)
         let week = goal.planWeek(for: Date())
+        let weeks = goal.planWeeks
         let phase = week.flatMap { n in goal.plan?.weeks.first { $0.n == n }?.phase }
-        return VelaCard(accessibilityHint: "Ziel-Plan öffnen", action: {
-            Feedback.play(.press)
+        let paused = PauseCenter.trainingGoalPausedNow
+        let status = goal.status()
+        return Button {
+            Feedback.ng(.snap)
             viewingGoal = goal
-        }) {
-            VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                HStack(alignment: .top, spacing: VelaSpace.s3) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(goal.eventName + " · " + Self.goalDate(goal.date))
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .lineLimit(1)
-                        Text(goal.title)
-                            .font(VelaFont.titleM)
-                            .foregroundStyle(VelaColor.textPrimary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(index == 0 ? "Dein Ziel" : "Weiteres Ziel")
+                        .ngFont(.sectionTitle)
+                        .foregroundStyle(NGColor.ink)
+                    Spacer()
+                    if paused {
+                        NGToneChip(text: "Pausiert", tone: .copper)
+                    } else if let status {
+                        NGToneChip(text: status.title, tone: status == .ahead || status == .onTrack ? .jade : .copper)
                     }
-                    Spacer(minLength: VelaSpace.s2)
-                    VStack(alignment: .trailing, spacing: 0) {
+                }
+                HStack(alignment: .bottom, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(days > 0 ? "\(days)" : (days == 0 ? "Heute" : "–"))
-                            .font(days > 0 ? VelaFont.displayS : VelaFont.titleM)
-                            .monospacedDigit()
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .font(NGFont.fixed(days > 0 ? 58 : 34, weight: 200))
+                            .tracking(-2)
+                            .foregroundStyle(NGColor.ink)
                         if days > 0 {
                             Text(days == 1 ? "Tag" : "Tage")
-                                .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .font(Font(NGFont.uiFont(size: 15, weight: 500, tabular: false)))
+                                .foregroundStyle(NGColor.inkMuted)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(goal.eventName + " · " + Self.goalDate(goal.date))
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkSoft)
+                            .lineLimit(1)
+                        Text(goal.title)
+                            .ngFont(.title)
+                            .foregroundStyle(NGColor.ink)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .padding(.bottom, 1)
+                }
+                if goal.kind == .run {
+                    NGGoalJourney(
+                        week: week ?? 1, weeks: weeks,
+                        milestones: (goal.plan?.milestones ?? []).map {
+                            NGJourneyMilestone(week: $0.week, done: $0.week < (week ?? 0), race: $0.kind == "event")
+                        },
+                        start: goal.startValue.map(goal.formatted),
+                        target: goal.targetValue.map(goal.formatted) ?? ""
+                    )
+                } else if let plan = goal.plan, !plan.weeks.isEmpty {
+                    NGPhaseBar(weeks: plan.weeks, currentWeek: week)
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Text(paused ? "Pausiert" : Self.goalWeekText(goal, week: week, weeks: weeks, phase: phase))
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                    Spacer(minLength: NGSpace.xs)
+                    if let prediction = goal.prediction {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(GoalText.forecastLabel(goal.kind))
+                                .ngFont(.meta)
+                                .foregroundStyle(NGColor.inkMuted)
+                            Text(goal.formatted(prediction))
+                                .font(NGFont.fixed(13, weight: 600))
+                                .foregroundStyle(NGColor.ink)
                         }
                     }
                 }
-                if let plan = goal.plan, !plan.weeks.isEmpty {
-                    TrainingGoalPhaseBar(weeks: plan.weeks, currentWeek: week)
-                }
-                HStack(alignment: .firstTextBaseline) {
-                    Text(Self.goalWeekText(goal, week: week, phase: phase))
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                    Spacer(minLength: VelaSpace.s2)
-                    Text(GoalText.forecastLabel(goal.kind))
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                    Text(goal.prediction.map(goal.formatted) ?? "– –")
-                        .font(VelaFont.label)
-                        .monospacedDigit()
-                        .foregroundStyle(VelaColor.textPrimary)
-                }
             }
+            .padding(NGSpace.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .ngMaterial()
+            .contentShape(RoundedRectangle(cornerRadius: NGRadius.card, style: .continuous))
         }
-        .accessibilityLabel("\(goal.eventName), \(goal.title), \(GoalText.countdown(goal.date))")
+        .buttonStyle(.ngCard)
+        .accessibilityLabel("Ziel \(goal.title), \(goal.eventName), \(GoalText.countdown(goal.date))")
     }
 
-    private var setGoalRow: some View {
+    private var emptyGoal: some View {
         Button {
-            Feedback.play(.press)
+            Feedback.ng(.snap)
             flowPreset = nil
             showingGoalFlow = true
         } label: {
-            HStack(spacing: VelaSpace.s3) {
-                VelaIcon(name: .goal, size: 22)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .frame(width: 44, height: 44)
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            HStack(spacing: 14) {
+                NGIcon(name: .plus, size: 18, strokeWidth: 2.2)
+                    .foregroundStyle(NGColor.goldLight)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(NGColor.fillSoft))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ziel setzen")
-                        .font(VelaFont.titleS)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .font(Font(NGFont.uiFont(size: NGFont.size(.body), weight: 600, tabular: false)))
+                        .foregroundStyle(NGColor.ink)
                     Text("Lauf-Event oder Kraft-Ziel – AyriAI plant bis dahin")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .lineLimit(2)
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: VelaSpace.s2)
-                VelaIcon(name: .chevronRight, size: 16)
-                    .foregroundStyle(VelaColor.textTertiary)
+                Spacer(minLength: 0)
             }
-            .padding(VelaSpace.s4)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(
-                RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-                    .strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                RoundedRectangle(cornerRadius: NGRadius.card, style: .continuous)
+                    .strokeBorder(NGColor.hairlineStrong, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             )
-            .contentShape(Rectangle())
+            .contentShape(RoundedRectangle(cornerRadius: NGRadius.card, style: .continuous))
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
+    }
+
+    // MARK: Zuletzt
+
+    /// Jüngster Bestwert der letzten 14 Tage als Moment (mit dem Workout dazu).
+    private var latestMoment: (moment: NGMomentData, entryID: String)? {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -14, to: Date()) ?? Date()
+        var best: (progress: ExerciseProgress, stat: ExerciseSessionStat, index: Int)?
+        for progress in ExerciseProgress.cached(store: store) {
+            for (index, stat) in progress.sessions.enumerated() where index > 0 && stat.isPR && stat.date >= cutoff {
+                if let current = best, current.stat.date >= stat.date { continue }
+                best = (progress: progress, stat: stat, index: index)
+            }
+        }
+        guard let found = best else { return nil }
+        let stat = found.stat
+        let top = stat.topSet
+        let value = stat.isBodyweight ? "\(top.reps) Wdh." : "\(Self.kgText(top.kg)) kg × \(top.reps)"
+        var sub: String?
+        if !stat.isBodyweight {
+            let before = found.progress.sessions[..<found.index].map(\.primaryValue).max()
+            var text = "e1RM \(Self.kgText(stat.e1RM)) kg"
+            if let before, stat.e1RM > before { text += " · +\(Self.kgText(stat.e1RM - before)) kg" }
+            sub = text
+        }
+        let moment = NGMomentData(kicker: "Neuer Bestwert · " + Self.dayName(stat.date), title: found.progress.name,
+                                  value: value, sub: sub)
+        return (moment: moment, entryID: "session-\(stat.id)")
+    }
+
+    private var recentSection: some View {
+        let rows = allRows
+        let moment = latestMoment
+        let momentEntry = moment.flatMap { item in rows.first { $0.id == item.entryID } }
+        let list = Array(rows.filter { $0.id != momentEntry?.id }.prefix(momentEntry == nil ? 3 : 2))
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Zuletzt")
+                    .ngFont(.sectionTitle)
+                    .foregroundStyle(NGColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if !rows.isEmpty {
+                    NGTextButton("Alle") { showingWorkouts = true }
+                        .cardSource("workouts", in: zoom)
+                }
+            }
+            .frame(minHeight: 28)
+            if let moment, let momentEntry {
+                NGMomentCard(moment: moment.moment) { detailEntry = momentEntry }
+                    .cardSource("workout-\(momentEntry.id)", in: zoom)
+                    .padding(.vertical, 6)
+            }
+            if list.isEmpty && momentEntry == nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Noch keine Workouts")
+                        .font(Font(NGFont.uiFont(size: NGFont.size(.body), weight: 600, tabular: false)))
+                        .foregroundStyle(NGColor.ink)
+                    Text("Starte oben dein erstes Training.")
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                }
+                .padding(.vertical, 12)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { index, row in
+                        Button { detailEntry = row } label: {
+                            NGWorkoutRow(entry: row)
+                        }
+                        .buttonStyle(.ngRow)
+                        .overlay(alignment: .top) {
+                            if index > 0 { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                        }
+                        .cardSource("workout-\(row.id)", in: zoom)
+                    }
+                }
+            }
+            NGLinkRow(title: "Trainingsentwicklung") { showingDevelopment = true }
+                .cardSource("development", in: zoom)
+        }
+        .padding(NGSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ngMaterial()
     }
 
     private func handleGoalRequest() {
@@ -371,420 +830,6 @@ struct TrainingTabView: View {
         weeklyQuestion = WeeklyGoalQuestion(runs: runs, strength: strength, weekly: weekly)
     }
 
-    // MARK: Heute
-
-    private var todayCard: some View {
-        VelaCard {
-            VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                if let running = training.workout {
-                    runningContent(running)
-                } else if isSick {
-                    sickContent
-                } else if let session = plannedToday {
-                    plannedContent(session)
-                } else {
-                    freeContent
-                }
-            }
-        }
-    }
-
-    /// Kopf der Heute-Karte: Zeile (secondary), Titel (title.l), Details.
-    private func todayHead(label: String, title: String, detail: String?, info: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s1) {
-            Text(label)
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s2) {
-                Text(title)
-                    .font(VelaFont.titleL)
-                    .tracking(VelaFont.tracking(forSize: 30))
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                if let info {
-                    Spacer(minLength: 0)
-                    PlanTermInfoButton(text: info)
-                }
-            }
-            if let detail {
-                Text(detail)
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    /// AyriAI-Hinweis zur Erholung (Orbit + Satz).
-    @ViewBuilder
-    private func recoveryHint(swapFor session: WeekPlan.Session? = nil) -> some View {
-        if let text = hintText(swapFor: session) {
-            HStack(alignment: .top, spacing: VelaSpace.s3) {
-                VelaIcon(name: .orbit, size: 18)
-                    .foregroundStyle(VelaColor.accentRecovery)
-                    .padding(.top, 1)
-                    .accessibilityHidden(true)
-                Text(text)
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func hintText(swapFor session: WeekPlan.Session?) -> String? {
-        guard let recoveryToday else { return nil }
-        let percent = Int(recoveryToday.rounded())
-        if let session {
-            return "Erholung \(percent) % – heute lieber locker laufen und \(session.template) morgen?"
-        }
-        if recoveryToday >= 67 { return "Erholung hoch (\(percent) %), die Intensität passt." }
-        if recoveryToday >= 34 { return "Erholung mittel (\(percent) %) – hör beim Training auf deinen Körper." }
-        return "Erholung niedrig (\(percent) %) – heute lieber locker."
-    }
-
-    @ViewBuilder
-    private func plannedContent(_ session: WeekPlan.Session) -> some View {
-        if let link = session.goal {
-            goalPlannedContent(session, link: link, next: plannedTodaySessions.dropFirst().first)
-        } else {
-            templatePlannedContent(session)
-        }
-    }
-
-    /// Teil 20: Ziel-Einheit zuerst, eine weitere Einheit des Tages (meist Kraft) folgt als zweite Zeile.
-    /// Erholung unter 50 % am Tag einer Schlüssel-Einheit → "Tauschen" (heute locker, Schlüssel-Einheit morgen).
-    private func goalPlannedContent(_ session: WeekPlan.Session, link: WeekPlan.GoalLink, next: WeekPlan.Session?) -> some View {
-        var parts = ["\(session.startText)", "ca. \(session.durationMin) min"]
-        if !link.detail.isEmpty { parts.append(link.detail) }
-        if link.key { parts.append(link.kind == "race" ? "Ziel-Lauf" : "Schlüssel-Einheit") }
-        let canSwap = (recoveryToday ?? 100) < 50 && GoalSchedule.canSwap(session)
-        return VStack(alignment: .leading, spacing: VelaSpace.s4) {
-            todayHead(label: "Heute laut Plan · Woche \(link.week)", title: session.template,
-                      detail: parts.joined(separator: " · "), info: "\(session.template) · \(link.detail)")
-            recoveryHint(swapFor: canSwap ? session : nil)
-            if canSwap {
-                startButtons(primary: Self.startTitle(link.kind), secondary: "Tauschen", start: { start(session) }) {
-                    if GoalSchedule.swapKeyToTomorrow(session) { Feedback.play(.success) } else { Feedback.play(.error) }
-                }
-                otherButton
-            } else {
-                startButtons(primary: Self.startTitle(link.kind), secondary: "Anderes", start: { start(session) }) {
-                    training.open()
-                }
-            }
-            if let next {
-                secondPlannedRow(next)
-            }
-        }
-    }
-
-    private static func startTitle(_ kind: String) -> String {
-        switch kind {
-        case "interval": return "Intervalle starten"
-        case "tempo": return "Tempolauf starten"
-        case "test": return "Testlauf starten"
-        case "race": return "Ziel-Lauf starten"
-        default: return "Starten"
-        }
-    }
-
-    private func secondPlannedRow(_ session: WeekPlan.Session) -> some View {
-        Button {
-            Feedback.play(.press)
-            start(session)
-        } label: {
-            HStack(spacing: VelaSpace.s3) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Danach · \(session.template)")
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .lineLimit(1)
-                    Text("\(session.startText) · ca. \(session.durationMin) min")
-                        .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textSecondary)
-                }
-                Spacer(minLength: VelaSpace.s2)
-                VelaIcon(name: .play, size: 14)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .frame(width: 32, height: 32)
-                    .background(VelaColor.bgOverlay, in: Circle())
-            }
-            .padding(.horizontal, VelaSpace.s3)
-            .frame(minHeight: 56)
-            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(VelaPlainPressStyle())
-        .accessibilityLabel("Danach \(session.template) starten")
-    }
-
-    private func templatePlannedContent(_ session: WeekPlan.Session) -> some View {
-        let planTemplate = template(named: session.template)
-        let detail = planTemplate.map { $0.type.isStrength ? "\($0.exerciseNames.count) Übungen" : $0.type.label } ?? session.type.label
-        return VStack(alignment: .leading, spacing: VelaSpace.s4) {
-            todayHead(label: "Heute laut Plan", title: session.template,
-                      detail: "\(session.startText) · \(detail) · ca. \(session.durationMin) min")
-            recoveryHint()
-            startButtons(primary: "Starten", secondary: "Anderes", start: { start(session) }) { training.open() }
-        }
-    }
-
-    @ViewBuilder
-    private var freeContent: some View {
-        if let template = lastTemplate {
-            VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                todayHead(label: "Training starten", title: template.name, detail: templateSubtitle(template))
-                recoveryHint()
-                startButtons(primary: "Starten", secondary: "Anderes", start: { start(template) }) { training.open() }
-            }
-        } else {
-            VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                todayHead(label: "Training starten", title: "Bereit für heute?",
-                          detail: "Kraft aus einer Vorlage oder Cardio mit Live-Puls.")
-                recoveryHint()
-                Button {
-                    Feedback.play(.press)
-                    training.open()
-                } label: {
-                    HStack(spacing: VelaSpace.s2) {
-                        VelaIcon(name: .play, size: 14)
-                        Text("Training starten")
-                    }
-                }
-                .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
-            }
-        }
-    }
-
-    private var sickContent: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s4) {
-            todayHead(label: "Krank · Pause", title: "Erholung geht vor",
-                      detail: "Heute kein Training geplant – gute Besserung.")
-            Button("Trotzdem trainieren") { training.open() }
-                .buttonStyle(VelaButtonStyle(.secondary, fullWidth: true))
-        }
-    }
-
-    private func runningContent(_ running: ActiveWorkout) -> some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s4) {
-            HStack(spacing: VelaSpace.s2) {
-                VelaPulseDot(bpm: nil)
-                Text(running.isPaused ? "Pausiert" : "Läuft gerade")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-            }
-            Text(running.title)
-                .font(VelaFont.titleL)
-                .tracking(VelaFont.tracking(forSize: 30))
-                .foregroundStyle(VelaColor.textPrimary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-            Button { training.open() } label: {
-                TimelineView(.periodic(from: running.startedAt, by: 1)) { context in
-                    Text("Fortsetzen · \(TrainingMath.clock(running.activeTime(at: context.date)))")
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
-            .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
-        }
-    }
-
-    /// Primary „… starten“ (mit Play) und Secondary rechts daneben.
-    private func startButtons(primary: String, secondary: String, start: @escaping () -> Void,
-                              onSecondary: @escaping () -> Void) -> some View {
-        HStack(spacing: VelaSpace.s3) {
-            Button {
-                Feedback.play(.press)
-                start()
-            } label: {
-                HStack(spacing: VelaSpace.s2) {
-                    VelaIcon(name: .play, size: 14)
-                    Text(primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-            }
-            .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
-            .layoutPriority(1)
-            Button(secondary) {
-                Feedback.play(.press)
-                onSecondary()
-            }
-            .buttonStyle(VelaButtonStyle(.secondary))
-        }
-    }
-
-    private var otherButton: some View {
-        Button("Anderes Training") {
-            Feedback.play(.press)
-            training.open()
-        }
-        .buttonStyle(VelaButtonStyle(.tertiary, size: .medium))
-    }
-
-    // MARK: Erkannt
-
-    // MARK: Woche
-
-    private var weekCard: some View {
-        VelaCard {
-            VStack(alignment: .leading, spacing: VelaSpace.s4) {
-                HStack {
-                    Text("Diese Woche")
-                        .font(VelaFont.titleS)
-                        .foregroundStyle(VelaColor.textPrimary)
-                    Spacer()
-                    Button("Planen", action: onOpenWeekPlan)
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .frame(minHeight: VelaLayout.hitTarget)
-                        .contentShape(Rectangle())
-                        .buttonStyle(.plain)
-                }
-                .padding(.vertical, -VelaSpace.s2)
-                TrainingWeekDays(store: store, hidesGoalMarks: goalMarksHidden)
-            }
-        }
-    }
-
-    // MARK: Vorlagen
-
-    private var templatesSection: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s2) {
-            VelaSectionTitle(
-                title: "Vorlagen",
-                trailing: store.templates.isEmpty ? nil : (editingTemplates ? "Fertig" : "Bearbeiten"),
-                trailingAction: store.templates.isEmpty ? nil : {
-                    withAnimation(VelaMotion.standard) { editingTemplates.toggle() }
-                    Feedback.play(.select)
-                }
-            )
-            ScrollView(.horizontal) {
-                HStack(spacing: VelaSpace.s3) {
-                    ForEach(store.templates) { template in
-                        templateTile(template)
-                            .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    }
-                    newTemplateTile
-                }
-                .padding(.vertical, VelaSpace.s3)
-                .padding(.horizontal, VelaLayout.margin)
-            }
-            .scrollIndicators(.hidden)
-            .padding(.vertical, -VelaSpace.s3)
-            .padding(.horizontal, -VelaLayout.margin)
-        }
-    }
-
-    private func templateTile(_ template: WorkoutTemplate) -> some View {
-        Button {
-            guard !editingTemplates else { return }
-            start(template)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(template.name)
-                    .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .lineLimit(1)
-                Text(templateSubtitle(template))
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .lineLimit(1)
-            }
-            .frame(minWidth: 132, alignment: .leading)
-        }
-        .buttonStyle(VelaCardButtonStyle(compact: true))
-        .overlay(alignment: .topLeading) {
-            if editingTemplates {
-                Button { templatePendingDelete = template } label: {
-                    VelaIcon(name: .minus, size: 14)
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .frame(width: 26, height: 26)
-                        .background(VelaColor.bgPressed, in: Circle())
-                        .overlay(Circle().strokeBorder(VelaColor.bgBase, lineWidth: 2))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .offset(x: -12, y: -12)
-                .transition(.scale.combined(with: .opacity))
-                .accessibilityLabel("\(template.name) löschen")
-            }
-        }
-        .accessibilityLabel(editingTemplates ? template.name : "\(template.name) starten")
-    }
-
-    private var newTemplateTile: some View {
-        Button { showingNewTemplate = true } label: {
-            HStack(spacing: VelaSpace.s2) {
-                VelaIcon(name: .add, size: 18)
-                Text("Neue Vorlage").font(VelaFont.bodyM)
-            }
-            .foregroundStyle(VelaColor.textSecondary)
-            .padding(.horizontal, VelaSpace.s4)
-            .frame(minHeight: 68)
-            .overlay(
-                RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-                    .strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(VelaPlainPressStyle())
-    }
-
-    private func templateSubtitle(_ template: WorkoutTemplate) -> String {
-        let what = template.type.isStrength ? "\(template.exerciseNames.count) Übungen" : template.type.label
-        guard let last = template.lastUsedAt else { return what }
-        return "\(what) · \(Self.relative(last))"
-    }
-
-    // MARK: Zuletzt
-
-    private var recentSection: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s2) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Zuletzt")
-                    .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Alle") { showingWorkouts = true }
-                    .buttonStyle(.plain)
-                    .cardSource("workouts", in: zoom)
-                Text("·").accessibilityHidden(true)
-                Button("Entwicklung") { showingDevelopment = true }
-                    .buttonStyle(.plain)
-                    .cardSource("development", in: zoom)
-            }
-            .font(VelaFont.label)
-            .foregroundStyle(VelaColor.textSecondary)
-            .frame(minHeight: VelaLayout.hitTarget)
-            .padding(.vertical, -VelaSpace.s2)
-            let rows = recentRows
-            if rows.isEmpty {
-                VelaEmptyState(title: "Noch keine Workouts", message: "Starte oben dein erstes Training.")
-                    .frame(maxWidth: .infinity)
-                    .velaSurface()
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 { VelaListDivider() }
-                        Button { detailEntry = row } label: {
-                            WorkoutHistoryRow(entry: row)
-                        }
-                        .buttonStyle(VelaRowButtonStyle())
-                        .cardSource("workout-\(row.id)", in: zoom)
-                    }
-                }
-                .velaSurface()
-            }
-        }
-    }
-
     // MARK: Aktionen
 
     private func start(_ template: WorkoutTemplate) {
@@ -823,24 +868,9 @@ struct TrainingTabView: View {
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: date)).day ?? 0
     }
 
-    /// "Woche 2 · Aufbau", ohne Plan-Woche der Countdown.
-    private static func goalWeekText(_ goal: TrainingGoal, week: Int?, phase: GoalPhase?) -> String {
-        guard let week else { return GoalText.countdown(goal.date) }
-        guard let phase else { return "Woche \(week)" }
-        return "Woche \(week) · " + phase.title
-    }
-
     /// "So., 22. Nov."
     private static func goalDate(_ date: Date) -> String {
         date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "de_DE")))
-    }
-
-    /// "heute", "gestern", "Mo".
-    private static func dayLabel(_ date: Date) -> String {
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "heute" }
-        if calendar.isDateInYesterday(date) { return "gestern" }
-        return weekdayFormatter.string(from: date)
     }
 
     /// "heute", "gestern", "Mo", "vor 8 T.".
@@ -850,6 +880,38 @@ struct TrainingTabView: View {
         if calendar.isDateInYesterday(date) { return "gestern" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: Date())).day ?? 0
         return days < 7 ? weekdayFormatter.string(from: date) : "vor \(days) T."
+    }
+
+    /// Phase als Kicker im Kopf.
+    private static func phaseName(_ phase: GoalPhase) -> String {
+        switch phase {
+        case .build: return "Aufbauphase"
+        case .develop: return "Entwicklungsphase"
+        case .specific: return "Spezifische Phase"
+        case .taper: return "Tapering"
+        }
+    }
+
+    /// „Woche 5 von 9 · Entwicklung“, ohne Plan-Woche der Countdown.
+    private static func goalWeekText(_ goal: TrainingGoal, week: Int?, weeks: Int, phase: GoalPhase?) -> String {
+        guard let week else { return GoalText.countdown(goal.date) }
+        let base = "Woche \(week) von \(weeks)"
+        guard let phase else { return base }
+        return base + " · " + phase.title
+    }
+
+    /// „Heute“, „Gestern“, „Montag“.
+    private static func dayName(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "heute" }
+        if calendar.isDateInYesterday(date) { return "gestern" }
+        return PremiumFormat.weekdayLong(date)
+    }
+
+    /// „82,5“ bzw. „80“.
+    private static func kgText(_ kg: Double) -> String {
+        let rounded = (kg * 2).rounded() / 2
+        return VelaFormat.decimal(rounded, rounded == rounded.rounded() ? 0 : 1)
     }
 }
 
@@ -864,198 +926,17 @@ private struct WeeklyGoalQuestion {
     var total: Int { runs + strength }
 }
 
-/// Halo um den neuen Ziel-Kopf (1,6 s).
+/// Goldener Schein um die neue Zielkarte (1,6 s).
 private struct GoalRowHalo: View {
     @State private var faded = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-            .strokeBorder(VelaColor.accentStrain.opacity(faded ? 0 : 0.9), lineWidth: 2)
+        RoundedRectangle(cornerRadius: NGRadius.card, style: .continuous)
+            .strokeBorder(NGColor.goldLight.opacity(faded ? 0 : 0.9), lineWidth: 2)
+            .shadow(color: NGColor.gold.opacity(faded ? 0 : 0.6), radius: 10)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 1.6)) { faded = true }
             }
-    }
-}
-
-// MARK: - Vela · Ziel-Kopf
-
-/// Phasenleiste des Ziel-Plans: ein Segment je Phase (Breite nach Wochen). Vergangene Phasen Chalk, die laufende
-/// bis zur aktuellen Woche Ember, Rest leer.
-private struct TrainingGoalPhaseBar: View {
-    let weeks: [GoalPlanWeek]
-    let currentWeek: Int?
-
-    private struct Segment: Identifiable {
-        let id: Int
-        let phase: GoalPhase
-        let first: Int
-        let count: Int
-    }
-
-    private var segments: [Segment] {
-        var result: [Segment] = []
-        for week in weeks.sorted(by: { $0.n < $1.n }) {
-            if let last = result.last, last.phase == week.phase {
-                result[result.count - 1] = Segment(id: last.id, phase: last.phase, first: last.first, count: last.count + 1)
-            } else {
-                result.append(Segment(id: result.count, phase: week.phase, first: week.n, count: 1))
-            }
-        }
-        return result
-    }
-
-    private func progress(_ segment: Segment) -> Double {
-        guard let currentWeek else { return 0 }
-        if currentWeek >= segment.first + segment.count { return 1 }
-        if currentWeek < segment.first { return 0 }
-        return (Double(currentWeek - segment.first) + 0.5) / Double(segment.count)
-    }
-
-    var body: some View {
-        let list = segments
-        let total = max(list.reduce(0) { $0 + $1.count }, 1)
-        GeometryReader { proxy in
-            let gap: CGFloat = 4
-            let usable = max(proxy.size.width - gap * CGFloat(max(list.count - 1, 0)), 0)
-            HStack(spacing: gap) {
-                ForEach(list) { segment in
-                    let width = usable * CGFloat(segment.count) / CGFloat(total)
-                    let share = progress(segment)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(VelaColor.bgPressed)
-                        Capsule()
-                            .fill(share >= 1 ? VelaColor.textPrimary : VelaColor.accentStrain)
-                            .frame(width: width * CGFloat(share))
-                    }
-                    .frame(width: width)
-                }
-            }
-        }
-        .frame(height: 4)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Vela · Diese Woche
-
-/// Sieben Tage Mo–So: erledigt (Chalk mit Haken), heute (Rahmen), geplant (Rahmen, Ziel-Einheit mit Ember-Punkt),
-/// verpasst (Ember-Tint mit ×), sonst „–“. Darunter die Woche in Worten.
-struct TrainingWeekDays: View {
-    @ObservedObject var store: TrainingAvatarStore
-    /// Teil 20: Ziel-Einheiten noch verbergen (sie ploppen nach dem Übernehmen auf).
-    var hidesGoalMarks = false
-    @ObservedObject private var weekPlans = WeekPlanStore.shared
-
-    private static let weekdaySymbols = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-
-    private struct DayState: Identifiable {
-        let id: Int
-        let label: String
-        let done: WorkoutType?
-        let planned: WeekPlan.Session?
-        let isToday: Bool
-        let isPast: Bool
-
-        var missed: Bool { done == nil && isPast && planned != nil }
-    }
-
-    private var days: [DayState] {
-        let calendar = DateHelpers.mondayFirstCalendar
-        let today = calendar.startOfDay(for: Date())
-        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start else { return [] }
-        let sessions = store.sessions(inWeekOf: today).filter(\.countsTowardGoal)
-        let plan = weekPlans.plan(containing: today).flatMap { $0.adoptedAt == nil ? nil : $0 }
-        return (0..<7).compactMap { offset -> DayState? in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
-            let done = sessions.first { calendar.isDate($0.date, inSameDayAs: day) }?.type
-            let planned = (plan?.sessions(on: day) ?? []).filter { $0.status != .moved && (!hidesGoalMarks || $0.goal == nil) }
-            let first = planned.first { $0.goal != nil } ?? planned.first
-            return DayState(id: offset, label: Self.weekdaySymbols[offset], done: done, planned: first,
-                            isToday: calendar.isDate(day, inSameDayAs: today), isPast: day < today)
-        }
-    }
-
-    var body: some View {
-        let list = days
-        VStack(alignment: .leading, spacing: VelaSpace.s3) {
-            HStack(spacing: VelaSpace.s1) {
-                ForEach(list) { day in
-                    VStack(spacing: VelaSpace.s2) {
-                        tile(day)
-                            .frame(width: 40, height: 40)
-                        Text(day.label)
-                            .font(day.isToday ? VelaFont.label : VelaFont.labelRegular)
-                            .foregroundStyle(day.isToday ? VelaColor.textPrimary : VelaColor.textTertiary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(accessibility(day))
-                }
-            }
-            let line = summary(list)
-            if !line.isEmpty {
-                Text(line)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func tile(_ day: DayState) -> some View {
-        let shape = RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
-        if day.done != nil {
-            VelaIcon(name: .check, size: 16)
-                .foregroundStyle(VelaColor.textInverse)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(VelaColor.actionPrimary, in: shape)
-        } else if day.missed {
-            Text("×")
-                .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.stateLowText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(VelaColor.stateLowTint, in: shape)
-        } else if day.planned != nil || day.isToday {
-            shape
-                .fill(VelaColor.bgRaised)
-                .overlay(shape.strokeBorder(day.isToday ? VelaColor.textPrimary : VelaColor.borderStrong, lineWidth: day.isToday ? 1.5 : 1))
-                .overlay(alignment: .bottom) {
-                    if day.planned?.goal != nil {
-                        Circle().fill(VelaColor.accentStrain).frame(width: 5, height: 5).padding(.bottom, 5)
-                    }
-                }
-                .transition(.scale(scale: 0.5).combined(with: .opacity))
-        } else {
-            Text("–")
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textTertiary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    /// "Mo Kraft ✓ · Mi Dauerlauf ✓ · Di Kraft verpasst · heute Intervalle · Sa Lange Runde".
-    private func summary(_ list: [DayState]) -> String {
-        var parts: [String] = []
-        for day in list {
-            let name = day.isToday ? "heute" : day.label
-            if let done = day.done {
-                parts.append("\(name) \(day.planned?.template ?? done.label) ✓")
-            } else if day.missed, let planned = day.planned {
-                parts.append("\(name) \(planned.template) verpasst")
-            } else if let planned = day.planned {
-                parts.append("\(name) \(planned.template)")
-            }
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    private func accessibility(_ day: DayState) -> String {
-        if let done = day.done { return "\(day.label), erledigt, \(done.label)" }
-        if day.missed, let planned = day.planned { return "\(day.label), verpasst, \(planned.template)" }
-        if let planned = day.planned { return "\(day.label), geplant, \(planned.template)" + (day.isToday ? ", heute" : "") }
-        return "\(day.label), " + (day.isToday ? "heute, nichts geplant" : "nichts geplant")
     }
 }
