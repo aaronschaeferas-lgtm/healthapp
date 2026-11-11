@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Vela · Cardio-Live (OLED-Schwarz): Kopf mit Titel und Status (GPS, Puls), drei seitlich wischbare Seiten –
+/// Nachtgold · Cardio-Live (OLED-Schwarz): Kopf mit Titel und Status (GPS, Puls), drei seitlich wischbare Seiten –
 /// Übersicht (Hauptwert sehr groß, Puls mit Zonenleiste, Werte), Puls & Zonen, Karte – mit Runde, Pause und
 /// "Beenden nur per Halten" unten, Sperre gegen versehentliche Berührungen und dem Kilometer-Hinweis von oben.
 struct CardioLiveView: View {
@@ -24,15 +24,23 @@ struct CardioLiveView: View {
 
     private func content(_ workout: ActiveWorkout) -> some View {
         ZStack(alignment: .top) {
-            VelaColor.bgLive.ignoresSafeArea()
+            Color.black.ignoresSafeArea()
             VStack(spacing: 0) {
-                topBar(workout)
-                    .padding(.horizontal, VelaLayout.margin)
-                    .padding(.top, VelaSpace.s2)
+                VStack(spacing: 10) {
+                    NGLiveHead(title: [workout.title, workout.modeLabel].compactMap { $0 }.joined(separator: " · "),
+                               onMinimize: { controller.minimize() }, onLock: { controller.locked = true }) {
+                        TimelineView(.periodic(from: .now, by: 2)) { context in
+                            statusLine(workout, now: context.date)
+                        }
+                    }
+                    NGPageDots(count: 3, current: page)
+                }
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, 8)
                 if controller.heartRateLost || controller.restoredNotice {
                     noticeRow
-                        .padding(.horizontal, VelaLayout.margin)
-                        .padding(.top, VelaSpace.s2)
+                        .padding(.horizontal, NGLayout.margin)
+                        .padding(.top, NGSpace.xs)
                 }
                 TabView(selection: $page) {
                     TimelineView(.periodic(from: workout.startedAt, by: 1)) { context in
@@ -48,78 +56,50 @@ struct CardioLiveView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 controls(workout)
-                    .padding(.bottom, VelaSpace.s2)
+                    .padding(.bottom, NGSpace.xs)
             }
             if workout.isPaused { pausedOverlay(workout) }
             if let split = controller.splitToast { splitToast(split, workout: workout) }
             if controller.locked { LockedOverlay { controller.locked = false } }
         }
         .sheet(isPresented: $showingHeartRate) { HeartRateConnectSheet(monitor: heartRate) }
-        .animation(VelaMotion.standard, value: workout.isPaused)
-        .animation(VelaMotion.standard, value: controller.locked)
+        .animation(NGMotion.luxe(0.32), value: workout.isPaused)
+        .animation(NGMotion.luxe(0.32), value: controller.locked)
     }
 
     // MARK: Kopf
 
-    private func topBar(_ workout: ActiveWorkout) -> some View {
-        HStack(alignment: .center, spacing: VelaSpace.s3) {
-            VelaIconButton(icon: .chevronLeft, label: "Minimieren") { controller.minimize() }
-                .rotationEffect(.degrees(-90))
-            VStack(alignment: .leading, spacing: 2) {
-                Text([workout.title, workout.modeLabel].compactMap { $0 }.joined(separator: " · "))
-                    .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                TimelineView(.periodic(from: .now, by: 2)) { context in
-                    statusLine(workout, now: context.date)
-                }
-            }
-            Spacer(minLength: VelaSpace.s1)
-            HStack(spacing: 5) {
-                ForEach(0..<3, id: \.self) { index in
-                    Capsule()
-                        .fill(page == index ? VelaColor.textPrimary : VelaColor.dataNeutral)
-                        .frame(width: page == index ? 16 : 6, height: 6)
-                }
-            }
-            .animation(VelaMotion.standard, value: page)
-            .accessibilityHidden(true)
-            VelaIconButton(icon: .lock, label: "Sperren") {
-                controller.locked = true
-                Feedback.play(.tick)
-            }
-        }
-    }
-
-    /// "● GPS · ±4 m · Puls 142": Punkt in Tide, wenn alles da ist, sonst Ember.
+    /// „● GPS · ±4 m · Puls verbunden“: Punkt in Jade, wenn alles da ist, sonst Kupfer.
     private func statusLine(_ workout: ActiveWorkout, now: Date) -> some View {
         let bpm = heartRate.currentBPM(now: now)
         var parts: [String] = []
+        if workout.isPaused {
+            parts.append(workout.isAutoPaused ? "Auto-Pause" : "Pausiert")
+        }
         if workout.mode == .outdoor { parts.append(controller.location.label) }
         parts.append(bpm != nil ? "Puls verbunden" : (controller.heartRateLost ? "Puls getrennt" : "ohne Puls"))
         let good = bpm != nil && (workout.mode != .outdoor || controller.location.status == .ready)
-        return HStack(spacing: VelaSpace.s2) {
-            Circle()
-                .fill(good ? VelaColor.accentRecovery : VelaColor.accentStrain)
-                .frame(width: 6, height: 6)
-            Text(parts.joined(separator: " · "))
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
+        return NGLiveStatus(text: parts.joined(separator: " · "), good: good && !workout.isPaused)
     }
 
     private var noticeRow: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: NGSpace.xs) {
             if controller.heartRateLost {
-                TrainingStatusPill(text: "Puls getrennt – verbinde neu …", color: VelaColor.stateLowText, dot: VelaColor.stateLowText) { showingHeartRate = true }
+                NGSensorPill(kind: .heartRate, status: .lost) { showingHeartRate = true }
             }
             if controller.restoredNotice {
-                TrainingStatusPill(text: "Training wiederhergestellt", icon: "arrow.counterclockwise", color: VelaColor.stateHighText) {
-                    controller.restoredNotice = false
+                Button { controller.restoredNotice = false } label: {
+                    HStack(spacing: 6) {
+                        NGIcon(name: .repeat, size: 14)
+                        Text("Training wiederhergestellt")
+                            .ngFont(.callout)
+                    }
+                    .foregroundStyle(NGColor.jadeLight)
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .background(Capsule(style: .continuous).fill(NGColor.jade.opacity(0.18)))
                 }
+                .buttonStyle(.ngGlass)
                 .task {
                     try? await Task.sleep(for: .seconds(5))
                     withAnimation { controller.restoredNotice = false }
@@ -131,60 +111,27 @@ struct CardioLiveView: View {
 
     // MARK: Steuerung
 
-    /// Runde (bzw. Bahn) · Pause (Chalk, groß) · Halten zum Beenden – jeweils mit Beschriftung darunter.
+    /// Runde (bzw. Bahn) · Pause (groß) · Halten zum Beenden – alles Glas, der Ring beim Halten in Gold.
     private func controls(_ workout: ActiveWorkout) -> some View {
         HStack(alignment: .top, spacing: 0) {
             Group {
                 if workout.type == .schwimmen {
-                    roundButton(icon: "plus", label: "Bahn") { controller.addPoolLap() }
+                    NGLiveRoundButton(icon: .plus, label: "Bahn") { controller.addPoolLap() }
                 } else {
-                    roundButton(icon: "flag", label: "Runde") { controller.lap() }
+                    NGLiveRoundButton(icon: .flag, label: "Runde") { controller.lap() }
                 }
             }
+            .padding(.top, 10)
             .frame(maxWidth: .infinity)
-            VStack(spacing: VelaSpace.s2) {
-                VelaIconButton(icon: workout.isPaused ? .play : .pause, label: workout.isPaused ? "Fortsetzen" : "Pause",
-                               kind: .primary, size: .hero) {
-                    if workout.isPaused { controller.resume() } else { controller.pause() }
-                }
-                Text(workout.isPaused ? "Weiter" : "Pause")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .accessibilityHidden(true)
+            NGLiveRoundButton(icon: workout.isPaused ? .play : .pause, label: workout.isPaused ? "Weiter" : "Pause", size: 84) {
+                if workout.isPaused { controller.resume() } else { controller.pause() }
             }
             .frame(maxWidth: .infinity)
-            VStack(spacing: VelaSpace.s2) {
-                HoldToEndButton(size: 64) { endTapped(workout) }
-                Text("Halten")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.top, 8)
-            .frame(maxWidth: .infinity)
+            NGHoldButton(label: "Halten", accessibilityLabel: "Training beenden, gedrückt halten") { endTapped(workout) }
+                .padding(.top, 5)
+                .frame(maxWidth: .infinity)
         }
-        .padding(.top, VelaSpace.s3)
-    }
-
-    private func roundButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
-        VStack(spacing: VelaSpace.s2) {
-            Button(action: action) {
-                Image(systemName: icon)
-                    .font(.title3)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .frame(width: 64, height: 64)
-                    .background(VelaColor.bgSurface, in: Circle())
-                    .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-                    .contentShape(Circle())
-            }
-            .buttonStyle(VelaPlainPressStyle())
-            .accessibilityLabel(label)
-            Text(label)
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-                .accessibilityHidden(true)
-        }
-        .padding(.top, 8)
+        .padding(.top, NGSpace.s)
     }
 
     private func endTapped(_ workout: ActiveWorkout) {
@@ -193,33 +140,29 @@ struct CardioLiveView: View {
 
     // MARK: Pause, Kilometer-Hinweis
 
+    /// Pausiert/Auto-Pause: alles gedimmt, „Weiter“ groß in Gold, daneben Halten zum Beenden.
     private func pausedOverlay(_ workout: ActiveWorkout) -> some View {
         ZStack {
-            VelaColor.bgLive.opacity(0.88).ignoresSafeArea()
-            VStack(spacing: VelaSpace.s6) {
+            Color.black.opacity(0.86).ignoresSafeArea()
+            VStack(spacing: 28) {
                 Text(workout.isAutoPaused ? "Auto-Pause" : "Pausiert")
-                    .font(VelaFont.titleL)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .ngFont(.title)
+                    .foregroundStyle(NGColor.inkSoft)
                 TimelineView(.periodic(from: workout.startedAt, by: 1)) { context in
                     Text(TrainingMath.clock(workout.activeTime(at: context.date)))
-                        .font(VelaFont.displayM)
-                        .monospacedDigit()
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .font(NGFont.fixed(88, weight: 200))
+                        .foregroundStyle(NGColor.ink.opacity(0.6))
                 }
-                HStack(alignment: .top, spacing: VelaSpace.s8) {
-                    VStack(spacing: VelaSpace.s2) {
-                        VelaIconButton(icon: .play, label: "Fortsetzen", kind: .primary, size: .hero) { controller.resume() }
-                        Text("Fortsetzen")
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
+                HStack(alignment: .top, spacing: 40) {
+                    VStack(spacing: 8) {
+                        NGPlayButton(size: 84, label: "Weiter") { controller.resume() }
+                        Text("Weiter")
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkSoft)
                             .accessibilityHidden(true)
                     }
-                    VStack(spacing: VelaSpace.s2) {
-                        HoldToEndButton(size: 80) { controller.finish() }
-                        Text("Halten zum Beenden")
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .accessibilityHidden(true)
+                    NGHoldButton(label: "Halten zum Beenden", accessibilityLabel: "Training beenden, gedrückt halten", size: 72) {
+                        controller.finish()
                     }
                 }
             }
@@ -229,63 +172,20 @@ struct CardioLiveView: View {
 
     private func splitToast(_ split: WorkoutSplit, workout: ActiveWorkout) -> some View {
         let km = Int((Double(split.index) * split.meters / 1000).rounded())
-        let speed = workout.type.usesPace ? TrainingMath.pace(split.pace) : "\(TrainingMath.decimal(split.meters / split.seconds * 3.6, 1)) km/h"
-        let text = ["Km \(km)", speed, split.avgBPM.map { "Ø \($0)" }].compactMap { $0 }.joined(separator: " · ")
-        return HStack(spacing: VelaSpace.s3) {
-            Image(systemName: "flag").foregroundStyle(VelaColor.textSecondary)
+        let speed = workout.type.usesPace ? TrainingMath.pace(split.pace) + " /km" : "\(TrainingMath.decimal(split.meters / split.seconds * 3.6, 1)) km/h"
+        let text = ["Km \(km)", speed, split.avgBPM.map { "Ø \($0) bpm" }].compactMap { $0 }.joined(separator: " · ")
+        return HStack(spacing: NGSpace.s) {
+            NGIcon(name: .flag, size: 16)
+                .foregroundStyle(NGColor.copperLight)
             Text(text)
-                .font(VelaFont.titleM)
-                .monospacedDigit()
-                .foregroundStyle(VelaColor.textPrimary)
+                .font(NGFont.fixed(17, weight: 600))
+                .foregroundStyle(NGColor.ink)
         }
-        .padding(.horizontal, VelaSpace.s5)
-        .frame(height: 56)
-        .background(VelaColor.bgOverlay, in: Capsule())
-        .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-        .padding(.top, VelaSpace.s2)
+        .padding(.horizontal, 20)
+        .frame(height: 52)
+        .ngGlassCapsule()
+        .padding(.top, NGSpace.xs)
         .transition(.move(edge: .top).combined(with: .opacity))
-    }
-}
-
-// MARK: - Sperre
-
-/// Gesperrt: alle Berührungen abfangen, Entsperren durch Halten (1 s).
-struct LockedOverlay: View {
-    let unlock: () -> Void
-    @State private var progress: CGFloat = 0
-
-    var body: some View {
-        ZStack {
-            VelaColor.bgLive.opacity(0.4).ignoresSafeArea()
-                .contentShape(Rectangle())
-                .onTapGesture {}
-            VStack {
-                Spacer()
-                ZStack {
-                    Circle().fill(VelaColor.bgRaised)
-                    Circle()
-                        .trim(from: 0, to: progress)
-                        .stroke(VelaColor.textPrimary, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    VelaIcon(name: .lock, size: 24)
-                        .foregroundStyle(VelaColor.textPrimary)
-                }
-                .frame(width: 76, height: 76)
-                .onLongPressGesture(minimumDuration: 1, maximumDistance: 40) {
-                    progress = 0
-                    Feedback.play(.tick)
-                    unlock()
-                } onPressingChanged: { pressing in
-                    withAnimation(pressing ? .linear(duration: 1) : .easeOut(duration: 0.2)) { progress = pressing ? 1 : 0 }
-                }
-                Text("Gesperrt · zum Entsperren halten")
-                    .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .padding(.top, 10)
-                    .padding(.bottom, 40)
-            }
-        }
-        .transition(.opacity)
     }
 }
 
@@ -306,16 +206,18 @@ private struct CardioBoardPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: VelaSpace.s6) {
+            VStack(alignment: .leading, spacing: NGSpace.m) {
                 hero
-                Rectangle().fill(VelaColor.borderSubtle).frame(height: 1)
+                    .padding(.bottom, NGSpace.xs)
                 CardioHeartBlock(workout: workout, bpm: bpm, maxHeartRate: controller.maxHeartRate, now: now)
+                    .padding(NGSpace.l)
+                    .ngLiveCard()
                 tiles
                 if let row = lastSplitRow { row }
             }
-            .padding(.horizontal, VelaLayout.margin)
-            .padding(.top, VelaSpace.s5)
-            .padding(.bottom, VelaSpace.s4)
+            .padding(.horizontal, NGLayout.margin)
+            .padding(.top, NGSpace.l)
+            .padding(.bottom, NGSpace.l)
         }
         .scrollIndicators(.hidden)
     }
@@ -368,33 +270,34 @@ private struct CardioBoardPage: View {
         }
     }
 
-    /// Großer Live-Wert (112 pt, ultraleicht).
-    private func bigValue(_ value: String, unit: String?, color: Color = VelaColor.textPrimary) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s2) {
+    /// Großer Live-Wert (104 pt, dünn); die Arbeitsphase erscheint in `copper-light`.
+    private func bigValue(_ value: String, unit: String?, color: Color = NGColor.ink) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(value)
-                .font(VelaFont.displayLive)
-                .monospacedDigit()
+                .font(NGFont.fixed(104, weight: 200))
+                .tracking(-4)
                 .foregroundStyle(color)
-                .rollingNumber(value)
+                .contentTransition(.numericText())
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             if let unit {
                 Text(unit)
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .font(NGFont.fixed(34, weight: 300))
+                    .foregroundStyle(color.opacity(0.75))
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
     /// Schmale Fortschrittsleiste (Chalk auf leer).
     private func progressBar(_ progress: Double) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(VelaColor.bgPressed)
+                Capsule().fill(NGColor.fillStrong)
                 Capsule()
-                    .fill(VelaColor.textPrimary)
+                    .fill(NGColor.copperLight)
                     .frame(width: proxy.size.width * CGFloat(min(max(progress, 0), 1)))
-                    .animation(VelaMotion.standard(VelaMotion.slow), value: progress)
+                    .animation(NGMotion.luxe(0.6), value: progress)
             }
         }
         .frame(height: 4)
@@ -403,33 +306,30 @@ private struct CardioBoardPage: View {
 
     /// Segmente (Runden, Steigerungen): erledigt Chalk, aktuelles Ember bzw. Tide, Rest leer.
     private func segments(count: Int, finished: Int, current: Int?, currentColor: Color) -> some View {
-        HStack(spacing: VelaSpace.s1) {
+        HStack(spacing: 6) {
             ForEach(0..<max(count, 1), id: \.self) { index in
                 Capsule()
-                    .fill(index < finished ? VelaColor.textPrimary : (index + 1 == current ? currentColor : VelaColor.bgPressed))
-                    .frame(height: 4)
+                    .fill(index < finished ? NGColor.ink : (index + 1 == current ? currentColor : NGColor.fillStrong))
+                    .frame(height: 6)
             }
         }
         .accessibilityHidden(true)
     }
 
     private func heroValue(label: String, value: String, unit: String?, target: String?, progress: Double?) -> some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s2) {
-            HStack {
-                Text(label)
-                    .font(VelaFont.bodyL)
-                    .foregroundStyle(VelaColor.textSecondary)
-                Spacer()
-                if let target {
-                    Text(target)
-                        .font(VelaFont.bodyM)
-                        .monospacedDigit()
-                        .foregroundStyle(VelaColor.textSecondary)
-                }
-            }
+        VStack(spacing: 8) {
+            Text(label)
+                .ngFont(.callout)
+                .foregroundStyle(NGColor.inkSoft)
             bigValue(value, unit: unit)
             if let progress { progressBar(progress) }
+            if let target {
+                Text(target)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+            }
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var zoneHero: some View {
@@ -468,7 +368,7 @@ private struct CardioBoardPage: View {
         let state = TrainingMath.intervalState(activeSeconds: active, work: goal.workSeconds, rest: goal.restSeconds, rounds: goal.rounds)
         // Teil 20: Ziel-Intervalle heißen "Schnell"/"Trab", dazu die Rückmeldung der letzten Wiederholung.
         let isGoal = workout.goal != nil
-        let phaseColor = state.isWork ? VelaColor.accentStrain : VelaColor.accentRecovery
+        let phaseColor = state.isWork ? NGColor.copperLight : NGColor.jadeLight
         let phaseName = state.isWork ? (isGoal ? "Schnell" : "Belastung") : (isGoal ? "Trab" : "Pause")
         let headline = state.finished ? "Geschafft" : (state.isWork ? "▲ " : "▼ ") + "Runde \(state.round) von \(state.rounds) · " + phaseName
         return VStack(alignment: .leading, spacing: VelaSpace.s3) {
@@ -489,8 +389,9 @@ private struct CardioBoardPage: View {
             }
             segments(count: state.rounds, finished: state.round - (state.finished ? 0 : 1),
                      current: state.finished ? nil : state.round, currentColor: phaseColor)
-            bigValue(state.finished ? TrainingMath.clock(active) : TrainingMath.clock(Double(state.remaining)), unit: nil)
-                .padding(.top, VelaSpace.s3)
+            bigValue(state.finished ? TrainingMath.clock(active) : TrainingMath.clock(Double(state.remaining)), unit: nil,
+                     color: state.isWork && !state.finished ? NGColor.copperLight : NGColor.ink)
+                .padding(.top, NGSpace.xs)
             if let target = workout.prefs?.targetPace {
                 repFeedbackLine(target: target)
             }
@@ -513,20 +414,20 @@ private struct CardioBoardPage: View {
             label = "Gleich: Steigerung 1/\(strides.count)"
             hint = "Locker weiterlaufen – gleich zügig beschleunigen."
             remaining = rest
-            phaseColor = VelaColor.accentRecovery
+            phaseColor = NGColor.jadeLight
             finished = 0
         case .stride(let number, let rest):
             label = "▲ Steigerung \(number)/\(strides.count)"
             hint = "Zügig, ca. 85–90 % – aufrecht, kurze schnelle Schritte, kein Sprint."
             remaining = rest
-            phaseColor = VelaColor.accentStrain
+            phaseColor = NGColor.copperLight
             finished = number - 1
             current = number
         case .easy(let next, let rest):
             label = "▼ Locker · dann \(next)/\(strides.count)"
             hint = "Ganz locker traben, Arme ausschütteln."
             remaining = rest
-            phaseColor = VelaColor.accentRecovery
+            phaseColor = NGColor.jadeLight
             finished = next - 1
         case .done:
             label = "Steigerungen geschafft"
@@ -547,8 +448,8 @@ private struct CardioBoardPage: View {
                     .foregroundStyle(VelaColor.textSecondary)
             }
             segments(count: strides.count, finished: finished, current: current, currentColor: phaseColor)
-            bigValue(TrainingMath.clock(Double(remaining)), unit: nil)
-                .padding(.top, VelaSpace.s3)
+            bigValue(TrainingMath.clock(Double(remaining)), unit: nil, color: current != nil ? NGColor.copperLight : NGColor.ink)
+                .padding(.top, NGSpace.xs)
             Text(hint)
                 .font(VelaFont.bodyL)
                 .foregroundStyle(VelaColor.textSecondary)
@@ -674,11 +575,42 @@ private struct CardioBoardPage: View {
     }
 
     private var tiles: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: VelaSpace.s4), GridItem(.flexible())], alignment: .leading, spacing: VelaSpace.s4) {
-            ForEach(tileData) { tile in
-                TrainingStatTile(label: tile.label, value: tile.value, unit: tile.unit)
+        let list = tileData
+        let columns = list.count > 4 ? 3 : 2
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: columns), alignment: .leading, spacing: 0) {
+            ForEach(Array(list.enumerated()), id: \.element.id) { index, tile in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tile.label)
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .lineLimit(1)
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(tile.value)
+                            .font(NGFont.fixed(columns == 3 ? 22 : 28, weight: 300))
+                            .foregroundStyle(NGColor.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        if let unit = tile.unit {
+                            Text(unit)
+                                .ngFont(.meta)
+                                .foregroundStyle(NGColor.inkMuted)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .overlay(alignment: .leading) {
+                    if index % columns != 0 { Rectangle().fill(NGColor.hairline).frame(width: 0.5) }
+                }
+                .overlay(alignment: .top) {
+                    if index >= columns { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                }
+                .accessibilityElement(children: .combine)
             }
         }
+        .ngLiveCard(radius: 22)
     }
 
     // MARK: Letzter Kilometer
@@ -691,9 +623,8 @@ private struct CardioBoardPage: View {
         return AnyView(
             HStack(spacing: VelaSpace.s3) {
                 Text("Km \(km) · \(speed)" + (split.avgBPM.map { " · Ø \($0) bpm" } ?? ""))
-                    .font(VelaFont.bodyL)
-                    .monospacedDigit()
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .font(NGFont.fixed(15, weight: 600))
+                    .foregroundStyle(NGColor.inkBody)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: VelaSpace.s1)
@@ -704,9 +635,8 @@ private struct CardioBoardPage: View {
                         .foregroundStyle(VelaColor.textSecondary)
                 }
             }
-            .padding(.horizontal, VelaSpace.s4)
-            .frame(minHeight: 56)
-            .velaSurface()
+            .padding(.horizontal, 4)
+            .frame(minHeight: 40)
         )
     }
 }
@@ -727,19 +657,18 @@ private struct CardioHeartBlock: View {
                 HeartBeatIcon(bpm: bpm, size: 22)
                 HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s2) {
                     Text(bpm.map(String.init) ?? "– –")
-                        .font(VelaFont.displayL)
-                        .monospacedDigit()
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .rollingNumber(bpm)
+                        .font(NGFont.fixed(40, weight: 300))
+                        .foregroundStyle(NGColor.ink)
+                        .contentTransition(.numericText())
                     Text("bpm")
-                        .font(VelaFont.titleM)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .font(NGFont.fixed(20, weight: 300))
+                        .foregroundStyle(NGColor.inkSoft)
                 }
                 Spacer(minLength: VelaSpace.s1)
                 if let zone {
                     Text("Zone \(zone + 1) · \(TrainingStyle.zoneNames[zone])")
-                        .font(VelaFont.titleS)
-                        .foregroundStyle(TrainingStyle.zoneColors[zone])
+                        .ngFont(.callout)
+                        .foregroundStyle(zone >= 3 ? NGColor.copperLight : NGColor.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
@@ -748,9 +677,8 @@ private struct CardioHeartBlock: View {
             ZoneBar(bpm: bpm, maxHeartRate: maxHeartRate, showsLabels: true)
             if let average {
                 Text("Ø \(average) · max \(beats.max() ?? 0) bpm")
-                    .font(VelaFont.labelRegular)
-                    .monospacedDigit()
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             HeartRateLine(points: workout.heartRate, window: 5 * 60, now: now)
                 .frame(height: 56)
