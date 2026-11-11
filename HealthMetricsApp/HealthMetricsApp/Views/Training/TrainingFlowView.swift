@@ -16,7 +16,8 @@ struct TrainingFlowView: View {
 
     var body: some View {
         ZStack {
-            VelaColor.bgBase.ignoresSafeArea()
+            NGTrainingBackdrop(oled: isOLED)
+                .animation(.easeOut(duration: NGMotion.fade), value: isOLED)
             content
                 .transition(.opacity)
             if let burstColor {
@@ -31,10 +32,18 @@ struct TrainingFlowView: View {
         }
         .animation(.premium(0.45), value: controller.screen)
         .onChange(of: controller.screen) { old, new in
-            guard old == .countdown, new == .live, let type = controller.workout?.type else { return }
-            playBurst(type.color)
+            guard old == .countdown, new == .live, controller.workout != nil else { return }
+            playBurst(NGColor.copper)
         }
         .preferredColorScheme(.dark)
+    }
+
+    /// Countdown und Live sind OLED-schwarz, alle anderen Fenster dunkel mit Kupfer-Plasma.
+    private var isOLED: Bool {
+        switch controller.screen {
+        case .countdown, .live: return true
+        default: return false
+        }
     }
 
     @ViewBuilder
@@ -69,8 +78,8 @@ struct TrainingFlowView: View {
         burstColor = color
         burstScale = 0.01
         burstOpacity = 1
-        withAnimation(VelaMotion.standard(VelaMotion.slow)) { burstScale = 24 }
-        withAnimation(.easeOut(duration: 0.45).delay(0.6)) { burstOpacity = 0 }
+        withAnimation(NGMotion.luxe(0.52)) { burstScale = 24 }
+        withAnimation(.easeOut(duration: 0.45).delay(0.56)) { burstOpacity = 0 }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(1100))
             burstColor = nil
@@ -117,66 +126,44 @@ struct TrainingPickerView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            ScreenGlow(colors: (VelaColor.actionPrimary.opacity(0.14), VelaColor.accentStrain.opacity(0.06)))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: NGSpace.m) {
                     header
                     pills
-                    if let plannedToday { planCard(plannedToday) }
-                    strengthSection
-                    cardioSection
-                    if let repeatInfo { repeatSection(repeatInfo) }
-                    logCard
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 18)
-                .padding(.bottom, 40)
+                if let plannedToday { planCard(plannedToday) }
+                strengthSection
+                cardioSection
+                if let repeatInfo { repeatSection(repeatInfo) }
+                logCard
             }
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, NGLayout.margin)
+            .padding(.top, 12)
+            .padding(.bottom, 40)
         }
+        .scrollIndicators(.hidden)
         .onAppear { controller.warmUp(gps: true) }
         .sheet(isPresented: $showingHeartRate) { HeartRateConnectSheet(monitor: controller.heartRate) }
         .sheet(isPresented: $showingTemplates) { TemplateManagerSheet(store: store) }
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
-            TimelineView(.everyMinute) { context in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Self.headerFormatter.string(from: context.date))
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
-                    Text("Training starten")
-                        .font(VelaFont.titleM)
-                        .foregroundStyle(VelaColor.textPrimary)
-                }
-            }
-            Spacer()
-            IconCircleButton(systemImage: "xmark", accessibilityLabel: "Schließen") { controller.close() }
+        TimelineView(.everyMinute) { context in
+            NGWindowHead(kicker: Self.headerFormatter.string(from: context.date), title: "Training starten",
+                         onClose: { controller.close() })
         }
     }
 
     private var pills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                HeartRatePill(monitor: controller.heartRate) {
+            HStack(spacing: NGSpace.xs) {
+                NGHeartRatePill(monitor: controller.heartRate) {
                     if controller.heartRate.state == .idle { controller.heartRate.connect() }
                     showingHeartRate = true
                 }
-                gpsPill
+                NGGPSPill(location: location)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var gpsPill: some View {
-        switch location.status {
-        case .ready: TrainingStatusPill(text: "GPS bereit", icon: "location.circle", color: VelaColor.actionPrimary)
-        case .weak: TrainingStatusPill(text: "GPS schwach", icon: "location.circle", color: VelaColor.stateMid)
-        case .waiting: TrainingStatusPill(text: "GPS sucht …", icon: "location.circle", color: VelaColor.textSecondary)
-        case .denied: TrainingStatusPill(text: "Standort aus", icon: "location.slash", color: VelaColor.textTertiary)
-        case .off: EmptyView()
         }
     }
 
@@ -196,10 +183,10 @@ struct TrainingPickerView: View {
         if let recoveryScore {
             let rec = Int(recoveryScore.rounded())
             let advice: String
-            if rec >= 67 { advice = "grünes Licht für schwere Sätze" }
+            if rec >= 67 { advice = "grünes Licht für harte Sätze und Wiederholungen" }
             else if rec >= 34 { advice = "normales Training, sauber bleiben" }
             else { advice = "heute lieber locker oder Mobility" }
-            sentence = "Erholung \(rec) % – \(advice)."
+            sentence = "Erholung \(rec) – \(advice)."
         }
         if session.type.isStrength, let first = template(named: session.template)?.exerciseNames.first,
            let snapshot = store.lastSnapshot(forExercise: first) {
@@ -211,49 +198,41 @@ struct TrainingPickerView: View {
 
     private func planCard(_ session: WeekPlan.Session) -> some View {
         let template = template(named: session.template)
-        var parts: [String] = []
-        if let template, session.type.isStrength { parts.append("\(template.exerciseNames.count) Übungen") }
-        parts.append("ca. \(session.durationMin) Min.")
+        var parts = [session.startText, "ca. \(session.durationMin) min"]
+        if let link = session.goal, !link.detail.isEmpty {
+            parts.append(link.detail)
+        } else if let template, session.type.isStrength {
+            parts.append(template.exerciseNames.count == 1 ? "1 Übung" : "\(template.exerciseNames.count) Übungen")
+        }
         if let last = lastSession(named: session.template) { parts.append("zuletzt \(Self.relative(last.date))") }
         let sentence = planSentence(session)
-        let color = session.type.color
-        return VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                PremiumLabel(text: "Laut Wochenplan · heute", color: VelaColor.actionPrimary, size: 11)
-                Spacer()
-                HStack(spacing: 5) {
-                    Image(systemName: "sparkle").font(.caption2.weight(.bold))
-                    Text("AyriAI").font(VelaFont.label)
-                }
-                .foregroundStyle(VelaColor.textSecondary)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                NGTypeIcon(type: session.type, mini: true)
+                Text("Laut Wochenplan · heute")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+                NGBadge(text: "AyriAI")
+                Spacer(minLength: 0)
             }
-            HStack(spacing: 16) {
-                Image(systemName: session.icon)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 64, height: 64)
-                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(color.opacity(0.3), lineWidth: 1))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.template)
-                        .font(VelaFont.titleL)
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Text(parts.joined(separator: " · "))
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            Text(session.template)
+                .ngFont(.title)
+                .foregroundStyle(NGColor.ink)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            NGSessionShape(segments: shape(session, template: template), height: 52,
+                           accessibilityText: "Ablauf: " + parts.joined(separator: ", "))
+            Text(parts.joined(separator: " · "))
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
             if !sentence.isEmpty {
                 Text(sentence)
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary.opacity(0.9))
-                    .lineSpacing(3)
+                    .ngFont(.body)
+                    .foregroundStyle(NGColor.inkBody)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button {
+            NGGoldButton(title: "\(session.template) starten", icon: .play) {
                 if session.goal != nil {
                     // Teil 20: Ziel-Einheit mit vorausgefüllten Vorgaben.
                     controller.startGoalSession(session, store: store)
@@ -262,146 +241,67 @@ struct TrainingPickerView: View {
                 } else {
                     controller.showSetup(session.type)
                 }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "play.fill").font(.subheadline.weight(.bold))
-                    Text("\(session.template) starten").font(VelaFont.titleS).lineLimit(1)
-                }
-                .foregroundStyle(VelaColor.bgBase)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(VelaColor.actionPrimary, in: Capsule())
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .padding(.top, 2)
         }
-        .padding(22)
-        .background(
-            VelaColor.bgSurface,
-            in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.actionPrimary.opacity(0.28), lineWidth: 1))
+        .padding(NGSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ngMaterial()
+    }
+
+    /// Form der Einheit für die Plan-Karte.
+    private func shape(_ session: WeekPlan.Session, template: WorkoutTemplate?) -> [NGShapeSegment] {
+        if let template, template.type.isStrength, !template.exerciseNames.isEmpty {
+            let kgs = template.exerciseNames.map { name -> Double in
+                let kg = store.lastSnapshot(forExercise: name)?.kg ?? 0
+                return kg > 0 ? kg : 20
+            }
+            return NGSessionShapes.strength(kgs: kgs)
+        }
+        if let link = session.goal {
+            let text = session.template + " " + link.detail
+            let pace = GoalProgress.paceSeconds(in: link.detail) ?? 300
+            if let reps = GoalProgress.repetitions(in: text, pace: pace), reps.rounds > 1 {
+                let rest = Double(GoalProgress.restSeconds(in: text, pace: pace) ?? 120)
+                return NGSessionShapes.intervals(rounds: reps.rounds, workSeconds: Double(reps.workSeconds),
+                                                 restSeconds: rest, edgeSeconds: max(120, min(10, Double(session.durationMin) / 4) * 60))
+            }
+        }
+        return NGSessionShapes.steady
     }
 
     // MARK: Krafttraining
 
     private var strengthSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                PremiumLabel(text: "Krafttraining", color: VelaColor.textTertiary, size: 12)
-                Spacer()
-                Button("Vorlagen bearbeiten") { showingTemplates = true }
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.actionPrimary)
-            }
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+        NGWindowSection(title: "Kraft", action: (title: "Vorlagen bearbeiten", run: { showingTemplates = true })) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: NGSpace.s), GridItem(.flexible())], spacing: NGSpace.s) {
                 ForEach(strengthTemplates) { template in
-                    templateCard(template)
+                    NGStartTile(icon: .training, title: template.name, sub: templateSub(template)) {
+                        controller.startStrength(template: template, store: store)
+                    }
+                    .accessibilityLabel("\(template.name) starten, \(templateSub(template))")
                 }
-                freeCard
+                NGStartTile(icon: .plus, iconTone: .gold, title: "Frei", sub: "Übungen unterwegs hinzufügen", dashed: true) {
+                    controller.startStrength(template: nil, store: store)
+                }
             }
         }
     }
 
-    private func templateCard(_ template: WorkoutTemplate) -> some View {
-        Button { controller.startStrength(template: template, store: store) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Image(systemName: "dumbbell.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(VelaColor.actionPrimary)
-                        .frame(width: 46, height: 46)
-                        .background(VelaColor.actionPrimary.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.actionPrimary.opacity(0.25), lineWidth: 1))
-                    Spacer()
-                    Image(systemName: "play.fill")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(VelaColor.actionPrimary)
-                        .frame(width: 40, height: 40)
-                        .background(VelaColor.actionPrimary.opacity(0.12), in: Circle())
-                }
-                Spacer(minLength: 18)
-                Text(template.name)
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text("\(template.exerciseNames.count) Übungen")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .padding(.top, 2)
-                Text(template.lastUsedAt.map { Self.relative($0) } ?? "noch nie")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
-                    .padding(.top, 2)
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
-            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
-        }
-        .buttonStyle(VelaPlainPressStyle())
-    }
-
-    private var freeCard: some View {
-        Button { controller.startStrength(template: nil, store: store) } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: "plus")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .frame(width: 46, height: 46)
-                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                Spacer(minLength: 18)
-                Text("Frei")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Text("Übungen unterwegs hinzufügen")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderStrong, style: StrokeStyle(lineWidth: 1.2, dash: [5, 4])))
-        }
-        .buttonStyle(VelaPlainPressStyle())
+    private func templateSub(_ template: WorkoutTemplate) -> String {
+        let count = template.exerciseNames.count == 1 ? "1 Übung" : "\(template.exerciseNames.count) Übungen"
+        return count + " · " + (template.lastUsedAt.map { Self.relative($0) } ?? "noch nie")
     }
 
     // MARK: Cardio
 
     private var cardioSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Cardio", color: VelaColor.textTertiary, size: 12)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+        NGWindowSection(title: "Cardio") {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: NGSpace.s), GridItem(.flexible())], spacing: NGSpace.s) {
                 ForEach(WorkoutType.cardioTypes) { type in
-                    Button { controller.showSetup(type) } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: type.systemImage)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(type.color)
-                                .frame(width: 50, height: 50)
-                                .background(type.color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(type.color.opacity(0.25), lineWidth: 1))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(type.label)
-                                    .font(VelaFont.titleS)
-                                    .foregroundStyle(VelaColor.textPrimary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.8)
-                                Text(type.modeSubtitle)
-                                    .font(VelaFont.labelRegular)
-                                    .foregroundStyle(VelaColor.textTertiary)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.8)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, minHeight: 80)
-                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+                    NGStartTile(icon: type.ngIcon, title: type.label, sub: type.modeSubtitle, minHeight: 104) {
+                        controller.showSetup(type)
                     }
-                    .buttonStyle(VelaPlainPressStyle())
                 }
             }
         }
@@ -427,7 +327,7 @@ struct TrainingPickerView: View {
         if info.prefs.mode == .outdoor { title += " draußen" } else if info.type.cardioModes.count > 1 { title += " · \(info.prefs.mode.label)" }
         switch info.prefs.goal.kind {
         case .distance: title += " · \(TrainingMath.decimal(info.prefs.goal.distanceKm, info.prefs.goal.distanceKm.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1)) km"
-        case .time: title += " · \(info.prefs.goal.minutes) Min."
+        case .time: title += " · \(info.prefs.goal.minutes) min"
         case .intervals: title += " · \(info.prefs.goal.rounds) × \(info.prefs.goal.workSeconds)/\(info.prefs.goal.restSeconds) s"
         default: break
         }
@@ -438,79 +338,60 @@ struct TrainingPickerView: View {
                 parts.append("\(TrainingMath.decimal(km, 1)) km")
                 if info.type.usesPace { parts.append("Ø \(TrainingMath.pace(Double(last.durationMinutes * 60) / km)) /km") }
             } else {
-                parts.append("\(last.durationMinutes) Min.")
+                parts.append("\(last.durationMinutes) min")
             }
         }
         parts.append("gleiche Einstellungen")
-        let color = info.type.color
-        return VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Wiederholen", color: VelaColor.textTertiary, size: 12)
+        return NGWindowSection(title: "Wiederholen") {
             HStack(spacing: 14) {
-                Image(systemName: info.type.systemImage)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 44)
+                NGTypeIcon(type: info.type)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(VelaFont.titleS)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .font(Font(NGFont.uiFont(size: 16, weight: 600, tabular: false)))
+                        .foregroundStyle(NGColor.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(parts.joined(separator: " · "))
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                Button { controller.beginCountdown(type: info.type, prefs: info.prefs) } label: {
-                    Image(systemName: "play.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(VelaColor.bgBase)
-                        .frame(width: 52, height: 52)
-                        .background(color, in: Circle())
+                NGPlayButton(label: "\(title) direkt starten") {
+                    controller.beginCountdown(type: info.type, prefs: info.prefs)
                 }
-                .buttonStyle(VelaPlainPressStyle())
-                .accessibilityLabel("\(title) direkt starten")
             }
-            .padding(16)
-            .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
+            .padding(14)
+            .ngMaterial(radius: 22)
         }
     }
 
     // MARK: Nachtragen
 
     private var logCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Nachtragen", color: VelaColor.textTertiary, size: 12)
-            Button { controller.openLog() } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "sparkle")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(VelaColor.accentStrain)
-                        .frame(width: 50, height: 50)
-                        .background(VelaColor.accentStrain.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Training nachtragen")
-                            .font(VelaFont.titleS)
-                            .foregroundStyle(VelaColor.textPrimary)
-                        Text("Sag AyriAI, was du wann gemacht hast – Puls kommt aus Google Health.")
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(VelaColor.textTertiary)
+        Button { controller.openLog() } label: {
+            HStack(spacing: 14) {
+                NGAiOrb(size: 28)
+                    .frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Training nachtragen")
+                        .font(Font(NGFont.uiFont(size: 16, weight: 600, tabular: false)))
+                        .foregroundStyle(NGColor.ink)
+                    Text("Sag AyriAI, was du wann gemacht hast – der Puls kommt aus deinen Gesundheitsdaten.")
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
                 }
-                .padding(16)
-                .background(VelaColor.accentStrain.opacity(0.06), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentStrain.opacity(0.22), lineWidth: 1))
+                Spacer(minLength: 4)
+                NGIcon(name: .chevron, size: 16)
+                    .foregroundStyle(NGColor.inkMuted)
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .padding(14)
+            .ngMaterial(radius: 22)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
+        .buttonStyle(.ngCard)
     }
 
     // MARK: Hilfen

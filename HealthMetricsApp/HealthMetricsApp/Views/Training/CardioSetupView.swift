@@ -21,28 +21,23 @@ struct CardioSetupView: View {
         _prefs = State(initialValue: preset?.prefs ?? CardioPrefs.load(for: type))
     }
 
-    private var color: Color { type.color }
-
     var body: some View {
-        ZStack(alignment: .top) {
-            ScreenGlow(colors: (color.opacity(0.16), color.opacity(0.05)))
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    header
-                    if let preset = controller.goalPreset, preset.type == type { goalBanner(preset) }
-                    if type.cardioModes.count > 1 { modePicker }
-                    if prefs.mode == .outdoor { mapCard }
-                    if type == .sonst { nameField }
-                    if type == .schwimmen { poolPicker }
-                    goalSection
-                    optionsCard
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 18)
-                .padding(.bottom, 24)
+        ScrollView {
+            VStack(alignment: .leading, spacing: NGSpace.m) {
+                header
+                if let preset = controller.goalPreset, preset.type == type { goalBanner(preset) }
+                if type.cardioModes.count > 1 { modePicker }
+                if prefs.mode == .outdoor { mapCard }
+                if type == .sonst { nameField }
+                if type == .schwimmen { poolPicker }
+                goalSection
+                optionsCard
             }
-            .scrollIndicators(.hidden)
+            .padding(.horizontal, NGLayout.margin)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
         }
+        .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom) { startButton }
         .onAppear { applyGPS() }
         .onChange(of: prefs.mode) { _, _ in applyGPS() }
@@ -61,180 +56,138 @@ struct CardioSetupView: View {
     // MARK: Kopf
 
     private var header: some View {
-        HStack(spacing: 14) {
-            IconCircleButton(systemImage: "chevron.left", accessibilityLabel: "Zurück") {
-                controller.dropGoalPreset()
-                controller.screen = .picker
-            }
-            Image(systemName: type.systemImage)
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(color)
-            Text(type.label)
-                .font(VelaFont.titleM)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(VelaColor.textPrimary)
-            Spacer()
-            HeartRatePill(monitor: controller.heartRate) {
+        NGWindowHead(title: type.label, small: true, onBack: {
+            controller.dropGoalPreset()
+            controller.screen = .picker
+        }) {
+            NGHeartRatePill(monitor: controller.heartRate) {
                 if controller.heartRate.state == .idle { controller.heartRate.connect() }
                 showingHeartRate = true
             }
-            .scaleEffect(0.86, anchor: .trailing)
         }
     }
 
-    /// Teil 20: "Ziel-Einheit · 5 × 1.000 m · Pace 5:10" über den Einstellungen.
+    /// Teil 20: Ziel-Einheit mit Vorgabe, Zone, Zusatz und Pace-Plan; ⓘ erklärt die Begriffe.
     private func goalBanner(_ preset: GoalProgress.Preset) -> some View {
-        let peach = VelaColor.accentStrain
-        var parts = [preset.prefs.goalText]
+        var parts: [String] = []
         if let pace = preset.prefs.targetPace { parts.append("Pace \(TrainingMath.pace(Double(pace))) /km") }
         if preset.link.kind == "easy" || preset.link.kind == "long" { parts.append("Zone 2") }
         if let strides = preset.prefs.strides { parts.append("danach \(strides.text) (je \(strides.easySeconds) s locker)") }
         if preset.prefs.pacePlan != nil { parts.append("Pace-Plan mit Ansage je km") }
-        return HStack(spacing: 12) {
-            Image(systemName: "flag")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(peach)
-                .frame(width: 40, height: 40)
-                .background(peach.opacity(0.14), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        return HStack(alignment: .top, spacing: 12) {
+            NGIcon(name: .flag, size: 18)
+                .foregroundStyle(NGColor.goldLight)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NGColor.gold.opacity(0.18)))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Ziel-Einheit · \(preset.title)")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.goldLight)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(parts.joined(separator: " · "))
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(preset.prefs.goalText)
+                    .font(Font(NGFont.uiFont(size: 17, weight: 600, tabular: true)))
+                    .foregroundStyle(NGColor.ink)
+                if !parts.isEmpty {
+                    Text(parts.joined(separator: " · "))
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             PlanTermInfoButton(text: "\(preset.title) · \(preset.link.detail)")
         }
-        .padding(12)
-        .background(peach.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(peach.opacity(0.22), lineWidth: 1))
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [NGColor.gold.opacity(0.14), NGColor.gold.opacity(0.03)],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(NGColor.gold.opacity(0.24), lineWidth: 1))
     }
 
     private var modePicker: some View {
-        HStack(spacing: 6) {
-            ForEach(type.cardioModes) { mode in
-                Button {
-                    withAnimation(.premium(0.35)) { prefs.mode = mode }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: mode.icon).font(.subheadline.weight(.semibold))
-                            .foregroundStyle(prefs.mode == mode ? color : VelaColor.textSecondary)
-                        Text(mode.label).font(VelaFont.bodyM)
-                            .foregroundStyle(prefs.mode == mode ? VelaColor.textPrimary : VelaColor.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 46)
-                    .background(prefs.mode == mode ? VelaColor.bgOverlay : .clear, in: Capsule())
-                }
-                .buttonStyle(VelaPlainPressStyle())
-            }
-        }
-        .padding(4)
-        .background(VelaColor.bgRaised, in: Capsule())
-        .overlay(Capsule().strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+        NGSegmented(options: type.cardioModes.map { (value: $0, label: $0.label) }, selection: $prefs.mode,
+                    accessibilityLabel: "Ort")
     }
 
     /// Stilisierte Karte mit eigener Position und GPS-Genauigkeit.
     private var mapCard: some View {
         ZStack(alignment: .bottomLeading) {
             Canvas { context, size in
-                var grid = Path()
-                stride(from: CGFloat(0), through: size.width, by: 34).forEach { x in
-                    grid.move(to: CGPoint(x: x, y: 0))
-                    grid.addLine(to: CGPoint(x: x, y: size.height))
-                }
-                stride(from: CGFloat(0), through: size.height, by: 34).forEach { y in
-                    grid.move(to: CGPoint(x: 0, y: y))
-                    grid.addLine(to: CGPoint(x: size.width, y: y))
-                }
-                context.stroke(grid, with: .color(VelaColor.borderSubtle), lineWidth: 1)
+                let line = Color(ngRed: 247, 243, 236, 0.07)
                 var road = Path()
                 road.move(to: CGPoint(x: 0, y: size.height * 0.72))
-                road.addCurve(to: CGPoint(x: size.width, y: size.height * 0.55),
-                              control1: CGPoint(x: size.width * 0.35, y: size.height * 0.2),
-                              control2: CGPoint(x: size.width * 0.7, y: size.height * 0.95))
-                context.stroke(road, with: .color(VelaColor.borderSubtle), lineWidth: 14)
-                var path = Path()
-                path.move(to: CGPoint(x: size.width * 0.34, y: 0))
-                path.addQuadCurve(to: CGPoint(x: size.width * 0.58, y: size.height), control: CGPoint(x: size.width * 0.6, y: size.height * 0.4))
-                context.stroke(path, with: .color(VelaColor.borderSubtle), lineWidth: 10)
+                road.addCurve(to: CGPoint(x: size.width, y: size.height * 0.5),
+                              control1: CGPoint(x: size.width * 0.35, y: size.height * 0.45),
+                              control2: CGPoint(x: size.width * 0.7, y: size.height * 0.62))
+                context.stroke(road, with: .color(line), lineWidth: 12)
+                var street = Path()
+                street.move(to: CGPoint(x: size.width * 0.34, y: 0))
+                street.addQuadCurve(to: CGPoint(x: size.width * 0.3, y: size.height), control: CGPoint(x: size.width * 0.38, y: size.height * 0.5))
+                street.move(to: CGPoint(x: size.width * 0.72, y: 0))
+                street.addLine(to: CGPoint(x: size.width * 0.76, y: size.height))
+                context.stroke(street, with: .color(line), lineWidth: 6)
+                let park = Path(ellipseIn: CGRect(x: size.width * 0.58, y: size.height * 0.62, width: size.width * 0.3, height: size.height * 0.32))
+                context.fill(park, with: .color(NGColor.jade.opacity(0.14)))
             }
-            LocationDot()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .opacity(location.status == .ready || location.status == .weak ? 1 : 0.35)
-            TrainingStatusPill(
-                text: location.label, icon: "location.circle",
-                color: location.status == .ready ? VelaColor.actionPrimary : (location.status == .weak ? VelaColor.stateMid : VelaColor.textSecondary)
-            )
-            .padding(14)
+            ZStack {
+                Circle().fill(NGColor.gold.opacity(0.22)).frame(width: 34, height: 34)
+                Circle().fill(NGColor.goldLight).frame(width: 14, height: 14)
+                    .overlay(Circle().stroke(NGColor.ground, lineWidth: 2))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(location.status == .ready || location.status == .weak ? 1 : 0.35)
+            Text(location.label)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.ink)
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .background(Capsule(style: .continuous).fill(NGColor.scrimPill))
+                .padding(12)
         }
         .frame(height: 150)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(NGColor.fillFaint)
+        .clipShape(RoundedRectangle(cornerRadius: NGRadius.card, style: .continuous))
+        .ngMaterial()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(location.label)
     }
 
     private var nameField: some View {
         TextField("Name, z. B. Tennis", text: $prefs.customName)
-            .font(VelaFont.bodyM)
-            .foregroundStyle(VelaColor.textPrimary)
-            .padding(.horizontal, 16)
+            .ngFont(.body)
+            .foregroundStyle(NGColor.ink)
+            .padding(.horizontal, NGSpace.l)
             .frame(height: 52)
-            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .ngMaterial(radius: 22)
     }
 
     private var poolPicker: some View {
-        HStack(spacing: 6) {
-            ForEach([25, 50], id: \.self) { length in
-                Button { prefs.poolLength = length } label: {
-                    Text("Becken \(length) m")
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(prefs.poolLength == length ? VelaColor.textPrimary : VelaColor.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 46)
-                        .background(prefs.poolLength == length ? VelaColor.bgOverlay : .clear, in: Capsule())
-                }
-                .buttonStyle(VelaPlainPressStyle())
-            }
-        }
-        .padding(4)
-        .background(VelaColor.bgRaised, in: Capsule())
+        NGSegmented(options: [(value: 25, label: "Becken 25 m"), (value: 50, label: "Becken 50 m")],
+                    selection: $prefs.poolLength, accessibilityLabel: "Becken")
     }
 
     // MARK: Ziel
 
     private var goalSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            PremiumLabel(text: "Ziel", color: VelaColor.textTertiary, size: 12)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Ziel")
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
+                .accessibilityAddTraits(.isHeader)
             if type.goalKinds.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(type.goalKinds) { kind in
-                            Button {
-                                withAnimation(.premium(0.3)) { prefs.goal.kind = kind }
-                            } label: {
-                                Text(kind.label)
-                                    .font(VelaFont.bodyM)
-                                    .foregroundStyle(prefs.goal.kind == kind ? color : VelaColor.textSecondary)
-                                    .padding(.horizontal, 18)
-                                    .frame(height: 44)
-                                    .background(prefs.goal.kind == kind ? color.opacity(0.12) : VelaColor.bgRaised, in: Capsule())
-                                    .overlay(Capsule().strokeBorder(prefs.goal.kind == kind ? color.opacity(0.5) : VelaColor.bgOverlay, lineWidth: 1))
-                            }
-                            .buttonStyle(VelaPlainPressStyle())
-                        }
-                    }
+                NGChipRow(options: type.goalKinds.map { (value: $0, label: $0.label, icon: NGIconName?.none) },
+                          isOn: { $0 == prefs.goal.kind }, wrap: true) { kind in
+                    withAnimation(NGMotion.luxe(0.3)) { prefs.goal.kind = kind }
                 }
             }
             goalEditor
         }
+        .padding(NGSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ngMaterial()
     }
 
     @ViewBuilder
@@ -242,37 +195,41 @@ struct CardioSetupView: View {
         switch prefs.goal.kind {
         case .open:
             Text(type.measuresDistance ? "Ohne Ziel – Distanz und Zeit laufen einfach mit." : "Ohne Ziel – die Zeit läuft einfach mit.")
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textTertiary)
-                .padding(.horizontal, 4)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
         case .distance:
-            stepperCard(value: TrainingMath.decimal(prefs.goal.distanceKm, 1), unit: "km", caption: distanceEstimate) { delta in
+            bigStepper(name: "Distanz", value: TrainingMath.decimal(prefs.goal.distanceKm, 1), unit: "km", caption: distanceEstimate) { delta in
                 prefs.goal.distanceKm = min(max(prefs.goal.distanceKm + Double(delta) * (type == .rad ? 5 : 0.5), 0.5), 300)
             }
         case .time:
-            stepperCard(value: "\(prefs.goal.minutes)", unit: "Min.", caption: nil) { delta in
+            bigStepper(name: "Zeit", value: "\(prefs.goal.minutes)", unit: "min", caption: nil) { delta in
                 prefs.goal.minutes = min(max(prefs.goal.minutes + delta * 5, 5), 600)
             }
         case .pace:
-            stepperCard(value: TrainingMath.pace(Double(prefs.goal.paceSeconds)), unit: "/km", caption: "Haptik, wenn du deutlich langsamer wirst") { delta in
+            bigStepper(name: "Pace", value: TrainingMath.pace(Double(prefs.goal.paceSeconds)), unit: "/km",
+                       caption: "Haptik, wenn du deutlich langsamer wirst") { delta in
                 prefs.goal.paceSeconds = min(max(prefs.goal.paceSeconds + delta * 5, 150), 1200)
             }
         case .zone:
             zoneEditor
         case .intervals:
-            VStack(spacing: 10) {
-                stepperCard(value: "\(prefs.goal.workSeconds)", unit: "s Arbeit", caption: nil) { delta in
+            VStack(spacing: 14) {
+                smallStepper(name: "Arbeit", value: "\(prefs.goal.workSeconds)", unit: "s") { delta in
                     prefs.goal.workSeconds = min(max(prefs.goal.workSeconds + delta * 5, 5), 1800)
                 }
-                stepperCard(value: "\(prefs.goal.restSeconds)", unit: "s Pause", caption: nil) { delta in
+                smallStepper(name: "Pause", value: "\(prefs.goal.restSeconds)", unit: "s") { delta in
                     prefs.goal.restSeconds = min(max(prefs.goal.restSeconds + delta * 5, 0), 1800)
                 }
-                stepperCard(value: "\(prefs.goal.rounds)", unit: "Runden", caption: intervalTotal) { delta in
+                smallStepper(name: "Runden", value: "\(prefs.goal.rounds)", unit: nil) { delta in
                     prefs.goal.rounds = min(max(prefs.goal.rounds + delta, 1), 50)
                 }
+                Text(intervalTotal)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+                    .frame(maxWidth: .infinity)
             }
         case .laps:
-            stepperCard(value: "\(prefs.goal.laps)", unit: "Bahnen", caption: "= \(prefs.goal.laps * prefs.poolLength) m") { delta in
+            bigStepper(name: "Bahnen", value: "\(prefs.goal.laps)", unit: "Bahnen", caption: "= \(prefs.goal.laps * prefs.poolLength) m") { delta in
                 prefs.goal.laps = min(max(prefs.goal.laps + delta * 2, 2), 400)
             }
         }
@@ -283,90 +240,103 @@ struct CardioSetupView: View {
         return "insgesamt \(TrainingMath.clock(Double(max(total, 0))))"
     }
 
-    /// "bei Ø 5:44 /km ca. 29 Min." aus der letzten Einheit derselben Art.
+    /// "bei Ø 5:44 /km etwa 29 min" aus der letzten Einheit derselben Art.
     private var distanceEstimate: String? {
         guard let last = store.history.first(where: { $0.type == type && ($0.distanceKm ?? 0) > 0.5 }),
               let km = last.distanceKm else { return nil }
         let seconds = last.activeSeconds ?? Double(last.durationMinutes * 60)
         guard seconds > 0 else { return nil }
         let minutes = Int((seconds / km * prefs.goal.distanceKm / 60).rounded())
-        if type.usesPace { return "bei Ø \(TrainingMath.pace(seconds / km)) /km ca. \(minutes) Min." }
-        return "bei Ø \(Int((km / (seconds / 3600)).rounded())) km/h ca. \(minutes) Min."
+        if type.usesPace { return "bei Ø \(TrainingMath.pace(seconds / km)) /km etwa \(minutes) min" }
+        return "bei Ø \(Int((km / (seconds / 3600)).rounded())) km/h etwa \(minutes) min"
     }
 
     private var zoneEditor: some View {
         let maxHR = controller.maxHeartRate
-        return VStack(spacing: 14) {
+        let index = prefs.goal.zone - 1
+        let lower = TrainingMath.zoneLower(index, maxHeartRate: maxHR)
+        let upper = index == 4 ? Int(maxHR.rounded()) : TrainingMath.zoneLower(index + 1, maxHeartRate: maxHR) - 1
+        return VStack(spacing: 12) {
             HStack(spacing: 8) {
                 ForEach(1...5, id: \.self) { zone in
-                    Button { prefs.goal.zone = zone } label: {
+                    let on = prefs.goal.zone == zone
+                    let tint = NGColor.pulseZones[zone - 1]
+                    Button {
+                        Feedback.ng(.veryLight)
+                        prefs.goal.zone = zone
+                    } label: {
                         Text("\(zone)")
-                            .font(VelaFont.titleM)
-                            .foregroundStyle(prefs.goal.zone == zone ? VelaColor.bgBase : TrainingStyle.zoneColors[zone - 1])
+                            .font(NGFont.fixed(20, weight: 600))
+                            .foregroundStyle(on ? NGColor.onGold : NGColor.ink)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(prefs.goal.zone == zone ? TrainingStyle.zoneColors[zone - 1] : TrainingStyle.zoneColors[zone - 1].opacity(0.12),
-                                        in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .frame(height: 48)
+                            .background(RoundedRectangle(cornerRadius: NGRadius.chip, style: .continuous)
+                                .fill(on ? tint : tint.opacity(0.18)))
                     }
-                    .buttonStyle(VelaPlainPressStyle())
+                    .buttonStyle(.ngCard)
+                    .accessibilityLabel("Zone \(zone)")
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            let index = prefs.goal.zone - 1
-            let lower = TrainingMath.zoneLower(index, maxHeartRate: maxHR)
-            let upper = index == 4 ? Int(maxHR.rounded()) : TrainingMath.zoneLower(index + 1, maxHeartRate: maxHR) - 1
             Text("Zone \(prefs.goal.zone) · \(TrainingStyle.zoneNames[index]) · \(lower)–\(upper) bpm")
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
         }
-        .padding(16)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
     }
 
-    private func stepperCard(value: String, unit: String, caption: String?, change: @escaping (Int) -> Void) -> some View {
-        HStack {
-            roundStepButton("minus") { change(-1) }
-            Spacer(minLength: 8)
-            VStack(spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+    /// Große Zahl dünn mit Einheit, ± links und rechts, darunter ein Satz.
+    private func bigStepper(name: String, value: String, unit: String, caption: String?, change: @escaping (Int) -> Void) -> some View {
+        VStack(spacing: 6) {
+            NGStepper(accessibilityName: name, onStep: { delta in
+                change(delta)
+                Feedback.ng(.veryLight)
+            }) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value)
-                        .font(VelaFont.titleL)
-                        .monospacedDigit()
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .rollingNumber(value)
+                        .font(NGFont.fixed(64, weight: 200))
+                        .tracking(-2)
+                        .foregroundStyle(NGColor.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
                     Text(unit)
-                        .font(VelaFont.titleS)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .font(NGFont.fixed(20, weight: 300))
+                        .foregroundStyle(NGColor.inkSoft)
                 }
-                if let caption {
-                    Text(caption)
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textTertiary)
-                        .multilineTextAlignment(.center)
+                .accessibilityElement(children: .combine)
+            }
+            if let caption {
+                Text(caption)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private func smallStepper(name: String, value: String, unit: String?, change: @escaping (Int) -> Void) -> some View {
+        HStack {
+            Text(name)
+                .ngFont(.body)
+                .fontWeight(.semibold)
+                .foregroundStyle(NGColor.ink)
+            Spacer()
+            NGStepper(accessibilityName: name, compact: true, onStep: { delta in
+                change(delta)
+                Feedback.ng(.veryLight)
+            }) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(value)
+                        .font(NGFont.fixed(20, weight: 400))
+                        .foregroundStyle(NGColor.ink)
+                    if let unit {
+                        Text(unit)
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkMuted)
+                    }
                 }
             }
-            Spacer(minLength: 8)
-            roundStepButton("plus") { change(1) }
         }
-        .padding(16)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
-    }
-
-    private func roundStepButton(_ icon: String, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
-            Feedback.play(.tick)
-        } label: {
-            Image(systemName: icon)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(VelaColor.textPrimary)
-                .frame(width: 56, height: 56)
-                .background(VelaColor.bgOverlay, in: Circle())
-                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-        }
-        .accessibilityLabel(icon == "plus" ? "Mehr" : "Weniger")
-        .buttonStyle(VelaPlainPressStyle())
     }
 
     // MARK: Optionen
@@ -375,101 +345,78 @@ struct CardioSetupView: View {
         type.measuresDistance ? AnnouncementInterval.allCases : [.off, .every5Min]
     }
 
+    private func announcementLabel(_ option: AnnouncementInterval) -> String {
+        switch option {
+        case .off: return "Aus"
+        case .everyKm: return "Jeder km"
+        case .every5Min: return "Alle 5 min"
+        }
+    }
+
     private var optionsCard: some View {
         VStack(spacing: 0) {
-            Menu {
-                ForEach(announcementOptions) { option in
-                    Button(option.label) { prefs.announcements = option }
-                }
-            } label: {
-                optionRow(icon: "speaker.wave.2", iconColor: VelaColor.accentRecovery, title: "Ansagen",
-                          subtitle: type.usesPace ? "Pace & Puls über Kopfhörer" : (type == .rad ? "Tempo & Puls über Kopfhörer" : "Zeit & Puls über Kopfhörer")) {
-                    HStack(spacing: 6) {
-                        Text(announcementOptions.contains(prefs.announcements) ? prefs.announcements.label : AnnouncementInterval.off.label)
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textSecondary)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(VelaColor.textTertiary)
-                    }
-                }
+            NGOptionRow(label: "Ansagen", sub: type.usesPace ? "Pace und Puls über Kopfhörer" : (type == .rad ? "Tempo und Puls über Kopfhörer" : "Zeit und Puls über Kopfhörer")) {
+                EmptyView()
             }
+            NGSegmented(options: announcementOptions.map { (value: $0, label: announcementLabel($0)) },
+                        selection: $prefs.announcements, small: true, accessibilityLabel: "Ansagen")
+                .padding(.bottom, 10)
             divider
-            optionRow(icon: "heart", iconColor: VelaColor.statusCritical, title: "Zonen-Hinweis",
-                      subtitle: prefs.goal.kind == .zone ? "Haptik beim Verlassen von Zone \(prefs.goal.zone)" : "Haptik beim Verlassen von Zone 2–4") {
-                Toggle("", isOn: $prefs.zoneHint).labelsHidden().tint(color)
+            NGOptionRow(label: "Zonen-Hinweis",
+                        sub: prefs.goal.kind == .zone ? "Haptik beim Verlassen von Zone \(prefs.goal.zone)" : "Haptik beim Verlassen") {
+                Toggle("Zonen-Hinweis", isOn: $prefs.zoneHint).labelsHidden().toggleStyle(.ng)
             }
+            .padding(.vertical, 6)
             if prefs.mode == .outdoor {
                 divider
-                optionRow(icon: "pause", iconColor: VelaColor.textSecondary, title: "Auto-Pause", subtitle: "bei Stillstand, z. B. an der Ampel") {
-                    Toggle("", isOn: $prefs.autoPause).labelsHidden().tint(color)
+                NGOptionRow(label: "Auto-Pause", sub: "Unter 1 km/h für 5 s") {
+                    Toggle("Auto-Pause", isOn: $prefs.autoPause).labelsHidden().toggleStyle(.ng)
                 }
+                .padding(.vertical, 6)
             }
         }
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+        .padding(.horizontal, NGSpace.l)
+        .padding(.vertical, 6)
+        .ngMaterial()
         .onAppear {
             if !announcementOptions.contains(prefs.announcements) { prefs.announcements = .off }
         }
     }
 
     private var divider: some View {
-        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 56)
-    }
-
-    private func optionRow<Trailing: View>(icon: String, iconColor: Color, title: String, subtitle: String, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(iconColor)
-                .frame(width: 26)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Text(subtitle)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: 8)
-            trailing()
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 70)
-        .contentShape(Rectangle())
+        Rectangle().fill(NGColor.hairline).frame(height: 0.5)
     }
 
     // MARK: Start
 
+    private var startTitle: String {
+        switch type {
+        case .laufen: return "Lauf starten"
+        case .rad: return "Fahrt starten"
+        case .gehen: return "Gehen starten"
+        case .schwimmen: return "Schwimmen starten"
+        case .hiit: return "HIIT starten"
+        case .yoga: return "Mobility starten"
+        case .kraft, .sonst: return "Training starten"
+        }
+    }
+
     private var startButton: some View {
-        VStack(spacing: 12) {
-            Button {
+        VStack(spacing: 10) {
+            NGGoldButton(title: startTitle, icon: .play) {
                 controller.beginCountdown(type: type, prefs: prefs)
-            } label: {
-                Image(systemName: "play.fill")
-                    .font(.title.weight(.bold))
-                    .foregroundStyle(VelaColor.textInverse)
-                    .frame(width: 92, height: 92)
-                    .background(VelaColor.actionPrimary, in: Circle())
             }
-            .buttonStyle(VelaPlainPressStyle())
-            .accessibilityLabel("\(type.label) starten")
             TimelineView(.periodic(from: .now, by: 2)) { context in
-                HStack(spacing: 8) {
-                    PulsingDot(color: VelaColor.statusCritical.opacity(0.7), size: 7)
-                    Text(statusLine(now: context.date))
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
-                }
+                Text(statusLine(now: context.date))
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 10)
+        .padding(.horizontal, NGLayout.margin)
+        .padding(.top, 14)
         .padding(.bottom, 8)
         .background(
-            LinearGradient(colors: [VelaColor.bgBase.opacity(0), VelaColor.bgBase], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [NGColor.ground.opacity(0), NGColor.ground.opacity(0.9)], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         )
     }
@@ -488,13 +435,13 @@ struct CardioSetupView: View {
 
 // MARK: - Countdown
 
-/// Countdown 3 · 2 · 1 (`3_countdown.png`): Ziffern mit Unschärfe ein- und klein ausblenden, ein Ring in
-/// Typfarbe läuft in 3 s leer. Tippen überspringt. Die Aufzeichnung beginnt bei "Los".
+/// Countdown 3 · 2 · 1 auf OLED-Schwarz: jede Ziffer kommt groß und dünn herein, ein Kranz aus 60 Teilstrichen verliert
+/// je Sekunde ein Drittel. Bei „Los“ füllt Kupfer den Schirm (die Fensterebene blendet Live darüber). Haptik je Sekunde
+/// kurz, bei „Los“ kräftig. Tippen überspringt. Die Aufzeichnung beginnt bei „Los“.
 struct CountdownView: View {
     @ObservedObject var controller: ActiveWorkoutController
     @State private var number = 3
-    @State private var ring: CGFloat = 1
-    @State private var tick = false
+    @State private var remaining = 60
     @State private var started = false
     @State private var sequence: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -503,60 +450,65 @@ struct CountdownView: View {
     private var prefs: CardioPrefs? { controller.pendingCardio?.prefs }
 
     var body: some View {
-        let color = type.color
         ZStack {
-            RadialGradient(colors: [color.opacity(0.10), VelaColor.bgBase], center: .center, startRadius: 10, endRadius: 360)
-                .ignoresSafeArea()
+            Color.black.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    IconCircleButton(systemImage: "xmark", accessibilityLabel: "Abbrechen") {
+                    NGGlassButton(label: "Abbrechen", icon: .close, size: 44) {
                         sequence?.cancel()
                         controller.cancelCountdown()
                     }
                     Spacer()
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                VStack(spacing: 8) {
-                    PremiumLabel(text: prefs?.headline(type) ?? type.label, color: color, size: 13)
-                    Text(prefs?.goalText ?? "")
-                        .font(VelaFont.titleM)
-                        .foregroundStyle(VelaColor.textSecondary)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, 8)
+                VStack(spacing: 6) {
+                    HStack(spacing: 8) {
+                        NGTypeIcon(type: type, mini: true)
+                        Text(prefs?.headline(type) ?? type.label)
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkSoft)
+                    }
+                    if let goal = prefs?.goalText, !goal.isEmpty {
+                        Text(goal)
+                            .ngFont(.title)
+                            .foregroundStyle(NGColor.ink)
+                    }
                 }
-                .padding(.top, 40)
+                .padding(.top, 32)
                 Spacer()
                 ZStack {
-                    Circle()
-                        .stroke(VelaColor.borderDefault, lineWidth: 6)
-                    Circle()
-                        .trim(from: 0, to: ring)
-                        .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                    ForEach(0..<60, id: \.self) { index in
+                        let major = index % 5 == 0
+                        RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                            .fill(index < remaining ? NGColor.copperLight : NGColor.tickOff)
+                            .frame(width: major ? 2.8 : 1.9, height: major ? 16 : 10)
+                            .offset(y: -130)
+                            .rotationEffect(.degrees(Double(index) * 6))
+                            .animation(.easeOut(duration: 0.3), value: remaining)
+                    }
                     Text("\(number)")
-                        .font(VelaFont.titleL)
-                        .monospacedDigit()
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .font(NGFont.fixed(150, weight: 200))
+                        .foregroundStyle(NGColor.ink)
                         .id(number)
                         .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.asymmetric(
-                            insertion: AnyTransition.modifier(active: DigitEffect(scale: 1.5, blur: 10, opacity: 0), identity: DigitEffect(scale: 1, blur: 0, opacity: 1)),
-                            removal: AnyTransition.modifier(active: DigitEffect(scale: 0.6, blur: 4, opacity: 0), identity: DigitEffect(scale: 1, blur: 0, opacity: 1))
+                            insertion: AnyTransition.scale(scale: 1.35).combined(with: .opacity),
+                            removal: AnyTransition.scale(scale: 0.7).combined(with: .opacity)
                         ))
                 }
-                .frame(width: 200, height: 200)
-                .scaleEffect(tick ? 1.04 : 1)
+                .frame(width: 280, height: 280)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Start in \(number)")
                 Spacer()
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        HStack(spacing: 8) {
-                            PulsingDot(color: VelaColor.statusCritical.opacity(0.7), size: 7)
-                            Text(statusLine(now: context.date))
-                                .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textSecondary)
-                        }
+                        Text(statusLine(now: context.date))
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkSoft)
                     }
                     Text("Tippen zum Überspringen")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
                 }
                 .padding(.bottom, 40)
             }
@@ -565,6 +517,7 @@ struct CountdownView: View {
         .onTapGesture { go() }
         .onAppear(perform: run)
         .onDisappear { sequence?.cancel() }
+        .accessibilityAction(named: "Sofort starten") { go() }
     }
 
     private func statusLine(now: Date) -> String {
@@ -575,41 +528,26 @@ struct CountdownView: View {
 
     private func run() {
         guard sequence == nil else { return }
-        withAnimation(.linear(duration: 3)) { ring = 0 }
         sequence = Task { @MainActor in
             for value in [3, 2, 1] {
                 guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.35)) { number = value }
-                if Feedback.hapticsEnabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-                withAnimation(.easeOut(duration: 0.12)) { tick = true }
-                try? await Task.sleep(for: .milliseconds(140))
-                withAnimation(.easeOut(duration: 0.3)) { tick = false }
-                try? await Task.sleep(for: .milliseconds(860))
+                withAnimation(NGMotion.luxe(0.42)) { number = value }
+                Feedback.ng(.veryLight)
+                try? await Task.sleep(for: .milliseconds(160))
+                remaining = value * 20 - 20
+                try? await Task.sleep(for: .milliseconds(840))
             }
             guard !Task.isCancelled else { return }
             go()
         }
     }
 
-    /// "Los": Ton + Haptik, Aufzeichnung startet.
+    /// „Los“: Haptik kräftig, Aufzeichnung startet.
     private func go() {
         guard !started else { return }
         started = true
         sequence?.cancel()
         Feedback.play(.success)
         controller.startCardio()
-    }
-}
-
-/// Ziffern-Übergang: Skalierung, Unschärfe, Deckkraft.
-private struct DigitEffect: ViewModifier {
-    let scale: CGFloat
-    let blur: CGFloat
-    let opacity: Double
-
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(scale)
-            .opacity(opacity)
     }
 }
