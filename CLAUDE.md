@@ -160,7 +160,20 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Portion = `FoodDetailView`, Schnell = `QuickAddView`, Foto/Sprechen = `AIFoodReviewView`, Gericht = `RecipeEditorView`,
   Barcode mit „Nummer eingeben“. Ziele (`NutritionGoalsView`): Vorlagen `MacroPreset` (setzen nur die Regler,
   `settings.macroPreset`), Wasserziel, Fasten; Trainingstag = Hälfte des geplanten Verbrauchs (`NutritionGoals.plannedKcal`,
-  MET × kg × h) statt +250. Offen: Zutat-Suche und „Produkt anlegen“ nur farblich. Nächste: Phase 6 (Tag + Kalender).
+  MET × kg × h) statt +250. Offen: Zutat-Suche und „Produkt anlegen“ nur farblich.
+  **Phase 6 (Tag + Kalender) erledigt, wartet auf OK** – Testliste `docs/nachtgold-phase6-tests.md`. Rechnung
+  `Models/DayFlow.swift` (`NGDayFlow`, `NGDayPhase`: morgens bis Losgehen/„Losgehen“ gedrückt, tagsüber bis 19:30 bzw.
+  letzter Termin + 30 min, abends, nach dem Wecker Nacht; Losgehen = Beginn − Weg − Puffer; Online-Termine ohne Weg),
+  in der Shell `dayFlow` (Plasma `dayPhaseTone`). Tab `Views/Day/NGDayTab.swift` (Ring `NGDayDial`, Schritte `NGDaySteps`,
+  Haken `NGDayCheckRow` in `NGDayParts.swift`); Haken in `PlannerDayState.checks` (Packliste = UUID, Morgen `m:`, Richten
+  `p:`, Abend `e:`, Ergänzungen über `supplements`, Schritt-Marken `m:todo`, `a:close` …). Wege `Services/TravelTimes.swift`
+  (MKDirections, E5), Aufgaben in Erinnerungen-Liste „Vela“ (`RemindersService.tasks/addTask/setDone/postpone`, E6),
+  Wecker merkt sich `WakeAlarm.scheduledAt`. Seiten `NGDayPages.swift`: `NGEventPage` (`.event(PlannerEvent)`),
+  `NGNewEntryView`, `NGRoutinesPage` (ersetzt RoutinesScreen); Kalender `NGCalendarPage.swift` (`.calendar(Date)`, Planer mit
+  Ziehen, Monat). `CalendarService`: `events(from:to:)`, `create/update/move/setAlarm/delete` (EventDraft); `PlannerEvent`
+  hat Link, Notiz, Kennung, `canEdit`, Wiederholung, Koordinaten, Teilnehmende, Erinnerung. Shell-Toast mit „Rückgängig“.
+  Alter Planer (`PlannerView`, Tag planen, Abend-Intro, Tag abschließen-Ablauf) ist nicht mehr verdrahtet – Aufräumen in
+  Phase 7. Nächste: Phase 7 (Abläufe + Feinschliff).
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:
