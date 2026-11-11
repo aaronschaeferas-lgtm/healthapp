@@ -96,7 +96,8 @@ struct NutritionView: View {
             withAnimation(NGMotion.luxe(0.4)) { day = todayKey }
         }
         .sheet(item: $capture) { request in
-            FoodCaptureView(store: store, day: day, targets: targets, initialMeal: request.meal, startAction: request.start) { capture = nil }
+            FoodCaptureView(store: store, day: day, targets: targets, initialMeal: request.meal, startAction: request.start,
+                            onClose: { capture = nil }, onFinished: showAdded)
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $weighing) {
@@ -523,6 +524,11 @@ struct NutritionView: View {
     }
 
     // MARK: Rückgängig
+
+    /// Nach dem Erfassen: „Rückgängig“ nimmt alle Einträge des Fensters wieder heraus.
+    private func showAdded(_ entries: [FoodEntry]) {
+        toast = NGNutritionUndo.added(entries, store: store)
+    }
 
     /// Bestätigung mit „Rückgängig“ (4,6 s) über der Tab-Leiste.
     private func showUndo(_ text: String, _ entries: [FoodEntry]) {

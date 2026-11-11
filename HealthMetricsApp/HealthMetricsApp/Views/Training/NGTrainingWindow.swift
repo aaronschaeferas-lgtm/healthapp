@@ -6,13 +6,15 @@ import SwiftUI
 /// Grund eines Fensters: `ground` mit Kupfer-Plasma (bzw. reines Schwarz für Countdown und Live).
 struct NGTrainingBackdrop: View {
     var oled = false
+    /// Ton des Plasmas (Training kupfern, Ernährung `leaf`).
+    var tone: NGTone = .copper
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if !oled {
                 NGColor.ground.ignoresSafeArea()
-                NGPlasma(tone: .copper, speed: 0.8, opacity: 0.42, interactive: false)
+                NGPlasma(tone: tone, speed: 0.8, opacity: 0.42, interactive: false)
                     .allowsHitTesting(false)
             }
         }

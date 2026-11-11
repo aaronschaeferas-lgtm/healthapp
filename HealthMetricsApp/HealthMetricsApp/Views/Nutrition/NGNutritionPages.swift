@@ -10,13 +10,15 @@ struct NGNutritionHero: View {
     let value: String
     let unit: String
     var lead: String?
+    var style: NGTextStyle = .numeralXL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value)
-                    .ngFont(.numeralXL)
+                    .ngFont(style)
                     .foregroundStyle(NGColor.ink)
+                    .contentTransition(.numericText())
                 Text(unit)
                     .font(NGFont.fixed(26, weight: 400, tabular: false))
                     .foregroundStyle(NGColor.inkMuted)
@@ -264,6 +266,22 @@ struct NGFoodEntryEditor: View {
     }
 }
 
+enum NGNutritionUndo {
+    /// Bestätigung nach dem Erfassen: „„Skyr“ hinzugefügt“ bzw. „3 Einträge in Mittagessen“ mit „Rückgängig“.
+    @MainActor
+    static func added(_ entries: [FoodEntry], store: NutritionStore) -> NGToastData? {
+        guard let first = entries.first else { return nil }
+        var text = entries.count == 1 ? "„\(first.name)“ hinzugefügt" : "\(entries.count) Einträge hinzugefügt"
+        let meals = Set(entries.map(\.meal))
+        if entries.count > 1, meals.count == 1 { text = "\(entries.count) Einträge in \(store.meal(first.meal).name)" }
+        let ids = entries.map(\.id)
+        return NGToastData(text: text, icon: .check, tone: .leaf, actionTitle: "Rückgängig") {
+            for id in ids { _ = store.delete(id) }
+            Feedback.ng(.veryLight)
+        }
+    }
+}
+
 enum NGNutritionDay {
     /// „Heute“, „Gestern“ bzw. „Mo, 28. Sep“.
     static func label(_ day: String) -> String {
@@ -293,6 +311,7 @@ struct NGMealPage: View {
     @State private var savingName = ""
     @State private var confirmClear = false
     @State private var copiedNote: String?
+    @State private var toast: NGToastData?
 
     private var todayKey: String { NutritionStore.dayKey(for: Date()) }
     private var meal: MealConfig? { store.meals.first { $0.id == mealID } }
@@ -330,8 +349,10 @@ struct NGMealPage: View {
         } rest: {
             EmptyView()
         }
+        .ngToast($toast, bottom: NGSpace.l)
         .sheet(isPresented: $capturing) {
-            FoodCaptureView(store: store, day: day, targets: targets, initialMeal: mealID) { capturing = false }
+            FoodCaptureView(store: store, day: day, targets: targets, initialMeal: mealID,
+                            onClose: { capturing = false }, onFinished: { toast = NGNutritionUndo.added($0, store: store) })
                 .presentationDragIndicator(.visible)
         }
         .sheet(item: $editing) { entry in
