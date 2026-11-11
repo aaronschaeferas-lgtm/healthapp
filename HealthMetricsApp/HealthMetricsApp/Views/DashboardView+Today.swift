@@ -46,12 +46,13 @@ extension DashboardView {
             NGVitalsCard(items: todayVitals, framePrefix: "today/screen-vital") { key in
                 openScreen(.vital(key))
             }
+            // E1: AyriAge als schmale Zeile unter den Vitalwerten; Gewicht hier, bis es in Phase 5 in Ernährung zieht.
+            NGBodyLinks(dataStore: dataStore, strengthDates: strengthDates, targetWeightKg: fitnessGoalsStore.targetWeightKg,
+                        onOpen: openScreen)
             if let session = todaySessionCard {
                 NGSessionCard(data: session)
                     .tourTarget(.nowSlot)
             }
-            // Bis die übrigen Seiten umgezogen sind: Stress, AyriAge, Körperdaten und Rückblick aus dem früheren Tab „Körper“.
-            homeBodySections
         }
         .padding(.horizontal, NGLayout.margin)
         .task { await refreshDayContext() }

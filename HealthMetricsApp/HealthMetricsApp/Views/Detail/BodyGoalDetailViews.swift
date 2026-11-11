@@ -141,7 +141,6 @@ struct WeightDetailView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
         .alert("Gewicht eintragen", isPresented: $showingEntry) {
             TextField("kg", text: $entryText)
                 .keyboardType(.decimalPad)
@@ -546,7 +545,6 @@ struct StepsDetailView: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
         .task {
             hourly = (try? await HealthKitManager.shared.fetchHourlySteps(for: Date())) ?? []
         }

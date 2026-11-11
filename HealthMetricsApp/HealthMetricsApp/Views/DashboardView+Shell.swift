@@ -159,77 +159,7 @@ extension DashboardView {
         }
     }
 
-    // MARK: - Frühere Inhalte von „Körper“ (bis Phase 3 auf Heute)
-
-    /// Übergang innerhalb von Phase 3: Was bisher im Tab „Körper“ stand und noch keine Nachtgold-Seite hat – Stress,
-    /// AyriAge, Körperdaten und Rückblick (Vitalwerte stehen als `NGVitalsCard` auf Heute). Reihenfolge aus der Layout-Seite „body“.
-    var homeBodySections: some View {
-        VStack(alignment: .leading, spacing: VelaLayout.gutter) {
-            ForEach(layouts.order(.body), id: \.self) { id in
-                bodySection(id)
-            }
-        }
-        .padding(.top, VelaSpace.s5)
-        .disabled(layoutEditing)
-    }
-
-    @ViewBuilder
-    private func bodySection(_ id: String) -> some View {
-        switch id {
-        case "tagesform":
-            bodyStressGroup
-        case "ayriage":
-            BodyAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
-                .cardFrame("today/screen-age")
-        case "koerperdaten":
-            BodyDataSection(
-                recoveryHistory: dataStore.recoveryHistory,
-                strainHistory: dataStore.strainHistory,
-                userProfile: dataStore.userProfile,
-                goalsStore: fitnessGoalsStore,
-                onSaveWeight: { kg in await viewModel.saveWeight(kg) },
-                onOpen: openScreen
-            )
-            .padding(.top, VelaSpace.s3)
-        case "rueckblick":
-            bodyReviewGroup
-                .padding(.top, VelaSpace.s3)
-        default:
-            EmptyView()
-        }
-    }
-
-    /// Stress als Zeile (Erholung, Schlaf und Belastung stehen auf Heute schon oben).
-    private var bodyStressGroup: some View {
-        let average = dataStore.todayStress?.average
-        let subtitle = average.map { VelaFormat.decimal($0, 1) + " / 3 · " + StressLevel(value: $0).label + " bisher" }
-            ?? "Ab 06:00 aus deinem Puls in Ruhe"
-        return VelaListGroup(title: "Anspannung") {
-            VelaListRow("Stress", subtitle: subtitle, icon: .pulse, accessory: .chevron) {
-                openScreen(.stress)
-            }
-        }
-        .cardFrame("today/screen-stress")
-    }
-
-    private var bodyReviewGroup: some View {
-        VelaListGroup(title: "Rückblick") {
-            VelaListRow("Wochenrückblick", subtitle: reviewRowSubtitle, icon: .trends, accessory: .chevron) {
-                openScreen(.review)
-            }
-            VelaListDivider(inset: 52)
-            VelaListRow("Frühere Wochen", subtitle: archiveWeeks.isEmpty ? "Noch keine" : "\(archiveWeeks.count) Wochen",
-                        icon: .calendar, accessory: .chevron) {
-                openScreen(.reviewArchive)
-            }
-        }
-        .cardFrame("today/screen-review")
-    }
-
-    private var reviewRowSubtitle: String {
-        let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now))
-        return "Woche \(week)" + (showsReviewHint ? " · neu" : "")
-    }
+    // MARK: - Wochenrückblick-Archiv
 
     /// Wochen vor der aktuellen Rückblicks-Woche, für die es Schlaf- oder Erholungswerte gibt (max. 26, neueste zuerst).
     var archiveWeeks: [Date] {

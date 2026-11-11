@@ -46,7 +46,6 @@ struct WeeklyReviewScreen: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let onPlanWeek {
                 Button("Nächste Woche planen", action: onPlanWeek)
@@ -54,7 +53,11 @@ struct WeeklyReviewScreen: View {
                     .padding(.horizontal, VelaLayout.margin)
                     .padding(.top, VelaSpace.s3)
                     .padding(.bottom, VelaSpace.s2)
-                    .background(VelaColor.bgBase.ignoresSafeArea())
+                    .background(
+                        LinearGradient(colors: [NGColor.ground.opacity(0), NGColor.ground.opacity(0.85)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea()
+                    )
             }
         }
     }

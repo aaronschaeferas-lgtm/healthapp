@@ -82,7 +82,6 @@ struct BodyAgeView: View {
             // Langes Drücken → Bereiche anpassen (nicht während der Enthüllung/im Leerzustand).
             .modifier(LayoutEditPress(page: .age, active: showRest && result != nil))
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
         .contentShape(Rectangle())
         // Antippen während der Enthüllung springt zum Endzustand.
         .simultaneousGesture(TapGesture().onEnded { if !showRest { skipReveal() } })

@@ -218,11 +218,11 @@ extension VelaLargeHeader where Leading == EmptyView {
     }
 }
 
-/// Kompakter Header (DESIGN.md §3): 44 hoch, Titel 17/500 mittig, Haarlinie unten; links optional Zurück mit
-/// Elterntitel, rechts optional AyriAI und ⓘ (Detailseiten).
+/// Kopf der übrigen Unterseiten im Nachtgold-Rahmen (wie `NGAreaPage`): links der runde Glas-Knopf Zurück
+/// (bzw. Schließen), rechts AyriAI, ⓘ und eine eigene Aktion als Glas-Gruppe; kein eigener Grund, die Seite liegt
+/// auf dem Plasma. Der Titel steht nur, wenn `showsTitle` gesetzt ist (sonst trägt die Seite ihn groß selbst).
 struct VelaCompactHeader: View {
     let title: String
-    /// Sichtbar erst nach dem Scrollen (auf Detailseiten bleibt die Zurück-Zeile immer da).
     var showsTitle = true
     var backTitle: String?
     var onBack: (() -> Void)?
@@ -235,79 +235,66 @@ struct VelaCompactHeader: View {
     var trailingLabel: String = ""
     var onTrailing: (() -> Void)?
 
+    private var hasGroup: Bool {
+        onAyri != nil || onInfo != nil || (onTrailing != nil && trailingIcon != nil)
+    }
+
     var body: some View {
         ZStack {
             Text(title)
-                .font(VelaFont.scaled(17, weight: 500, relativeTo: .headline))
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.headline)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
                 .opacity(showsTitle ? 1 : 0)
-                .padding(.horizontal, 96)
+                .padding(.horizontal, 120)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 0) {
+                .accessibilityHidden(!showsTitle)
+            HStack(spacing: NGSpace.s) {
                 if let onBack {
-                    Button(action: onBack) {
-                        HStack(spacing: 2) {
-                            VelaIcon(name: .chevronLeft, size: 24)
-                            if let backTitle {
-                                Text(backTitle).font(VelaFont.bodyL).lineLimit(1)
-                            }
-                        }
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Zurück" + (backTitle.map { " zu " + $0 } ?? ""))
+                    NGGlassButton(label: backTitle == "Schließen" ? "Schließen" : "Zurück",
+                                  icon: backTitle == "Schließen" ? .close : .back, size: 44, action: onBack)
                 }
                 Spacer(minLength: 0)
-                if let onAyri {
-                    VelaHeaderIconButton(icon: .orbit, label: "AyriAI zu " + title, tint: VelaColor.accentRecovery, action: onAyri)
+                if let onTrailing, trailingIcon == nil, let trailingTitle {
+                    Button(action: onTrailing) {
+                        Text(trailingTitle)
+                            .font(Font(NGFont.uiFont(size: NGFont.size(.body), weight: 600, tabular: false)))
+                            .foregroundStyle(NGColor.ink)
+                            .padding(.horizontal, 16)
+                            .frame(height: 44)
+                            .ngGlassCapsule(interactive: true)
+                    }
+                    .buttonStyle(.ngGlass)
+                    .accessibilityLabel(trailingLabel.isEmpty ? trailingTitle : trailingLabel)
                 }
-                if let onInfo {
-                    VelaHeaderIconButton(icon: .info, label: "Erklärung zu " + title, tint: VelaColor.textSecondary, action: onInfo)
-                }
-                if let onTrailing {
-                    if let trailingIcon {
-                        VelaHeaderIconButton(icon: trailingIcon, label: trailingLabel, tint: VelaColor.textPrimary, action: onTrailing)
-                    } else if let trailingTitle {
-                        Button(trailingTitle, action: onTrailing)
-                            .font(VelaFont.bodyL)
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .padding(.horizontal, VelaSpace.s1)
-                            .accessibilityLabel(trailingLabel.isEmpty ? trailingTitle : trailingLabel)
+                if hasGroup {
+                    NGGlassGroup {
+                        if let onAyri {
+                            NGGlassGroupButton("AyriAI zu " + title, action: onAyri) {
+                                NGAyriButtonLabel(size: 26)
+                            }
+                        }
+                        if let onInfo {
+                            NGGlassGroupButton("Erklärung zu " + title, action: onInfo) {
+                                NGIcon(name: .info, size: 20)
+                                    .foregroundStyle(NGColor.ink)
+                            }
+                        }
+                        if let onTrailing, let trailingIcon {
+                            NGGlassGroupButton(trailingLabel, action: onTrailing) {
+                                VelaIcon(name: trailingIcon, size: 20)
+                                    .foregroundStyle(NGColor.ink)
+                            }
+                        }
                     }
                 }
             }
-            .padding(.leading, 4)
-            .padding(.trailing, VelaSpace.s2)
+            .padding(.horizontal, NGLayout.margin)
         }
-        .frame(height: 44)
+        .frame(height: 56)
         .frame(maxWidth: .infinity)
-        .background(VelaColor.bgBase.opacity(0.94).ignoresSafeArea(edges: .top))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(VelaColor.borderDefault).frame(height: 1).opacity(showsDivider && showsTitle ? 1 : 0)
-        }
-        .animation(.easeInOut(duration: VelaMotion.fast), value: showsTitle)
-    }
-}
-
-private struct VelaHeaderIconButton: View {
-    let icon: VelaIconName
-    let label: String
-    let tint: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VelaIcon(name: icon, size: 22)
-                .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(VelaTabPressStyle())
-        .accessibilityLabel(label)
+        .padding(.top, 2)
+        .animation(.easeOut(duration: NGMotion.fade), value: showsTitle)
     }
 }
 

@@ -199,7 +199,6 @@ struct VelaDetailPage<Sections: View, DayContent: View>: View {
             }
             .scrollIndicators(.hidden)
         }
-        .background(VelaColor.bgBase.ignoresSafeArea())
         .velaSheet(isPresented: $showingInfo) {
             if let info {
                 MetricInfoSheet(info: info, values: infoValues)

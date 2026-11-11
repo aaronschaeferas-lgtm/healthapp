@@ -265,6 +265,7 @@ extension DashboardView {
         .contentShape(Rectangle())
         .contextMenu {
             Button { openScreen(.review) } label: { Label("Wochenrückblick", systemImage: "calendar.badge.clock") }
+            Button { openScreen(.reviewArchive) } label: { Label("Frühere Wochen", systemImage: "clock.arrow.circlepath") }
             Button { startTourManually() } label: { Label("Morgen-Tour", systemImage: "sun.max") }
             Divider()
             Button { openPauseSheet() } label: { Label("Pause einlegen", systemImage: "pause.circle") }
