@@ -1,16 +1,15 @@
 import SwiftUI
 
-// Nachtgold · Reste des früheren Tabs „Körper“ (E1): AyriAge als schmale Zeile unter den Vitalwerten auf Heute,
-// dazu bis Phase 5 (Ernährung) das Gewicht. Außerdem der gedrückte Zeilenstil und das Archiv der Wochenrückblicke.
+// Nachtgold · Reste des früheren Tabs „Körper“ (E1): AyriAge als schmale Zeile unter den Vitalwerten auf Heute
+// (das Gewicht steht seit Phase 5 im Tab Ernährung). Außerdem der gedrückte Zeilenstil und das Archiv der
+// Wochenrückblicke.
 
-// MARK: - AyriAge und Gewicht auf Heute
+// MARK: - AyriAge auf Heute
 
-/// Zwei Zeilen auf Material: „AyriAge 31,4 · 2,1 Jahre jünger“ und „Gewicht 78,2 kg · Ziel 76,0 kg“. Tippen öffnet die
-/// Seite aus der Zeile heraus (Karte wird Seite).
+/// Zeile auf Material: „AyriAge 31,4 · 2,1 Jahre jünger“. Tippen öffnet die Seite aus der Zeile heraus (Karte wird Seite).
 struct NGBodyLinks: View {
     @ObservedObject var dataStore: HealthKitDataStore
     let strengthDates: [Date]
-    let targetWeightKg: Double
     let onOpen: (PremiumScreen) -> Void
 
     @AppStorage("hm.birthDate") private var storedBirthDate: Double = 0
@@ -22,15 +21,10 @@ struct NGBodyLinks: View {
 
     var body: some View {
         let values = currentValues
-        let weight = dataStore.recoveryHistory.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg
         VStack(spacing: 0) {
             row(id: "age", tone: .gold, title: "AyriAge",
                 value: values.result.map { VelaFormat.decimal($0.bodyAge, 1) }, unit: "Jahre",
                 detail: ageDetail(values))
-            Rectangle().fill(NGColor.hairlineStrong).frame(height: 0.5).padding(.horizontal, 14)
-            row(id: "weight", tone: .leaf, title: "Gewicht",
-                value: weight.map { VelaFormat.decimal($0, 1) }, unit: "kg",
-                detail: "Ziel " + VelaFormat.decimal(targetWeightKg, 1) + " kg")
         }
         .padding(6)
         .ngMaterial()
@@ -47,7 +41,7 @@ struct NGBodyLinks: View {
     }
 
     private func row(id: String, tone: NGTone, title: String, value: String?, unit: String, detail: String) -> some View {
-        Button { onOpen(id == "age" ? .age : .weight) } label: {
+        Button { onOpen(.age) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     NGEyebrow(title, tone: tone)

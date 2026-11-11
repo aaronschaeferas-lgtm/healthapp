@@ -46,9 +46,8 @@ extension DashboardView {
             NGVitalsCard(items: todayVitals, framePrefix: "today/screen-vital") { key in
                 openScreen(.vital(key))
             }
-            // E1: AyriAge als schmale Zeile unter den Vitalwerten; Gewicht hier, bis es in Phase 5 in Ernährung zieht.
-            NGBodyLinks(dataStore: dataStore, strengthDates: strengthDates, targetWeightKg: fitnessGoalsStore.targetWeightKg,
-                        onOpen: openScreen)
+            // E1: AyriAge als schmale Zeile unter den Vitalwerten (Gewicht steht im Tab Ernährung).
+            NGBodyLinks(dataStore: dataStore, strengthDates: strengthDates, onOpen: openScreen)
             if let session = todaySessionCard {
                 NGSessionCard(data: session)
                     .tourTarget(.nowSlot)

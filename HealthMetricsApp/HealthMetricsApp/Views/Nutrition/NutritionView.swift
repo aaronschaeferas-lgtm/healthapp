@@ -1,15 +1,16 @@
 import SwiftUI
 
-/// Vela · Tab "Ernährung": Kopf mit Datum ‹ ›, „Noch übrig“ groß mit Strich-Meter, drei Makro-Meter (über Ziel →
-/// Ember), Erfassen-Leiste (Suche · Barcode · Kamera), AyriAI-Zeile, Mahlzeiten als gruppierte Liste mit Wischaktionen
-/// (links Verschieben, rechts Löschen mit Rückgängig) und die Fasten-Karte. Es gilt der logische Tag (Teil 13).
+/// Nachtgold · Tab „Ernährung“ (bundle.js `NutritionTab`): Kopf mit Tagesauswahl, Kalorien als Ring in `leaf`
+/// (Mahlzeiten als Punkte, „kcal noch frei“), Kapseln „Ziel“ und „gegessen“, Karte mit Satz, Makros und der einen
+/// goldenen Aktion „Essen erfassen“, danach Mahlzeiten, Wasser, Fasten (nur mit Plan, E12), Diese Woche und Gewicht.
+/// Es gilt der logische Tag (Teil 13).
 struct NutritionView: View {
     @ObservedObject var store: NutritionStore
     @ObservedObject var goals: NutritionGoals
     let profile: UserProfile
     let weightKg: Double?
     let strainHistory: [StrainMetrics]
-    /// Heutiges Training aus Kalender/Wochenplan (für den Hinweis).
+    /// Heutiges Training aus Kalender/Wochenplan (für den Satz unter dem Ring).
     let training: PlannerEvent?
     let onOpenTrends: () -> Void
     let onOpenGoals: () -> Void
@@ -19,6 +20,10 @@ struct NutritionView: View {
     var bottomInset: CGFloat = 0
     /// Erneutes Tippen auf den Tab → zurück zu heute, nach oben.
     var scrollToTopToken = 0
+    /// Verlauf mit Gewicht (Veränderung über 30 Tage).
+    var recoveryHistory: [RecoveryMetrics] = []
+    /// Seite Gewicht; `nil` = keine Gewichtszeile.
+    var onOpenWeight: (() -> Void)?
 
     private struct CaptureRequest: Identifiable {
         let id = UUID()
@@ -26,48 +31,70 @@ struct NutritionView: View {
         var start: FoodCaptureView.StartAction? = nil
     }
 
-    private struct UndoState: Identifiable {
-        let id = UUID()
-        let text: String
-        let entries: [FoodEntry]
-    }
-
     @State private var day = NutritionStore.dayKey(for: Date())
     @State private var capture: CaptureRequest?
     @State private var editing: FoodEntry?
-    @State private var moving: FoodEntry?
-    @State private var undo: UndoState?
+    @State private var expandedMeal: Int?
+    @State private var toast: NGToastData?
     @State private var removedTrigger = 0
     @State private var savingMeal: MealConfig?
     @State private var savingName = ""
     @State private var fastingSetup = false
     @ObservedObject private var fasting = FastingStore.shared
+    @ObservedObject private var water = WaterStore.shared
 
     private var todayKey: String { NutritionStore.dayKey(for: Date()) }
     private var isToday: Bool { day == todayKey }
-    /// Ziele des gewählten Tags (inkl. Trainingstag-Ausgleich, Etappe 3).
+    /// Ziele des gewählten Tags (inkl. Trainingstag-Ausgleich).
     private var targets: NutritionTargets { goals.targets(on: day) }
     private var totals: NutritionTotals { store.totals(on: day) }
+    /// Urlaub/Eigene Pause: nur protokollieren (gegessen statt „frei“, keine Bewertung).
+    private var logOnly: Bool { PauseCenter.caloriesLogOnly(dayKey: day) }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // Als Tab liegt die Ernährung auf dem Plasma der Shell.
+        ZStack {
             if onClose != nil {
-                VelaColor.bgBase.ignoresSafeArea()
+                NGColor.ground.ignoresSafeArea()
             }
-            VStack(spacing: 0) {
+            VelaScreen(compactTitle: "Ernährung", bottomInset: VelaSpace.s6 + bottomInset, scrollToTopToken: scrollToTopToken) {
                 header
-                    .padding(.leading, VelaLayout.margin)
-                    .padding(.trailing, onClose == nil ? 0 : VelaLayout.margin)
-                    .padding(.bottom, VelaSpace.s2)
-                list
-            }
-            if let undo {
-                undoToast(undo)
-                    .padding(.bottom, VelaSpace.s4 + bottomInset)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .padding(.leading, NGLayout.margin)
+                    .padding(.trailing, onClose == nil ? 0 : NGLayout.margin)
+                    .padding(.bottom, NGSpace.xs)
+            } content: {
+                VStack(spacing: NGSpace.m) {
+                    ringSection
+                        .velaCascade(1)
+                    heroCard
+                        .velaCascade(1)
+                    mealsCard
+                        .velaCascade(2)
+                    waterCard
+                        .velaCascade(2)
+                    if isToday, fasting.settings.enabled {
+                        NGFastingRow(fasting: fasting) { fastingSetup = true }
+                            .velaCascade(2)
+                    }
+                    weekCard
+                        .velaCascade(3)
+                    weightRow
+                        .velaCascade(3)
+                    Text("Nährwerte aus der Lebensmitteldatenbank, je 100 g geprüft · Verbrauch aus Apple Health")
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
+                        .padding(.horizontal, 4)
+                }
+                .padding(.horizontal, NGLayout.margin)
             }
         }
+        .ngToast($toast, bottom: NGSpace.l + bottomInset)
+        .onChange(of: scrollToTopToken) { _, _ in
+            withAnimation(NGMotion.luxe(0.4)) { day = todayKey }
+        }
+        .onChange(of: day) { _, _ in expandedMeal = nil }
         .sheet(item: $capture) { request in
             FoodCaptureView(store: store, day: day, targets: targets, initialMeal: request.meal, startAction: request.start) { capture = nil }
                 .presentationDragIndicator(.visible)
@@ -82,7 +109,7 @@ struct NutritionView: View {
                 if let meal = savingMeal {
                     let name = savingName.trimmed.isEmpty ? meal.name : savingName.trimmed
                     store.saveMeal(name: name, entries: store.entries(on: day, meal: meal.id))
-                    Feedback.play(.success)
+                    Feedback.ng(.success)
                 }
                 savingMeal = nil
             }
@@ -95,33 +122,19 @@ struct NutritionView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
-        .confirmationDialog("Verschieben nach", isPresented: Binding(get: { moving != nil }, set: { if !$0 { moving = nil } }), presenting: moving) { entry in
-            ForEach(store.meals.filter { $0.id != entry.meal }) { meal in
-                Button(meal.name) {
-                    withAnimation(VelaMotion.standard) { store.move(entry.id, to: meal.id) }
-                    Feedback.play(.tick)
-                }
-            }
-        }
-        .task(id: undo?.id) {
-            guard undo != nil else { return }
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled else { return }
-            withAnimation(VelaMotion.standard) { undo = nil }
-        }
         .appHaptic(.impact(weight: .medium), trigger: removedTrigger)
     }
 
     // MARK: Kopf
 
-    /// Nachtgold-Kopf: kleine Zeile mit dem gewählten Tag (antippen → zurück zu heute), darunter „Ernährung“; rechts
-    /// daneben die kompakte Tagesauswahl (`NGDayStrip`). Die Wochenleiste unter dem Titel entfällt.
+    /// Kleine Zeile mit dem gewählten Tag (antippen → zurück zu heute), darunter „Ernährung“; rechts daneben die
+    /// kompakte Tagesauswahl (`NGDayStrip`).
     private var header: some View {
         VelaTabHeader(title: "Ernährung", extras: headerExtras, aside: AnyView(dayStrip)) {
             Button {
                 guard !isToday else { return }
-                withAnimation(VelaMotion.standard) { day = todayKey }
-                Feedback.play(.tick)
+                withAnimation(NGMotion.luxe(0.4)) { day = todayKey }
+                Feedback.ng(.veryLight)
             } label: {
                 Text(dayTitle)
                     .frame(minHeight: 22, alignment: .leading)
@@ -135,7 +148,7 @@ struct NutritionView: View {
     /// Die letzten vier Wochen bis heute, mit Tagesurteil (90–110 % des Ziels im Ziel).
     private var dayStrip: some View {
         NGDayStrip(days: stripDays, selection: day) { key in
-            withAnimation(VelaMotion.standard) { day = key }
+            withAnimation(NGMotion.luxe(0.4)) { day = key }
         }
     }
 
@@ -165,23 +178,9 @@ struct NutritionView: View {
         }
     }
 
-    private func shiftDay(_ offset: Int) {
-        guard let date = CheckInDay.date(day), let target = Calendar.current.date(byAdding: .day, value: offset, to: date) else { return }
-        let key = CheckInDay.key(target)
-        guard key <= todayKey else { return }
-        withAnimation(VelaMotion.standard) { day = key }
-        Feedback.play(.tick)
-    }
-
     private var headerExtras: [VelaHeaderExtra] {
-        var extras = [
-            VelaHeaderExtra(icon: .trends, label: "Trends", action: onOpenTrends),
-            VelaHeaderExtra(icon: .settings, label: "Ziele", action: onOpenGoals)
-        ]
-        if let onClose {
-            extras.insert(VelaHeaderExtra(icon: .chevronLeft, label: "Zurück", action: onClose), at: 0)
-        }
-        return extras
+        guard let onClose else { return [] }
+        return [VelaHeaderExtra(icon: .chevronLeft, label: "Zurück", action: onClose)]
     }
 
     /// "4. Okt" für gespeicherte Mahlzeiten.
@@ -198,353 +197,204 @@ struct NutritionView: View {
         return "\(PremiumFormat.weekdayShort(date)), \(PremiumFormat.dayMonth(date))"
     }
 
-    // MARK: Liste
+    // MARK: Ring
 
-    private var list: some View {
-        ScrollViewReader { proxy in
-            listContent
-                // Teil 21: Tab erneut getippt → zurück zu heute und nach oben.
-                .onChange(of: scrollToTopToken) { _, _ in
-                    withAnimation(VelaMotion.standard(VelaMotion.slow)) {
-                        day = todayKey
-                        proxy.scrollTo(Self.topRowID, anchor: .top)
-                    }
-                }
-        }
-    }
-
-    private static let topRowID = "nutrition-top"
-
-    private var listContent: some View {
-        List {
-            focusBlock
-                .plainNutritionRow(top: VelaSpace.s2, bottom: VelaSpace.s4)
-                .id(Self.topRowID)
-            macroRow
-                .plainNutritionRow(top: 0, bottom: VelaSpace.s5)
-            captureBar
-                .plainNutritionRow(top: 0, bottom: VelaSpace.s2)
-            if let hint {
-                hintRow(hint)
-                    .plainNutritionRow(top: VelaSpace.s2, bottom: 0)
-            }
-            ForEach(store.meals) { meal in
-                mealSection(meal)
-            }
-            if isToday {
-                FastingCard(fasting: fasting) { fastingSetup = true }
-                    .plainNutritionRow(top: VelaSpace.s5, bottom: 0)
-            }
-            Color.clear
-                .frame(height: VelaSpace.s8 + bottomInset)
-                .plainNutritionRow(top: 0, bottom: 0)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .scrollIndicators(.hidden)
-        .environment(\.defaultMinListRowHeight, 0)
-    }
-
-    // MARK: Fokus
-
-    /// „Noch übrig“ groß, Strich-Meter gegessen/Ziel, darunter gegessen · verbraucht und Ziel · Trainingstag.
-    private var focusBlock: some View {
+    /// Kalorien als Ring: Striche in `leaf` bis zum Gegessenen (heute über dem Ziel kupfern), Mahlzeiten als Punkte
+    /// an ihrer Summe; darunter die Kapseln „Ziel“ (öffnet Ziele) und „gegessen“.
+    private var ringSection: some View {
+        let goal = targets.kcal
         let eaten = totals.kcal
-        let remaining = targets.kcal - eaten
-        // Teil 19: Urlaub/Eigene Pause → nur protokollieren (gegessen statt "übrig", keine Bewertung).
-        let logOnly = PauseCenter.caloriesLogOnly(dayKey: day)
-        let over = !logOnly && eaten > targets.kcal * 1.05
-        let burned = EnergyMath.burned(
-            dayKey: day, todayKey: todayKey, weightKg: weightKg ?? 75, profile: profile, strainHistory: strainHistory
-        )
-        let extra = goals.trainingExtra(on: day)
-        var goalText = logOnly ? "nur protokolliert" : "Ziel " + PremiumFormat.num(targets.kcal)
-        if !logOnly, extra >= 10 { goalText += " · Trainingstag +" + PremiumFormat.num(extra) }
-        var eatenText = PremiumFormat.num(eaten) + " gegessen"
-        if let burned { eatenText += " · " + PremiumFormat.num(burned) + " verbraucht" }
-        return VStack(alignment: .leading, spacing: VelaSpace.s2) {
-            Text(logOnly ? "Gegessen" : (remaining >= 0 ? "Noch übrig" : "Über dem Ziel"))
-                .font(VelaFont.bodyL)
-                .foregroundStyle(over ? VelaColor.stateLowText : VelaColor.textSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s2) {
-                Text(PremiumFormat.num(logOnly ? eaten : abs(remaining)))
-                    .font(VelaFont.displayXL)
-                    .monospacedDigit()
-                    .foregroundStyle(over ? VelaColor.stateLowText : VelaColor.textPrimary)
-                    .rollingNumber(Int((logOnly ? eaten : remaining).rounded()))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("kcal")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textSecondary)
-            }
-            VelaMeter(value: eaten, goal: max(targets.kcal, 1), ticks: 30, color: VelaColor.textPrimary,
-                      overflowColor: VelaColor.accentStrain, height: 20, gap: 3,
-                      accessibilityText: ringLabel(remaining: remaining, eaten: eaten))
-                .padding(.top, VelaSpace.s2)
-            HStack(alignment: .firstTextBaseline) {
-                Text(eatenText)
-                Spacer(minLength: VelaSpace.s2)
-                Text(goalText)
-            }
-            .font(VelaFont.labelRegular)
-            .monospacedDigit()
-            .foregroundStyle(VelaColor.textSecondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
+        let rest = goal - eaten
+        let live = isToday && !logOnly
+        let over = live && rest < 0
+        let value = PremiumFormat.num(live ? abs(rest) : eaten)
+        var label = "kcal gegessen"
+        if live { label = over ? "kcal über dem Ziel" : "kcal noch frei" }
+        var tickTone: ((Double) -> Color)?
+        if over { tickTone = { _ in NGColor.copper } }
+        var subTone: NGTone?
+        if over {
+            subTone = .copper
+        } else if live {
+            subTone = .leaf
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func ringLabel(remaining: Double, eaten: Double) -> String {
-        let eatenText = "gegessen \(Int(eaten.rounded())) kcal"
-        if remaining >= 0 {
-            return "\(Int(remaining.rounded())) kcal übrig von \(Int(targets.kcal)) kcal, " + eatenText
-        }
-        return "\(Int((-remaining).rounded())) kcal über dem Ziel, " + eatenText
-    }
-
-    /// Drei Makros (Wert / Ziel g, dünner Balken in Chalk; über Ziel → Wert in Ember) und Ballaststoffe, Zucker, Salz.
-    private var macroRow: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s3) {
-            HStack(alignment: .top, spacing: VelaSpace.s5) {
-                macro("Protein", value: totals.protein, target: targets.protein)
-                macro("Kohlenhydrate", value: totals.carbs, target: targets.carbs)
-                macro("Fett", value: totals.fat, target: targets.fat)
-            }
-            Text("Ballaststoffe \(NutritionFormat.grams(totals.fiber)) / \(PremiumFormat.num(targets.fiber)) g · Zucker \(NutritionFormat.grams(totals.sugar)) g · Salz \(NutritionFormat.grams(totals.salt)) / \(PremiumFormat.num(targets.salt)) g")
-                .font(VelaFont.caption)
-                .monospacedDigit()
-                .foregroundStyle(VelaColor.textTertiary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-    }
-
-    private func macro(_ title: String, value: Double, target: Double) -> some View {
-        let over = target > 0 && value > target * 1.05
-        let share = target > 0 ? min(value / target, 1) : 0
-        return VStack(alignment: .leading, spacing: VelaSpace.s1) {
-            Text(title)
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(PremiumFormat.num(value))
-                    .font(VelaFont.titleM)
-                    .monospacedDigit()
-                    .foregroundStyle(over ? VelaColor.stateLowText : VelaColor.textPrimary)
-                Text("/ \(PremiumFormat.num(target)) g")
-                    .font(VelaFont.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(VelaColor.bgPressed)
-                    Capsule()
-                        .fill(over ? VelaColor.accentStrain : VelaColor.textPrimary)
-                        .frame(width: proxy.size.width * CGFloat(share))
+        var accessibility = "Kalorien: \(PremiumFormat.num(eaten)) von \(PremiumFormat.num(goal)) gegessen"
+        if live { accessibility += over ? ", \(PremiumFormat.num(-rest)) über dem Ziel" : ", \(PremiumFormat.num(rest)) frei" }
+        return VStack(spacing: NGSpace.s) {
+            NGTabDial(
+                fill: goal > 0 ? min(1, eaten / goal) : 0, tone: .leaf, tickTone: tickTone,
+                markTone: over ? NGTone.copper : NGTone.leaf, points: mealPoints(goal: goal),
+                label: "Kalorien", labelTone: .leaf, value: value, numberSize: value.count >= 5 ? 72 : 92,
+                sub: label, subTone: subTone, accessibilityText: accessibility
+            )
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity)
+            HStack(spacing: NGSpace.xs) {
+                Button {
+                    Feedback.ng(.veryLight)
+                    onOpenGoals()
+                } label: {
+                    HStack(spacing: 6) {
+                        NGIcon(name: .sliders, size: 15, strokeWidth: 2.1)
+                        Text(logOnly ? "Nur protokolliert" : "Ziel " + PremiumFormat.num(goal))
+                            .ngFont(.callout)
+                    }
+                    .foregroundStyle(NGColor.goldLight)
+                    .padding(.horizontal, 14)
+                    .frame(height: 34)
+                    .background(Capsule(style: .continuous).fill(NGColor.scrimPill))
+                    .frame(minHeight: NGLayout.hitTarget)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.ngGlass)
+                .accessibilityHint("Ziele öffnen")
+                if isToday {
+                    Text(PremiumFormat.num(eaten) + " gegessen")
+                        .ngFont(.callout)
+                        .foregroundStyle(NGColor.ink)
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(Capsule(style: .continuous).fill(NGColor.scrimPill))
                 }
             }
-            .frame(height: 4)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) \(Int(value.rounded())) von \(Int(target.rounded())) Gramm" + (over ? ", über dem Ziel" : ""))
-    }
-
-    // MARK: Erfassen
-
-    /// Suchfeld-Knopf „Essen erfassen“, Barcode (Secondary) und Kamera (Primary).
-    private var captureBar: some View {
-        let meal = isToday ? store.defaultMeal() : max(0, store.meals.count - 1)
-        return HStack(spacing: VelaSpace.s2) {
-            Button {
-                capture = CaptureRequest(meal: meal)
-                Feedback.play(.press)
-            } label: {
-                HStack(spacing: VelaSpace.s3) {
-                    VelaIcon(name: .search, size: 20)
-                    Text("Essen erfassen")
-                        .font(VelaFont.bodyL)
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(VelaColor.textSecondary)
-                .padding(.horizontal, VelaSpace.s4)
-                .frame(height: 44)
-                .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(VelaPlainPressStyle())
-            Button {
-                Feedback.play(.press)
-                capture = CaptureRequest(meal: meal, start: .scan)
-            } label: {
-                VelaIcon(name: .barcode, size: 22)
-            }
-            .buttonStyle(VelaButtonStyle(.secondary, size: .icon))
-            .accessibilityLabel("Barcode scannen")
-            Button {
-                Feedback.play(.press)
-                capture = CaptureRequest(meal: meal, start: .photo)
-            } label: {
-                VelaIcon(name: .camera, size: 22)
-            }
-            .buttonStyle(VelaButtonStyle(.primary, size: .icon))
-            .accessibilityLabel("Foto erkennen")
+            .padding(.top, -4)
         }
     }
 
-    // MARK: AyriAI-Hinweis (lokal)
-
-    /// Nur für heute: Protein-Lücke und Vorschlag fürs nächste Essen, bei geplantem Training mit Bezug.
-    private var hint: String? {
-        if let pause = PauseCenter.pause(onDayKey: day), pause.effects.calorieGoal {
-            switch pause.type {
-            case .weekend:
-                return "Wochenende: **Der Wochenschnitt zählt** – das Tagesziel ist heute nur ein Richtwert."
-            case .vacation, .custom:
-                return "\(pause.title): **nur protokollieren** – heute ohne Tagesziel und ohne Bewertung."
-            case .sick:
-                return "Gute Besserung: **Erhaltung statt Defizit** – iss genug und achte auf Protein (\(PremiumFormat.num(targets.protein)) g)."
-            }
+    private func mealPoints(goal: Double) -> [NGDialPoint] {
+        guard goal > 0 else { return [] }
+        var sum = 0.0
+        var points: [NGDialPoint] = []
+        for meal in store.meals {
+            let kcal = NutritionTotals.sum(store.entries(on: day, meal: meal.id)).kcal
+            guard kcal > 0 else { continue }
+            sum += kcal
+            points.append(NGDialPoint(at: min(1, sum / goal), state: .done, tone: .leaf))
         }
-        guard isToday, !store.entries(on: day).isEmpty else { return nil }
-        let remaining = targets.kcal - totals.kcal
-        let proteinGap = targets.protein - totals.protein
-        if remaining < -targets.kcal * 0.05 {
-            return "Heute **\(PremiumFormat.num(-remaining)) kcal über dem Ziel** – kein Grund zur Sorge, ein Tag zählt wenig. Morgen geht's normal weiter."
-        }
-        let now = Date()
-        let nextMeal = store.meals
-            .filter { $0.id >= store.defaultMeal(at: now) && store.entries(on: day, meal: $0.id).isEmpty }
-            .first { $0.id != store.meals.last?.id || store.meals.count == 1 }
-        var text = ""
-        if proteinGap >= 15 {
-            text = "Dir fehlen noch **\(PremiumFormat.num(proteinGap)) g Protein**."
-        } else if remaining > 0 {
-            text = "Protein-Ziel fast erreicht – noch **\(PremiumFormat.num(remaining)) kcal** frei."
-        } else {
-            return "Tagesziel erreicht – Kalorien und Protein passen heute."
-        }
-        guard let nextMeal, remaining > 150 else {
-            if proteinGap >= 15 { text += " Ein Skyr (250 g) bringt etwa 28 g Protein bei 158 kcal." }
-            return text
-        }
-        let mealKcal = (min(remaining, max(250, remaining * 0.8)) / 50).rounded() * 50
-        let mealProtein = (min(max(proteinGap, 0), 60) / 5).rounded() * 5
-        let mealName = nextMeal.name
-        if let training, training.end > now.addingTimeInterval(-3 * 3600) {
-            let timing = training.start > now ? "Nach dem \(training.title) um \(PremiumFormat.time(training.start))" : "Nach dem \(training.title)"
-            text += " \(timing) passt ein \(mealName) mit ca. \(PremiumFormat.num(mealKcal)) kcal"
-        } else {
-            text += " Fürs \(mealName) bleiben ca. \(PremiumFormat.num(mealKcal)) kcal"
-        }
-        if mealProtein >= 15 {
-            text += " und \(PremiumFormat.num(mealProtein)) g Protein – z. B. Lachs mit Reis oder 500 g Skyr mit Beeren."
-        } else {
-            text += "."
-        }
-        return text
+        return points
     }
 
-    private func hintRow(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: VelaSpace.s3) {
-            VelaIcon(name: .orbit, size: 18)
-                .foregroundStyle(VelaColor.accentRecovery)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            Text(PremiumFormat.markdown(text))
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+    // MARK: Karte mit Makros
+
+    private var heroCard: some View {
+        VStack(alignment: .leading, spacing: NGSpace.s) {
+            Text(lead)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+                .padding(.bottom, 2)
+            NGMacroTrio(totals: totals, targets: targets)
+            NGGoldButton(title: isToday ? "Essen erfassen" : "Essen nachtragen", icon: .plus) {
+                capture = CaptureRequest(meal: isToday ? store.defaultMeal() : max(0, store.meals.count - 1))
+            }
+            .padding(.top, 4)
         }
-        .padding(.vertical, VelaSpace.s2)
+        .padding(NGSpace.l)
+        .ngMaterial()
+    }
+
+    /// Ein Satz zum Tag: was frei ist und was eingerechnet ist bzw. das Urteil eines vergangenen Tags.
+    private var lead: String {
+        let goal = targets.kcal
+        let eaten = totals.kcal
+        let pause = PauseCenter.pause(onDayKey: day)
+        if logOnly {
+            let title = pause?.title ?? "Pause"
+            return "\(title): nur protokollieren – ohne Tagesziel und ohne Bewertung."
+        }
+        guard isToday else {
+            guard eaten > 0 else { return "Für diesen Tag ist nichts erfasst." }
+            let ratio = goal > 0 ? eaten / goal : 1
+            if ratio > 1.1 { return "\(PremiumFormat.num(eaten - goal)) über dem Ziel von \(PremiumFormat.num(goal))." }
+            if ratio < 0.9 { return "\(PremiumFormat.num(goal - eaten)) unter dem Ziel von \(PremiumFormat.num(goal))." }
+            return "Im Ziel von \(PremiumFormat.num(goal))."
+        }
+        if eaten > goal {
+            return "Mehr als geplant. Ein Tag darüber gleicht sich meist von selbst aus."
+        }
+        var text = "Bis zum Ziel von " + PremiumFormat.num(goal)
+        if let pause, pause.effects.calorieGoal, pause.type == .weekend {
+            text += " – am Wochenende zählt der Wochenschnitt"
+        } else if let pause, pause.effects.calorieGoal, pause.type == .sick {
+            text += " – heute Erhaltung statt Defizit"
+        } else if goals.trainingExtra(on: day) >= 10 {
+            if let training {
+                text += " – \(training.title) um \(PremiumFormat.time(training.start)) ist eingerechnet"
+            } else {
+                text += " – das Training ist eingerechnet"
+            }
+        }
+        return text + "."
     }
 
     // MARK: Mahlzeiten
 
-    @ViewBuilder
-    private func mealSection(_ meal: MealConfig) -> some View {
-        let entries = store.entries(on: day, meal: meal.id)
-        let empty = emptyRow(meal)
-        mealHeader(meal, entries: entries)
-            .mealRow(position: entries.isEmpty && empty == nil ? .single : .first)
-        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-            entryRow(entry)
-                .mealRow(position: index == entries.count - 1 && empty == nil ? .last : .middle)
-        }
-        if let empty {
-            empty
-                .mealRow(position: .last)
-        }
-    }
-
-    /// Kopf einer Mahlzeit: Name (+ „Schätzung“), Uhrzeit bzw. Vorschlag, kcal und „+“ zum Erfassen.
-    private func mealHeader(_ meal: MealConfig, entries: [FoodEntry]) -> some View {
-        let sum = NutritionTotals.sum(entries)
-        let estimated = entries.contains { $0.source == .ai }
-        var detail = entries.isEmpty ? emptySubtitle(meal) : "P \(NutritionFormat.grams(sum.protein)) · K \(NutritionFormat.grams(sum.carbs)) · F \(NutritionFormat.grams(sum.fat))"
-        if let first = entries.first { detail = PremiumFormat.time(first.ts) + " · " + detail }
-        return HStack(spacing: VelaSpace.s3) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: VelaSpace.s2) {
-                    Text(meal.name)
-                        .font(VelaFont.bodyL)
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .lineLimit(1)
-                    if estimated {
-                        VelaBadge(.label("Schätzung"))
+    private var mealsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Mahlzeiten")
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
+                .accessibilityAddTraits(.isHeader)
+                .frame(minHeight: 28)
+                .padding(.bottom, 4)
+            ForEach(Array(store.meals.enumerated()), id: \.element.id) { index, meal in
+                let entries = store.entries(on: day, meal: meal.id)
+                VStack(spacing: 0) {
+                    if index > 0 {
+                        Rectangle().fill(NGColor.hairline).frame(height: 0.5)
+                    }
+                    NGMealRow(meal: meal, entries: entries, expanded: expandedMeal == meal.id) {
+                        withAnimation(NGMotion.luxe(0.4)) {
+                            expandedMeal = expandedMeal == meal.id ? nil : meal.id
+                        }
+                    } onAdd: {
+                        capture = CaptureRequest(meal: meal.id)
+                    }
+                    .contextMenu { mealMenu(meal, entries: entries) }
+                    if expandedMeal == meal.id, !entries.isEmpty {
+                        VStack(spacing: 0) {
+                            ForEach(entries) { entry in
+                                NGFoodEntryRow(entry: entry, subtitle: subtitle(entry),
+                                               favorite: entry.foodId.map { store.isFavorite($0) } ?? false) {
+                                    editing = entry
+                                }
+                                .contextMenu { entryMenu(entry) }
+                            }
+                        }
+                        .padding(.bottom, 6)
+                        .transition(.opacity)
                     }
                 }
-                Text(detail)
-                    .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
             }
-            Spacer(minLength: VelaSpace.s2)
-            Text(entries.isEmpty ? "–" : NutritionFormat.kcal(sum.kcal))
-                .font(VelaFont.bodyL)
-                .monospacedDigit()
-                .foregroundStyle(entries.isEmpty ? VelaColor.textTertiary : VelaColor.textPrimary)
-                .rollingNumber(Int(sum.kcal.rounded()))
-            Button {
-                capture = CaptureRequest(meal: meal.id)
-                Feedback.play(.press)
-            } label: {
-                VelaIcon(name: .add, size: 18)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .frame(width: 32, height: 32)
-                    .background(VelaColor.bgRaised, in: Circle())
-                    .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(VelaPlainPressStyle())
-            .accessibilityLabel("\(meal.name) erfassen")
         }
-        .padding(.vertical, VelaSpace.s2)
-        .frame(minHeight: 60)
-        .contentShape(Rectangle())
-        .contextMenu { mealMenu(meal, entries: entries) }
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
-    /// "Vorschlag: ~700 kcal" für heute noch offene Mahlzeiten, sonst "noch nichts".
-    private func emptySubtitle(_ meal: MealConfig) -> String {
-        guard isToday, meal.id >= store.defaultMeal(), meal.id != store.meals.last?.id || store.meals.count == 1 else { return "noch nichts" }
-        let open = store.meals.filter { $0.id >= meal.id && store.entries(on: day, meal: $0.id).isEmpty }
-        let shareSum = open.reduce(0) { $0 + $1.share }
-        let remaining = targets.kcal - totals.kcal
-        guard remaining > 100, shareSum > 0 else { return "noch nichts" }
-        let value = (remaining * meal.share / shareSum / 50).rounded() * 50
-        return "Vorschlag: ~\(PremiumFormat.num(value)) kcal"
+    @ViewBuilder
+    private func entryMenu(_ entry: FoodEntry) -> some View {
+        Button {
+            editing = entry
+        } label: {
+            Label("Ändern", systemImage: "pencil")
+        }
+        Menu {
+            ForEach(store.meals.filter { $0.id != entry.meal }) { meal in
+                Button(meal.name) {
+                    withAnimation(NGMotion.luxe(0.4)) { store.move(entry.id, to: meal.id) }
+                    Feedback.ng(.veryLight)
+                }
+            }
+        } label: {
+            Label("Verschieben nach …", systemImage: "arrow.left.arrow.right")
+        }
+        Button(role: .destructive) {
+            if let removed = store.delete(entry.id) {
+                showUndo("„\(removed.name)“ gelöscht", [removed])
+            }
+        } label: {
+            Label("Löschen", systemImage: "trash")
+        }
     }
 
     @ViewBuilder
@@ -554,7 +404,15 @@ struct NutritionView: View {
         } label: {
             Label("Essen hinzufügen", systemImage: "plus")
         }
-        if !entries.isEmpty {
+        if entries.isEmpty {
+            if isToday, let previous = yesterdayEntries(meal), !previous.isEmpty {
+                Button {
+                    copyYesterday(meal)
+                } label: {
+                    Label("Wie gestern (\(PremiumFormat.num(NutritionTotals.sum(previous).kcal)) kcal)", systemImage: "arrow.uturn.backward")
+                }
+            }
+        } else {
             Button {
                 savingName = "\(meal.name) \(dayTitleShort)"
                 savingMeal = meal
@@ -576,6 +434,17 @@ struct NutritionView: View {
         }
     }
 
+    private func yesterdayEntries(_ meal: MealConfig) -> [FoodEntry]? {
+        guard let today = CheckInDay.date(day), let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) else { return nil }
+        return store.entries(on: CheckInDay.key(yesterday), meal: meal.id)
+    }
+
+    private func copyYesterday(_ meal: MealConfig) {
+        guard let today = CheckInDay.date(day), let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) else { return }
+        let count = store.copy(from: CheckInDay.key(yesterday), meal: meal.id, to: day, meal: meal.id)
+        if count > 0 { Feedback.ng(.success) }
+    }
+
     @ViewBuilder
     private func copyTargets(_ meal: MealConfig, dayOffset: Int, title: String) -> some View {
         if let today = CheckInDay.date(todayKey), let target = Calendar.current.date(byAdding: .day, value: dayOffset, to: today) {
@@ -593,67 +462,9 @@ struct NutritionView: View {
         let date = Date().addingTimeInterval(Double(dayOffset) * 86_400)
         let count = store.copy(from: day, meal: meal.id, to: targetKey, meal: targetMeal, at: date)
         guard count > 0 else { return }
-        Feedback.play(.success)
+        Feedback.ng(.success)
         if targetKey != day, dayOffset == 0 {
-            withAnimation(VelaMotion.standard) { self.day = targetKey }
-        }
-    }
-
-    private func entryRow(_ entry: FoodEntry) -> some View {
-        Button {
-            editing = entry
-            Feedback.play(.tick)
-        } label: {
-            HStack(spacing: VelaSpace.s3) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: VelaSpace.s2) {
-                        Text(entry.name)
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
-                            .lineLimit(1)
-                        if let id = entry.foodId, store.isFavorite(id) {
-                            Text("★")
-                                .font(VelaFont.caption)
-                                .foregroundStyle(VelaColor.textSecondary)
-                                .accessibilityLabel("Favorit")
-                        }
-                        if entry.source == .ai {
-                            VelaBadge(.label("Schätzung"))
-                        }
-                    }
-                    Text(subtitle(entry))
-                        .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: VelaSpace.s2)
-                Text(NutritionFormat.kcal(entry.kcal))
-                    .font(VelaFont.bodyM)
-                    .monospacedDigit()
-                    .foregroundStyle(VelaColor.textSecondary)
-            }
-            .padding(.vertical, VelaSpace.s3)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(entry.name), \(subtitle(entry)), \(Int(entry.kcal.rounded())) kcal")
-        .accessibilityHint("Tippen zum Ändern")
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) {
-                if let removed = store.delete(entry.id) {
-                    showUndo("„\(removed.name)“ gelöscht", [removed])
-                }
-            } label: {
-                Label("Löschen", systemImage: "trash")
-            }
-        }
-        .swipeActions(edge: .leading, allowsFullSwipe: false) {
-            Button {
-                moving = entry
-            } label: {
-                Label("Verschieben", systemImage: "arrow.left.arrow.right")
-            }
-            .tint(VelaColor.bgOverlay)
+            withAnimation(NGMotion.luxe(0.4)) { self.day = targetKey }
         }
     }
 
@@ -666,54 +477,93 @@ struct NutritionView: View {
         return "nur Kalorien"
     }
 
-    /// Leere Mahlzeit (nur heute): „Noch frei“ mit „Gestern kopieren“ oder ein Protein-Tipp für Snacks.
-    private func emptyRow(_ meal: MealConfig) -> AnyView? {
-        guard isToday, store.entries(on: day, meal: meal.id).isEmpty else { return nil }
-        if let today = CheckInDay.date(day), let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: today) {
-            let key = CheckInDay.key(yesterday)
-            let previous = store.entries(on: key, meal: meal.id)
-            if !previous.isEmpty {
-                let kcal = NutritionTotals.sum(previous).kcal
-                return AnyView(
-                    HStack(spacing: VelaSpace.s3) {
-                        Text("Gestern: \(previous.map(\.name).prefix(3).joined(separator: ", ")) · \(PremiumFormat.num(kcal)) kcal")
-                            .font(VelaFont.caption)
-                            .foregroundStyle(VelaColor.textTertiary)
-                            .lineLimit(2)
-                        Spacer(minLength: VelaSpace.s2)
-                        Button("Gestern kopieren") {
-                            let count = store.copy(from: key, meal: meal.id, to: day, meal: meal.id)
-                            if count > 0 { Feedback.play(.success) }
-                        }
-                        .buttonStyle(VelaButtonStyle(.secondary, size: .small))
-                    }
-                    .padding(.vertical, VelaSpace.s2)
-                )
+    // MARK: Wasser
+
+    private var waterCard: some View {
+        let count = water.glasses(on: day)
+        return VStack(alignment: .leading, spacing: NGSpace.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Wasser")
+                    .ngFont(.sectionTitle)
+                    .foregroundStyle(NGColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text(NGNutritionFormat.liters(water.ml(on: day)) + " von " + NGNutritionFormat.liters(water.goalMl) + " l")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
             }
+            NGWaterGlasses(count: count, goal: water.goalGlasses, glassMl: WaterStore.glassMl,
+                           onDrink: { water.addGlass(on: day) },
+                           onUndo: { water.removeGlass(on: day) })
         }
-        guard meal.id == store.meals.last?.id, store.meals.count > 1,
-              let skyr = BaseFoods.byID["base:skyr"], targets.protein - totals.protein >= 15 else { return nil }
-        let portion = skyr.nutrients(grams: 250)
-        return AnyView(
-            Button {
-                capture = CaptureRequest(meal: meal.id)
-            } label: {
-                HStack(alignment: .top, spacing: VelaSpace.s2) {
-                    VelaIcon(name: .orbit, size: 16)
-                        .foregroundStyle(VelaColor.accentRecovery)
-                        .padding(.top, 1)
-                    Text("Tipp: Skyr 250 g = \(PremiumFormat.num(portion.kcal)) kcal, \(PremiumFormat.num(portion.protein)) g Protein")
-                        .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, VelaSpace.s3)
-                .contentShape(Rectangle())
+        .padding(NGSpace.l)
+        .ngMaterial()
+    }
+
+    // MARK: Diese Woche
+
+    private var weekDays: [NGWeekBarDay] {
+        guard let today = CheckInDay.date(todayKey) else { return [] }
+        let calendar = Calendar.current
+        let sinceMonday = (calendar.component(.weekday, from: today) + 5) % 7
+        guard let monday = calendar.date(byAdding: .day, value: -sinceMonday, to: today) else { return [] }
+        return (0..<7).compactMap { offset -> NGWeekBarDay? in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: monday) else { return nil }
+            let key = CheckInDay.key(date)
+            let goal = goals.targets(on: key).kcal
+            let eaten = store.totals(on: key).kcal
+            var state = NGWeekBarDay.State.ok
+            if key > todayKey {
+                state = .later
+            } else if key == todayKey {
+                state = .today
+            } else if store.entries(on: key).isEmpty {
+                state = .empty
+            } else if goal > 0 {
+                let ratio = eaten / goal
+                state = ratio > 1.1 ? .over : (ratio < 0.9 ? .under : .ok)
             }
-            .buttonStyle(.plain)
-        )
+            return NGWeekBarDay(id: key, label: PremiumFormat.weekdayShort(date), eaten: eaten, goal: goal, state: state)
+        }
+    }
+
+    private var weekCard: some View {
+        let days = weekDays
+        let done = days.filter { $0.state == .ok || $0.state == .over || $0.state == .under }
+        let inGoal = done.filter { $0.state == .ok }.count
+        let average = done.isEmpty ? 0 : done.reduce(0) { $0 + $1.eaten } / Double(done.count)
+        return VStack(alignment: .leading, spacing: NGSpace.s) {
+            HStack {
+                Text("Diese Woche")
+                    .ngFont(.sectionTitle)
+                    .foregroundStyle(NGColor.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                NGTextButton("Verlauf", action: onOpenTrends)
+            }
+            .frame(minHeight: 28)
+            NGWeekBars(days: days)
+                .padding(.top, 8)
+            Text(done.isEmpty ? "Noch kein ganzer Tag erfasst"
+                              : "Im Ziel an \(inGoal) von \(done.count) Tagen · Ø \(PremiumFormat.num(average)) kcal")
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkSoft)
+                .padding(.top, 2)
+        }
+        .padding(NGSpace.l)
+        .ngMaterial()
+    }
+
+    // MARK: Gewicht
+
+    @ViewBuilder
+    private var weightRow: some View {
+        if let onOpenWeight, let kg = weightKg {
+            let points = WeightTrend.series(recoveryHistory)
+            let monthAgo = Calendar.current.date(byAdding: .day, value: -30, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+            let change = points.last.flatMap { last in WeightTrend.value(points, at: monthAgo).map { last.trend - $0 } }
+            NGWeightRow(kg: kg, change30: change, onOpen: onOpenWeight, onAdd: onOpenWeight)
+        }
     }
 
     // MARK: Bearbeiten
@@ -755,80 +605,14 @@ struct NutritionView: View {
 
     // MARK: Rückgängig
 
+    /// Bestätigung mit „Rückgängig“ (4,6 s) über der Tab-Leiste.
     private func showUndo(_ text: String, _ entries: [FoodEntry]) {
         guard !entries.isEmpty else { return }
         removedTrigger += 1
-        withAnimation(VelaMotion.standard) { undo = UndoState(text: text, entries: entries) }
-    }
-
-    private func undoToast(_ state: UndoState) -> some View {
-        HStack(spacing: VelaSpace.s3) {
-            Text(state.text)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: VelaSpace.s2)
-            Button {
-                for entry in state.entries { store.restore(entry) }
-                Feedback.play(.tick)
-                withAnimation(VelaMotion.standard) { undo = nil }
-            } label: {
-                Text("Rückgängig")
-                    .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.stateHighText)
-                    .frame(minHeight: VelaLayout.hitTarget)
-            }
-            .buttonStyle(.plain)
+        let model = store
+        toast = NGToastData(text: text, icon: .trash, tone: .copper, actionTitle: "Rückgängig") {
+            for entry in entries { model.restore(entry) }
+            Feedback.ng(.veryLight)
         }
-        .padding(.horizontal, VelaSpace.s4)
-        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.lg, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-        .padding(.horizontal, VelaLayout.margin)
-    }
-}
-
-// MARK: - Zeilen-Gestaltung
-
-private enum MealRowPosition {
-    case single, first, middle, last
-}
-
-private extension View {
-    /// Zeile ohne eigenen Hintergrund (Fokus, Makros, Leiste, Hinweis).
-    func plainNutritionRow(top: CGFloat, bottom: CGFloat) -> some View {
-        listRowInsets(EdgeInsets(top: top, leading: VelaLayout.margin, bottom: bottom, trailing: VelaLayout.margin))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-    }
-
-    /// Teil einer Mahlzeiten-Gruppe (Ebene 1): oben/unten gerundet, Trennlinie zwischen den Zeilen, Abstand zur
-    /// nächsten Gruppe über der ersten Zeile.
-    func mealRow(position: MealRowPosition) -> some View {
-        let roundTop = position == .single || position == .first
-        let roundBottom = position == .single || position == .last
-        let radius = VelaRadius.xl
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: roundTop ? radius : 0,
-            bottomLeadingRadius: roundBottom ? radius : 0,
-            bottomTrailingRadius: roundBottom ? radius : 0,
-            topTrailingRadius: roundTop ? radius : 0,
-            style: .continuous
-        )
-        return listRowInsets(EdgeInsets(top: 0, leading: VelaLayout.margin + VelaSpace.s4, bottom: 0, trailing: VelaLayout.margin + VelaSpace.s2))
-            .listRowSeparator(.hidden)
-            .listRowBackground(
-                ZStack(alignment: .top) {
-                    shape.fill(VelaColor.bgSurface)
-                    if !roundTop {
-                        Rectangle()
-                            .fill(VelaColor.borderSubtle)
-                            .frame(height: 1)
-                            .padding(.leading, VelaSpace.s4)
-                    }
-                }
-                .padding(.horizontal, VelaLayout.margin)
-                .padding(.top, roundTop ? VelaSpace.s3 : 0)
-            )
-            .padding(.top, roundTop ? VelaSpace.s3 : 0)
     }
 }

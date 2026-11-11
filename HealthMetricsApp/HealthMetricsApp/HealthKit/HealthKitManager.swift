@@ -64,7 +64,7 @@ final class HealthKitManager: HealthDataProvider {
     /// Teil 16: Nährwerte, die die App als Nahrung (`HKCorrelation` .food) schreibt.
     private static let foodTypes: [HKQuantityTypeIdentifier] = [
         .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal,
-        .dietaryFatSaturated, .dietarySugar, .dietaryFiber, .dietarySodium,
+        .dietaryFatSaturated, .dietarySugar, .dietaryFiber, .dietarySodium, .dietaryWater,
     ]
 
     private var readTypes: Set<HKObjectType> {
@@ -574,6 +574,27 @@ final class HealthKitManager: HealthDataProvider {
         let correlation = HKCorrelation(type: foodType, start: date, end: date, objects: samples, metadata: metadata)
         try await healthStore.save(correlation)
         return correlation.uuid
+    }
+
+    /// Nachtgold · Wasser: ein Glas als `dietaryWater` (ml); liefert die Kennung zum späteren Entfernen.
+    func saveWater(ml: Double, date: Date) async throws -> UUID? {
+        guard let type = HKObjectType.quantityType(forIdentifier: .dietaryWater),
+              healthStore.authorizationStatus(for: type) == .sharingAuthorized else { return nil }
+        let sample = HKQuantitySample(type: type, quantity: HKQuantity(unit: .literUnit(with: .milli), doubleValue: ml),
+                                      start: date, end: date)
+        try await healthStore.save(sample)
+        return sample.uuid
+    }
+
+    /// Entfernt einen einzelnen, von der App geschriebenen Wert (z. B. ein Glas Wasser).
+    func deleteSample(_ id: UUID) async {
+        guard let type = HKObjectType.quantityType(forIdentifier: .dietaryWater) else { return }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: HKQuery.predicateForObject(with: id))],
+            sortDescriptors: [], limit: 1
+        )
+        guard let sample = try? await descriptor.result(for: healthStore).first else { return }
+        try? await healthStore.delete(sample)
     }
 
     /// Teil 16: Entfernt eine zuvor gespeicherte Nahrung samt ihrer Einzelwerte.

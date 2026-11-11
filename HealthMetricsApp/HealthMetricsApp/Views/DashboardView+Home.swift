@@ -498,7 +498,9 @@ extension DashboardView {
             onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
             onClose: nil,
             bottomInset: Self.tabBarClearance,
-            scrollToTopToken: scrollTokens[.food] ?? 0
+            scrollToTopToken: scrollTokens[.food] ?? 0,
+            recoveryHistory: dataStore.recoveryHistory,
+            onOpenWeight: { openScreen(.weight) }
         )
         .onAppear(perform: refreshNutritionGoals)
     }
