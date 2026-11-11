@@ -132,13 +132,30 @@ extension DashboardView {
         return .copper
     }
 
-    /// Ton der Tageszeit: morgens dawn, tagsüber gold, abends und nachts moon.
-    var dayPhaseTone: NGTone {
-        switch plannerPhase.phase {
-        case .morning: return .dawn
-        case .day: return .gold
-        case .evening, .night: return .moon
+    /// Ton der Tageszeit (Tag.md): morgens dawn bis zum Losgehen, tagsüber gold, abends und nachts moon.
+    var dayPhaseTone: NGTone { dayFlow.phase.tone }
+
+    /// Nachtgold · Rechnung des Tabs „Tag“: Phase nach Losgehen und Terminen, Listen, die große Zeit.
+    var dayFlow: NGDayFlow {
+        let info = plannerPhase
+        let plan = sleepPlan
+        let routines = plannerStore.routines
+        let calendar = Calendar.current
+        func minutes(_ date: Date) -> Int {
+            let parts = calendar.dateComponents([.hour, .minute], from: date)
+            return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
         }
+        let tomorrowDate = calendar.date(byAdding: .day, value: 1, to: info.logicalDay) ?? info.logicalDay
+        return NGDayFlow(
+            now: now,
+            info: info,
+            wakeMinutes: minutes(plan.wake),
+            bedMinutes: routines.bedMinutes ?? minutes(plan.bedtime),
+            context: PlannerDayContext(date: info.logicalDay, events: calendarService.today, weather: weatherService.today, routines: routines),
+            tomorrow: PlannerDayContext(date: tomorrowDate, events: calendarService.tomorrow, weather: weatherService.tomorrow, routines: routines),
+            state: plannerStore.state(for: info.logicalDay),
+            alarmAt: WakeAlarm.scheduledAt
+        )
     }
 
     func plasmaTone(for screen: PremiumScreen) -> NGTone {
@@ -177,30 +194,19 @@ extension DashboardView {
 
     // MARK: - Tab „Tag“
 
-    /// Der Planer als Tab (bisher Sheet über Heute). Er folgt weiter den Phasen Morgen/Tag/Abend/Nacht.
+    /// Nachtgold · Tab „Tag“: führt durch den Tag (morgens bis zur Tür, tagsüber von Termin zu Termin, abends bis ins Bett).
     var dayTab: some View {
-        PlannerView(
+        NGDayTab(
             planner: plannerStore,
             calendar: calendarService,
             weather: weatherService,
-            dataStore: dataStore,
-            preferences: preferences,
-            trainingNames: trainingStore.templates.map(\.name),
+            flow: dayFlow,
+            bottomInset: Self.tabBarClearance,
             scrollToTopToken: plannerResetToken + (scrollTokens[.day] ?? 0),
-            onToast: { toast.show($0) },
-            onOpen: openScreen,
-            onToggleReminder: setReminder,
-            onRefresh: pullRefresh,
-            onOpenSleepSettings: { openSettings(.sleep) },
-            onPlanWeek: openWeekPlan,
-            weekPlanSubtitle: weekPlanSubtitle,
-            showsHeader: true,
-            onCloseDay: startEveningIntro,
-            // Tag schon geplant → "Neu planen" startet "Tag planen" ab Schritt 2.
-            onReplan: dayPlans.plan(for: now).planned ? { openDayPlan(step: 2) } : nil
+            trainingNames: trainingStore.templates.map(\.name),
+            onOpenTraining: { selectTab(.training) },
+            onOpenScreen: openScreen,
+            onToast: { toast.show($0) }
         )
-        // Langes Drücken → Bereiche der Phase anpassen; "Geführt beantworten" → Tagesrückblick.
-        .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
-        .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
     }
 }

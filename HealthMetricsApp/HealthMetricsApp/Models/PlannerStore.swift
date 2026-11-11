@@ -161,6 +161,13 @@ struct PlannerRoutines: Codable, Equatable {
     var supplements: [Supplement]
 
     // Erinnerungen
+    /// Nachtgold (Tag): Puffer vor dem Losgehen in Minuten (`nil` = 10).
+    var bufferMinutes: Int?
+    /// Nachtgold (Tag): eigene Morgenliste „Erledigen“ (`nil` = noch nicht angelegt).
+    var morning: [PackItem]?
+    /// Nachtgold (Tag, E23): Bettzeit in Minuten seit Mitternacht (`nil` = aus dem Schlafplan).
+    var bedMinutes: Int?
+
     var remindDeparture = false
     /// Früherer eigener Schalter der Abendroutine-Erinnerung – wird beim Start in
     /// `PremiumPreferences.windDownReminder` übernommen und danach nicht mehr genutzt.

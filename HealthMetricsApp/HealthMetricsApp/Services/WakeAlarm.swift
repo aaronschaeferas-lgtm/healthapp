@@ -10,6 +10,15 @@ import AlarmKit
 @MainActor
 enum WakeAlarm {
     private static let alarmIDKey = "hm.wakeAlarm.id"
+    private static let scheduledKey = "hm.wakeAlarm.at"
+
+    /// Nachtgold (Tag): Zeitpunkt des gestellten Weckers, solange er in der Zukunft liegt.
+    static var scheduledAt: Date? {
+        let value = UserDefaults.standard.double(forKey: scheduledKey)
+        guard value > 0 else { return nil }
+        let date = Date(timeIntervalSince1970: value)
+        return date > Date() ? date : nil
+    }
     private static let notificationID = "hm.wakeAlarm"
 
     /// Echter Wecker (AlarmKit) – sonst nur eine Mitteilung.
@@ -47,7 +56,9 @@ enum WakeAlarm {
         guard date > Date(), await requestAccess() else { return false }
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
-            return await scheduleSystemAlarm(at: date)
+            let ok = await scheduleSystemAlarm(at: date)
+            if ok { UserDefaults.standard.set(date.timeIntervalSince1970, forKey: scheduledKey) }
+            return ok
         }
         #endif
         let content = UNMutableNotificationContent()
@@ -59,6 +70,7 @@ enum WakeAlarm {
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         do {
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger))
+            UserDefaults.standard.set(date.timeIntervalSince1970, forKey: scheduledKey)
             return true
         } catch {
             return false
@@ -76,6 +88,7 @@ enum WakeAlarm {
         }
         #endif
         UserDefaults.standard.removeObject(forKey: alarmIDKey)
+        UserDefaults.standard.removeObject(forKey: scheduledKey)
     }
 
     #if canImport(AlarmKit)

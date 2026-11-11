@@ -19,6 +19,15 @@ struct PlannerEvent: Identifiable, Equatable {
     let location: String?
     let isAllDay: Bool
     let kind: Kind
+    /// Nachtgold (Phase 6): Link und Notiz (Beitreten, E24), Kennung im Kalender, ob er sich ändern lässt
+    /// (beschreibbarer Kalender, keine fremde Einladung, E4), Wiederholung und Koordinaten des Orts (Wege, E5).
+    var url: URL? = nil
+    var notes: String? = nil
+    var calendarItemID: String? = nil
+    var canEdit = false
+    var isRecurring = false
+    var latitude: Double? = nil
+    var longitude: Double? = nil
 
     /// Trainingsart (für Icon/Farbe), nur bei `.training` sinnvoll.
     var workoutType: WorkoutType { EventClassifier.workoutType(for: title) }
@@ -218,6 +227,9 @@ final class CalendarService: ObservableObject {
     private static func makeEvent(_ event: EKEvent, trainingNames: [String]) -> PlannerEvent {
         let title = event.title ?? "Termin"
         let location = event.location?.trimmed
+        var invitedByOthers = false
+        if event.hasAttendees, let organizer = event.organizer, !organizer.isCurrentUser { invitedByOthers = true }
+        let coordinate = event.structuredLocation?.geoLocation?.coordinate
         return PlannerEvent(
             id: (event.eventIdentifier ?? UUID().uuidString) + "\(event.startDate.timeIntervalSince1970)",
             title: title,
@@ -225,7 +237,14 @@ final class CalendarService: ObservableObject {
             end: event.endDate,
             location: (location?.isEmpty ?? true) ? nil : location,
             isAllDay: event.isAllDay,
-            kind: EventClassifier.classify(title: title, location: location, trainingNames: trainingNames)
+            kind: EventClassifier.classify(title: title, location: location, trainingNames: trainingNames),
+            url: event.url,
+            notes: event.notes,
+            calendarItemID: event.eventIdentifier,
+            canEdit: event.calendar?.allowsContentModifications == true && !invitedByOthers,
+            isRecurring: event.hasRecurrenceRules,
+            latitude: coordinate?.latitude,
+            longitude: coordinate?.longitude
         )
     }
 
