@@ -3,14 +3,14 @@ import SwiftUI
 // Teil 16 · Bausteine der Ernährungsseiten: Farben, Ringe, Makro-Balken, Tagesleiste, Energie-Rechnung.
 
 enum NutritionPalette {
-    // Pulse: Kalorien-Fortschritt Teal, Makros weiß in drei Deckkraft-Stufen (keine eigenen Datenfarben).
-    static let accent = VelaColor.actionPrimary
-    static let protein = Color.white
-    static let carbs = VelaColor.textSecondary
-    static let fat = VelaColor.textTertiary
-    static let over = VelaColor.statusCritical
+    // Nachtgold: Ernährung trägt `leaf`; Makros sind drei Stufen desselben Tons, über dem Ziel kupfern.
+    static let accent = NGColor.leaf
+    static let protein = NGColor.macroProtein
+    static let carbs = NGColor.macroCarbs
+    static let fat = NGColor.macroFat
+    static let over = NGColor.copper
     /// Schätzungen von AyriAI.
-    static let estimate = VelaColor.stateMid
+    static let estimate = NGColor.copperLight
 }
 
 /// Grundumsatz (Mifflin-St Jeor) und Verbrauch.
@@ -52,7 +52,7 @@ struct NutritionRing: View {
         let main = min(shown, 1)
         let over = max(0, min(shown - 1, 1))
         ZStack {
-            Circle().stroke(VelaColor.borderSubtle, lineWidth: lineWidth)
+            Circle().stroke(NGColor.hairline, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.0001, main))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -88,19 +88,19 @@ struct MacroBar: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(VelaFont.label)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(VelaColor.bgOverlay)
+                    Capsule().fill(NGColor.fill)
                     Capsule()
                         .fill(value > target * 1.05 && target > 0 ? NutritionPalette.over : color)
                         .frame(width: proxy.size.width * min(1, shown))
                 }
             }
             .frame(height: 5)
-            (Text(NutritionFormat.grams(value)).foregroundColor(VelaColor.textPrimary).bold()
-             + Text(" / \(NutritionFormat.grams(target)) g").foregroundColor(VelaColor.textSecondary))
+            (Text(NutritionFormat.grams(value)).foregroundColor(NGColor.ink).bold()
+             + Text(" / \(NutritionFormat.grams(target)) g").foregroundColor(NGColor.inkSoft))
                 .font(VelaFont.labelRegular)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -200,9 +200,9 @@ struct NutritionWeekStrip: View {
             VStack(spacing: 6) {
                 Text(Self.weekday.string(from: date).replacingOccurrences(of: ".", with: ""))
                     .font(VelaFont.caption)
-                    .foregroundStyle(isSelected ? VelaColor.textPrimary : VelaColor.textSecondary)
+                    .foregroundStyle(isSelected ? NGColor.ink : NGColor.inkSoft)
                 ZStack {
-                    Circle().stroke(VelaColor.borderDefault, lineWidth: 3.5)
+                    Circle().stroke(NGColor.hairlineStrong, lineWidth: 3.5)
                     Circle()
                         .trim(from: 0, to: min(1, fraction))
                         .stroke(over ? NutritionPalette.over : NutritionPalette.accent, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
@@ -213,11 +213,11 @@ struct NutritionWeekStrip: View {
                 Text("\(Calendar.current.component(.day, from: date))")
                     .font(VelaFont.caption)
                     .monospacedDigit()
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(isSelected ? VelaColor.bgOverlay : .clear, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            .background(isSelected ? NGColor.fill : .clear, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -226,43 +226,62 @@ struct NutritionWeekStrip: View {
     }
 }
 
-/// Karte der Ernährungsseiten (Pulse): Surface 1 mit feiner Linie; `tint` bleibt nur für bestehende Aufrufe.
+/// Karte der Ernährungsseiten (Nachtgold): Material mit Kartenradius; `tint` bleibt nur für bestehende Aufrufe.
 struct NutritionCardStyle: ViewModifier {
-    var padding: CGFloat = 20
+    var padding: CGFloat = 16
     var tint: Color? = nil
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+            .ngMaterial()
     }
 }
 
 extension View {
-    func nutritionCard(padding: CGFloat = 20, tint: Color? = nil) -> some View {
+    func nutritionCard(padding: CGFloat = 16, tint: Color? = nil) -> some View {
         modifier(NutritionCardStyle(padding: padding, tint: tint))
     }
 }
 
-/// Runder Kopf-Knopf (Zurück, Trends, Ziele).
+/// Runder Glas-Knopf im Kopf (Zurück, Schließen, Stern).
 struct NutritionHeaderButton: View {
     let icon: String
     let label: String
-    var tint: Color = VelaColor.textPrimary
+    var tint: Color = NGColor.ink
     let action: () -> Void
 
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(VelaColor.bgSurface, in: Circle())
-                .overlay(Circle().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+    private var ngIcon: NGIconName? {
+        switch icon {
+        case "chevron.left": return .back
+        case "xmark": return .close
+        case "star": return .star
+        case "star.fill": return .starFill
+        case "trash": return .trash
+        default: return nil
         }
-        .buttonStyle(VelaPlainPressStyle())
+    }
+
+    var body: some View {
+        Button {
+            Feedback.ng(.veryLight)
+            action()
+        } label: {
+            Group {
+                if let ngIcon {
+                    NGIcon(name: ngIcon, size: 18)
+                } else {
+                    Image(systemName: icon)
+                        .font(.body.weight(.semibold))
+                }
+            }
+            .foregroundStyle(tint)
+            .frame(width: 44, height: 44)
+            .ngGlass(in: Circle(), interactive: true)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.ngGlass)
         .accessibilityLabel(label)
     }
 }

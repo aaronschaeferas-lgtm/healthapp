@@ -38,7 +38,7 @@ struct CustomFoodView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScreenGlow(style: .strain)
+            NGTrainingBackdrop(tone: .leaf)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
@@ -50,7 +50,7 @@ struct CustomFoodView: View {
                             }
                             Text("Produkt anlegen")
                                 .font(VelaFont.titleS)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                         }
                         Spacer()
                         Color.clear.frame(width: 44, height: 44)
@@ -62,7 +62,7 @@ struct CustomFoodView: View {
                             Image(systemName: "sparkles").foregroundStyle(NutritionPalette.estimate)
                             Text("Von AyriAI aus der Nährwerttabelle gelesen – bitte kurz prüfen.")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .nutritionCard(padding: 14, tint: NutritionPalette.estimate)
@@ -74,7 +74,7 @@ struct CustomFoodView: View {
                         Toggle(isOn: $isLiquid) {
                             Text("Getränk (Angaben je 100 ml)")
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                         }
                         .tint(NutritionPalette.accent)
                     }
@@ -111,12 +111,12 @@ struct CustomFoodView: View {
             Button(action: save) {
                 Text("Speichern")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.bgBase)
+                    .foregroundStyle(NGColor.onGold)
                     .frame(maxWidth: .infinity)
                     .frame(height: 58)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .background(Capsule(style: .continuous).fill(NGColor.gold))
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
             .disabled(!canSave)
             .opacity(canSave ? 1 : 0.45)
             .padding(.horizontal, 16)
@@ -149,16 +149,16 @@ struct CustomFoodView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
                 .font(VelaFont.caption)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             TextField("", text: text)
                 .keyboardType(keyboard)
                 .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .padding(.horizontal, 12)
                 .frame(height: 46)
-                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .ngMaterial(radius: 16)
         }
     }
 
@@ -179,7 +179,7 @@ struct CustomFoodView: View {
             fiber: value(fiber), sugar: value(sugar), satFat: value(satFat), salt: value(salt),
             units: units, isLiquid: isLiquid, barcode: draft.barcode
         )
-        Feedback.play(.success)
+        Feedback.ng(.success)
         onSave(food)
     }
 }

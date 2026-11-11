@@ -45,9 +45,11 @@ struct BarcodeScanView: View {
     @State private var labelCode: String?
     @State private var added = 0
     @State private var toast: String?
+    @State private var enteringCode = false
+    @State private var codeText = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let green = VelaColor.actionPrimary
+    private static let green = NGColor.leaf
 
     var body: some View {
         ZStack {
@@ -69,15 +71,34 @@ struct BarcodeScanView: View {
                 if let toast {
                     Text(toast)
                         .font(VelaFont.label)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .padding(.horizontal, 16)
                         .frame(height: 38)
-                        .background(VelaColor.scrim, in: Capsule())
+                        .background(NGColor.scrimPill, in: Capsule())
                         .padding(.top, 12)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 Spacer()
                 statusMessage
+                if phase == .scanning {
+                    Button {
+                        codeText = ""
+                        enteringCode = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            NGIcon(name: .edit, size: 16)
+                            Text("Nummer eingeben")
+                                .ngFont(.callout)
+                        }
+                        .foregroundStyle(NGColor.ink)
+                        .padding(.horizontal, 18)
+                        .frame(height: 44)
+                        .ngGlassCapsule(interactive: true)
+                    }
+                    .buttonStyle(.ngGlass)
+                    .padding(.bottom, 36)
+                    .transition(.opacity)
+                }
                 panel
             }
         }
@@ -98,6 +119,14 @@ struct BarcodeScanView: View {
             withAnimation(.premium(0.3)) { toast = nil }
         }
         .appHaptic(.success, trigger: hitTrigger)
+        .alert("Nummer eingeben", isPresented: $enteringCode) {
+            TextField("Barcode", text: $codeText)
+                .keyboardType(.numberPad)
+            Button("Suchen") { lookupTyped() }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die Ziffern unter dem Strichcode, meist 8 oder 13 Stellen.")
+        }
         .sheet(item: $sheet) { item in
             switch item {
             case .detail(let food):
@@ -173,7 +202,7 @@ struct BarcodeScanView: View {
             if hit {
                 Image(systemName: "checkmark")
                     .font(.subheadline.weight(.heavy))
-                    .foregroundStyle(VelaColor.bgBase)
+                    .foregroundStyle(NGColor.onGold)
                     .frame(width: 34, height: 34)
                     .background(Self.green, in: Circle())
                     .position(x: rect.maxX, y: rect.minY)
@@ -198,12 +227,12 @@ struct BarcodeScanView: View {
             .font(VelaFont.bodyM)
             .padding(.horizontal, 18)
             .frame(height: 44)
-            .background(VelaColor.scrim, in: Capsule())
+            .ngGlassCapsule()
             Spacer()
             if camera.hasTorch {
                 roundButton(camera.torchOn ? "bolt.fill" : "bolt", label: camera.torchOn ? "Licht aus" : "Licht an") {
                     camera.setTorch(!camera.torchOn)
-                    Feedback.play(.tick)
+                    Feedback.ng(.veryLight)
                 }
             } else {
                 Color.clear.frame(width: 44, height: 44)
@@ -217,11 +246,11 @@ struct BarcodeScanView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(NGColor.ink)
                 .frame(width: 44, height: 44)
-                .background(VelaColor.scrim, in: Circle())
+                .ngGlass(in: Circle(), interactive: true)
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngGlass)
         .accessibilityLabel(label)
     }
 
@@ -250,7 +279,7 @@ struct BarcodeScanView: View {
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 44)
-                .background(VelaColor.scrim, in: Capsule())
+                .background(NGColor.scrimPill, in: Capsule())
                 .padding(.bottom, 40)
                 .transition(.opacity)
             }
@@ -263,7 +292,7 @@ struct BarcodeScanView: View {
             Text(title).font(VelaFont.titleS).foregroundStyle(.white)
             Text(text)
                 .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .multilineTextAlignment(.center)
             if let button {
                 Button(button, action: action)
@@ -273,7 +302,7 @@ struct BarcodeScanView: View {
             }
         }
         .padding(22)
-        .background(VelaColor.bgSurface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        .background(NGColor.surface, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
         .padding(.horizontal, 24)
         .padding(.bottom, 160)
     }
@@ -290,14 +319,14 @@ struct BarcodeScanView: View {
         case .reading:
             panelContainer {
                 HStack(spacing: 14) {
-                    ProgressView().tint(VelaColor.actionPrimary)
+                    ProgressView().tint(NGColor.gold)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("AyriAI liest die Tabelle …")
                             .font(VelaFont.titleS)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                         Text("Einen Moment – die Werte erscheinen gleich zum Prüfen.")
                             .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                     }
                 }
                 .padding(.vertical, 8)
@@ -307,7 +336,7 @@ struct BarcodeScanView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(message)
                         .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         secondaryButton("Weiter scannen") { resumeScanning() }
@@ -326,7 +355,7 @@ struct BarcodeScanView: View {
     private func panelContainer<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Capsule()
-                .fill(VelaColor.bgPressed)
+                .fill(NGColor.fillStrong)
                 .frame(width: 40, height: 5)
                 .frame(maxWidth: .infinity)
             content()
@@ -337,10 +366,10 @@ struct BarcodeScanView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
-                .fill(VelaColor.bgSurface)
+                .fill(NGColor.ground)
                 .overlay(
                     UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
-                        .stroke(VelaColor.borderDefault, lineWidth: 1)
+                        .stroke(NGColor.hairlineStrong, lineWidth: 0.5)
                 )
                 .ignoresSafeArea(edges: .bottom)
         )
@@ -366,17 +395,14 @@ struct BarcodeScanView: View {
             HStack(spacing: 14) {
                 Text(initials(food))
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.stateHighTint)
+                    .foregroundStyle(NGColor.onGold)
                     .frame(width: 56, height: 56)
-                    .background(
-                        LinearGradient(colors: [.white, VelaColor.textSecondary], startPoint: .top, endPoint: .bottom),
-                        in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
-                    )
+                    .background(NGColor.leafLight, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(food.name)
                             .font(VelaFont.titleM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .lineLimit(2)
                         if food.source == .off || food.source == .custom {
                             Image(systemName: "checkmark.seal")
@@ -386,7 +412,7 @@ struct BarcodeScanView: View {
                     }
                     Text([food.brand, "\(PremiumFormat.num(food.kcal)) kcal / 100 \(food.isLiquid ? "ml" : "g")"].compactMap { $0 }.joined(separator: " · "))
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                         .lineLimit(1)
                 }
             }
@@ -419,13 +445,13 @@ struct BarcodeScanView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Produkt nicht gefunden")
                     .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                 Text("Barcode \(code) ist bei Open Food Facts noch nicht eingetragen.")
                     .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            optionRow(icon: "camera.viewfinder", title: "Nährwerttabelle fotografieren", subtitle: "AyriAI liest die Werte aus", tint: VelaColor.actionPrimary) {
+            optionRow(icon: "camera.viewfinder", title: "Nährwerttabelle fotografieren", subtitle: "AyriAI liest die Werte aus", tint: NGColor.gold) {
                 camera.stop()
                 labelCode = code
             }
@@ -434,7 +460,7 @@ struct BarcodeScanView: View {
             }
             Button("Weiter scannen") { resumeScanning() }
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
     }
@@ -448,17 +474,17 @@ struct BarcodeScanView: View {
                     .frame(width: 42, height: 42)
                     .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
-                    Text(subtitle).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
+                    Text(title).font(VelaFont.bodyM).foregroundStyle(NGColor.ink)
+                    Text(subtitle).font(VelaFont.labelRegular).foregroundStyle(NGColor.inkSoft)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(VelaColor.textTertiary)
+                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(NGColor.inkMuted)
             }
             .padding(12)
-            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+            .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             .contentShape(Rectangle())
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
     }
 
     private func tile(_ value: String, _ label: String, _ color: Color) -> some View {
@@ -471,43 +497,43 @@ struct BarcodeScanView: View {
                 .minimumScaleFactor(0.6)
             Text(label)
                 .font(VelaFont.caption)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
     }
 
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.bgBase)
+                .foregroundStyle(NGColor.onGold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .frame(height: 54)
+                .background(Capsule(style: .continuous).fill(NGColor.gold))
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
     }
 
     private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .foregroundStyle(NGColor.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .padding(.horizontal, 12)
-                .frame(height: 56)
-                .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .padding(.horizontal, 16)
+                .frame(height: 54)
+                .background(Capsule(style: .continuous).fill(NGColor.fill))
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
     }
 
     private func initials(_ food: FoodItem) -> String {
@@ -516,6 +542,19 @@ struct BarcodeScanView: View {
     }
 
     // MARK: Ablauf
+
+    /// Eingetippter Barcode: wie ein Treffer nachschlagen.
+    private func lookupTyped() {
+        let code = codeText.filter(\.isNumber)
+        guard code.count >= 6 else { return }
+        Feedback.ng(.doubleShort)
+        withAnimation(reduceMotion ? nil : NGMotion.luxe(0.4)) {
+            hitRect = nil
+            hit = false
+            phase = .looking(code)
+        }
+        Task { await lookup(code) }
+    }
 
     private func detected(_ code: String, rect: CGRect?) {
         guard phase == .scanning else { return }

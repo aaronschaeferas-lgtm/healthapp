@@ -24,13 +24,13 @@ struct FoodCaptureView: View {
     enum Route: Hashable {
         case food(FoodItem)
         case quick
+        case speak
         case review(AIFoodReviewView.Input)
         case custom(String)
         /// Rezept bearbeiten (nil = neu).
         case recipe(String?)
     }
 
-    @StateObject private var dictation = SpeechDictation()
     @State private var meal = 0
     @State private var loaded = false
     @State private var path: [Route] = []
@@ -66,6 +66,13 @@ struct FoodCaptureView: View {
                     case .quick:
                         QuickAddView(store: store, day: day, meal: meal) {
                             path.removeAll()
+                        } onBack: {
+                            path.removeLast()
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    case .speak:
+                        NGTextLogView { text in
+                            path.append(.review(.text(text)))
                         } onBack: {
                             path.removeLast()
                         }
@@ -108,7 +115,6 @@ struct FoodCaptureView: View {
             }
         }
         .onDisappear {
-            if dictation.isRecording { dictation.stop() }
             guard !reported else { return }
             reported = true
             let entries = sessionEntries
@@ -188,9 +194,6 @@ struct FoodCaptureView: View {
             }
         }
         .animation(NGMotion.luxe(0.52), value: session.isEmpty)
-        .onChange(of: dictation.transcript) { _, value in
-            if dictation.isRecording, !value.isEmpty { query = value }
-        }
         .task(id: query) { await searchRemote() }
     }
 
@@ -243,13 +246,9 @@ struct FoodCaptureView: View {
                 searchFocused = false
                 scanning = true
             }
-            methodTile(title: dictation.isRecording ? "Stopp" : "Sprechen", icon: dictation.isRecording ? .stop : .mic) {
-                if dictation.isAvailable {
-                    searchFocused = false
-                    dictation.toggle()
-                } else {
-                    searchFocused = true
-                }
+            methodTile(title: "Sprechen", icon: .mic) {
+                searchFocused = false
+                path.append(.speak)
             }
             methodTile(title: "Schnell", icon: .bolt) {
                 path.append(.quick)
@@ -654,7 +653,8 @@ struct FoodCaptureView: View {
 
 // MARK: - Schnell erfassen
 
-/// Name optional, kcal Pflicht, Makros optional – z. B. fürs Restaurant.
+/// Nachtgold · „Schnell“ (bundle.js `QuickAdd`): Kalorien groß mit Plus/Minus (Halten wiederholt), Makros freiwillig,
+/// Name freiwillig. Bestehender Eintrag: Mahlzeit wählbar, „Entfernen“ und „Sichern“.
 struct QuickAddView: View {
     @ObservedObject var store: NutritionStore
     let day: String
@@ -665,62 +665,82 @@ struct QuickAddView: View {
     let onBack: () -> Void
 
     @State private var name = ""
-    @State private var kcal = ""
-    @State private var protein = ""
-    @State private var carbs = ""
-    @State private var fat = ""
+    @State private var kcal: Double = 300
+    @State private var protein: Double = 0
+    @State private var carbs: Double = 0
+    @State private var fat: Double = 0
     @State private var selectedMeal = 0
     @State private var loaded = false
-    @FocusState private var kcalFocused: Bool
-
-    private func value(_ text: String) -> Double? { Double(text.replacingOccurrences(of: ",", with: ".")) }
+    @State private var typingKcal = false
+    @State private var kcalText = ""
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            VelaColor.bgRaised.ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: VelaSpace.s5) {
-                    VelaCompactHeader(title: entry == nil ? "Schnell erfassen" : "Eintrag bearbeiten", backTitle: "Zurück", onBack: onBack,
-                                      showsDivider: false)
-                        .padding(.horizontal, -VelaLayout.margin)
-                    Text(entry == nil ? "Schnell erfassen" : "Eintrag bearbeiten")
-                        .font(VelaFont.titleL)
-                        .foregroundStyle(VelaColor.textPrimary)
-                    VStack(alignment: .leading, spacing: VelaSpace.s3) {
-                        field("Name (optional)", text: $name, keyboard: .default)
-                        field("Kalorien (kcal)", text: $kcal, keyboard: .numberPad)
-                            .focused($kcalFocused)
-                        HStack(spacing: VelaSpace.s2) {
-                            field("Protein g", text: $protein, keyboard: .decimalPad)
-                            field("Kohlenh. g", text: $carbs, keyboard: .decimalPad)
-                            field("Fett g", text: $fat, keyboard: .decimalPad)
-                        }
+        NGNutritionWindow {
+            NGWindowHead(title: entry == nil ? "Schnell" : "Schnell erfasst", small: true, onBack: onBack)
+            NGStepper(accessibilityName: "Kalorien", canDecrement: kcal > 10, onStep: { direction in
+                kcal = max(10, kcal + Double(direction) * 10)
+                Feedback.ng(.veryLight)
+            }) {
+                Button {
+                    kcalText = String(Int(kcal))
+                    typingKcal = true
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(PremiumFormat.num(kcal))
+                            .ngFont(.numeralL)
+                            .foregroundStyle(NGColor.ink)
+                            .contentTransition(.numericText())
+                        Text("kcal")
+                            .font(NGFont.fixed(26, weight: 400, tabular: false))
+                            .foregroundStyle(NGColor.inkMuted)
                     }
-                    VStack(alignment: .leading, spacing: VelaSpace.s2) {
-                        Text("Mahlzeit")
-                            .font(VelaFont.label)
-                            .foregroundStyle(VelaColor.textSecondary)
-                        VelaSegmented(items: store.meals.map(\.id), selection: $selectedMeal, title: { store.meal($0).name })
-                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 }
-                .padding(.horizontal, VelaLayout.margin)
-                .padding(.bottom, 120)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Kalorien \(Int(kcal)), eintippen")
             }
-            .scrollDismissesKeyboard(.interactively)
-
-            HStack(spacing: VelaSpace.s3) {
-                if let entry {
-                    VelaIconButton(icon: .close, label: "Löschen", kind: .destructive) {
-                        store.delete(entry.id)
+            .padding(NGSpace.l)
+            .ngMaterial()
+            NGNutritionCard(title: "Makros") {
+                macroRow("Eiweiß", value: $protein)
+                macroRow("Kohlenhydrate", value: $carbs)
+                macroRow("Fett", value: $fat)
+                Text("Freiwillig. Ohne Makros zählt der Eintrag nur zu den Kalorien.")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+            }
+            NGNutritionField(label: "Name", placeholder: "Zum Beispiel: Kuchen beim Bäcker", text: $name)
+            if entry != nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Mahlzeit")
+                        .ngFont(.meta)
+                        .foregroundStyle(NGColor.inkMuted)
+                    NGSegmented(options: store.meals.map { (value: $0.id, label: FoodCaptureView.shortName($0.name)) },
+                                selection: $selectedMeal, small: true, accessibilityLabel: "Mahlzeit")
+                }
+            }
+        } dock: {
+            if let entry {
+                HStack(spacing: NGSpace.s) {
+                    NGTextButton("Entfernen", role: .danger, icon: .trash) {
+                        _ = store.delete(entry.id)
+                        Feedback.ng(.snap)
                         onDone()
                     }
+                    NGGoldButton(title: "Sichern", action: save)
                 }
-                Button(entry == nil ? "Hinzufügen" : "Speichern", action: save)
-                    .buttonStyle(VelaButtonStyle(.primary, fullWidth: true))
-                    .disabled((value(kcal) ?? 0) <= 0)
+            } else {
+                NGGoldButton(title: "Zu \(store.meal(selectedMeal).name) hinzufügen", icon: .plus, action: save)
             }
-            .padding(.horizontal, VelaLayout.margin)
-            .padding(.bottom, VelaSpace.s3)
+        }
+        .alert("Kalorien", isPresented: $typingKcal) {
+            TextField("kcal", text: $kcalText)
+                .keyboardType(.numberPad)
+            Button("Übernehmen") {
+                if let value = Double(kcalText.trimmed), value > 0 { kcal = min(value, 9999) }
+            }
+            Button("Abbrechen", role: .cancel) {}
         }
         .onAppear {
             guard !loaded else { return }
@@ -728,38 +748,40 @@ struct QuickAddView: View {
             selectedMeal = entry?.meal ?? meal
             if let entry {
                 name = entry.name == "Schnell erfasst" ? "" : entry.name
-                kcal = String(Int(entry.kcal.rounded()))
-                protein = entry.protein > 0 ? NutritionFormat.amount(entry.protein) : ""
-                carbs = entry.carbs > 0 ? NutritionFormat.amount(entry.carbs) : ""
-                fat = entry.fat > 0 ? NutritionFormat.amount(entry.fat) : ""
-            } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { kcalFocused = true }
+                kcal = max(10, entry.kcal.rounded())
+                protein = entry.protein.rounded()
+                carbs = entry.carbs.rounded()
+                fat = entry.fat.rounded()
             }
         }
     }
 
-    private func field(_ title: String, text: Binding<String>, keyboard: UIKeyboardType) -> some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s2) {
-            Text(title).font(VelaFont.label).foregroundStyle(VelaColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
-            TextField("", text: text)
-                .keyboardType(keyboard)
-                .font(VelaFont.bodyL)
-                .foregroundStyle(VelaColor.textPrimary)
-                .tint(VelaColor.focusRing)
-                .padding(.horizontal, VelaSpace.s3)
-                .frame(height: 52)
-                .background(VelaColor.bgBase, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
+    private func macroRow(_ label: String, value: Binding<Double>) -> some View {
+        NGOptionRow(label: label) {
+            NGStepper(accessibilityName: label, canDecrement: value.wrappedValue > 0, compact: true, onStep: { direction in
+                value.wrappedValue = max(0, value.wrappedValue + Double(direction) * 5)
+                Feedback.ng(.veryLight)
+            }) {
+                Text(PremiumFormat.num(value.wrappedValue) + " g")
+                    .font(NGFont.fixed(16, weight: 600))
+                    .foregroundStyle(NGColor.ink)
+            }
         }
     }
 
+    private static func optional(_ value: Double) -> Double? {
+        guard value > 0 else { return nil }
+        return value
+    }
+
     private func save() {
-        guard let calories = value(kcal), calories > 0 else { return }
         if let entry {
-            store.delete(entry.id)
+            _ = store.delete(entry.id)
         }
-        store.addQuick(name: name, kcal: calories, protein: value(protein), carbs: value(carbs), fat: value(fat), meal: selectedMeal, day: day, at: entry?.ts ?? Date())
-        Feedback.play(.success)
+        _ = store.addQuick(name: name.trimmed.isEmpty ? nil : name.trimmed, kcal: kcal,
+                           protein: Self.optional(protein), carbs: Self.optional(carbs), fat: Self.optional(fat),
+                           meal: selectedMeal, day: day, at: entry?.ts ?? Date())
+        Feedback.ng(.snap)
         onDone()
     }
 }

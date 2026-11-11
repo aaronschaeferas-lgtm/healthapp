@@ -949,3 +949,143 @@ struct NGWeightForm: View {
         .ngSheetBackground()
     }
 }
+
+// MARK: - Fenster
+
+/// Gerüst der Ernährungs-Fenster: Leaf-Plasma, scrollender Inhalt, unten eine Leiste mit der goldenen Aktion.
+struct NGNutritionWindow<Content: View, Dock: View>: View {
+    @ViewBuilder var content: () -> Content
+    @ViewBuilder var dock: () -> Dock
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            NGTrainingBackdrop(tone: .leaf)
+            ScrollView {
+                VStack(alignment: .leading, spacing: NGSpace.m) {
+                    content()
+                }
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, NGSpace.l)
+                .padding(.bottom, 130)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            dock()
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, 28)
+                .padding(.bottom, NGSpace.s)
+                .background(
+                    LinearGradient(colors: [NGColor.ground.opacity(0), NGColor.ground.opacity(0.92), NGColor.ground],
+                                   startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                )
+        }
+    }
+}
+
+/// Eingabefeld im Nachtgold-Stil mit kleiner Beschriftung darüber.
+struct NGNutritionField: View {
+    let label: String
+    var placeholder = ""
+    @Binding var text: String
+    var keyboard: UIKeyboardType = .default
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
+            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(NGColor.inkMuted))
+                .keyboardType(keyboard)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.ink)
+                .tint(NGColor.gold)
+                .padding(.horizontal, NGSpace.l)
+                .frame(height: 50)
+                .ngMaterial(radius: 16)
+        }
+    }
+}
+
+// MARK: - Sprechen
+
+/// „Sprechen“ (bundle.js `TextLog`): sagen oder schreiben, was es gab; „Erkennen“ übergibt den Text an AyriAI.
+struct NGTextLogView: View {
+    let onRecognize: (String) -> Void
+    let onBack: () -> Void
+
+    @StateObject private var dictation = SpeechDictation()
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NGNutritionWindow {
+            NGWindowHead(title: "Sprechen", small: true, onBack: onBack)
+            Text("Sag oder schreib, was es gab – mit Mengen, wenn du sie weißt.")
+                .ngFont(.body)
+                .foregroundStyle(NGColor.inkSoft)
+                .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: NGSpace.s) {
+                ZStack(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text("Zum Beispiel: zwei Eier und ein Vollkornbrot")
+                            .ngFont(.body)
+                            .foregroundStyle(NGColor.inkMuted)
+                            .padding(.top, 8)
+                            .padding(.leading, 5)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: $text)
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.ink)
+                        .tint(NGColor.gold)
+                        .scrollContentBackground(.hidden)
+                        .focused($focused)
+                        .frame(minHeight: 110)
+                        .accessibilityLabel("Was hast du gegessen?")
+                }
+                if dictation.isAvailable {
+                    Button {
+                        focused = false
+                        Feedback.ng(dictation.isRecording ? .veryLight : .snap)
+                        dictation.toggle()
+                    } label: {
+                        HStack(spacing: 10) {
+                            if dictation.isRecording {
+                                VelaOrb(state: .listening, size: .inline, tint: NGColor.leafLight)
+                            } else {
+                                NGIcon(name: .mic, size: 22)
+                            }
+                            Text(dictation.isRecording ? "Hört zu … tippen zum Beenden" : "Zum Sprechen tippen")
+                                .ngFont(.callout)
+                        }
+                        .foregroundStyle(dictation.isRecording ? NGColor.leafLight : NGColor.ink)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Capsule(style: .continuous).fill(dictation.isRecording ? NGColor.leaf.opacity(0.16) : NGColor.fill))
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.ngCard)
+                    .accessibilityLabel(dictation.isRecording ? "Hört zu" : "Sprechen")
+                }
+            }
+            .padding(NGSpace.l)
+            .ngMaterial()
+        } dock: {
+            NGGoldButton(title: "Erkennen") {
+                if dictation.isRecording { dictation.stop() }
+                onRecognize(text.trimmed)
+            }
+            .disabled(text.trimmed.count < 4 || dictation.isRecording)
+            .opacity(text.trimmed.count < 4 || dictation.isRecording ? 0.45 : 1)
+        }
+        .onChange(of: dictation.transcript) { _, value in
+            if dictation.isRecording, !value.isEmpty { text = value }
+        }
+        .onDisappear { if dictation.isRecording { dictation.stop() } }
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { focused = true }
+        }
+    }
+}

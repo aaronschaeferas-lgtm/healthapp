@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Teil 16 · Rezept erstellen/bearbeiten: Name, Portionen, Zutaten über dieselbe Suche bzw. denselben Scan.
-/// Ergebnis: Werte pro Portion, im Tagebuch mit Koch-Symbol.
+/// Nachtgold · Gericht anlegen/bearbeiten (bundle.js `RecipeForm`): Name, Zutaten über dieselbe Suche bzw. denselben
+/// Scan, Portionen und Werte je Portion; goldenes „Gericht sichern“.
 struct RecipeEditorView: View {
     @ObservedObject var store: NutritionStore
     /// Bestehendes Rezept (sonst neu).
@@ -22,105 +22,29 @@ struct RecipeEditorView: View {
     private var canSave: Bool { !name.trimmed.isEmpty && !ingredients.isEmpty }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            ScreenGlow(style: .strain)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onDone)
-                        Spacer()
-                        Text(recipeID == nil ? "Neues Rezept" : "Rezept bearbeiten")
-                            .font(VelaFont.titleS)
-                            .foregroundStyle(VelaColor.textPrimary)
-                        Spacer()
-                        Color.clear.frame(width: 44, height: 44)
+        NGNutritionWindow {
+            NGWindowHead(title: recipeID == nil ? "Gericht anlegen" : "Gericht bearbeiten", small: true, onBack: onDone)
+            NGNutritionField(label: "Name", placeholder: "Zum Beispiel: Hähnchen-Reis-Bowl", text: $name)
+            NGNutritionCard(title: "Zutaten",
+                            detail: ingredients.isEmpty ? nil : "\(PremiumFormat.num(draft.totalGrams)) g gesamt") {
+                VStack(spacing: 0) {
+                    ForEach(Array(ingredients.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                        ingredientRow(item)
                     }
-                    .padding(.top, 6)
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        TextField("", text: $name, prompt: Text("Name, z. B. Hähnchen-Reis-Bowl").foregroundColor(VelaColor.textTertiary))
-                            .font(VelaFont.titleS)
-                            .foregroundStyle(VelaColor.textPrimary)
-                            .padding(.horizontal, 14)
-                            .frame(height: 52)
-                            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                        Stepper(value: $servings, in: 1...20, step: 1) {
-                            HStack(spacing: 6) {
-                                Text("Portionen")
-                                    .font(VelaFont.bodyM)
-                                    .foregroundStyle(VelaColor.textPrimary)
-                                Text(NutritionFormat.amount(servings))
-                                    .font(VelaFont.bodyM)
-                                    .foregroundStyle(NutritionPalette.accent)
-                                    .monospacedDigit()
-                            }
-                        }
-                    }
-                    .nutritionCard()
-
-                    summaryCard
-
-                    HStack {
-                        PremiumLabel(text: "Zutaten")
-                        Spacer()
-                        if !ingredients.isEmpty {
-                            Text("\(PremiumFormat.num(draft.totalGrams)) g gesamt")
-                                .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textTertiary)
-                        }
-                    }
-                    VStack(spacing: 0) {
-                        ForEach(Array(ingredients.enumerated()), id: \.element.id) { index, item in
-                            if index > 0 { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 16) }
-                            ingredientRow(item)
-                        }
-                        if !ingredients.isEmpty { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
-                        Button {
-                            picking = true
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "plus").font(.subheadline.weight(.bold))
-                                Text("Zutat hinzufügen").font(VelaFont.bodyM)
-                                Spacer()
-                            }
-                            .foregroundStyle(NutritionPalette.accent)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 54)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
-
-                    if recipeID != nil {
-                        Button { confirmDelete = true } label: {
-                            Text("Rezept löschen")
-                                .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.statusCritical)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                        }
-                    }
+                    if !ingredients.isEmpty { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                    NGNutritionLinkRow(title: "Zutat hinzufügen", icon: .plus) { picking = true }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 120)
             }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-
-            Button(action: save) {
-                Text("Rezept sichern")
-                    .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.bgBase)
+            summaryCard
+            if recipeID != nil {
+                NGTextButton("Gericht löschen", role: .danger, icon: .trash) { confirmDelete = true }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 58)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
             }
-            .buttonStyle(VelaPlainPressStyle())
-            .disabled(!canSave)
-            .opacity(canSave ? 1 : 0.45)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+        } dock: {
+            NGGoldButton(title: "Gericht sichern", action: save)
+                .disabled(!canSave)
+                .opacity(canSave ? 1 : 0.45)
         }
         .onAppear {
             guard !loaded else { return }
@@ -140,7 +64,7 @@ struct RecipeEditorView: View {
             }
             .presentationDragIndicator(.visible)
         }
-        .confirmationDialog("Rezept löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog("Gericht löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) {
                 if let recipeID { store.deleteRecipe(recipeID) }
                 onDone()
@@ -153,72 +77,72 @@ struct RecipeEditorView: View {
 
     private var summaryCard: some View {
         let portion = draft.perPortion
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Pro Portion")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                Spacer()
-                Text("\(PremiumFormat.num(portion.kcal)) kcal")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(NutritionPalette.accent)
-                    .monospacedDigit()
-                    .rollingNumber(Int(portion.kcal))
+        let gramsPerPortion = servings > 0 ? draft.totalGrams / servings : 0
+        return NGNutritionCard(title: "Je Portion") {
+            NGOptionRow(label: "Portionen", sub: "So viele Teller ergibt das Rezept") {
+                NGStepper(accessibilityName: "Portionen", canDecrement: servings > 1, canIncrement: servings < 20, compact: true,
+                          onStep: { direction in
+                              servings = max(1, min(20, servings + Double(direction)))
+                              Feedback.ng(.veryLight)
+                          }) {
+                    Text(NutritionFormat.amount(servings))
+                        .font(NGFont.fixed(16, weight: 600))
+                        .foregroundStyle(NGColor.ink)
+                }
             }
-            HStack(spacing: 14) {
-                macro("Protein", portion.protein, NutritionPalette.protein)
-                macro("Kohlenhydr.", portion.carbs, NutritionPalette.carbs)
-                macro("Fett", portion.fat, NutritionPalette.fat)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(PremiumFormat.num(portion.kcal))
+                        .ngFont(.metricL)
+                        .foregroundStyle(NGColor.ink)
+                        .contentTransition(.numericText())
+                    Text("kcal")
+                        .font(NGFont.fixed(15, weight: 500))
+                        .foregroundStyle(NGColor.inkMuted)
+                }
+                Text("je Portion · \(PremiumFormat.num(gramsPerPortion)) g")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+            }
+            if !ingredients.isEmpty {
+                NGMacroSplit(protein: portion.protein, carbs: portion.carbs, fat: portion.fat)
             }
         }
-        .nutritionCard(padding: 18, tint: NutritionPalette.accent)
-    }
-
-    private func macro(_ title: String, _ grams: Double, _ color: Color) -> some View {
-        (Text("\(NutritionFormat.grams(grams)) g").foregroundColor(color).bold()
-         + Text(" \(title)").foregroundColor(VelaColor.textSecondary))
-            .font(VelaFont.labelRegular)
-            .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
     }
 
     private func ingredientRow(_ item: RecipeIngredient) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .font(Font(NGFont.uiFont(size: 15, weight: 600, tabular: false)))
+                    .foregroundStyle(NGColor.ink)
                     .lineLimit(1)
-                Text(item.amountText)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                Text(item.amountText + " · " + PremiumFormat.num(item.totals.kcal) + " kcal")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             Spacer(minLength: 8)
-            Text("\(PremiumFormat.num(item.totals.kcal)) kcal")
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
-                .monospacedDigit()
             Button {
-                withAnimation(.premium(0.3)) { ingredients.removeAll { $0.id == item.id } }
+                withAnimation(NGMotion.luxe(0.3)) { ingredients.removeAll { $0.id == item.id } }
+                Feedback.ng(.veryLight)
             } label: {
-                Image(systemName: "minus.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(VelaColor.textTertiary)
-                    .frame(width: 36, height: 44)
+                NGIcon(name: .close, size: 15, strokeWidth: 2.2)
+                    .foregroundStyle(NGColor.inkSoft)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(NGColor.fillSoft))
+                    .frame(width: 40, height: NGLayout.hitTarget)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.ngGlass)
             .accessibilityLabel("\(item.name) entfernen")
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .frame(minHeight: 60)
+        .padding(.vertical, 8)
     }
 
     private func save() {
         guard canSave else { return }
         store.saveRecipe(draft)
-        Feedback.play(.success)
+        Feedback.ng(.success)
         onDone()
     }
 }
@@ -241,18 +165,18 @@ struct IngredientPickerView: View {
 
     var body: some View {
         ZStack {
-            VelaColor.bgBase.ignoresSafeArea()
+            NGTrainingBackdrop(tone: .leaf)
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Button(selected == nil ? "Abbrechen" : "Zurück") {
                         if selected != nil { withAnimation(.premium(0.3)) { selected = nil } } else { onCancel() }
                     }
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                     Spacer()
                     Text("Zutat")
                         .font(VelaFont.titleS)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     Spacer()
                     Button {
                         scanning = true
@@ -294,36 +218,36 @@ struct IngredientPickerView: View {
     private var searchStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(VelaColor.textSecondary)
-                TextField("", text: $query, prompt: Text("Zutat suchen").foregroundColor(VelaColor.textTertiary))
+                Image(systemName: "magnifyingglass").foregroundStyle(NGColor.inkSoft)
+                TextField("", text: $query, prompt: Text("Zutat suchen").foregroundColor(NGColor.inkMuted))
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .focused($searchFocused)
                     .autocorrectionDisabled()
             }
             .padding(.horizontal, 14)
             .frame(height: 50)
-            .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            .ngMaterial(radius: 16)
 
             ScrollView {
                 LazyVStack(spacing: 0) {
                     let items = results
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, food in
-                        if index > 0 { Rectangle().fill(VelaColor.bgOverlay).frame(height: 1) }
+                        if index > 0 { Rectangle().fill(NGColor.fill).frame(height: 1) }
                         Button { choose(food) } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(food.name)
                                         .font(VelaFont.bodyM)
-                                        .foregroundStyle(VelaColor.textPrimary)
+                                        .foregroundStyle(NGColor.ink)
                                         .lineLimit(1)
                                     Text([food.brand ?? food.note, "\(PremiumFormat.num(food.kcal)) kcal / 100 \(food.baseUnit.name)"].compactMap { $0 }.joined(separator: " · "))
                                         .font(VelaFont.labelRegular)
-                                        .foregroundStyle(VelaColor.textSecondary)
+                                        .foregroundStyle(NGColor.inkSoft)
                                         .lineLimit(1)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(VelaColor.textTertiary)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(NGColor.inkMuted)
                             }
                             .padding(.vertical, 12)
                             .contentShape(Rectangle())
@@ -331,7 +255,7 @@ struct IngredientPickerView: View {
                         .buttonStyle(.plain)
                     }
                     if searching {
-                        ProgressView().tint(VelaColor.textSecondary).padding(.top, 14)
+                        ProgressView().tint(NGColor.inkSoft).padding(.top, 14)
                     }
                 }
             }
@@ -377,27 +301,27 @@ struct IngredientPickerView: View {
                 if let brand = food.brand { PremiumLabel(text: brand) }
                 Text(food.name)
                     .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
             }
             HStack(spacing: 10) {
                 TextField("", text: $amountText)
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
                     .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
+                    .foregroundStyle(NGColor.ink)
                     .multilineTextAlignment(.center)
                     .frame(width: 120, height: 58)
-                    .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .ngMaterial(radius: 16)
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(food.allUnits) { option in
                             Button { unit = option } label: {
                                 Text(option.name)
                                     .font(VelaFont.label)
-                                    .foregroundStyle(unit == option ? VelaColor.bgBase : VelaColor.textPrimary)
+                                    .foregroundStyle(unit == option ? NGColor.onGold : NGColor.ink)
                                     .padding(.horizontal, 14)
                                     .frame(height: 38)
-                                    .background(unit == option ? NutritionPalette.accent : VelaColor.bgOverlay, in: Capsule())
+                                    .background(unit == option ? NGColor.leaf : NGColor.fill, in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -407,7 +331,7 @@ struct IngredientPickerView: View {
             }
             Text("\(PremiumFormat.num(values.kcal)) kcal · P \(NutritionFormat.grams(values.protein)) · K \(NutritionFormat.grams(values.carbs)) · F \(NutritionFormat.grams(values.fat))")
                 .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textSecondary)
+                .foregroundStyle(NGColor.inkSoft)
                 .monospacedDigit()
             Button {
                 guard amount > 0 else { return }
@@ -419,12 +343,12 @@ struct IngredientPickerView: View {
             } label: {
                 Text("Zutat übernehmen")
                     .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.bgBase)
+                    .foregroundStyle(NGColor.onGold)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(NutritionPalette.accent, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .background(Capsule(style: .continuous).fill(NGColor.gold))
             }
-            .buttonStyle(VelaPlainPressStyle())
+            .buttonStyle(.ngCard)
             .disabled(amount <= 0)
             .opacity(amount > 0 ? 1 : 0.45)
             Spacer()
