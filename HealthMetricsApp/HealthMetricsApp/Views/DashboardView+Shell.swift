@@ -161,8 +161,8 @@ extension DashboardView {
 
     // MARK: - Frühere Inhalte von „Körper“ (bis Phase 3 auf Heute)
 
-    /// Übergang bis Phase 3: Was bisher im Tab „Körper“ stand und auf Heute noch keinen Platz hat – Stress, AyriAge,
-    /// Vitalwerte, Körperdaten und Rückblick. Reihenfolge aus der Layout-Seite „body“.
+    /// Übergang innerhalb von Phase 3: Was bisher im Tab „Körper“ stand und noch keine Nachtgold-Seite hat – Stress,
+    /// AyriAge, Körperdaten und Rückblick (Vitalwerte stehen als `NGVitalsCard` auf Heute). Reihenfolge aus der Layout-Seite „body“.
     var homeBodySections: some View {
         VStack(alignment: .leading, spacing: VelaLayout.gutter) {
             ForEach(layouts.order(.body), id: \.self) { id in
@@ -181,9 +181,6 @@ extension DashboardView {
         case "ayriage":
             BodyAgeCard(dataStore: dataStore, strengthDates: strengthDates, onOpen: { openScreen(.age) })
                 .cardFrame("today/screen-age")
-        case "vital":
-            BodyVitalsSection(recoveryHistory: dataStore.recoveryHistory, onOpen: { openScreen(.vital($0)) })
-                .padding(.top, VelaSpace.s3)
         case "koerperdaten":
             BodyDataSection(
                 recoveryHistory: dataStore.recoveryHistory,

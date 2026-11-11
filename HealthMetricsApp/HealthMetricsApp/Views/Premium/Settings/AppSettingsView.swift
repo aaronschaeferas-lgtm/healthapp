@@ -11,8 +11,6 @@ struct AppSettingsView: View {
     }
 
     let focus: Section?
-    /// Vela: Hauptwert der Skala auf Heute.
-    @AppStorage(TodayMainMetric.storageKey) private var todayMainRaw = TodayMainMetric.recovery.rawValue
     @ObservedObject var goalsStore: FitnessGoalsStore
     @ObservedObject var apiKeySettings: APIKeySettingsStore
     @ObservedObject var googleHealthAuth: GoogleHealthAuthManager
@@ -183,29 +181,6 @@ struct AppSettingsView: View {
 
     private var generalGroup: some View {
         group("Allgemein", footnote: "Tipp: Halte im Tab Körper, auf AyriAge oder im Tab Tag eine Karte gedrückt, um Bereiche anzupassen.") {
-            // Vela: Heute hat eine feste Struktur – wählbar ist nur der Hauptwert der Skala.
-            Menu {
-                Picker("Hauptwert auf Heute", selection: $todayMainRaw) {
-                    ForEach(TodayMainMetric.allCases) { metric in
-                        Text(metric.title).tag(metric.rawValue)
-                    }
-                }
-            } label: {
-                HStack(spacing: VelaSpace.s3) {
-                    Text("Hauptwert auf Heute")
-                        .font(VelaFont.bodyL)
-                        .foregroundStyle(VelaColor.textPrimary)
-                    Spacer(minLength: VelaSpace.s2)
-                    Text(TodayMainMetric(stored: todayMainRaw).title)
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
-                    chevron
-                }
-                .padding(.horizontal, VelaSpace.s4)
-                .frame(minHeight: 56)
-                .contentShape(Rectangle())
-            }
-            divider
             row("waveform.path.ecg", VelaColor.accentRecovery, LayoutPage.body.settingsTitle, layouts.countText(.body)) { onCustomize(.body) }
             divider
             row("hourglass", VelaColor.mood, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }

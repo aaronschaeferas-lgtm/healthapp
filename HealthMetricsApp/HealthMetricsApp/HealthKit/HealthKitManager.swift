@@ -461,6 +461,26 @@ final class HealthKitManager: HealthDataProvider {
         return results
     }
 
+    /// Aktive Energie (kcal) pro Stunde für einen Kalendertag – für die Kalorien-Karte auf Heute (Nachtgold
+    /// `HourBars`). Gleiches Muster wie `fetchHourlySteps`; Stunden nach `until` werden nicht abgefragt.
+    func fetchHourlyActiveEnergy(for day: Date, until: Date = Date()) async throws -> [(hour: Int, kcal: Double)] {
+        let calendar = Calendar.current
+        let dayStart = calendar.startOfDay(for: day)
+        let type = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!
+
+        var results: [(hour: Int, kcal: Double)] = []
+        for hour in 0..<24 {
+            guard
+                let hourStart = calendar.date(byAdding: .hour, value: hour, to: dayStart),
+                let hourEnd = calendar.date(byAdding: .hour, value: 1, to: hourStart),
+                hourStart <= until
+            else { continue }
+            let stats = try await runStatisticsQuery(type: type, predicate: predicate(from: hourStart, to: hourEnd), options: .cumulativeSum)
+            results.append((hour: hour, kcal: stats?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0))
+        }
+        return results
+    }
+
     /// Schritte je Viertelstunde (Schlüssel: `StressCalculator.bucketKey`) über einen längeren Zeitraum in
     /// EINER `HKStatisticsCollectionQuery` – Grundlage dafür, Bewegung aus dem Stresswert herauszurechnen.
     /// Viertelstunden ohne Schritte fehlen im Ergebnis.

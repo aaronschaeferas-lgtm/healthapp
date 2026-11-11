@@ -317,12 +317,14 @@ struct NGRangeIndicator: View {
     var highLabel: String?
     /// Versatz beim Eintritt (in Listen 70 ms je Zeile).
     var delay: Double = 0
+    /// Außerhalb des Bereichs als auffällig zeigen (`alert`). Aus für Abweichungen in die gute Richtung.
+    var alerts = true
     var accessibilityText: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
 
-    private var isOut: Bool { value < low || value > high }
+    private var isOut: Bool { alerts && (value < low || value > high) }
 
     var body: some View {
         let groove: CGFloat = size == .large ? 8 : 6

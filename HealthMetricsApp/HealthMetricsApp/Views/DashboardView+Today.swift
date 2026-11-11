@@ -1,12 +1,10 @@
 import SwiftUI
 
-// Heute (Vela-Aufbau bis Nachtgold Phase 3): Fokus-Skala → zwei Metrik-Karten → Jetzt-Slot → Tagesziele. Die
-// AyriAI-Zeile ist seit Nachtgold Phase 2 entfallen (Einschätzung im Chat). Ersetzt Tagesform-Karte, Leiste „Als Nächstes“ und die Kontextkarten auf Heute.
+// Nachtgold · Heute (design/nachtgold/components/Startseite): Zifferblatt Erholung mit Status → Belastung und Schlaf →
+// Kalorien und Schritte → Vitalwerte → nächste Einheit mit Schieber. Was sonst gerade dran ist (Pause, Check-in,
+// Morgen-Tour, Woche planen, Rückblick), steht als eine Mitteilung im Kopf; Tag-Bezogenes lebt im Tab Tag.
 extension DashboardView {
-    /// Gewählter Hauptwert (Einstellungen → Allgemein).
-    var todayMain: TodayMainMetric { TodayMainMetric(stored: todayMainRaw) }
-
-    /// Noch nichts geladen: Skeleton statt Ring an der Dynamic Island.
+    /// Noch nichts geladen.
     var showsTodaySkeleton: Bool {
         viewModel.isLoading && dataStore.today == nil && dataStore.todayRecovery == nil && dataStore.todayStrain == nil
     }
@@ -17,18 +15,10 @@ extension DashboardView {
         VelaScreen(compactTitle: "Heute", bottomInset: VelaSpace.s6, onRefresh: pullRefresh,
                    scrollToTopToken: scrollTokens[.home] ?? 0) {
             header
-                .padding(.horizontal, VelaLayout.margin)
-                .padding(.bottom, VelaSpace.s2)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.bottom, NGSpace.xs)
         } content: {
-            Group {
-                if showsTodaySkeleton {
-                    TodaySkeleton()
-                        .padding(.horizontal, VelaLayout.margin)
-                } else {
-                    todayContent
-                }
-            }
-            .animation(VelaMotion.enter(), value: showsTodaySkeleton)
+            todayContent
         }
         // Abendroutine komplett: kurz ein Toast.
         .onChange(of: eveningRoutineProgress.done) { old, new in
@@ -37,160 +27,416 @@ extension DashboardView {
             toast.show("Abendroutine erledigt – gute Nacht")
             Feedback.play(.success)
         }
-        .velaSheet(isPresented: $showingNowSlotList, detents: [.medium, .large]) {
-            NowSlotListSheet(items: Array(nowSlotItems.dropFirst())) { showingNowSlotList = false }
-        }
     }
 
     private var todayContent: some View {
-        let main = todayValue(todayMain, focus: true)
-        let items = nowSlotItems
-        return VStack(spacing: VelaLayout.gutter) {
-            TodayFocus(
-                value: main,
-                reveal: todayReveal,
-                pauseLine: activePause.flatMap { PauseText.headline(recovery: dataStore.todayRecovery?.recoveryScore, pause: $0) },
-                onOpen: { openScreen(main.screen) }
-            )
-            .cardFrame("today/screen-" + main.screen.id)
-            .tourTarget(.todayFocus)
-            .velaCascade(1)
-            .padding(.bottom, VelaSpace.s1)
-
-            VStack(spacing: 10) {
-                // Nachtgold: keine AyriAI-Zeile mehr – die Einschätzung steht als erste Nachricht im Chat (Orb oben rechts).
-                HStack(alignment: .top, spacing: VelaLayout.gutter) {
-                    ForEach(todayMain.others) { metric in
-                        let value = todayValue(metric, focus: false)
-                        TodayMetricCard(value: value) { openScreen(value.screen) }
-                            .cardFrame("today/screen-" + value.screen.id)
-                    }
-                }
-                .velaCascade(3)
-                nowSlot(items)
+        VStack(spacing: NGSpace.m) {
+            todayDial
+                .velaCascade(1)
+            HStack(alignment: .top, spacing: NGSpace.s) {
+                todayLoadCard
+                todaySleepCard
+            }
+            .velaCascade(2)
+            HStack(alignment: .top, spacing: NGSpace.s) {
+                todayCaloriesCard
+                todayStepsCard
+            }
+            .velaCascade(3)
+            NGVitalsCard(items: todayVitals, framePrefix: "today/screen-vital") { key in
+                openScreen(.vital(key))
+            }
+            if let session = todaySessionCard {
+                NGSessionCard(data: session)
                     .tourTarget(.nowSlot)
-                TodayGoalsCard(rows: todayGoalRows)
-                    .cardFrame("today/screen-steps")
-                    .padding(.top, VelaSpace.s3)
-                // Nachtgold Phase 2: frühere Inhalte von „Körper“ (bis Heute in Phase 3 neu gebaut ist).
-                homeBodySections
             }
-            .padding(.horizontal, VelaLayout.margin)
+            // Bis die übrigen Seiten umgezogen sind: Stress, AyriAge, Körperdaten und Rückblick aus dem früheren Tab „Körper“.
+            homeBodySections
         }
+        .padding(.horizontal, NGLayout.margin)
         .task { await refreshDayContext() }
+        .task(id: todayActivityKey) { await loadTodayActivity() }
     }
 
-    @ViewBuilder
-    private func nowSlot(_ items: [NowSlotItem]) -> some View {
-        if let first = items.first {
-            VStack(alignment: .leading, spacing: 2) {
-                NowSlotCard(item: first)
-                    .id(first.id)
-                    .transition(.opacity)
-                if items.count > 1 {
-                    Button("+ \(items.count - 1) weitere") { showingNowSlotList = true }
-                        .font(VelaFont.label)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .frame(minHeight: 44)
-                        .padding(.leading, VelaSpace.s1)
+    // MARK: - Zifferblatt
+
+    private var todayRecoveryScore: Double? {
+        dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil }
+    }
+
+    private var todayDial: some View {
+        let score = todayRecoveryScore
+        let pauseLine = activePause.flatMap { PauseText.headline(recovery: dataStore.todayRecovery?.recoveryScore, pause: $0) }
+        return VStack(spacing: NGSpace.xs) {
+            NGTabDial(
+                fill: (score ?? 0) / 100,
+                tone: recoveryTone,
+                showsMark: score != nil,
+                label: "Erholung",
+                value: score.map { VelaFormat.integer($0) } ?? "– –",
+                sub: todayRecoveryDelta,
+                subTone: score == nil ? nil : recoveryTone,
+                accessibilityText: score.map { "Erholung \(Int($0.rounded())) von 100, Details öffnen" } ?? "Erholung, noch keine Werte",
+                onPress: { openScreen(.recovery) }
+            )
+            .cardFrame("today/screen-recovery", circle: true)
+            .tourTarget(.todayFocus)
+            NGStatusPill(text: todayStatusText, tone: recoveryTone, showsIcon: score != nil)
+            if let pauseLine {
+                NGStatusPill(text: pauseLine, tone: .moon, showsIcon: false)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
+    }
+
+    /// „▲ 8 über Ø 7 Tage“.
+    private var todayRecoveryDelta: String? {
+        guard let score = todayRecoveryScore else {
+            return showsTodaySkeleton ? nil : "Noch keine Werte der letzten Nacht"
+        }
+        let previous = Array(dataStore.recoveryHistory.map(\.recoveryScore).dropLast().suffix(7))
+        guard !previous.isEmpty else { return nil }
+        let delta = (score - previous.reduce(0, +) / Double(previous.count)).rounded()
+        if delta > 0 { return "▲ \(Int(delta)) über Ø 7 Tage" }
+        if delta < 0 { return "▼ \(Int(-delta)) unter Ø 7 Tage" }
+        return "wie Ø 7 Tage"
+    }
+
+    private var todayStatusText: String {
+        guard let score = todayRecoveryScore else {
+            return showsTodaySkeleton ? "Lade deine Werte …" : "Trag die Uhr heute Nacht"
+        }
+        if score >= 67 { return "Bereit für Intensität" }
+        if score >= 34 { return "Solide Basis" }
+        return "Erholung hat Vorrang"
+    }
+
+    // MARK: - Karten
+
+    private var todayStrainValue: StrainMetrics? {
+        dataStore.todayStrain.flatMap { Calendar.current.isDateInToday($0.date) ? $0 : nil }
+    }
+
+    private var todayLoadCard: some View {
+        let strain = todayStrainValue?.strainScore
+        let target = PremiumInsights.strainTarget(forRecovery: dataStore.todayRecovery?.recoveryScore)
+        let week = Array(dataStore.strainHistory.suffix(7).map(\.strainScore))
+        let targetText = VelaFormat.range(target)
+        return NGMetricCard(
+            label: "Belastung", tone: .copper,
+            value: strain.map { VelaFormat.decimal($0, 1) },
+            caption: "Ziel " + targetText,
+            accessibilityText: "Belastung \(VelaFormat.decimal(strain ?? 0, 1)) von 21, Ziel \(targetText)",
+            onPress: { openScreen(.strain) }
+        ) {
+            NGLoadBars(values: week, target: target, tone: .copper, delay: 0.52,
+                       accessibilityText: "Belastung der letzten sieben Tage")
+        }
+        .cardFrame("today/screen-strain")
+    }
+
+    private var todaySleepCard: some View {
+        let night = dataStore.today
+        let duration = night.map { PremiumFormat.duration($0.timeAsleep) }
+        let score = night.map { Int($0.sleepPerformanceScore.rounded()) }
+        return NGMetricCard(
+            label: "Schlaf", tone: .moon,
+            value: duration, unit: "h",
+            caption: score.map { "Score \($0)" } ?? "Keine Daten der letzten Nacht",
+            accessibilityText: duration.map { "Schlaf \($0) Stunden" + (score.map { ", Score \($0)" } ?? "") } ?? "Schlaf, keine Daten",
+            onPress: { openScreen(.sleep) }
+        ) {
+            NGStageBar(stages: night.map(Self.sleepStages) ?? [], delay: 0.64)
+        }
+        .cardFrame("today/screen-sleep")
+    }
+
+    /// Schlafphasen in der Reihenfolge der Leiste: Tief, Leicht, REM, Wach.
+    static func sleepStages(_ night: SleepMetrics) -> [NGStage] {
+        let all = [
+            NGStage(id: "deep", label: "Tief", value: night.deepDuration, color: NGColor.stageDeep,
+                    duration: PremiumFormat.duration(night.deepDuration) + " h"),
+            NGStage(id: "core", label: "Leicht", value: night.coreDuration, color: NGColor.stageCore,
+                    duration: PremiumFormat.duration(night.coreDuration) + " h"),
+            NGStage(id: "rem", label: "REM", value: night.remDuration, color: NGColor.stageRem,
+                    duration: PremiumFormat.duration(night.remDuration) + " h"),
+            NGStage(id: "awake", label: "Wach", value: night.awakeDuration, color: NGColor.stageAwake,
+                    duration: PremiumFormat.duration(night.awakeDuration) + " h")
+        ]
+        return all.filter { $0.value > 0 }
+    }
+
+    private var todayCaloriesCard: some View {
+        let active = todayActivity.active.isEmpty
+            ? (todayStrainValue?.activeEnergyBurned ?? 0)
+            : todayActivity.active.reduce(0, +)
+        let burned = todayRestingEnergy + active
+        let hasData = todayStrainValue != nil || !todayActivity.active.isEmpty
+        return NGMetricCard(
+            label: "Kalorien", tone: .copper,
+            value: hasData ? VelaFormat.integer(burned) : nil,
+            caption: "davon \(VelaFormat.integer(active)) aktiv",
+            accessibilityText: "Heute \(VelaFormat.integer(burned)) Kilokalorien verbrannt, davon \(VelaFormat.integer(active)) aktiv"
+        ) {
+            NGHourBars(values: todayActivity.active, tone: .copper, delay: 0.76,
+                       accessibilityText: "Aktive Kalorien je Stunde bis jetzt")
+        }
+    }
+
+    /// Grundumsatz anteilig bis jetzt (aus den Ernährungszielen, sonst mit 75 kg geschätzt).
+    private var todayRestingEnergy: Double {
+        let bmr = NutritionGoals.shared.plan?.bmr ?? EnergyMath.bmr(weightKg: 75, profile: dataStore.userProfile)
+        let seconds = now.timeIntervalSince(Calendar.current.startOfDay(for: now))
+        return bmr * min(1, max(0, seconds / 86_400))
+    }
+
+    private var todayStepsCard: some View {
+        let steps = todayStrainValue?.steps
+        let goal = Double(max(fitnessGoalsStore.targetSteps, 1))
+        let calendar = Calendar.current
+        let nowHour = Double(calendar.component(.hour, from: now)) + Double(calendar.component(.minute, from: now)) / 60
+        return NGMetricCard(
+            label: "Schritte", tone: .copper,
+            value: steps.map { VelaFormat.integer($0) },
+            caption: "Ziel " + VelaFormat.integer(goal),
+            accessibilityText: "Heute \(VelaFormat.integer(steps ?? 0)) Schritte, Ziel \(VelaFormat.integer(goal))",
+            onPress: { openScreen(.steps) }
+        ) {
+            NGGoalCurve(values: todayActivity.steps, goal: goal, nowHour: nowHour, tone: .copper, delay: 0.82,
+                        accessibilityText: "Schritte über den Tag")
+        }
+        .cardFrame("today/screen-steps")
+    }
+
+    // MARK: - Aktivität je Stunde
+
+    /// Lädt neu, wenn sich die Tagessumme der Schritte ändert (nach jedem Aktualisieren).
+    private var todayActivityKey: Int {
+        Int(todayStrainValue?.steps ?? -1)
+    }
+
+    /// Schritte und aktive Energie je Stunde bis jetzt (HealthKit, nur lesend).
+    func loadTodayActivity() async {
+        let moment = Date()
+        let hour = Calendar.current.component(.hour, from: moment)
+        async let stepsTask = HealthKitManager.shared.fetchHourlySteps(for: moment)
+        async let activeTask = HealthKitManager.shared.fetchHourlyActiveEnergy(for: moment, until: moment)
+        let steps = ((try? await stepsTask) ?? []).filter { $0.hour <= hour }.map { $0.steps }
+        let active = ((try? await activeTask) ?? []).filter { $0.hour <= hour }.map { $0.kcal }
+        guard !Task.isCancelled else { return }
+        todayActivity = TodayActivity(steps: steps.contains { $0 > 0 } ? steps : [], active: active.contains { $0 > 0 } ? active : [])
+    }
+
+    // MARK: - Vitalwerte
+
+    /// Die sechs Vitalwerte der letzten Nacht mit persönlichem Normalbereich (Ø ± Streuung der 30 Tage davor).
+    var todayVitals: [NGVitalItem] {
+        let history = dataStore.recoveryHistory
+        let order: [VitalzeichenCard.TrendMetricKey] = [.respiratoryRate, .rhr, .hrv, .vo2max, .bloodOxygen, .skinTemperature]
+        return order.map { Self.vitalItem($0, history: history) }
+    }
+
+    static func vitalItem(_ key: VitalzeichenCard.TrendMetricKey, history: [RecoveryMetrics]) -> NGVitalItem {
+        let path = key.keyPath()
+        let calendar = Calendar.current
+        let today = history.last.flatMap { calendar.isDateInToday($0.date) ? $0 : nil }
+        let baseline = Array(history.dropLast().suffix(30)).compactMap { $0[keyPath: path] }
+        let status = vitalBaselineStatus(values: baseline)
+        // Hauttemperatur als Abweichung von der eigenen Basis (wie die Uhr sie misst), sobald es eine Basis gibt.
+        let relative = key == .skinTemperature && status != nil
+        let shift = relative ? (status?.mean ?? 0) : 0
+        let value = today?[keyPath: path].map { $0 - shift }
+
+        var series: [Double] = []
+        var labels: [String] = []
+        var period = "Letzte 12 Nächte"
+        if key == .vo2max {
+            // VO₂max ändert sich langsam: ein Wert je Woche, zwölf Wochen.
+            var weeks: [(week: Int, value: Double)] = []
+            let iso = Calendar(identifier: .iso8601)
+            for day in history {
+                guard let dayValue = day[keyPath: path] else { continue }
+                let week = iso.component(.weekOfYear, from: day.date)
+                if let last = weeks.last, last.week == week {
+                    weeks[weeks.count - 1].value = dayValue
+                } else {
+                    weeks.append((week: week, value: dayValue))
                 }
             }
-            .animation(VelaMotion.standard, value: first.id)
+            let shown = weeks.suffix(12)
+            series = shown.map { $0.value }
+            labels = shown.map { "KW \($0.week)" }
+            period = "Letzte \(shown.count) Wochen"
+        } else {
+            let nights = history.filter { $0[keyPath: path] != nil }.suffix(12)
+            series = nights.compactMap { $0[keyPath: path].map { $0 - shift } }
+            labels = nights.map { calendar.isDateInToday($0.date) ? "Heute" : PremiumFormat.weekdayShort($0.date) }
+            period = nights.count == 12 ? "Letzte 12 Nächte" : "Letzte \(nights.count) Nächte"
         }
+
+        var normal: ClosedRange<Double>?
+        var scale = key.axisRange
+        if let status {
+            let mean = status.mean - shift
+            normal = (mean - status.stdDev)...(mean + status.stdDev)
+            var low = mean - 3.2 * status.stdDev
+            var high = mean + 3.2 * status.stdDev
+            if let value {
+                low = min(low, value - 0.4 * status.stdDev)
+                high = max(high, value + 0.4 * status.stdDev)
+            }
+            scale = low...high
+        }
+
+        let label: String
+        let unit: String
+        let tone: NGTone
+        switch key {
+        case .respiratoryRate: label = "Atemfrequenz"; unit = "/min"; tone = .moon
+        case .rhr: label = "Ruhepuls"; unit = "bpm"; tone = .jade
+        case .hrv: label = "HRV"; unit = "ms"; tone = .gold
+        case .vo2max: label = "VO₂max"; unit = "ml/kg/min"; tone = .copper
+        case .bloodOxygen: label = "Blutsauerstoff"; unit = "%"; tone = .moon
+        case .skinTemperature: label = "Hauttemperatur"; unit = "°C"; tone = .copper
+        }
+        // Abweichungen in die gute Richtung (HRV hoch, Ruhepuls niedrig …) sind nicht auffällig.
+        let alertsHigh = key.higherIsBetter != true
+        let alertsLow = key.higherIsBetter != false
+        return NGVitalItem(
+            key: key, label: label, value: value, unit: unit, normal: normal, scale: scale, tone: tone,
+            series: series, labels: labels, average: status.map { $0.mean - shift },
+            decimals: key.decimals, signed: relative, period: period, alertsHigh: alertsHigh, alertsLow: alertsLow
+        )
     }
 
-    // MARK: - Werte
+    // MARK: - Nächste Einheit
 
-    /// Durchschnitt der letzten 7 Tage vor heute.
-    private func sevenDayAverage(_ values: [Double]) -> Double? {
-        let previous = Array(values.dropLast().suffix(7))
-        guard !previous.isEmpty else { return nil }
-        return previous.reduce(0, +) / Double(previous.count)
-    }
-
-    func todayValue(_ metric: TodayMainMetric, focus: Bool) -> TodayMetricValue {
-        switch metric {
-        case .recovery:
-            let score = dataStore.todayRecovery?.recoveryScore
-            let average = sevenDayAverage(dataStore.recoveryHistory.map(\.recoveryScore))
-            let state = score.map { VelaScoreState(score: $0) }
-            let context: String
-            if let score {
-                context = average.map { VelaFormat.signed(score - $0) + " zu Ø 7 Tage" } ?? state?.word ?? ""
+    /// Was die Karte „Jetzt dran“ zeigt – alles Trainingsbezogene: läuft, Ergebnis, Event-Tag, geplant, frei.
+    var todaySessionCard: NGSessionCardData? {
+        if let workout = workoutController.workout {
+            return NGSessionCardData(
+                label: workout.isPaused ? "Pausiert" : "Läuft",
+                meta: "seit " + PremiumFormat.time(workout.startedAt),
+                title: workout.name.isEmpty ? workout.type.label : workout.name,
+                action: .buttons([NGSessionButton(title: "Training öffnen") { workoutController.open() }])
+            )
+        }
+        if let goal = goalStore.unseenResult, let result = goal.result {
+            return NGSessionCardData(
+                label: "Ergebnis",
+                title: result.achieved ? "Ziel erreicht" : "Ergebnis eingetragen",
+                detail: goal.title + (result.personalBest ? " · neue Bestzeit" : ""),
+                action: .buttons([
+                    NGSessionButton(title: "Nächstes Ziel") {
+                        goalStore.markResultSeen(goal.id)
+                        goalStore.request = .create(nil)
+                    },
+                    NGSessionButton(title: "Schließen", role: .quiet) {
+                        withAnimation(NGMotion.luxe(NGMotion.fade)) { goalStore.markResultSeen(goal.id) }
+                    }
+                ])
+            )
+        }
+        if let goal = GoalLifecycle.eventToday(now: now) {
+            return NGSessionCardData(
+                label: goal.kind == .run ? "Heute ist dein Event" : "Heute ist dein Testtag",
+                title: goal.title,
+                detail: "Pace-Plan und Aufwärmen sind vorbereitet.",
+                action: .slide(label: "Zum Starten schieben", accessibility: "Event starten", run: { startEventDay(goal) }),
+                onOpen: { openScreen(.goal(goal.id)) }
+            )
+        }
+        // Krank: Erholung geht vor, keine Trainingskarte (die Mitteilung im Kopf führt zur Pause).
+        if let pause = activePause, pause.type == .sick, pause.effects.trainingGoal { return nil }
+        if let session = plannedTodaySession {
+            let phases = Self.sessionPhases(session)
+            let detail: String?
+            if phases.isEmpty {
+                detail = session.goal?.detail
             } else {
-                context = "Noch keine Werte der letzten Nacht"
+                detail = nil
             }
-            var value = TodayMetricValue(
-                metric: .recovery, dialValue: score, valueText: score.map { VelaFormat.integer($0) },
-                context: focus || score == nil ? context : (state?.word ?? context),
-                state: state, stateDetail: state.map(Self.recoveryDetail), screen: .recovery,
-                accessibility: score.map { "Erholung \(Int($0.rounded())) von 100, \(VelaScoreState(score: $0).word)" } ?? "Erholung, keine Daten"
-            )
-            value.deviation = VelaDeviation.evaluate(score, history: dataStore.recoveryHistory.dropLast().map(\.recoveryScore),
-                                                     higherIsBetter: true)
-            return value
-        case .sleep:
-            let night = dataStore.today
-            let score = night?.sleepPerformanceScore
-            let duration = night.map { PremiumFormat.duration($0.timeAsleep) }
-            let need = night.map { PremiumFormat.duration($0.sleepNeed) }
-            let state = score.map { VelaScoreState(score: $0) }
-            let deviation = VelaDeviation.evaluate(score, history: dataStore.sleepHistory.dropLast().map(\.sleepPerformanceScore),
-                                                   higherIsBetter: true)
-            if focus {
-                var value = TodayMetricValue(
-                    metric: .sleep, dialValue: score, valueText: score.map { VelaFormat.integer($0) },
-                    context: duration.map { "\($0) h · Bedarf \(need ?? "–")" } ?? "Für die letzte Nacht liegen keine Daten vor",
-                    state: state, stateDetail: nil, screen: .sleep,
-                    accessibility: score.map { "Schlaf-Score \(Int($0.rounded())) von 100" } ?? "Schlaf, keine Daten"
-                )
-                value.deviation = deviation
-                return value
-            }
-            var card = TodayMetricValue(
-                metric: .sleep, dialValue: score, valueText: duration, unit: "h",
-                context: score.map { "Score \(Int($0.rounded())) · Bedarf \(need ?? "–")" } ?? "Keine Daten der letzten Nacht",
-                state: state, screen: .sleep,
-                accessibility: duration.map { "Schlaf \($0) Stunden" + (score.map { ", Score \(Int($0.rounded()))" } ?? "") } ?? "Schlaf, keine Daten"
-            )
-            card.deviation = deviation
-            return card
-        case .strain:
-            let strain = dataStore.todayStrain.flatMap { Calendar.current.isDateInToday($0.date) ? $0.strainScore : nil }
-            let target = PremiumInsights.strainTarget(forRecovery: dataStore.todayRecovery?.recoveryScore)
-            let targetText = VelaFormat.range(target)
-            return TodayMetricValue(
-                metric: .strain, dialValue: strain ?? 0, valueText: VelaFormat.decimal(strain ?? 0, 1),
-                context: "Ziel heute " + targetText,
-                stateDetail: focus ? Self.strainDetail(strain ?? 0, target: target) : nil,
-                target: target, screen: .strain,
-                accessibility: "Belastung \(VelaFormat.decimal(strain ?? 0, 1)) von 21, Ziel \(targetText)"
+            return NGSessionCardData(
+                label: "Jetzt dran",
+                meta: "\(session.startText) · ca. \(session.durationMin) min",
+                title: session.template,
+                detail: detail,
+                phases: phases,
+                action: .slide(label: "Zum Starten schieben", accessibility: "\(session.template) starten",
+                               run: { startPlannedSession(session) }),
+                onOpen: { selectTab(.training) },
+                termsText: session.template + " " + (session.goal?.detail ?? "")
             )
         }
+        return NGSessionCardData(
+            label: "Training",
+            title: "Freies Training",
+            detail: "Kraft aus einer Vorlage oder Cardio mit Live-Puls.",
+            action: .slide(label: "Zum Starten schieben", accessibility: "Training starten",
+                           run: { ActiveWorkoutController.shared.open() }),
+            onOpen: { selectTab(.training) }
+        )
     }
 
-    static func recoveryDetail(_ state: VelaScoreState) -> String {
-        switch state {
-        case .high: return "bereit für Intensität"
-        case .mid: return "solide Basis"
-        case .low: return "Erholung hat Vorrang"
+    /// Form der Einheit aus dem Plan-Text: Intervalle und Tempoläufe bekommen Ein- und Auslaufen (je 10 min) und den
+    /// Hauptteil in Wiederholungen; alle anderen Einheiten sind ein Block und zeigen keine Zeitleiste.
+    static func sessionPhases(_ session: WeekPlan.Session) -> [NGSessionPhase] {
+        guard let link = session.goal, link.kind == "interval" || link.kind == "tempo" else { return [] }
+        let total = Double(max(session.durationMin, 12))
+        let edge = min(10, total / 4)
+        let reps = GoalProgress.repetitions(in: session.template, pace: 300)?.rounds ?? 1
+        let pace = link.detail.range(of: #"\d{1,2}:\d{2}(\s*[–-]\s*\d{1,2}:\d{2})?\s*/km"#, options: .regularExpression)
+            .map { String(link.detail[$0]) }
+        return [
+            NGSessionPhase(name: "Einlaufen", detail: "\(Int(edge.rounded())) min", minutes: edge),
+            NGSessionPhase(name: session.template, detail: pace ?? link.detail, minutes: max(1, total - edge * 2),
+                           isMain: true, reps: reps),
+            NGSessionPhase(name: "Auslaufen", detail: "\(Int(edge.rounded())) min", minutes: edge)
+        ]
+    }
+
+    // MARK: - Mitteilung im Kopf
+
+    /// Eine Mitteilung rechts neben „Heute“ – höchstens eine, nach Priorität: Pause, erkanntes Training, Check-in,
+    /// Morgen-Tour, Woche planen, Wochenrückblick.
+    var todayNoteAside: AnyView? {
+        if let pause = activePause, pause.type != .weekend {
+            return AnyView(NGNoteCapsule(icon: .pause, tone: .moon,
+                                         title: pause.type == .sick ? "Gute Besserung" : "Pause aktiv",
+                                         subtitle: PauseText.bandTitle(pause, now: now)) { openPauseDetails(pause) })
         }
+        if let candidate = detection.openCandidates.first {
+            return AnyView(
+                NGDetectedNote(candidate: candidate, more: detection.openCandidates.count - 1) {
+                    detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type)
+                }
+                .id(candidate.id)
+            )
+        }
+        if !isEvening && !showsTourHint && checkInStore.showsBanner(now: now) {
+            return AnyView(NGNoteCapsule(icon: .heart, tone: .jade, title: "Check-in",
+                                         subtitle: "Wie fühlst du dich?") { openScreen(.checkIn) })
+        }
+        if showsTourHint {
+            return AnyView(NGNoteCapsule(icon: .sunrise, tone: .dawn, title: "Morgen-Tour",
+                                         subtitle: "Dein Tag in 30 Sekunden", onOpen: startTourManually))
+        }
+        if !showsReviewHint, let weekStart = weekPlans.needsPlanning(now: now) {
+            let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart)
+            return AnyView(NGNoteCapsule(icon: .kalender, tone: .copper, title: "Woche planen",
+                                         subtitle: "Woche \(week)", onOpen: openWeekPlan))
+        }
+        if showsReviewHint {
+            let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now))
+            return AnyView(NGNoteCapsule(icon: .star, tone: .gold, title: "Wochenrückblick",
+                                         subtitle: "Woche \(week)") { openScreen(.review) })
+        }
+        return nil
     }
 
-    static func strainDetail(_ value: Double, target: ClosedRange<Double>) -> String {
-        if value > target.upperBound { return "über Ziel" }
-        if value >= target.lowerBound { return "im Zielbereich" }
-        return "noch \(VelaFormat.decimal(target.lowerBound - value, 1)) bis zum Zielbereich"
-    }
-
-    // MARK: - AyriAI-Zeile
-
-    var todayAyriState: TodayAyriState {
-        if todayBriefingLoading { return .loading }
-        if todayBriefingFailed { return .failed }
-        if let text = fitnessBriefingStore.text, !text.isEmpty { return .briefing(text) }
-        return APIKeySettingsStore.hasAnyKey ? .offer : .setup
-    }
+    // MARK: - Einschätzung (AyriAI-Chat)
 
     /// Einschätzung für jetzt holen (wie in der Morgen-Tour) und im Briefing-Speicher sichern.
     func requestTodayBriefing() {
@@ -209,217 +455,6 @@ extension DashboardView {
                 VelaHaptic.error.play()
             }
         }
-    }
-
-    // MARK: - Tagesziele
-
-    var todayGoalRows: [TodayGoalsCard.Row] {
-        let steps = dataStore.todayStrain.flatMap { Calendar.current.isDateInToday($0.date) ? $0.steps : nil } ?? 0
-        let dayKey = NutritionStore.dayKey(for: now)
-        let nutrition = NutritionStore.shared
-        let eaten = nutrition.entries(on: dayKey).isEmpty ? 0 : nutrition.totals(on: dayKey).kcal
-        let kcalGoal = NutritionGoals.shared.targets(on: dayKey).kcal
-        let weekendGuide = activePause.map { $0.type == .weekend && $0.effects.calorieGoal } ?? false
-        let caloriesPaused = activePause.map { $0.type != .weekend && $0.effects.calorieGoal } ?? false
-        let weekGoal = PauseCenter.weeklyGoal(base: fitnessGoalsStore.targetWeeklyWorkouts, weekContaining: now)
-            ?? fitnessGoalsStore.targetWeeklyWorkouts
-        let done = trainingStore.doneCount(inWeekOf: now)
-        return [
-            TodayGoalsCard.Row(
-                id: "steps", title: "Schritte", value: steps, goal: Double(max(fitnessGoalsStore.targetSteps, 1)),
-                valueText: VelaFormat.integer(steps), goalText: VelaFormat.integer(Double(fitnessGoalsStore.targetSteps)),
-                onTap: { openScreen(.steps) }
-            ),
-            TodayGoalsCard.Row(
-                id: "kcal", title: "Kalorien", value: eaten, goal: max(kcalGoal, 1),
-                valueText: VelaFormat.integer(eaten), goalText: VelaFormat.integer(kcalGoal) + " kcal",
-                note: weekendGuide ? "Richtwert" : nil, paused: caloriesPaused,
-                onTap: openNutritionTab
-            ),
-            TodayGoalsCard.Row(
-                id: "week", title: "Training diese Woche", value: Double(done), goal: Double(max(weekGoal, 1)),
-                valueText: "\(done)", goalText: "\(weekGoal)", ticks: max(min(weekGoal, 14), 1),
-                paused: PauseCenter.trainingGoalPausedNow,
-                onTap: { selectTab(.training) }
-            ),
-        ]
-    }
-
-    // MARK: - Jetzt-Slot
-
-    /// Alle Karten, die gerade dran sein könnten – sortiert nach der Priorität aus redesign-map.md §2.
-    var nowSlotItems: [NowSlotItem] {
-        var items: [NowSlotItem] = []
-        let calendar = Calendar.current
-
-        // 1 · Pause (nicht der Wochenend-Modus, der steht im Kopf).
-        if let pause = activePause, pause.type != .weekend {
-            items.append(NowSlotItem(
-                id: "pause", priority: 1, caption: PauseText.bandTitle(pause, now: now),
-                title: pause.type == .sick ? "Gute Besserung" : "Pause aktiv",
-                detail: PauseText.bandSubtitle(pause),
-                accessory: .buttons([
-                    NowSlotButton(title: pause.type == .sick ? "Wieder fit" : "Pause beenden") {
-                        withAnimation(VelaMotion.standard) { endPause(pause) }
-                    },
-                    NowSlotButton(title: "Details") { openPauseDetails(pause) },
-                ]),
-                onTap: { openPauseDetails(pause) }
-            ))
-        }
-
-        // 2 · Erkanntes Training übernehmen/verwerfen.
-        if let candidate = detection.openCandidates.first {
-            let day = calendar.isDateInToday(candidate.start) ? "heute"
-                : (calendar.isDateInYesterday(candidate.start) ? "gestern" : PremiumFormat.weekdayShort(candidate.start))
-            let more = detection.openCandidates.count > 1 ? " · \(detection.openCandidates.count) erkannt" : ""
-            items.append(NowSlotItem(
-                id: "detected-" + candidate.id, priority: 2, caption: "Training erkannt · \(day)" + more,
-                title: candidate.type.label,
-                detail: "\(PremiumFormat.time(candidate.start))–\(PremiumFormat.time(candidate.end))"
-                    + (candidate.placeName.map { " · \($0)" } ?? ""),
-                accessory: .buttons([
-                    NowSlotButton(title: "Übernehmen") {
-                        detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type)
-                    },
-                    NowSlotButton(title: "Verwerfen") {
-                        TrainingDetectionStore.shared.reject(candidate)
-                        toast.show("Gemerkt – so etwas schlage ich nicht mehr vor.")
-                    },
-                ]),
-                onTap: { detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type) }
-            ))
-        }
-
-        // 3 · Ziel-Event bzw. Ergebnis.
-        if let goal = goalStore.unseenResult, let result = goal.result {
-            items.append(NowSlotItem(
-                id: "goal-result-" + goal.id.uuidString, priority: 3, caption: "Ergebnis · " + goal.title,
-                title: result.achieved ? "Ziel erreicht" : "Ergebnis eingetragen",
-                detail: result.personalBest ? "Neue Bestzeit" : nil,
-                accessory: .buttons([
-                    NowSlotButton(title: "Nächstes Ziel") {
-                        goalStore.markResultSeen(goal.id)
-                        goalStore.request = .create(nil)
-                    },
-                    NowSlotButton(title: "Schließen") {
-                        withAnimation(VelaMotion.standard) { goalStore.markResultSeen(goal.id) }
-                    },
-                ]),
-                onTap: nil
-            ))
-        }
-        if let goal = GoalLifecycle.eventToday(now: now) {
-            items.append(NowSlotItem(
-                id: "goal-event-" + goal.id.uuidString, priority: 3,
-                caption: goal.kind == .run ? "Heute ist dein Event" : "Heute ist dein Testtag",
-                title: goal.title,
-                detail: "Pace-Plan und Aufwärmen sind vorbereitet.",
-                accessory: .play(label: "Event starten", action: { startEventDay(goal) }),
-                onTap: { openScreen(.goal(goal.id)) }
-            ))
-        }
-
-        // 4 · Laufendes Training, wenn die Live-Leiste weggewischt wurde.
-        if let workout = workoutController.workout, hiddenLiveWorkoutID == workout.id, !workoutController.isPresented {
-            items.append(NowSlotItem(
-                id: "running", priority: 4, caption: "Läuft gerade",
-                title: workout.name.isEmpty ? workout.type.label : workout.name,
-                detail: "seit \(PremiumFormat.time(workout.startedAt))",
-                accessory: .play(label: "Training fortsetzen", action: { workoutController.open() }),
-                onTap: { workoutController.open() }
-            ))
-        }
-
-        // 5, 11, 12 · Planer: Los-Check, Tag planen/abschließen, nächster Termin.
-        let next = nextUpState
-        switch next.kind {
-        case .losCheck:
-            items.append(NowSlotItem(
-                id: "los", priority: 5, caption: next.label ?? "Los-Check", title: next.title, detail: next.subtitle,
-                trailing: next.trailingTime, onTap: { openPlanner() }
-            ))
-        case .planDay, .closeDay, .afterClose:
-            items.append(NowSlotItem(
-                id: "planner-" + "\(next.kind)", priority: 11, caption: next.label ?? (isEvening ? "Heute Abend" : "Heute"),
-                title: next.title, detail: next.subtitle, onTap: { handleNextUp(next.action) }
-            ))
-        case .next, .nothing:
-            items.append(NowSlotItem(
-                id: "next", priority: 12, caption: next.label ?? "Als Nächstes", title: next.title, detail: next.subtitle,
-                onTap: { openPlanner() }
-            ))
-        case .pause:
-            break
-        }
-
-        // 6 · Geplantes Training heute.
-        if let session = plannedTodaySession {
-            let goal = session.goal.flatMap { link in goalStore.goals.first { $0.id == link.goalID } }
-            let caption = "Heute geplant" + (goal.map { " · Ziel " + $0.title } ?? "")
-            let detail = "\(session.startText) · ca. \(session.durationMin) min" + (session.goal.map { " · " + $0.detail } ?? "")
-            items.append(NowSlotItem(
-                id: "session-" + session.id.uuidString, priority: 6, caption: caption, title: session.template,
-                detail: detail,
-                accessory: .play(label: "\(session.template) starten", action: { startPlannedSession(session) }),
-                onTap: { selectTab(.training) },
-                termsText: session.template + " " + (session.goal?.detail ?? "")
-            ))
-        }
-
-        // 7 · Check-in fehlt.
-        if !isEvening && !showsTourHint && checkInStore.showsBanner(now: now) {
-            items.append(NowSlotItem(
-                id: "checkin", priority: 7, caption: "Check-in", title: "Wie fühlst du dich heute?",
-                detail: "Fünf kurze Fragen – dein Gefühl ist der beste Abgleich zu deinen Messwerten.",
-                onTap: { openScreen(.checkIn) }
-            ))
-        }
-
-        // 8 · Morgen-Tour noch offen.
-        if showsTourHint {
-            items.append(NowSlotItem(
-                id: "tour", priority: 8, caption: "Morgen-Tour", title: "Dein Tag in 30 Sekunden",
-                detail: "Schlaf, Erholung und was heute ansteht.",
-                onTap: startTourManually
-            ))
-        }
-
-        // 9 · Woche planen.
-        if !showsReviewHint, let weekStart = weekPlans.needsPlanning(now: now) {
-            let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart)
-            items.append(NowSlotItem(
-                id: "weekplan", priority: 9, caption: "Woche \(week)", title: "Nächste Woche planen",
-                detail: weekPlanSubtitle.isEmpty ? nil : weekPlanSubtitle,
-                onTap: openWeekPlan
-            ))
-        }
-
-        // 10 · Wochenrückblick.
-        if showsReviewHint {
-            let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now))
-            items.append(NowSlotItem(
-                id: "review", priority: 10, caption: "Wochenrückblick · Woche \(week)",
-                title: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-                onTap: { openScreen(.review) }
-            ))
-        }
-
-        // 11 · Abendroutine.
-        if showsEveningBox {
-            let progress = eveningRoutineProgress
-            items.append(NowSlotItem(
-                id: "evening-routine", priority: 11, caption: "Abendroutine · Bett um \(PremiumFormat.time(sleepPlan.bedtime))",
-                title: progress.total == 0 ? "Abendroutine einrichten" : "\(progress.done) von \(progress.total) erledigt",
-                onTap: { openPlanner() }
-            ))
-        }
-
-        return items.enumerated()
-            .sorted { lhs, rhs in
-                lhs.element.priority == rhs.element.priority ? lhs.offset < rhs.offset : lhs.element.priority < rhs.element.priority
-            }
-            .map(\.element)
     }
 
     /// Heute noch offene Einheit aus dem übernommenen Wochenplan – Ziel-Einheiten zuerst (wie im Tab Training).

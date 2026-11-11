@@ -137,8 +137,6 @@ struct DashboardView: View {
     /// Live-Leiste für dieses Training weggewischt.
     @State var hiddenLiveWorkoutID: UUID?
     // Vela · Heute
-    @AppStorage(TodayMainMetric.storageKey) var todayMainRaw = TodayMainMetric.recovery.rawValue
-    @State var showingBriefing = false
     /// Nachtgold: AyriAI-Chat offen (Tab-Leiste und Schnellzugriff gleiten weg, das Plasma wird ruhig).
     @State var showingAyriChat = false
     /// Seiten-Kontext, mit dem der Chat geöffnet wurde („Frag AyriAI zu …“).
@@ -147,11 +145,10 @@ struct DashboardView: View {
     @State var ayriShowNewMark = false
     /// Zeitpunkt (Sekunden seit 1970) der zuletzt im Chat gesehenen Einschätzung – Neues zeigt den Punkt am Orb.
     @AppStorage("hm.ayri.seenBriefing") var ayriSeenBriefing: Double = 0
-    @State var showingNowSlotList = false
     @State var todayBriefingLoading = false
     @State var todayBriefingFailed = false
-    /// Skala füllt sich nur beim ersten Öffnen am Tag.
-    @State var todayReveal = VelaDialReveal.shouldReveal("today")
+    /// Schritte und aktive Energie je Stunde bis jetzt (Karten Kalorien und Schritte auf Heute).
+    @State var todayActivity = TodayActivity()
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
     /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).

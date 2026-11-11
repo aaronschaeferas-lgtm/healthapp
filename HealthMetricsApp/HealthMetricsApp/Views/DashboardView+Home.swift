@@ -244,7 +244,7 @@ extension DashboardView {
 
     /// Kopf von Heute: kleine Zeile mit dem Datum (am Wochenende mit „Wochenende bis …“), darunter „Heute“.
     var header: some View {
-        VelaTabHeader(title: "Heute") {
+        VelaTabHeader(title: "Heute", aside: todayNoteAside) {
             if let pause = activePause, pause.type == .weekend {
                 // Wochenend-Modus platzsparend in der Datumszeile; antippen öffnet die Details.
                 Button { openPauseDetails(pause) } label: {
