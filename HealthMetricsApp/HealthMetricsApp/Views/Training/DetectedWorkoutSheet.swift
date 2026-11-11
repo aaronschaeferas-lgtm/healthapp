@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Teil 18 · "Training übernehmen" (`4_uebernehmen.png`): Art (Vorschlag vorausgewählt), Zeitraum über der
-/// Pulskurve mit zwei Griffen zum Kürzen, vorhandene Daten, bei Kraft die Vorlage mit den Werten vom
-/// letzten Mal. "Weiter zum Abschluss" öffnet den Abschluss aus Teil 14 (`source: .detected`).
+/// Nachtgold · „Training übernehmen“ (AdoptSheet): Pulskurve, Art mit Vorschlag und Sicherheit, Zeitraum mit Steppern in
+/// 5-Minuten-Schritten (mindestens 5 min), vorhandene Daten, bei Kraft die Vorlage mit den Werten vom letzten Mal. "Weiter zum Abschluss" öffnet den Abschluss aus Teil 14 (`source: .detected`).
 struct DetectedWorkoutSheet: View {
     let candidate: DetectedWorkout
     let initialType: WorkoutType
@@ -18,8 +17,7 @@ struct DetectedWorkoutSheet: View {
     @State private var dragTick = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let green = VelaColor.actionPrimary
-    private static let kinds: [WorkoutType] = [.kraft, .laufen, .rad, .hiit, .gehen, .sonst]
+    private static let kinds: [WorkoutType] = [.kraft, .laufen, .rad, .gehen, .hiit, .yoga, .sonst]
 
     private var total: TimeInterval { max(candidate.end.timeIntervalSince(candidate.start), 60) }
     private var start: Date { candidate.start.addingTimeInterval(total * startFraction) }
@@ -37,18 +35,20 @@ struct DetectedWorkoutSheet: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            ScreenGlow(colors: (Self.green.opacity(0.14), VelaColor.accentRecovery.opacity(0.05)))
+            NGTrainingBackdrop()
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
+                VStack(alignment: .leading, spacing: NGSpace.m) {
+                    NGWindowHead(kicker: "Training erkannt · " + Self.dayText(candidate.start), title: "Training übernehmen",
+                                 onClose: onClose)
+                    pulseCard
                     kindPicker
                     timeCard
                     dataCard
                     if let template { templateCard(template) }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 150)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, NGSpace.l)
+                .padding(.bottom, 170)
             }
             .scrollIndicators(.hidden)
             bottom
@@ -61,151 +61,139 @@ struct DetectedWorkoutSheet: View {
         }
     }
 
-    // MARK: Kopf & Art
-
-    private var header: some View {
-        ZStack {
-            Text("Training übernehmen")
-                .font(VelaFont.titleM)
-                .foregroundStyle(VelaColor.textPrimary)
-            HStack {
-                NutritionHeaderButton(icon: "xmark", label: "Schließen", action: onClose)
-                Spacer()
-            }
-        }
+    private static func dayText(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "heute" }
+        if calendar.isDateInYesterday(date) { return "gestern" }
+        return PremiumFormat.weekdayLong(date)
     }
 
-    private var kindPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                PremiumLabel(text: "Art")
-                Spacer()
-                Text("Vorschlag: \(candidate.type.shortLabel) · \(Int((candidate.typeConfidence * 100).rounded())) %")
-                    .font(VelaFont.label)
-                    .foregroundStyle(Self.green)
-            }
-            HStack(spacing: 6) {
-                ForEach(Self.kinds, id: \.self) { kind in
-                    let selected = kind == type
-                    Button {
-                        withAnimation(.premium(0.25)) { type = kind }
-                        Feedback.play(.select)
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: kind.systemImage)
-                                .font(.body.weight(.semibold))
-                            Text(kind == .sonst ? "Sonst." : (kind == .rad ? "Rad" : kind.shortLabel))
-                                .font(VelaFont.caption)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                        .foregroundStyle(selected ? Self.green : VelaColor.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 70)
-                        .background(selected ? Self.green.opacity(0.12) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-                            .strokeBorder(selected ? Self.green.opacity(0.7) : VelaColor.bgOverlay, lineWidth: selected ? 1.5 : 1))
+    // MARK: Puls
+
+    /// Pulskurve des erkannten Zeitraums, außerhalb der Auswahl abgedunkelt.
+    private var pulseCard: some View {
+        VStack(spacing: 8) {
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                ZStack(alignment: .topLeading) {
+                    if candidate.heartRate.count >= 3 {
+                        DetectedPulseCurve(points: candidate.heartRate, start: candidate.start, end: candidate.end)
+                    } else {
+                        Text(candidate.signals.joined(separator: " · "))
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkMuted)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .buttonStyle(VelaPlainPressStyle())
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    Rectangle().fill(Color.black.opacity(0.45))
+                        .frame(width: width * startFraction)
+                    Rectangle().fill(Color.black.opacity(0.45))
+                        .frame(width: width * (1 - endFraction))
+                        .offset(x: width * endFraction)
                 }
             }
+            .frame(height: 80)
+            HStack {
+                Text(PremiumFormat.time(start))
+                Spacer()
+                Text("\(minutes) min")
+                    .foregroundStyle(NGColor.inkMuted)
+                Spacer()
+                Text(PremiumFormat.time(end))
+            }
+            .ngFont(.meta)
+            .foregroundStyle(NGColor.inkSoft)
         }
+        .padding(NGSpace.l)
+        .ngMaterial()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Puls von \(PremiumFormat.time(start)) bis \(PremiumFormat.time(end)), \(minutes) Minuten")
+    }
+
+    // MARK: Art
+
+    private var kindPicker: some View {
+        VStack(alignment: .leading, spacing: NGSpace.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Art")
+                    .ngFont(.sectionTitle)
+                    .foregroundStyle(NGColor.ink)
+                Spacer()
+                Text("Vorschlag: \(candidate.type.shortLabel) · \(Int((candidate.typeConfidence * 100).rounded())) %")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+            }
+            NGChipRow(options: Self.kinds.map { (value: $0, label: $0.label, icon: Optional($0.ngIcon)) },
+                      isOn: { $0 == type }, wrap: true) { kind in
+                withAnimation(NGMotion.luxe(0.25)) { type = kind }
+            }
+        }
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
     // MARK: Zeitraum
 
+    /// Beginn und Ende als Uhrzeit mit Steppern in 5-Minuten-Schritten; mindestens 5 min.
     private var timeCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Zeitraum")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Spacer()
-                Text("\(minutes) Min.")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-            }
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                let height = proxy.size.height
-                ZStack(alignment: .topLeading) {
-                    VelaColor.bgRaised
-                    if candidate.heartRate.count >= 3 {
-                        DetectedPulseCurve(points: candidate.heartRate, start: candidate.start, end: candidate.end)
-                            .padding(.vertical, 18)
-                    } else {
-                        Text(candidate.signals.joined(separator: " · "))
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textTertiary)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    // Abgedunkelt außerhalb der Auswahl.
-                    Rectangle().fill(VelaColor.scrim)
-                        .frame(width: width * startFraction)
-                    Rectangle().fill(VelaColor.scrim)
-                        .frame(width: width * (1 - endFraction))
-                        .offset(x: width * endFraction)
-                    RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-                        .strokeBorder(Self.green, lineWidth: 2.5)
-                        .frame(width: max(24, width * (endFraction - startFraction)), height: height)
-                        .offset(x: width * startFraction)
-                    handle(width: width, height: height, isStart: true)
-                    handle(width: width, height: height, isStart: false)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-                .coordinateSpace(name: "trim")
-            }
-            .frame(height: 170)
-            HStack(spacing: 6) {
-                (Text("Start ").foregroundColor(VelaColor.textPrimary) + Text(PremiumFormat.time(start)).foregroundColor(VelaColor.textPrimary).bold())
-                Spacer(minLength: 4)
-                Text("Griffe ziehen zum Kürzen")
-                    .foregroundStyle(VelaColor.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 4)
-                (Text("Ende ").foregroundColor(VelaColor.textPrimary) + Text(PremiumFormat.time(end)).foregroundColor(VelaColor.textPrimary).bold())
-            }
-            .font(VelaFont.labelRegular)
-            .monospacedDigit()
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Zeitraum")
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
+                .padding(.bottom, 6)
+            timeRow(isStart: true)
+            Rectangle().fill(NGColor.hairline).frame(height: 0.5)
+            timeRow(isStart: false)
+            Text("\(minutes) min · mindestens 5 min")
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
+                .padding(.top, 6)
         }
-        .nutritionCard(padding: 18)
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
-    private func handle(width: CGFloat, height: CGFloat, isStart: Bool) -> some View {
+    private func timeRow(isStart: Bool) -> some View {
         let fraction = isStart ? startFraction : endFraction
-        return Capsule()
-            .fill(Self.green)
-            .frame(width: 12, height: 44)
-            .frame(width: 44, height: height)
-            .contentShape(Rectangle())
-            .offset(x: width * fraction - 22)
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .named("trim"))
-                    .onChanged { value in
-                        let raw = min(1, max(0, value.location.x / max(width, 1)))
-                        // Mindestens 5 Minuten bleiben übrig.
-                        let minimum = min(0.5, 300 / total)
-                        let previousMinute = Int(total * fraction / 60)
-                        if isStart {
-                            startFraction = min(raw, endFraction - minimum)
-                        } else {
-                            endFraction = max(raw, startFraction + minimum)
-                        }
-                        let currentMinute = Int(total * (isStart ? startFraction : endFraction) / 60)
-                        if currentMinute != previousMinute { dragTick += 1 }
-                    }
-            )
-            .accessibilityElement()
-            .accessibilityLabel(isStart ? "Start \(PremiumFormat.time(start))" : "Ende \(PremiumFormat.time(end))")
-            .accessibilityAdjustableAction { direction in
-                let step = 60 / total
-                let delta = direction == .increment ? step : -step
-                if isStart { startFraction = min(max(0, startFraction + delta), endFraction - step) } else { endFraction = max(min(1, endFraction + delta), startFraction + step) }
+        let shifted = Int((total * (isStart ? fraction : fraction - 1) / 60).rounded())
+        let detected = isStart ? candidate.start : candidate.end
+        let note: String
+        if shifted == 0 {
+            note = "Wie erkannt"
+        } else {
+            note = "Erkannt \(PremiumFormat.time(detected)) · \(abs(shifted)) min " + (shifted > 0 ? "später" : "früher")
+        }
+        let step = 300 / total
+        let minimum = min(0.5, 300 / total)
+        return HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(isStart ? "Beginn" : "Ende")
+                    .ngFont(.body)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(NGColor.ink)
+                Text(note)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
+            Spacer()
+            NGStepper(accessibilityName: isStart ? "Beginn" : "Ende",
+                      canDecrement: isStart ? startFraction > 0.0001 : endFraction - step >= startFraction + minimum - 0.0001,
+                      canIncrement: isStart ? startFraction + step <= endFraction - minimum + 0.0001 : endFraction < 0.9999,
+                      compact: true,
+                      onStep: { delta in
+                          if isStart {
+                              startFraction = min(max(0, startFraction + Double(delta) * step), endFraction - minimum)
+                          } else {
+                              endFraction = max(min(1, endFraction + Double(delta) * step), startFraction + minimum)
+                          }
+                          dragTick += 1
+                      }) {
+                Text(PremiumFormat.time(isStart ? start : end))
+                    .font(NGFont.fixed(20, weight: 400))
+                    .foregroundStyle(NGColor.ink)
+                    .contentTransition(.numericText())
+            }
+        }
+        .frame(minHeight: 56)
     }
 
     // MARK: Daten
@@ -237,124 +225,84 @@ struct DetectedWorkoutSheet: View {
         let energy = calories
         let fraction = (endFraction - startFraction)
         let distance = candidate.distanceMeters.map { $0 * fraction }
-        return VStack(alignment: .leading, spacing: 10) {
-            PremiumLabel(text: "Vorhandene Daten")
-            VStack(spacing: 0) {
-                dataRow(
-                    "heart", VelaColor.statusCritical, "Puls",
-                    avg.map { "Ø \($0) · max \(values.max() ?? $0) · Zonen" } ?? "keine Pulsdaten in diesem Zeitraum",
-                    ok: avg != nil
-                )
-                divider
-                dataRow(
-                    "drop", NutritionPalette.accent, "Kalorien",
-                    "ca. \(PremiumFormat.num(energy.kcal)) kcal " + (energy.fromHeartRate ? "aus Puls" : "(geschätzt)"),
-                    ok: true
-                )
-                divider
-                dataRow("mappin.and.ellipse", VelaColor.accentRecovery, "Ort", candidate.placeName ?? "kein Trainingsort", ok: candidate.placeName != nil)
-                divider
-                if type == .kraft || type == .hiit {
-                    dataRow("waveform.path.ecg", VelaColor.textSecondary, "Distanz & GPS", "bei \(type.shortLabel) nicht nötig", ok: nil)
-                } else if let distance, distance > 100 {
-                    dataRow("waveform.path.ecg", VelaColor.textSecondary, "Distanz & GPS", "ca. \(PremiumFormat.fix(distance / 1000, 2)) km aus dem Schrittzähler (geschätzt)", ok: true)
-                } else {
-                    dataRow("waveform.path.ecg", VelaColor.textSecondary, "Distanz & GPS", "keine Distanz – im Abschluss eintragbar", ok: nil)
-                }
-            }
-            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+        let distanceText: String
+        var distanceOK: Bool?
+        if type == .kraft || type == .hiit {
+            distanceText = "bei \(type.shortLabel) nicht nötig"
+        } else if let distance, distance > 100 {
+            distanceText = "etwa \(PremiumFormat.fix(distance / 1000, 2)) km aus dem Schrittzähler (geschätzt)"
+            distanceOK = true
+        } else {
+            distanceText = "keine Distanz – im Abschluss eintragbar"
         }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("Vorhandene Daten")
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
+                .padding(.bottom, 6)
+            dataRow("Puls", avg.map { "Ø \($0) · max \(values.max() ?? $0) · Zonen" } ?? "keine Pulsdaten in diesem Zeitraum", ok: avg != nil)
+            dataRow("Kalorien", "etwa \(PremiumFormat.num(energy.kcal)) kcal " + (energy.fromHeartRate ? "aus dem Puls" : "(geschätzt)"), ok: true)
+            dataRow("Ort", candidate.placeName ?? "kein Trainingsort", ok: candidate.placeName != nil)
+            dataRow("Distanz und GPS", distanceText, ok: distanceOK)
+        }
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
-    private var divider: some View {
-        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 56)
-    }
-
-    private func dataRow(_ icon: String, _ color: Color, _ title: String, _ detail: String, ok: Bool?) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
-                .frame(width: 26)
+    private func dataRow(_ title: String, _ detail: String, ok: Bool?) -> some View {
+        HStack(spacing: NGSpace.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
+                Text(title)
+                    .ngFont(.body)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(NGColor.ink)
                 Text(detail)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Image(systemName: ok == true ? "checkmark" : "minus")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(ok == true ? Self.green : VelaColor.textTertiary)
+            NGIcon(name: ok == true ? .check : .minus, size: 14, strokeWidth: 2.4)
+                .foregroundStyle(ok == true ? NGColor.jadeLight : NGColor.inkMuted)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
+        .overlay(alignment: .top) { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Übungen
 
     private func templateCard(_ template: WorkoutTemplate) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                PremiumLabel(text: "Übungen")
-                Spacer()
-                Text("optional").font(VelaFont.labelRegular).foregroundStyle(VelaColor.textTertiary)
+        VStack(alignment: .leading, spacing: 8) {
+            NGOptionRow(label: "Vorlage „\(template.name)“ übernehmen",
+                        sub: "\(template.exerciseNames.count) Übungen mit den Werten vom letzten Mal – danach anpassbar") {
+                Toggle("Vorlage übernehmen", isOn: $useTemplate).labelsHidden().toggleStyle(.ng)
             }
-            HStack(spacing: 14) {
-                Image(systemName: "dumbbell.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Self.green)
-                    .frame(width: 44, height: 44)
-                    .background(Self.green.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Vorlage „\(template.name)“ übernehmen")
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textPrimary)
-                    Text("\(template.exerciseNames.count) Übungen mit den Werten vom letzten Mal – danach anpassbar")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Toggle("", isOn: $useTemplate)
-                    .labelsHidden()
-                    .tint(Self.green)
-            }
-            .padding(16)
-            .background(Self.green.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(Self.green.opacity(0.2), lineWidth: 1))
             if !useTemplate {
                 Text("Ohne Vorlage zählt die Einheit fürs Wochenziel, aber nicht für den Kraftverlauf.")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
         }
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
     // MARK: Weiter
 
     private var bottom: some View {
-        VStack(spacing: 8) {
-            Button(action: proceed) {
-                Text("Weiter zum Abschluss")
-                    .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.bgBase)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 58)
-                    .background(VelaColor.textPrimary, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+        VStack(spacing: 4) {
+            NGGoldButton(title: "Weiter zum Abschluss", action: proceed)
+            NGTextButton("Kein Training", role: .quiet) {
+                TrainingDetectionStore.shared.reject(candidate)
+                onClose()
             }
-            .buttonStyle(VelaPlainPressStyle())
-            Text("Danach wie gewohnt: Intensität, Notiz, Wochenziel")
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textTertiary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, NGLayout.margin)
         .padding(.top, 12)
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
         .background(
-            LinearGradient(colors: [VelaColor.bgBase.opacity(0), VelaColor.bgBase], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [NGColor.ground.opacity(0), NGColor.ground.opacity(0.94)], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         )
     }

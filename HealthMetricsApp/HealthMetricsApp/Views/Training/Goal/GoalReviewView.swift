@@ -15,8 +15,6 @@ struct GoalReviewView: View {
     @State private var markerShare: Double = 0
     @State private var appeared = false
 
-    private static let peach = VelaColor.accentStrain
-
     fileprivate struct Row: Identifiable {
         enum Mark { case done, today, open, missed }
         let id: UUID
@@ -42,18 +40,17 @@ struct GoalReviewView: View {
 
     var body: some View {
         ZStack {
-            ScreenGlow(colors: (Self.peach.opacity(0.14), VelaColor.accentRecovery.opacity(0.06)))
             if let review {
                 ScrollView {
-                    VStack(spacing: 18) {
+                    VStack(alignment: .leading, spacing: NGSpace.m) {
                         header(review).appearIn(0, appeared, reduceMotion)
-                        forecastCard(review).appearIn(1, appeared, reduceMotion)
+                        forecastBlock(review).appearIn(1, appeared, reduceMotion)
                         progressCard(review).appearIn(2, appeared, reduceMotion)
                         noteBox(review.sentence).appearIn(3, appeared, reduceMotion)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 40)
-                    .padding(.bottom, 24)
+                    .padding(.horizontal, NGLayout.margin)
+                    .padding(.top, NGSpace.l)
+                    .padding(.bottom, NGSpace.xl)
                 }
                 .scrollIndicators(.hidden)
             }
@@ -65,48 +62,59 @@ struct GoalReviewView: View {
     // MARK: Kopf
 
     private func header(_ review: Review) -> some View {
-        VStack(spacing: 8) {
-            PremiumLabel(text: "Für dein Ziel", color: Self.peach)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Für dein Ziel")
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkSoft)
             Text(review.title)
-                .font(VelaFont.titleL)
-                .foregroundStyle(VelaColor.textPrimary)
-                .multilineTextAlignment(.center)
+                .ngFont(.titleLarge)
+                .foregroundStyle(NGColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             Text(review.subtitle)
-                .font(VelaFont.bodyM)
-                .monospacedDigit()
-                .foregroundStyle(VelaColor.textSecondary)
-                .multilineTextAlignment(.center)
+                .font(Font(NGFont.uiFont(size: NGFont.size(.headline), weight: 400, tabular: true)))
+                .foregroundStyle(NGColor.inkBody)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Prognose
 
-    private func forecastCard(_ review: Review) -> some View {
+    /// Prognose alt (durchgestrichen) › neu groß in Gold, darunter die Richtung als Kapsel.
+    private func forecastBlock(_ review: Review) -> some View {
         let goal = review.goal
-        return VStack(spacing: 8) {
-            PremiumLabel(text: review.label)
-            Text(shownValue.map(goal.formatted) ?? "–")
-                .font(VelaFont.titleL)
-                .monospacedDigit()
-                .foregroundStyle(VelaColor.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .contentTransition(.numericText(value: shownValue ?? 0))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(review.label)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                if let old = review.oldValue, review.newValue != nil, old != review.newValue {
+                    Text(goal.formatted(old))
+                        .font(NGFont.fixed(28, weight: 300))
+                        .strikethrough(true, color: NGColor.inkMuted)
+                        .foregroundStyle(NGColor.inkMuted)
+                    NGIcon(name: .chevron, size: 14)
+                        .foregroundStyle(NGColor.inkMuted)
+                }
+                Text(shownValue.map(goal.formatted) ?? "–")
+                    .font(NGFont.fixed(84, weight: 200))
+                    .tracking(-3)
+                    .foregroundStyle(NGColor.goldLight)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .contentTransition(.numericText(value: shownValue ?? 0))
+            }
             if let delta = deltaText(review) {
-                Text(delta.text)
-                    .font(VelaFont.bodyM)
-                    .monospacedDigit()
-                    .foregroundStyle(delta.color)
+                NGToneChip(text: delta.text, tone: delta.tone, height: 34)
                     .opacity(shownValue == review.newValue ? 1 : 0)
             }
         }
-        .frame(maxWidth: .infinity)
-        .playfulCard(padding: 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// "−18 s · Ziel 55:00 rückt näher" / "+2,5 kg · …" / "unverändert".
-    private func deltaText(_ review: Review) -> (text: String, color: Color)? {
+    private func deltaText(_ review: Review) -> (text: String, tone: NGTone)? {
         guard let old = review.oldValue, let new = review.newValue, let target = review.goal.targetValue else { return nil }
         let goal = review.goal
         let diff = new - old
@@ -119,118 +127,112 @@ struct GoalReviewView: View {
         case .custom: amount = GoalFormat.number(abs(diff))
         }
         if abs(diff) < (goal.kind == .run ? 1 : 0.25) {
-            return ("unverändert · \(targetText)", VelaColor.textSecondary)
+            return (text: "unverändert · \(targetText)", tone: .gold)
         }
         let sign = goal.lowerIsBetter ? (diff < 0 ? "−" : "+") : (diff > 0 ? "+" : "−")
-        return better
-            ? ("\(sign)\(amount) · \(targetText) rückt näher", VelaColor.accentRecovery)
-            : ("\(sign)\(amount) · \(targetText) bleibt im Blick", VelaColor.accentStrain)
+        if better {
+            return (text: "\(sign)\(amount) · \(targetText) rückt näher", tone: .jade)
+        }
+        return (text: "\(sign)\(amount) · \(targetText) bleibt im Blick", tone: .copper)
     }
 
     // MARK: Plan-Fortschritt
 
     private func progressCard(_ review: Review) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Plan-Fortschritt")
-                    .font(VelaFont.titleS)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Spacer()
-                Text("Woche \(review.week) von \(review.weeks)")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
-            }
-            VStack(spacing: 6) {
-                GeometryReader { proxy in
-                    Image(systemName: review.goal.kind == .run ? "figure.run" : "dumbbell.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(Self.peach)
-                        .position(x: max(8, min(proxy.size.width - 8, proxy.size.width * markerShare)), y: proxy.size.height / 2)
-                }
-                .frame(height: 22)
-                HStack(spacing: 4) {
-                    ForEach(review.goal.plan?.weeks ?? []) { week in
-                        Capsule()
-                            .fill(week.n <= review.week ? week.phase.color.opacity(week.n == review.week ? 1 : 0.6) : week.phase.color.opacity(0.18))
-                            .frame(height: 8)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Woche \(review.week) von \(review.weeks)")
+                .ngFont(.sectionTitle)
+                .foregroundStyle(NGColor.ink)
+                .accessibilityAddTraits(.isHeader)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    HStack(spacing: 4) {
+                        ForEach(review.goal.plan?.weeks ?? []) { week in
+                            Capsule(style: .continuous)
+                                .fill(week.n < review.week ? NGColor.copper : (week.n == review.week ? NGColor.copperLight : NGColor.fillStrong))
+                                .frame(height: 6)
+                        }
                     }
+                    Circle()
+                        .fill(NGColor.goldLight)
+                        .overlay(Circle().stroke(NGColor.ground, lineWidth: 2))
+                        .frame(width: 12, height: 12)
+                        .position(x: max(6, min(proxy.size.width - 6, proxy.size.width * markerShare)), y: proxy.size.height / 2)
                 }
             }
-            VStack(spacing: 4) {
+            .frame(height: 14)
+            .accessibilityHidden(true)
+            VStack(spacing: 0) {
                 ForEach(review.rows) { row in
                     HStack(spacing: 12) {
-                        rowIcon(row.state)
-                            .frame(width: 22)
                         Text(row.title)
-                            .font(row.state == .today ? VelaFont.label : VelaFont.labelRegular)
-                            .foregroundStyle(row.state == .open || row.state == .missed ? VelaColor.textSecondary : VelaColor.textPrimary)
+                            .font(Font(NGFont.uiFont(size: 15, weight: row.state == .today ? 600 : 500, tabular: false)))
+                            .foregroundStyle(row.state == .open || row.state == .missed ? NGColor.inkSoft : NGColor.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                         Spacer(minLength: 8)
-                        Text(row.value)
-                            .font(VelaFont.labelRegular)
-                            .monospacedDigit()
-                            .foregroundStyle(VelaColor.textTertiary)
+                        rowState(row)
                     }
-                    .frame(minHeight: 34)
+                    .frame(minHeight: 44)
+                    .overlay(alignment: .top) { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
-        .playfulCard(padding: 18)
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
     @ViewBuilder
-    private func rowIcon(_ state: Row.Mark) -> some View {
-        switch state {
+    private func rowState(_ row: Row) -> some View {
+        switch row.state {
         case .done, .today:
-            Image(systemName: "checkmark")
-                .font(.footnote)
-                .foregroundStyle(VelaColor.accentRecovery)
+            HStack(spacing: 4) {
+                NGIcon(name: .check, size: 12, strokeWidth: 2.4)
+                Text(row.value)
+            }
+            .ngFont(.meta)
+            .foregroundStyle(NGColor.jadeLight)
         case .missed:
-            Image(systemName: "xmark")
-                .font(.footnote)
-                .foregroundStyle(VelaColor.textTertiary)
+            Text(row.value)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
         case .open:
-            Image(systemName: "minus")
-                .font(.footnote)
-                .foregroundStyle(VelaColor.textTertiary)
+            Text(row.value)
+                .ngFont(.meta)
+                .foregroundStyle(NGColor.inkMuted)
         }
     }
 
     private func noteBox(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "sparkle")
-                .font(.subheadline)
-                .foregroundStyle(VelaColor.accentRecovery)
-                .padding(.top, 2)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                NGAiOrb(size: 20)
+                Text("AyriAI")
+                    .ngFont(.callout)
+                    .foregroundStyle(NGColor.ink)
+            }
             Text(text)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
-                .lineSpacing(3)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.inkBody)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
-        .padding(16)
-        .background(VelaColor.accentRecovery.opacity(0.08), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentRecovery.opacity(0.18), lineWidth: 1))
+        .padding(NGSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ngMaterial()
     }
 
     private var continueButton: some View {
-        Button {
-            Feedback.play(.press)
-            withAnimation(.premium(0.45)) { controller.screen = .summary }
-        } label: {
-            Text("Weiter zur Zusammenfassung")
-                .font(VelaFont.titleS)
-                .foregroundStyle(VelaColor.bgBase)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(VelaColor.accentRecovery, in: Capsule())
+        NGGoldButton(title: "Weiter zur Zusammenfassung") {
+            withAnimation(NGMotion.luxe(0.45)) { controller.screen = .summary }
         }
-        .buttonStyle(VelaPlainPressStyle())
-        .padding(.horizontal, 16)
+        .padding(.horizontal, NGLayout.margin)
         .padding(.top, 10)
         .padding(.bottom, 8)
+        .background(
+            LinearGradient(colors: [NGColor.ground.opacity(0), NGColor.ground.opacity(0.92)], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
+        )
     }
 
     // MARK: Daten
@@ -249,9 +251,9 @@ struct GoalReviewView: View {
             markerShare = made.newShare
             return
         }
-        withAnimation(.premium(0.7)) { appeared = true }
-        withAnimation(VelaMotion.standard(VelaMotion.slow).delay(0.6)) { shownValue = made.newValue }
-        withAnimation(VelaMotion.standard(VelaMotion.reveal).delay(0.9)) { markerShare = made.newShare }
+        withAnimation(NGMotion.luxe(0.7)) { appeared = true }
+        withAnimation(NGMotion.luxe(0.9).delay(0.6)) { shownValue = made.newValue }
+        withAnimation(NGMotion.luxe(1.1).delay(0.9)) { markerShare = made.newShare }
     }
 
     private func makeReview() -> Review? {
@@ -425,6 +427,6 @@ private extension View {
     func appearIn(_ index: Int, _ appeared: Bool, _ reduceMotion: Bool) -> some View {
         opacity(appeared ? 1 : 0)
             .offset(y: appeared || reduceMotion ? 0 : 14)
-            .animation(reduceMotion ? nil : .premium(0.7).delay(Double(index) * 0.08), value: appeared)
+            .animation(reduceMotion ? nil : NGMotion.luxe(0.7).delay(Double(index) * 0.08), value: appeared)
     }
 }

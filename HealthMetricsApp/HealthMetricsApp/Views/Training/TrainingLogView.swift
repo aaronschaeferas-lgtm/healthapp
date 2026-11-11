@@ -24,17 +24,16 @@ struct TrainingLogView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            ScreenGlow(colors: (VelaColor.accentStrain.opacity(0.14), color.opacity(0.06)))
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: NGSpace.m) {
                     header
                     ayriCard
                     formCard
                     heartRateCard
                     saveButton
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 18)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.top, 12)
                 .padding(.bottom, 40)
             }
             .scrollIndicators(.hidden)
@@ -64,18 +63,12 @@ struct TrainingLogView: View {
     // MARK: Kopf
 
     private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Training nachtragen")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Text("Erzähl AyriAI, was du wann gemacht hast – den Puls holt die App aus Google Health.")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            IconCircleButton(systemImage: "xmark", accessibilityLabel: "Schließen") { controller.closeLog() }
+        VStack(alignment: .leading, spacing: 8) {
+            NGWindowHead(title: "Training nachtragen", onClose: { controller.closeLog() })
+            Text("Erzähl AyriAI, was du wann gemacht hast – den Puls holt die App aus deinen Gesundheitsdaten.")
+                .ngFont(.body)
+                .foregroundStyle(NGColor.inkBody)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -85,13 +78,13 @@ struct TrainingLogView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Image(systemName: "sparkle").font(.footnote.weight(.bold))
-                Text("AyriAI").font(VelaFont.label)
+                Text("AyriAI").ngFont(.callout)
             }
-            .foregroundStyle(VelaColor.accentStrain)
+            .foregroundStyle(NGColor.copper)
             TextField("z. B. Gestern 18:00 bis 19:10 Push, Bankdrücken 3×8 mit 80 kg", text: $text, axis: .vertical)
                 .lineLimit(2...5)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.ink)
                 .focused($textFocused)
                 .submitLabel(.done)
             HStack(spacing: 10) {
@@ -99,42 +92,41 @@ struct TrainingLogView: View {
                     Button { dictation.toggle() } label: {
                         Image(systemName: dictation.isRecording ? "mic.fill" : "mic")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(dictation.isRecording ? VelaColor.statusCritical : VelaColor.textSecondary)
+                            .foregroundStyle(dictation.isRecording ? NGColor.alertLight : NGColor.inkSoft)
                             .frame(width: 44, height: 44)
-                            .background(VelaColor.bgOverlay, in: Circle())
+                            .background(NGColor.fill, in: Circle())
                     }
-                    .buttonStyle(VelaPlainPressStyle())
+                    .buttonStyle(.ngCard)
                     .accessibilityLabel(dictation.isRecording ? "Diktieren beenden" : "Diktieren")
                 }
                 Spacer()
                 Button(action: recognize) {
                     HStack(spacing: 8) {
                         if recognizing {
-                            ProgressView().tint(VelaColor.bgBase)
+                            ProgressView().tint(NGColor.onGold)
                         } else {
                             Image(systemName: "sparkle").font(.footnote.weight(.bold))
                         }
-                        Text(recognizing ? "Erkenne …" : "Erkennen").font(VelaFont.bodyM)
+                        Text(recognizing ? "Erkenne …" : "Erkennen").ngFont(.body)
                     }
-                    .foregroundStyle(VelaColor.bgBase)
+                    .foregroundStyle(NGColor.onGold)
                     .padding(.horizontal, 18)
                     .frame(height: 44)
-                    .background(VelaColor.accentStrain, in: Capsule())
+                    .background(NGColor.copper, in: Capsule())
                 }
-                .buttonStyle(VelaPlainPressStyle())
+                .buttonStyle(.ngCard)
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || recognizing)
                 .opacity(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
             }
             if let hint {
                 Text(hint)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(18)
-        .background(VelaColor.accentStrain.opacity(0.07), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.accentStrain.opacity(0.25), lineWidth: 1))
+        .ngMaterial()
     }
 
     private func recognize() {
@@ -180,15 +172,15 @@ struct TrainingLogView: View {
                         Button { withAnimation(.premium(0.3)) { draft.type = type } } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: type.systemImage).font(.footnote.weight(.semibold))
-                                Text(type.shortLabel).font(VelaFont.bodyM)
+                                Text(type.shortLabel).ngFont(.body)
                             }
-                            .foregroundStyle(draft.type == type ? type.color : VelaColor.textSecondary)
+                            .foregroundStyle(draft.type == type ? type.color : NGColor.inkSoft)
                             .padding(.horizontal, 14)
                             .frame(height: 40)
-                            .background(draft.type == type ? type.color.opacity(0.12) : VelaColor.bgRaised, in: Capsule())
-                            .overlay(Capsule().strokeBorder(draft.type == type ? type.color.opacity(0.5) : VelaColor.bgOverlay, lineWidth: 1))
+                            .background(draft.type == type ? type.color.opacity(0.12) : NGColor.fillSoft, in: Capsule())
+                            .overlay(Capsule().strokeBorder(draft.type == type ? type.color.opacity(0.5) : NGColor.fill, lineWidth: 1))
                         }
-                        .buttonStyle(VelaPlainPressStyle())
+                        .buttonStyle(.ngCard)
                     }
                 }
             }
@@ -208,13 +200,13 @@ struct TrainingLogView: View {
             }
             HStack {
                 Text("Dauer")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
                 Spacer()
                 Text(TrainingMath.clock(draft.duration))
-                    .font(VelaFont.bodyM)
+                    .ngFont(.body)
                     .monospacedDigit()
-                    .foregroundStyle(draft.isValid ? VelaColor.textPrimary : VelaColor.statusCritical)
+                    .foregroundStyle(draft.isValid ? NGColor.ink : NGColor.alertLight)
             }
             if draft.type.measuresDistance || draft.type == .schwimmen {
                 field("Distanz") {
@@ -225,7 +217,7 @@ struct TrainingLogView: View {
                             .onChange(of: distanceText) { _, value in
                                 draft.distanceKm = Double(value.replacingOccurrences(of: ",", with: ".")).flatMap { $0 > 0 ? $0 : nil }
                             }
-                        Text("km").foregroundStyle(VelaColor.textTertiary)
+                        Text("km").foregroundStyle(NGColor.inkMuted)
                     }
                 }
             }
@@ -233,25 +225,24 @@ struct TrainingLogView: View {
             rpeRow
             TextField("Notiz (optional)", text: $draft.note, axis: .vertical)
                 .lineLimit(1...4)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.ink)
                 .padding(14)
-                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .padding(18)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
+        .ngMaterial()
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 12) {
             Text(label)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.ink)
             Spacer(minLength: 8)
             content()
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.ink)
         }
         .frame(minHeight: 44)
     }
@@ -259,7 +250,7 @@ struct TrainingLogView: View {
     private var exercisesEditor: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                PremiumLabel(text: "Übungen", color: VelaColor.textTertiary, size: 11)
+                PremiumLabel(text: "Übungen", color: NGColor.inkMuted, size: 11)
                 Spacer()
                 Menu {
                     ForEach(store.templates.filter(\.type.isStrength)) { template in
@@ -269,33 +260,33 @@ struct TrainingLogView: View {
                         draft.exercises.append(TrainingLogDraft.Exercise(name: "", sets: 3, reps: 10, kg: nil))
                     }
                 } label: {
-                    Text("+ Übung").font(VelaFont.bodyM).foregroundStyle(VelaColor.actionPrimary)
+                    Text("+ Übung").ngFont(.body).foregroundStyle(NGColor.gold)
                 }
             }
             if draft.exercises.isEmpty {
                 Text("Optional – ohne Übungen zählt das Training trotzdem.")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
             ForEach($draft.exercises) { $exercise in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         TextField("Übung", text: $exercise.name)
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .ngFont(.body)
+                            .foregroundStyle(NGColor.ink)
                         Button {
                             draft.exercises.removeAll { $0.id == exercise.id }
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(VelaColor.textTertiary)
+                                .foregroundStyle(NGColor.inkMuted)
                                 .frame(width: 28, height: 28)
-                                .background(VelaColor.bgOverlay, in: Circle())
+                                .background(NGColor.fill, in: Circle())
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Übung entfernen")
-                        .buttonStyle(VelaPlainPressStyle())
+                        .buttonStyle(.ngCard)
                     }
                     HStack(spacing: 8) {
                         miniStepper(value: $exercise.sets, unit: "Sätze", range: 1...20)
@@ -307,16 +298,16 @@ struct TrainingLogView: View {
                             ))
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.center)
-                            .font(VelaFont.bodyM)
-                            Text("kg").font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
+                            .ngFont(.body)
+                            Text("kg").ngFont(.meta).foregroundStyle(NGColor.inkMuted)
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 40)
-                        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                 }
                 .padding(12)
-                .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: NGRadius.card, style: .continuous))
             }
         }
     }
@@ -330,8 +321,8 @@ struct TrainingLogView: View {
             }
             .accessibilityLabel("Weniger")
             VStack(spacing: 0) {
-                Text("\(value.wrappedValue)").font(VelaFont.bodyM).monospacedDigit()
-                Text(unit).font(VelaFont.micro).foregroundStyle(VelaColor.textTertiary)
+                Text("\(value.wrappedValue)").ngFont(.body).monospacedDigit()
+                Text(unit).ngFont(.meta).foregroundStyle(NGColor.inkMuted)
             }
             .frame(minWidth: 34)
             Button { value.wrappedValue = min(range.upperBound, value.wrappedValue + 1) } label: {
@@ -341,11 +332,11 @@ struct TrainingLogView: View {
             }
             .accessibilityLabel("Mehr")
         }
-        .foregroundStyle(VelaColor.textPrimary)
-        .buttonStyle(VelaPlainPressStyle())
+        .foregroundStyle(NGColor.ink)
+        .buttonStyle(.ngCard)
         .padding(.horizontal, 6)
         .frame(height: 40)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+        .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func applyTemplate(_ template: WorkoutTemplate) {
@@ -363,26 +354,26 @@ struct TrainingLogView: View {
     private var rpeRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                PremiumLabel(text: "Intensität (RPE)", color: VelaColor.textTertiary, size: 11)
+                PremiumLabel(text: "Intensität (RPE)", color: NGColor.inkMuted, size: 11)
                 Spacer()
                 if draft.rpe != nil {
                     Button("Leeren") { draft.rpe = nil }
-                        .font(VelaFont.label)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .ngFont(.callout)
+                        .foregroundStyle(NGColor.inkMuted)
                 }
             }
             HStack(spacing: 4) {
                 ForEach(1...10, id: \.self) { value in
                     Button { draft.rpe = value } label: {
                         Text("\(value)")
-                            .font(VelaFont.label)
-                            .foregroundStyle(value <= (draft.rpe ?? 0) ? VelaColor.bgBase : VelaColor.textSecondary)
+                            .ngFont(.callout)
+                            .foregroundStyle(value <= (draft.rpe ?? 0) ? NGColor.onGold : NGColor.inkSoft)
                             .frame(maxWidth: .infinity)
                             .frame(height: 36)
-                            .background(value <= (draft.rpe ?? 0) ? (value >= 8 ? VelaColor.accentStrain : VelaColor.actionPrimary) : VelaColor.bgRaised,
-                                        in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .background(value <= (draft.rpe ?? 0) ? (value >= 8 ? NGColor.copper : NGColor.gold) : NGColor.fillSoft,
+                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .buttonStyle(VelaPlainPressStyle())
+                    .buttonStyle(.ngCard)
                 }
             }
         }
@@ -412,25 +403,25 @@ struct TrainingLogView: View {
         let beats = points.map(\.bpm)
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "heart.fill").foregroundStyle(VelaColor.statusCritical)
+                NGIcon(name: .heartFill, size: 18).foregroundStyle(NGColor.copperLight)
                 if loadingHeartRate {
                     Text("Suche Pulswerte …")
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkSoft)
                     Spacer()
-                    ProgressView().tint(VelaColor.textSecondary)
+                    ProgressView().tint(NGColor.inkSoft)
                 } else if beats.isEmpty {
                     Text(draft.isValid ? "Keine Pulswerte für diesen Zeitraum" : "Zeitraum prüfen")
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkSoft)
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Ø \(beats.reduce(0, +) / beats.count) · max \(beats.max() ?? 0) bpm")
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .ngFont(.body)
+                            .foregroundStyle(NGColor.ink)
                         Text("\(beats.count) Werte aus \(fromGoogle ? "Google Health" : "Apple Health")")
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textTertiary)
+                            .ngFont(.meta)
+                            .foregroundStyle(NGColor.inkMuted)
                     }
                 }
                 Spacer(minLength: 0)
@@ -440,28 +431,17 @@ struct TrainingLogView: View {
                     .frame(height: 70)
             }
         }
-        .padding(18)
-        .background(VelaColor.statusCritical.opacity(0.05), in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.statusCritical.opacity(0.16), lineWidth: 1))
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
     // MARK: Sichern
 
     private var saveButton: some View {
-        Button {
+        NGGoldButton(title: "Training eintragen", icon: .check) {
             if dictation.isRecording { dictation.stop() }
             controller.saveLog(draft, heartRates: heartRates, fromGoogle: fromGoogle, store: store)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark").font(.body.weight(.heavy))
-                Text("Training eintragen").font(VelaFont.titleS)
-            }
-            .foregroundStyle(VelaColor.bgBase)
-            .frame(maxWidth: .infinity)
-            .frame(height: 58)
-            .background(VelaColor.actionPrimary, in: Capsule())
         }
-        .buttonStyle(VelaPlainPressStyle())
         .disabled(!draft.isValid || loadingHeartRate)
         .opacity(draft.isValid && !loadingHeartRate ? 1 : 0.5)
     }
