@@ -20,6 +20,7 @@ struct NGDayTab: View {
     @State private var taskItems: [RemindersService.Item] = []
     @State private var confirmLeave = false
     @State private var newTask = ""
+    @State private var thought = ""
     @State private var addingTask = false
     @State private var settingAlarm = false
     @FocusState private var taskFocused: Bool
@@ -687,6 +688,7 @@ struct NGDayTab: View {
                     }
                 }
             }
+            reflection
             if !closed {
                 NGDaySoftButton(title: "Tag abschließen", icon: .check, wide: true) {
                     withAnimation(NGMotion.luxe(0.52)) {
@@ -696,6 +698,72 @@ struct NGDayTab: View {
                 }
             }
         }
+    }
+
+    /// E3: Stimmung, ein Satz zum Tag, Dankbarkeit und Kopf leeren – einklappbar, alles freiwillig.
+    private var reflection: some View {
+        let state = flow.state
+        return NGDisclosure("Stimmung und ein Satz", defaultOpen: false) {
+            VStack(alignment: .leading, spacing: NGSpace.s) {
+                NGChipRow(options: PlannerReviewCard.moodWords.enumerated().map { (value: $0.offset + 1, label: $0.element, icon: NGIconName?.none) },
+                          isOn: { $0 == state.mood }, wrap: true) { value in
+                    Feedback.ng(.veryLight)
+                    planner.update(day) { entry in
+                        if entry.mood == value {
+                            entry.mood = nil
+                        } else {
+                            entry.mood = value
+                        }
+                    }
+                }
+                DebouncedTextField(placeholder: "Ein Satz zum Tag", initial: state.good, minHeight: 56) { text in
+                    planner.update(day) { $0.good = text }
+                }
+                DebouncedTextField(placeholder: "Wofür bist du heute dankbar? (freiwillig)", initial: state.grateful, minHeight: 56) { text in
+                    planner.update(day) { $0.grateful = text }
+                }
+                Text("Kopf leeren")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+                    .padding(.top, 4)
+                HStack(spacing: NGSpace.s) {
+                    TextField("", text: $thought, prompt: Text("Was geht dir noch durch den Kopf?").foregroundStyle(NGColor.inkMuted))
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.ink)
+                        .tint(NGColor.gold)
+                        .submitLabel(.done)
+                        .onSubmit(addThought)
+                        .padding(.horizontal, NGSpace.l)
+                        .frame(height: 46)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NGColor.fillSoft))
+                    NGTextButton("Ablegen", action: addThought)
+                }
+                ForEach(state.thoughts) { item in
+                    HStack(spacing: NGSpace.xs) {
+                        Text(item.text)
+                            .ngFont(.body)
+                            .foregroundStyle(NGColor.ink)
+                            .lineLimit(3)
+                        Spacer(minLength: 4)
+                        NGDaySoftButton(title: "Morgen") {
+                            withAnimation(NGMotion.luxe(0.42)) { planner.moveThoughtToTomorrow(item, from: day) }
+                        }
+                        NGGlassButton(label: "Entfernen", icon: .close, size: 32) {
+                            withAnimation(NGMotion.luxe(0.42)) { planner.update(day) { $0.thoughts.removeAll { $0.id == item.id } } }
+                        }
+                    }
+                }
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private func addThought() {
+        let text = thought.trimmed
+        guard !text.isEmpty else { return }
+        Feedback.ng(.snap)
+        thought = ""
+        withAnimation(NGMotion.luxe(0.42)) { planner.update(day) { $0.thoughts.append(PlannerThought(text: text)) } }
     }
 
     private func prepBody(_ prep: [NGDayCheck]) -> some View {
