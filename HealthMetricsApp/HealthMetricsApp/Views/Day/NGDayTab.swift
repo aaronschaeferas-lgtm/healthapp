@@ -23,6 +23,7 @@ struct NGDayTab: View {
     @State private var thought = ""
     @State private var addingTask = false
     @State private var settingAlarm = false
+    @State private var creating = false
     @FocusState private var taskFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -71,6 +72,10 @@ struct NGDayTab: View {
             }
             .padding(.horizontal, NGLayout.margin)
             .animation(reduceMotion ? nil : NGMotion.luxe(0.52), value: phase)
+        }
+        .sheet(isPresented: $creating) {
+            NGNewEntryView(calendar: calendar, planner: planner, day: Calendar.current.startOfDay(for: Date())) { creating = false }
+                .presentationDragIndicator(.visible)
         }
         .task {
             planner.carryOverIfNeeded()
@@ -133,6 +138,9 @@ struct NGDayTab: View {
                     .foregroundStyle(NGColor.ink)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
+                if phase == .day {
+                    NGGlassButton(label: "Termin anlegen", icon: .plus, size: 36) { creating = true }
+                }
             }
             .frame(minHeight: 28)
             switch phase {
@@ -268,21 +276,26 @@ struct NGDayTab: View {
             }
             VStack(spacing: 0) {
                 ForEach(events) { event in
-                    HStack(spacing: 12) {
-                        Text(event.isAllDay ? "ganzt." : PremiumFormat.time(event.start))
-                            .font(NGFont.fixed(14, weight: 600))
-                            .foregroundStyle(NGColor.inkSoft)
-                            .frame(width: 48, alignment: .leading)
-                        Capsule()
-                            .fill(event.kind == .training ? NGColor.copper : (flow.isAway(event) ? NGColor.dawn : NGColor.fillStrong))
-                            .frame(width: 3, height: 18)
-                        Text(event.title)
-                            .ngFont(.body)
-                            .foregroundStyle(NGColor.ink)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
+                    Button { onOpenScreen(.event(event)) } label: {
+                        HStack(spacing: 12) {
+                            Text(event.isAllDay ? "ganzt." : PremiumFormat.time(event.start))
+                                .font(NGFont.fixed(14, weight: 600))
+                                .foregroundStyle(NGColor.inkSoft)
+                                .frame(width: 48, alignment: .leading)
+                            Capsule()
+                                .fill(event.kind == .training ? NGColor.copper : (flow.isAway(event) ? NGColor.dawn : NGColor.fillStrong))
+                                .frame(width: 3, height: 18)
+                            Text(event.title)
+                                .ngFont(.body)
+                                .foregroundStyle(NGColor.ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 8)
+                    .buttonStyle(.ngRow)
+                    .cardFrame("plan/screen-" + PremiumScreen.event(event).id)
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -308,9 +321,12 @@ struct NGDayTab: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: NGSpace.xs) {
                         ForEach(flow.allDay) { event in
-                            NGDayPill(text: event.title) {
-                                NGIcon(name: .star, size: 13)
+                            Button { onOpenScreen(.event(event)) } label: {
+                                NGDayPill(text: event.title) {
+                                    NGIcon(name: .star, size: 13)
+                                }
                             }
+                            .buttonStyle(.ngGlass)
                         }
                     }
                 }
@@ -352,9 +368,13 @@ struct NGDayTab: View {
     private func eventBody(_ event: PlannerEvent, past: Bool, running: Bool, leaveAt: Date?, gone: Bool, late: Bool) -> some View {
         let range = PremiumFormat.time(event.start) + "–" + PremiumFormat.time(event.end)
         if past {
-            Text(range + (event.location.map { " · " + $0 } ?? ""))
-                .ngFont(.meta)
-                .foregroundStyle(NGColor.inkMuted)
+            HStack {
+                Text(range + (event.location.map { " · " + $0 } ?? ""))
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+                Spacer(minLength: 4)
+                NGTextButton("Details", role: .quiet) { onOpenScreen(.event(event)) }
+            }
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 Text(range + placeText(event))
@@ -398,8 +418,11 @@ struct NGDayTab: View {
                         }
                     }
                 }
-                if !running, let action = eventAction(for: event) {
-                    NGGoldButton(title: action.title, icon: action.icon, action: action.run)
+                HStack(spacing: NGSpace.s) {
+                    if !running, let action = eventAction(for: event) {
+                        NGGoldButton(title: action.title, icon: action.icon, action: action.run)
+                    }
+                    NGTextButton("Details", role: .quiet) { onOpenScreen(.event(event)) }
                 }
             }
         }
@@ -444,26 +467,8 @@ struct NGDayTab: View {
         guard flow.isAway(event), let place = event.location else { return nil }
         return (title: "Route starten", icon: .route, run: {
             Feedback.ng(.snap)
-            if let url = routeURL(to: place, event: event) { UIApplication.shared.open(url) }
+            if let url = NGDayRoute.url(to: place, event: event, mode: planner.routines.commuteMode) { UIApplication.shared.open(url) }
         })
-    }
-
-    /// Apple Karten mit Ziel und Verkehrsmittel aus den Routinen.
-    private func routeURL(to place: String, event: PlannerEvent) -> URL? {
-        var components = URLComponents(string: "https://maps.apple.com/")
-        var items = [URLQueryItem(name: "daddr", value: place)]
-        if let latitude = event.latitude, let longitude = event.longitude {
-            items = [URLQueryItem(name: "daddr", value: "\(latitude),\(longitude)")]
-        }
-        switch planner.routines.commuteMode {
-        case .walk: items.append(URLQueryItem(name: "dirflg", value: "w"))
-        case .transit: items.append(URLQueryItem(name: "dirflg", value: "r"))
-        case .bike: items.append(URLQueryItem(name: "dirflg", value: "c"))
-        case .car: items.append(URLQueryItem(name: "dirflg", value: "d"))
-        case nil: break
-        }
-        components?.queryItems = items
-        return components?.url
     }
 
     // MARK: Aufgaben (tagsüber)
@@ -845,7 +850,11 @@ struct NGDayTab: View {
 
     private var links: some View {
         VStack(spacing: 0) {
+            NGNutritionLinkRow(title: "Kalender · Termine verschieben", icon: .chevron) { onOpenScreen(.calendar(day)) }
+                .cardFrame("plan/screen-calendar")
+            Rectangle().fill(NGColor.hairline).frame(height: 0.5)
             NGNutritionLinkRow(title: "Routinen", icon: .chevron) { onOpenScreen(.routines) }
+                .cardFrame("plan/screen-routines")
             Rectangle().fill(NGColor.hairline).frame(height: 0.5)
             NGNutritionLinkRow(title: "Journal", icon: .chevron) { onOpenScreen(.journal) }
         }

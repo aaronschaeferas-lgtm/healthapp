@@ -439,9 +439,38 @@ extension DashboardView {
                 onClose: close
             )
         case .routines:
-            RoutinesScreen(
-                planner: plannerStore, preferences: preferences, windDown: sleepPlan.windDown,
+            NGRoutinesPage(
+                planner: plannerStore, preferences: preferences, sleepPlan: sleepPlan, windDown: sleepPlan.windDown,
+                startEvening: dayFlow.phase == .evening || dayFlow.phase == .night,
                 onToggleEveningReminder: setReminder, onToast: { toast.show($0) }, onClose: close
+            )
+        case .event(let event):
+            NGEventPage(
+                event: event, calendar: calendarService, planner: plannerStore, flow: dayFlow,
+                onOpenTraining: {
+                    closeAllScreens()
+                    selectTab(.training)
+                },
+                onDeleted: { snapshot in
+                    close()
+                    toast.show("„\(snapshot.title)“ gelöscht", actionTitle: "Rückgängig") {
+                        Task { await calendarService.create(snapshot) }
+                    }
+                },
+                onClose: close
+            )
+        case .calendar(let start):
+            NGCalendarPage(
+                calendar: calendarService, planner: plannerStore, start: start, now: now,
+                onOpenEvent: { pushScreen(.event($0), origin: .trailing) },
+                onToast: { text, undo in
+                    if let undo {
+                        toast.show(text, actionTitle: "Rückgängig", action: undo)
+                    } else {
+                        toast.show(text)
+                    }
+                },
+                onClose: close
             )
         case .nutritionGoals:
             NutritionGoalsView(

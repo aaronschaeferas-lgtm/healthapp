@@ -383,19 +383,42 @@ struct DetailHeader: View {
 
 // MARK: - Toast
 
-/// Kurze Rückmeldung am unteren Bildschirmrand (`toast()` aus der Web-Vorlage), z.B. "Wochenziel gesetzt".
+/// Kurze Rückmeldung am unteren Bildschirmrand (Nachtgold-Zeile), z.B. "Wochenziel gesetzt"; optional mit Aktion
+/// („Rückgängig“), dann bleibt sie 4,6 s statt 2,2 s.
 @MainActor
 final class ToastCenter: ObservableObject {
     @Published private(set) var message: String?
+    @Published private(set) var actionTitle: String?
+    private(set) var action: (() -> Void)?
     private var hideTask: Task<Void, Never>?
 
-    func show(_ text: String) {
+    func show(_ text: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
         hideTask?.cancel()
-        withAnimation(.premium(0.4)) { message = text }
+        self.action = action
+        withAnimation(NGMotion.luxe(0.52)) {
+            message = text
+            self.actionTitle = action == nil ? nil : actionTitle
+        }
+        let seconds: UInt64 = action == nil ? 2_200_000_000 : 4_600_000_000
         hideTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            try? await Task.sleep(nanoseconds: seconds)
             guard !Task.isCancelled else { return }
-            withAnimation(.premium(0.4)) { self?.message = nil }
+            self?.dismiss()
+        }
+    }
+
+    func runAction() {
+        let run = action
+        dismiss()
+        run?()
+    }
+
+    func dismiss() {
+        hideTask?.cancel()
+        action = nil
+        withAnimation(NGMotion.luxe(0.4)) {
+            message = nil
+            actionTitle = nil
         }
     }
 }
@@ -409,18 +432,27 @@ struct ToastOverlay: View {
         VStack {
             Spacer()
             if let message = center.message {
-                Text(message)
-                    .font(VelaFont.label)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
-                    .background(VelaColor.bgRaised, in: Capsule())
-                    .overlay(Capsule().strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-                    .padding(.bottom, bottomPadding)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                HStack(spacing: 10) {
+                    Text(message)
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let title = center.actionTitle {
+                        NGTextButton(title) { center.runAction() }
+                            .padding(.horizontal, 8)
+                    }
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 10)
+                .padding(.vertical, 8)
+                .frame(minHeight: 52)
+                .ngMaterial(radius: 26)
+                .padding(.horizontal, NGLayout.margin)
+                .padding(.bottom, bottomPadding)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .allowsHitTesting(false)
+        .allowsHitTesting(center.actionTitle != nil)
     }
 }
 

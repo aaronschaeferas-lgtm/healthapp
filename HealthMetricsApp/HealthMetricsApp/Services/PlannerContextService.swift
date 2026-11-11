@@ -28,6 +28,9 @@ struct PlannerEvent: Identifiable, Equatable {
     var isRecurring = false
     var latitude: Double? = nil
     var longitude: Double? = nil
+    /// Teilnehmende (Namen) und Erinnerung in Minuten vor Beginn.
+    var attendees: [String] = []
+    var alarmMinutes: Int? = nil
 
     /// Trainingsart (für Icon/Farbe), nur bei `.training` sinnvoll.
     var workoutType: WorkoutType { EventClassifier.workoutType(for: title) }
@@ -42,9 +45,114 @@ final class CalendarService: ObservableObject {
     @Published private(set) var tomorrow: [PlannerEvent] = []
 
     private let store = EKEventStore()
+    private var lastTrainingNames: [String] = []
 
     init() {
         access = Self.currentAccess()
+    }
+
+    // MARK: Nachtgold · Termine lesen und ändern (Tag, Kalender)
+
+    /// Felder eines Termins zum Anlegen, Ändern und Wiederherstellen (Rückgängig).
+    struct EventDraft: Equatable {
+        var title: String
+        var start: Date
+        var end: Date
+        var isAllDay = false
+        var location: String?
+        var notes: String?
+        var alarmMinutes: Int?
+        var calendarID: String?
+    }
+
+    /// Termine eines Zeitraums (Kalender-Seite).
+    func events(from start: Date, to end: Date) -> [PlannerEvent] {
+        guard Self.currentAccess() == .granted else { return [] }
+        let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        return store.events(matching: predicate)
+            .filter { $0.status != .canceled && !($0.notes ?? "").hasPrefix(Self.focusMarker) }
+            .map { Self.makeEvent($0, trainingNames: lastTrainingNames) }
+            .sorted { $0.start < $1.start }
+    }
+
+    /// Das Vorkommen im Kalender (bei Wiederholungen das am selben Beginn).
+    private func ekEvent(_ event: PlannerEvent) -> EKEvent? {
+        guard let id = event.calendarItemID else { return nil }
+        let window = store.predicateForEvents(withStart: event.start.addingTimeInterval(-60), end: event.end.addingTimeInterval(60), calendars: nil)
+        if let match = store.events(matching: window).first(where: { $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(event.start)) < 60 }) {
+            return match
+        }
+        return store.event(withIdentifier: id)
+    }
+
+    private func apply(_ draft: EventDraft, to target: EKEvent) {
+        target.title = draft.title
+        target.isAllDay = draft.isAllDay
+        target.startDate = draft.start
+        target.endDate = max(draft.end, draft.start.addingTimeInterval(15 * 60))
+        target.location = draft.location
+        target.notes = draft.notes
+        target.alarms = draft.alarmMinutes.map { [EKAlarm(relativeOffset: -Double($0) * 60)] }
+    }
+
+    /// Neuer Termin (Standardkalender bzw. der des Entwurfs).
+    @discardableResult
+    func create(_ draft: EventDraft) async -> Bool {
+        if access != .granted {
+            let granted = (try? await store.requestFullAccessToEvents()) ?? false
+            access = granted ? .granted : .denied
+        }
+        guard access == .granted else { return false }
+        let event = EKEvent(eventStore: store)
+        event.calendar = draft.calendarID.flatMap { store.calendar(withIdentifier: $0) } ?? store.defaultCalendarForNewEvents
+        guard event.calendar != nil else { return false }
+        apply(draft, to: event)
+        let saved = (try? store.save(event, span: .thisEvent)) != nil
+        if saved { await refresh(trainingNames: lastTrainingNames) }
+        return saved
+    }
+
+    /// Termin ändern (`allFuture` = auch alle folgenden einer Wiederholung).
+    @discardableResult
+    func update(_ event: PlannerEvent, with draft: EventDraft, allFuture: Bool = false) async -> Bool {
+        guard event.canEdit, let target = ekEvent(event) else { return false }
+        apply(draft, to: target)
+        let saved = (try? store.save(target, span: allFuture ? .futureEvents : .thisEvent)) != nil
+        if saved { await refresh(trainingNames: lastTrainingNames) }
+        return saved
+    }
+
+    /// Nur Zeit verschieben (Planer); die Dauer bleibt, wenn `end` fehlt.
+    @discardableResult
+    func move(_ event: PlannerEvent, start: Date, end: Date, allFuture: Bool = false) async -> Bool {
+        guard event.canEdit, let target = ekEvent(event) else { return false }
+        target.startDate = start
+        target.endDate = max(end, start.addingTimeInterval(15 * 60))
+        let saved = (try? store.save(target, span: allFuture ? .futureEvents : .thisEvent)) != nil
+        if saved { await refresh(trainingNames: lastTrainingNames) }
+        return saved
+    }
+
+    /// Erinnerung setzen (`nil` = keine).
+    func setAlarm(_ event: PlannerEvent, minutes: Int?) async {
+        guard event.canEdit, let target = ekEvent(event) else { return }
+        target.alarms = minutes.map { [EKAlarm(relativeOffset: -Double($0) * 60)] }
+        _ = try? store.save(target, span: .thisEvent)
+        await refresh(trainingNames: lastTrainingNames)
+    }
+
+    /// Termin löschen; liefert die Felder zum Wiederherstellen.
+    func delete(_ event: PlannerEvent, allFuture: Bool = false) async -> EventDraft? {
+        guard event.canEdit, let target = ekEvent(event) else { return nil }
+        let snapshot = EventDraft(
+            title: target.title ?? event.title, start: target.startDate, end: target.endDate, isAllDay: target.isAllDay,
+            location: target.location, notes: target.notes,
+            alarmMinutes: target.alarms?.first.map { Int((-$0.relativeOffset / 60).rounded()) },
+            calendarID: target.calendar?.calendarIdentifier
+        )
+        guard (try? store.remove(target, span: allFuture ? .futureEvents : .thisEvent)) != nil else { return nil }
+        await refresh(trainingNames: lastTrainingNames)
+        return snapshot
     }
 
     private static func currentAccess() -> Access {
@@ -63,6 +171,7 @@ final class CalendarService: ObservableObject {
 
     /// Fragt beim ersten Mal nach dem Kalenderzugriff und lädt heute + morgen.
     func refresh(trainingNames: [String] = []) async {
+        lastTrainingNames = trainingNames
         if access == .unknown {
             let granted = (try? await store.requestFullAccessToEvents()) ?? false
             access = granted ? .granted : .denied
@@ -244,7 +353,9 @@ final class CalendarService: ObservableObject {
             canEdit: event.calendar?.allowsContentModifications == true && !invitedByOthers,
             isRecurring: event.hasRecurrenceRules,
             latitude: coordinate?.latitude,
-            longitude: coordinate?.longitude
+            longitude: coordinate?.longitude,
+            attendees: (event.attendees ?? []).compactMap { $0.name },
+            alarmMinutes: event.alarms?.first.map { Int((-$0.relativeOffset / 60).rounded()) }
         )
     }
 

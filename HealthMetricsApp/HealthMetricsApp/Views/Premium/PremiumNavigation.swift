@@ -24,6 +24,9 @@ enum PremiumScreen: Identifiable, Equatable {
     /// Nachtgold: Mahlzeit eines Tages (Tag, Mahlzeit-ID) und Nährwerte eines Tages.
     case nutritionMeal(String, Int)
     case nutrients(String)
+    /// Nachtgold (Tag): Termin-Seite und Kalender (Planer ab einem Tag).
+    case event(PlannerEvent)
+    case calendar(Date)
 
     var id: String {
         switch self {
@@ -47,6 +50,8 @@ enum PremiumScreen: Identifiable, Equatable {
         case .steps: return "steps"
         case .nutritionMeal(let day, let meal): return "meal-\(day)-\(meal)"
         case .nutrients(let day): return "nutrients-" + day
+        case .event(let event): return "event-" + event.id
+        case .calendar: return "calendar"
         }
     }
 }
