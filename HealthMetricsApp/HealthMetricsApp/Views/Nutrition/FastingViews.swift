@@ -22,19 +22,19 @@ struct FastingCard: View {
         VelaCard(accessibilityHint: "Intervallfasten einrichten", action: onSetup) {
             HStack(spacing: VelaSpace.s3) {
                 VelaIcon(name: .timer, size: 20)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Intervallfasten")
                         .font(VelaFont.bodyL)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     Text("optional · z. B. 16:8 mit Timer und Erinnerung")
                         .font(VelaFont.caption)
-                        .foregroundStyle(VelaColor.textSecondary)
+                        .foregroundStyle(NGColor.inkSoft)
                 }
                 Spacer(minLength: VelaSpace.s2)
                 Text("Einrichten")
                     .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
             }
         }
     }
@@ -60,17 +60,17 @@ struct FastingCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Fasten " + settings.planTitle)
                         .font(VelaFont.bodyL)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                     Spacer(minLength: VelaSpace.s2)
                     Text(status)
                         .font(VelaFont.bodyM)
                         .monospacedDigit()
-                        .foregroundStyle(reached ? VelaColor.stateHighText : VelaColor.textSecondary)
+                        .foregroundStyle(reached ? NGColor.jadeLight : NGColor.inkSoft)
                 }
                 FastingDayLine(startMinutes: settings.windowStartMinutes, eatHours: settings.eatHours, now: now)
                 Text(subtitle(now: now, elapsed: elapsed, goal: goal, inWindow: inWindow))
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: VelaSpace.s3) {
                     Button(fastingSince != nil ? "Fasten beenden" : "Fasten starten") {
@@ -126,18 +126,18 @@ private struct FastingDayLine: View {
             GeometryReader { proxy in
                 let width = proxy.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(VelaColor.bgPressed).frame(height: 6)
+                    Capsule().fill(NGColor.fillStrong).frame(height: 6)
                     Capsule()
-                        .fill(VelaColor.textPrimary)
+                        .fill(NGColor.ink)
                         .frame(width: width * CGFloat(min(length, 1 - start)), height: 6)
                         .offset(x: width * CGFloat(start))
                     if start + length > 1 {
                         Capsule()
-                            .fill(VelaColor.textPrimary)
+                            .fill(NGColor.ink)
                             .frame(width: width * CGFloat(start + length - 1), height: 6)
                     }
                     Rectangle()
-                        .fill(VelaColor.accentRecovery)
+                        .fill(NGColor.jade)
                         .frame(width: 2, height: 16)
                         .offset(x: width * CGFloat(current) - 1)
                 }
@@ -152,7 +152,7 @@ private struct FastingDayLine: View {
                 Text("24")
             }
             .font(VelaFont.micro)
-            .foregroundStyle(VelaColor.textTertiary)
+            .foregroundStyle(NGColor.inkMuted)
         }
         .accessibilityHidden(true)
     }
@@ -172,17 +172,17 @@ struct FastingSetupView: View {
 
     var body: some View {
         ZStack {
-            VelaColor.bgBase.ignoresSafeArea()
+            NGColor.ground.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
                         Button("Abbrechen", action: onClose)
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                         Spacer()
                         Text("Intervallfasten")
                             .font(VelaFont.titleS)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                         Spacer()
                         Button(fasting.settings.enabled ? "Sichern" : "Starten", action: save)
                             .font(VelaFont.bodyM)
@@ -200,9 +200,9 @@ struct FastingSetupView: View {
                     if ![16, 18].contains(fastHours) {
                         Stepper("Fasten: \(fastHours) Stunden", value: $fastHours, in: 12...22)
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .padding(14)
-                            .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                            .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                     }
 
                     PremiumLabel(text: "Essensfenster").padding(.top, 4)
@@ -210,10 +210,10 @@ struct FastingSetupView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Beginnt um")
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             Text("endet nach \(eatHours) h um \(PremiumFormat.time(windowStart.addingTimeInterval(Double(eatHours) * 3600)))")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                         }
                         Spacer()
                         DatePicker("", selection: $windowStart, displayedComponents: .hourAndMinute)
@@ -221,25 +221,25 @@ struct FastingSetupView: View {
                             .tint(NutritionPalette.accent)
                     }
                     .padding(14)
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     Toggle(isOn: $remind) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Erinnerung")
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             Text("Zum Ende des Essensfensters")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                         }
                     }
                     .tint(NutritionPalette.accent)
                     .padding(14)
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                    .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     Text("Intervallfasten ist kein Muss – es hilft manchen, das Essen zu strukturieren. Bei Diabetes, in der Schwangerschaft oder mit Essstörungen bitte vorher ärztlich abklären.")
                         .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textTertiary)
+                        .foregroundStyle(NGColor.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if fasting.settings.enabled {
@@ -250,7 +250,7 @@ struct FastingSetupView: View {
                         } label: {
                             Text("Intervallfasten ausschalten")
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.statusCritical)
+                                .foregroundStyle(NGColor.alertLight)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
                     }
@@ -278,18 +278,18 @@ struct FastingSetupView: View {
             VStack(spacing: 2) {
                 Text(title)
                     .font(VelaFont.titleS)
-                    .foregroundStyle(selected ? VelaColor.actionPrimary : VelaColor.textPrimary)
+                    .foregroundStyle(selected ? NGColor.gold : NGColor.ink)
                 Text(subtitle)
                     .font(VelaFont.caption)
-                    .foregroundStyle(VelaColor.textSecondary)
+                    .foregroundStyle(NGColor.inkSoft)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 64)
-            .background(selected ? VelaColor.actionPrimary.opacity(0.1) : VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+            .background(selected ? NGColor.gold.opacity(0.1) : NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
-                .strokeBorder(selected ? VelaColor.actionPrimary.opacity(0.5) : VelaColor.bgOverlay, lineWidth: 1))
+                .strokeBorder(selected ? NGColor.gold.opacity(0.5) : NGColor.fill, lineWidth: 1))
         }
-        .buttonStyle(VelaPlainPressStyle())
+        .buttonStyle(.ngCard)
     }
 
     private func save() {

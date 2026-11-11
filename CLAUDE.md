@@ -148,7 +148,19 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Workouts). Kraft-Live mit Sperre und Halten zum Beenden. Übernehmen mit 5-min-Steppern. Alle Workouts über alle Wochen
   („Ältere Wochen laden“). Vorlagen bearbeiten/sortieren (`TrainingAvatarStore.updateTemplate`, `moveTemplate`).
   Umstellhilfe `scripts/nachtgold_restyle.py` (Vela-Farben/Flächen → Nachtgold). Offen: Wochenplan im Zielplan als Säulen,
-  Kraft-Ziel-Seite und Entwicklung/Übung nur farblich/Flächen. Nächste: Phase 5 (Ernährung).
+  Kraft-Ziel-Seite und Entwicklung/Übung nur farblich/Flächen.
+  **Phase 5 (Ernährung) erledigt, wartet auf OK** – Testliste `docs/nachtgold-phase5-tests.md`. Tab (`NutritionView`):
+  Kalorien-Ring leaf, Kapseln Ziel/gegessen, Karte mit Satz + `NGMacroTrio` + „Essen erfassen“, Mahlzeiten (`NGMealRow`),
+  Wasser (`Models/Nutrition/WaterStore.swift`, 250-ml-Gläser, schreibt `dietaryWater`), Fasten-Zeile nur mit Plan (E12),
+  Woche (`NGWeekBars`), Gewicht-Zeile (Gewicht nicht mehr auf Heute). Bausteine `Views/Nutrition/NGNutritionParts.swift`,
+  Seiten/Fenster `NGNutritionPages.swift`: `NGMealPage` (`.nutritionMeal(day, meal)`), `NGNutrientsPage` (`.nutrients(day)`),
+  `NGNutritionHistoryPage` (ersetzt NutritionTrendsView, `.nutritionTrends`), `NGWeightForm`, `NGNutritionWindow`
+  (Gerüst mit Leaf-Plasma = `NGTrainingBackdrop(tone: .leaf)`), `NGTextLogView` (Sprechen). Erfassen-Fenster
+  (`FoodCaptureView`): Plus/zweites Tippen zurück, Leiste „Fertig“, `onFinished` → Rückgängig-Toast (`NGNutritionUndo`).
+  Portion = `FoodDetailView`, Schnell = `QuickAddView`, Foto/Sprechen = `AIFoodReviewView`, Gericht = `RecipeEditorView`,
+  Barcode mit „Nummer eingeben“. Ziele (`NutritionGoalsView`): Vorlagen `MacroPreset` (setzen nur die Regler,
+  `settings.macroPreset`), Wasserziel, Fasten; Trainingstag = Hälfte des geplanten Verbrauchs (`NutritionGoals.plannedKcal`,
+  MET × kg × h) statt +250. Offen: Zutat-Suche und „Produkt anlegen“ nur farblich. Nächste: Phase 6 (Tag + Kalender).
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:

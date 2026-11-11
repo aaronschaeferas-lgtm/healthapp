@@ -31,6 +31,8 @@ struct NutritionSettings: Codable, Equatable {
     /// Woche (Montag "yyyy-MM-dd") der letzten Anpassung.
     var lastAdjustmentWeek: String?
     var adjustmentNote: String?
+    /// Nachtgold: gewählte Makro-Vorlage (`MacroPreset.rawValue`); nil = eigene Werte.
+    var macroPreset: String?
 
     static let paceLabels = ["sanft", "empfohlen", "zügig"]
 
@@ -51,6 +53,58 @@ struct NutritionSettings: Codable, Equatable {
         case .maintain: return 0
         case .gain: return paceKg * 7700 / 7
         }
+    }
+}
+
+/// Nachtgold · Makro-Vorlagen: setzen nur die Regler (Eiweiß und Fett je kg), gerundet auf 5 g.
+enum MacroPreset: String, CaseIterable, Identifiable {
+    case balanced, athletic, highProtein, lowCarb, custom
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .balanced: return "Ausgewogen"
+        case .athletic: return "Sportlich"
+        case .highProtein: return "Eiweißreich"
+        case .lowCarb: return "Low Carb"
+        case .custom: return "Eigene"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .balanced: return "20 % Eiweiß · 50 % Kohlenhydrate · 30 % Fett"
+        case .athletic: return "2 g Eiweiß je kg, 30 % Fett, der Rest Kohlenhydrate"
+        case .highProtein: return "2,4 g Eiweiß je kg, 30 % Fett"
+        case .lowCarb: return "100 g Kohlenhydrate, 2 g Eiweiß je kg, der Rest Fett"
+        case .custom: return "Eiweiß und Fett je kg selbst festlegen"
+        }
+    }
+
+    /// Eiweiß und Fett je kg für Kalorienziel und Gewicht (nil bei „Eigene“).
+    func perKg(kcal: Double, weightKg: Double) -> (protein: Double, fat: Double)? {
+        let weight = max(weightKg, 30)
+        let protein: Double
+        let fat: Double
+        switch self {
+        case .balanced:
+            protein = kcal * 0.2 / 4
+            fat = kcal * 0.3 / 9
+        case .athletic:
+            protein = 2 * weight
+            fat = kcal * 0.3 / 9
+        case .highProtein:
+            protein = 2.4 * weight
+            fat = kcal * 0.3 / 9
+        case .lowCarb:
+            protein = 2 * weight
+            fat = max(0, (kcal - 100 * 4 - protein * 4) / 9)
+        case .custom:
+            return nil
+        }
+        func round5(_ value: Double) -> Double { (value / 5).rounded() * 5 }
+        return (protein: round5(protein) / weight, fat: round5(fat) / weight)
     }
 }
 
@@ -198,22 +252,55 @@ final class NutritionGoals: ObservableObject {
         )
     }
 
-    /// +250 kcal an Trainingstagen des übernommenen Wochenplans, an Ruhetagen entsprechend weniger –
-    /// die Wochensumme bleibt gleich.
     /// Vela: Aufschlag eines Tages für Training (Trainingstag-Ausgleich + gutgeschriebenes Training), nur zur Anzeige.
     func trainingExtra(on dayKey: String) -> Double {
         if let pause = PauseCenter.pause(onDayKey: dayKey), pause.type == .sick, pause.effects.calorieGoal { return 0 }
         return trainingDayAdjustment(dayKey) + (settings.creditTraining ? (trainingByDay[dayKey] ?? 0) : 0)
     }
 
+    /// Nachtgold (E11): An Trainingstagen des übernommenen Wochenplans kommt die Hälfte des geplanten Verbrauchs
+    /// dazu, an Ruhetagen entsprechend weniger – die Wochensumme bleibt gleich.
     func trainingDayAdjustment(_ dayKey: String) -> Double {
         guard settings.trainingDaysHigher, let date = CheckInDay.date(dayKey),
               let plan = WeekPlanStorage.load(containing: date), plan.adoptedAt != nil else { return 0 }
         let calendar = Calendar.current
-        let days = Set(plan.activeSessions.map { calendar.startOfDay(for: $0.date) })
-        let count = days.count
+        var halfByDay: [Date: Double] = [:]
+        for session in plan.activeSessions {
+            halfByDay[calendar.startOfDay(for: session.date), default: 0] += Self.plannedKcal(session, weightKg: weightKg) / 2
+        }
+        let count = halfByDay.count
         guard (1...6).contains(count) else { return 0 }
-        return days.contains(calendar.startOfDay(for: date)) ? 250 : -250 * Double(count) / Double(7 - count)
+        if let extra = halfByDay[calendar.startOfDay(for: date)] {
+            return (extra / 10).rounded() * 10
+        }
+        let total = halfByDay.values.reduce(0, +)
+        return -((total / Double(7 - count)) / 10).rounded() * 10
+    }
+
+    /// Geschätzter Verbrauch einer geplanten Einheit: MET nach Art und Intensität × Gewicht × Dauer.
+    static func plannedKcal(_ session: WeekPlan.Session, weightKg: Double) -> Double {
+        let met: Double
+        switch (session.type.group, session.intensity) {
+        case (.kraft, .hoch): met = 6
+        case (.kraft, .mittel): met = 5
+        case (.kraft, .locker): met = 3.5
+        case (.mobility, _): met = 2.5
+        case (.cardio, .hoch): met = 10
+        case (.cardio, .mittel): met = 8
+        case (.cardio, .locker): met = 6
+        }
+        return met * weightKg * Double(session.durationMin) / 60
+    }
+
+    /// Makro-Vorlage anwenden (setzt Eiweiß und Fett je kg für das aktuelle Grundziel).
+    func applyMacroPreset(_ preset: MacroPreset) {
+        var next = settings
+        next.macroPreset = preset.rawValue
+        if let values = preset.perKg(kcal: baseTarget, weightKg: weightKg) {
+            next.proteinPerKg = values.protein
+            next.fatPerKg = values.fat
+        }
+        settings = next
     }
 
     func isTrainingDay(_ dayKey: String) -> Bool { trainingDayAdjustment(dayKey) > 0 }

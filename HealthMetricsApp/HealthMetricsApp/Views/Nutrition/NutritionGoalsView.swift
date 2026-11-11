@@ -1,46 +1,52 @@
 import SwiftUI
 
-/// Teil 16 · Ernährungsziele (`6_ziele.png`): Ziel und Tempo, "So entsteht dein Ziel", Makros (g/kg mit
-/// Reglern), Automatik und Mahlzeiten.
+/// Nachtgold · Ernährungsziele (bundle.js `GoalsForm`): Abnehmen, Halten, Aufbauen; Kalorien groß mit Tempo und
+/// „Training einrechnen“ (die Hälfte des geplanten Verbrauchs, E11); aufklappbar, wie gerechnet wird; Makros mit
+/// Vorlagen (Ausgewogen, Sportlich, Eiweißreich, Low Carb, Eigene); Wasser; Automatik; Intervallfasten (E12);
+/// Mahlzeiten. Änderungen gelten sofort.
 struct NutritionGoalsView: View {
     @ObservedObject var goals: NutritionGoals
     @ObservedObject var store: NutritionStore
     let targetWeightKg: Double?
     let onClose: () -> Void
 
-    @State private var editingMacros = false
+    @ObservedObject private var water = WaterStore.shared
+    @ObservedObject private var fasting = FastingStore.shared
     @State private var editingMeal: MealConfig?
-    @State private var addingMeal = false
+    @State private var fastingSetup = false
 
     private var settings: NutritionSettings { goals.settings }
 
+    private var preset: MacroPreset {
+        settings.macroPreset.flatMap { MacroPreset(rawValue: $0) } ?? .custom
+    }
+
     var body: some View {
-        ZStack {
-            ScreenGlow(style: .strain)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    goalPicker
-                    if settings.goal != .maintain { paceSection }
-                    if let plan = goals.plan {
-                        breakdownCard(plan)
-                        macrosCard(plan)
-                    } else {
-                        Text("Sobald deine Gesundheitsdaten geladen sind, wird dein Ziel hier berechnet.")
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .nutritionCard(padding: 18)
-                    }
-                    PremiumLabel(text: "Automatik").padding(.top, 6)
-                    automationCard
-                    PremiumLabel(text: "Mahlzeiten").padding(.top, 6)
-                    mealsCard
+        NGAreaPage(kicker: "Ernährung", title: "Ziele", foot: "Grundumsatz nach Mifflin-St Jeor · Alltag aus Apple Health",
+                   onClose: onClose) { _ in
+            VStack(alignment: .leading, spacing: NGSpace.m) {
+                NGSegmented(options: NutritionSettings.Goal.allCases.map { (value: $0, label: $0.title) },
+                            selection: Binding(get: { goals.settings.goal }, set: { goals.settings.goal = $0 }),
+                            accessibilityLabel: "Ziel")
+                if let plan = goals.plan {
+                    kcalCard(plan)
+                    breakdown(plan)
+                    macrosCard(plan)
+                } else {
+                    Text("Sobald deine Gesundheitsdaten geladen sind, wird dein Ziel hier berechnet.")
+                        .ngFont(.body)
+                        .foregroundStyle(NGColor.inkSoft)
+                        .padding(NGSpace.l)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .ngMaterial()
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 48)
+                waterCard
+                automationCard
+                fastingCard
+                mealsCard
             }
-            .scrollIndicators(.hidden)
+        } rest: {
+            EmptyView()
         }
         .sheet(item: $editingMeal) { meal in
             MealEditView(
@@ -54,102 +60,95 @@ struct NutritionGoalsView: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
-    }
-
-    // MARK: Kopf, Ziel, Tempo
-
-    private var header: some View {
-        ZStack {
-            Text("Ernährungsziele")
-                .font(VelaFont.titleM)
-                .foregroundStyle(VelaColor.textPrimary)
-            HStack {
-                NutritionHeaderButton(icon: "chevron.left", label: "Zurück", action: onClose)
-                Spacer()
-            }
+        .sheet(isPresented: $fastingSetup) {
+            FastingSetupView(fasting: fasting) { fastingSetup = false }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
 
-    private var goalPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            PremiumLabel(text: "Dein Ziel")
-            HStack(spacing: 4) {
-                ForEach(NutritionSettings.Goal.allCases, id: \.self) { goal in
-                    Button {
-                        withAnimation(.premium(0.3)) { goals.settings.goal = goal }
-                        Feedback.play(.select)
-                    } label: {
-                        Text(goal.title)
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(settings.goal == goal ? VelaColor.textPrimary : VelaColor.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
-                            .background(settings.goal == goal ? VelaColor.bgOverlay : .clear, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(4)
-            .background(VelaColor.bgRaised, in: Capsule())
-            .overlay(Capsule().strokeBorder(VelaColor.borderSubtle, lineWidth: 1))
-        }
+    // MARK: Kalorien
+
+    /// Höchster Trainingsaufschlag dieser Woche (für „An Trainingstagen bis …“).
+    private var maxTrainingExtra: Double {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let sinceMonday = (calendar.component(.weekday, from: today) + 5) % 7
+        guard let monday = calendar.date(byAdding: .day, value: -sinceMonday, to: today) else { return 0 }
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+            .map { goals.trainingDayAdjustment(CheckInDay.key($0)) }
+            .max() ?? 0
     }
 
-    private var paceSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                PremiumLabel(text: "Tempo pro Woche")
-                Spacer()
-                if let target = targetWeightKg, let plan = goals.plan {
-                    Text("\(PremiumFormat.fix(plan.weightKg)) → \(PremiumFormat.fix(target)) kg")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .monospacedDigit()
-                }
+    private func kcalCard(_ plan: NutritionPlan) -> some View {
+        let extra = maxTrainingExtra
+        var sentence = "Jeden Tag gleich, Training nicht eingerechnet."
+        if settings.trainingDaysHigher {
+            sentence = extra > 0
+                ? "Am Ruhetag. An Trainingstagen bis \(PremiumFormat.num(plan.target + extra)) kcal."
+                : "Am Ruhetag. Geplante Einheiten aus dem Wochenplan kommen zur Hälfte dazu."
+        }
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(PremiumFormat.num(plan.target))
+                    .ngFont(.numeralL)
+                    .foregroundStyle(NGColor.ink)
+                    .contentTransition(.numericText())
+                Text("kcal")
+                    .font(NGFont.fixed(26, weight: 400, tabular: false))
+                    .foregroundStyle(NGColor.inkMuted)
             }
-            HStack(spacing: 8) {
-                ForEach(Array(NutritionSettings.paceOptions(settings.goal).enumerated()), id: \.offset) { index, value in
-                    let selected = settings.pace == index
-                    Button {
-                        withAnimation(.premium(0.3)) { goals.settings.pace = index }
-                        Feedback.play(.select)
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text("\(NutritionFormat.amount(value)) kg")
-                                .font(VelaFont.titleS)
-                                .foregroundStyle(selected ? NutritionPalette.accent : VelaColor.textPrimary)
-                            Text(NutritionSettings.paceLabels[index])
-                                .font(VelaFont.caption)
-                                .foregroundStyle(VelaColor.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 64)
-                        .background(selected ? NutritionPalette.accent.opacity(0.1) : VelaColor.bgRaised,
-                                    in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous)
-                            .strokeBorder(selected ? NutritionPalette.accent.opacity(0.5) : VelaColor.bgOverlay, lineWidth: 1))
-                    }
-                    .buttonStyle(VelaPlainPressStyle())
-                }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .animation(NGMotion.luxe(0.5), value: plan.target)
+            Text(sentence)
+                .ngFont(.body)
+                .foregroundStyle(NGColor.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            if settings.goal != .maintain {
+                paceRow(plan)
             }
-            if let plan = goals.plan {
-                if let eta = plan.eta {
-                    (Text("Ziel voraussichtlich erreicht: ").foregroundColor(VelaColor.textSecondary)
-                     + Text(Self.etaText(eta)).foregroundColor(VelaColor.textPrimary).bold())
-                        .font(VelaFont.labelRegular)
-                } else if let note = plan.etaNote {
-                    Text(note).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary)
-                } else if targetWeightKg == nil {
-                    Text("Setz ein Zielgewicht in den Einstellungen, dann siehst du, wann du es erreichst.")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                }
-                if let warning = plan.paceWarning {
-                    Label(warning, systemImage: "exclamationmark.triangle")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(NutritionPalette.estimate)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            NGOptionRow(label: "Training einrechnen", sub: "Die Hälfte des geplanten Verbrauchs kommt dazu") {
+                Toggle("Training einrechnen", isOn: Binding(get: { goals.settings.trainingDaysHigher },
+                                                            set: { goals.settings.trainingDaysHigher = $0 }))
+                    .toggleStyle(.ng)
+                    .labelsHidden()
+            }
+        }
+        .padding(NGSpace.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .ngMaterial()
+    }
+
+    private func paceRow(_ plan: NutritionPlan) -> some View {
+        let options = NutritionSettings.paceOptions(settings.goal)
+        return VStack(alignment: .leading, spacing: 10) {
+            NGOptionRow(label: "Tempo je Woche",
+                        sub: settings.goal == .lose ? "Langsamer schont die Muskeln" : "Langsamer baut weniger Fett auf") {
+                EmptyView()
+            }
+            NGSegmented(options: options.indices.map { (value: $0, label: NutritionFormat.amount(options[$0]) + " kg") },
+                        selection: Binding(get: { goals.settings.pace }, set: { goals.settings.pace = $0 }),
+                        small: true, accessibilityLabel: "Tempo je Woche")
+            if let eta = plan.eta {
+                Text("Ziel voraussichtlich erreicht: " + Self.etaText(eta)
+                     + (targetWeightKg.map { " (\(PremiumFormat.fix(plan.weightKg)) → \(PremiumFormat.fix($0)) kg)" } ?? ""))
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+            } else if let note = plan.etaNote {
+                Text(note)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+            } else if targetWeightKg == nil {
+                Text("Setz ein Zielgewicht in den Einstellungen, dann siehst du, wann du es erreichst.")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
+            }
+            if let warning = plan.paceWarning {
+                Text(warning)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.copperLight)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -166,315 +165,228 @@ struct NutritionGoalsView: View {
         return text
     }
 
-    // MARK: So entsteht dein Ziel
+    // MARK: So wird gerechnet
 
-    private func breakdownCard(_ plan: NutritionPlan) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("So entsteht dein Ziel")
-                .font(VelaFont.titleM)
-                .foregroundStyle(VelaColor.textPrimary)
-            breakdownRow("Grundumsatz", detail: "Mifflin-St Jeor", value: PremiumFormat.num(plan.bmr))
-            breakdownRow(
-                "Alltag & Schritte",
-                detail: plan.avgSteps.map { "Ø \(PremiumFormat.num(($0 / 100).rounded() * 100)) Schritte" },
-                value: "+ \(PremiumFormat.num(plan.activity))"
-            )
-            if settings.creditTraining {
-                breakdownRow("Training", detail: "wird täglich gutgeschrieben", value: "–")
-            } else {
-                breakdownRow("Training", detail: "Ø aus deinen Einheiten", value: "+ \(PremiumFormat.num(plan.training))")
+    private func breakdown(_ plan: NutritionPlan) -> some View {
+        NGDisclosure("So wird gerechnet") {
+            VStack(alignment: .leading, spacing: 0) {
+                calcRow("Grundumsatz", PremiumFormat.num(plan.bmr) + " kcal")
+                calcRow("Alltag" + (plan.avgSteps.map { " · Ø \(PremiumFormat.num(($0 / 100).rounded() * 100)) Schritte" } ?? ""),
+                        "+" + PremiumFormat.num(plan.activity) + " kcal")
+                if settings.creditTraining {
+                    calcRow("Training", "täglich gutgeschrieben")
+                } else {
+                    calcRow("Training · Ø deiner Einheiten", "+" + PremiumFormat.num(plan.training) + " kcal")
+                }
+                if plan.learned {
+                    calcRow("Verbrauch · gelernt (berechnet \(PremiumFormat.num(plan.computedExpenditure)))",
+                            PremiumFormat.num(plan.expenditure) + " kcal")
+                }
+                if plan.delta != 0 {
+                    let lose = plan.delta < 0
+                    calcRow((lose ? "Defizit" : "Überschuss") + " für \(NutritionFormat.amount(settings.paceKg)) kg/Woche",
+                            (lose ? "−" : "+") + PremiumFormat.num(abs(plan.delta)) + " kcal")
+                }
+                calcRow("Ruhetag", PremiumFormat.num(plan.target) + " kcal", sum: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    if let note = plan.safetyNote { footnote(note) }
+                    if settings.trainingDaysHigher {
+                        footnote("An Trainingstagen aus dem Wochenplan kommt die Hälfte des geplanten Verbrauchs dazu, an Ruhetagen etwas weniger – die Woche bleibt gleich.")
+                    }
+                    if plan.missingProfile { footnote("Größe oder Geburtsdatum fehlen in Apple Health – es gelten Standardwerte.") }
+                    footnote("Grundumsatz aus Alter, Größe und Gewicht, Alltag aus deiner aktiven Energie der letzten 14 Tage.")
+                }
+                .padding(.top, 10)
             }
-            divider
-            if plan.learned {
-                breakdownRow("Verbrauch", detail: "gelernt · berechnet \(PremiumFormat.num(plan.computedExpenditure))", value: PremiumFormat.num(plan.expenditure))
-            } else {
-                breakdownRow("Verbrauch", detail: nil, value: PremiumFormat.num(plan.expenditure))
-            }
-            if plan.delta != 0 {
-                let lose = plan.delta < 0
-                breakdownRow(
-                    lose ? "Defizit für \(NutritionFormat.amount(settings.paceKg)) kg/Woche" : "Überschuss für \(NutritionFormat.amount(settings.paceKg)) kg/Woche",
-                    detail: nil,
-                    value: (lose ? "− " : "+ ") + PremiumFormat.num(abs(plan.delta)),
-                    valueColor: lose ? NutritionPalette.over : VelaColor.actionPrimary
-                )
-            }
-            divider
-            HStack(alignment: .firstTextBaseline) {
-                Text("Tagesziel")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Spacer()
-                Text("\(PremiumFormat.num(plan.target)) kcal")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(NutritionPalette.accent)
-                    .monospacedDigit()
-                    .rollingNumber(Int(plan.target))
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                if let note = plan.safetyNote { footnote(note, icon: "shield.lefthalf.filled") }
-                if settings.trainingDaysHigher { footnote("An Trainingstagen aus dem Wochenplan +250 kcal, an Ruhetagen etwas weniger.", icon: "dumbbell") }
-                if plan.missingProfile { footnote("Größe oder Geburtsdatum fehlen in Apple Health – es gelten Standardwerte.", icon: "info.circle") }
-            }
+            .padding(.top, 6)
         }
-        .nutritionCard(padding: 20)
+        .padding(.horizontal, NGSpace.l)
+        .padding(.vertical, 6)
+        .ngMaterial()
     }
 
-    private var divider: some View {
-        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
-    }
-
-    private func breakdownRow(_ title: String, detail: String?, value: String, valueColor: Color = VelaColor.textPrimary) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            (Text(title).foregroundColor(VelaColor.textSecondary).font(VelaFont.bodyM)
-             + Text(detail.map { " · \($0)" } ?? "").foregroundColor(VelaColor.textTertiary).font(VelaFont.labelRegular))
+    private func calcRow(_ title: String, _ value: String, sum: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .foregroundStyle(sum ? NGColor.ink : NGColor.inkSoft)
                 .lineLimit(2)
             Spacer(minLength: 8)
             Text(value)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(valueColor)
                 .monospacedDigit()
+                .foregroundStyle(NGColor.ink)
+                .fontWeight(sum ? .semibold : .regular)
+        }
+        .ngFont(.body)
+        .padding(.vertical, 8)
+        .overlay(alignment: .top) {
+            if sum { Rectangle().fill(NGColor.hairlineStrong).frame(height: 0.5) }
         }
     }
 
-    private func footnote(_ text: String, icon: String) -> some View {
-        Label {
-            Text(text).fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: icon)
-        }
-        .font(VelaFont.labelRegular)
-        .foregroundStyle(VelaColor.textTertiary)
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .ngFont(.meta)
+            .foregroundStyle(NGColor.inkMuted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Makros
 
     private func macrosCard(_ plan: NutritionPlan) -> some View {
-        let targets = NutritionTargets.make(kcal: plan.target, weightKg: plan.weightKg, proteinPerKg: settings.proteinPerKg, fatPerKg: settings.fatPerKg)
-        let total = max(1, targets.protein * 4 + targets.carbs * 4 + targets.fat * 9)
-        let proteinShare = targets.protein * 4 / total
-        let carbShare = targets.carbs * 4 / total
-        let fatShare = targets.fat * 9 / total
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Makros")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                Spacer()
-                Button(editingMacros ? "Fertig" : "Anpassen") {
-                    withAnimation(.premium(0.35)) { editingMacros.toggle() }
+        let targets = NutritionTargets.make(kcal: plan.target, weightKg: plan.weightKg,
+                                            proteinPerKg: settings.proteinPerKg, fatPerKg: settings.fatPerKg)
+        return NGNutritionCard(title: "Makros") {
+            NGChipRow(options: MacroPreset.allCases.map { (value: $0, label: $0.title, icon: NGIconName?.none) },
+                      isOn: { $0 == preset }, wrap: true) { option in
+                Feedback.ng(.veryLight)
+                withAnimation(NGMotion.luxe(0.4)) { goals.applyMacroPreset(option) }
+            }
+            if preset == .custom {
+                VStack(spacing: 4) {
+                    perKgRow("Eiweiß", value: settings.proteinPerKg, grams: targets.protein, range: 1.2...3.0, step: 0.1) {
+                        goals.settings.proteinPerKg = $0
+                    }
+                    perKgRow("Fett", value: settings.fatPerKg, grams: targets.fat, range: 0.5...1.5, step: 0.05) {
+                        goals.settings.fatPerKg = $0
+                    }
                 }
-                .font(VelaFont.bodyM)
-                .foregroundStyle(NutritionPalette.accent)
-                .frame(minHeight: 44)
+                let kcal = targets.protein * 4 + targets.carbs * 4 + targets.fat * 9
+                Text("Kohlenhydrate füllen den Rest: \(PremiumFormat.num(targets.carbs)) g · zusammen \(PremiumFormat.num(kcal)) kcal")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+            } else {
+                Text(preset.detail + " · am Ruhetag \(PremiumFormat.num(targets.protein)) g Eiweiß, "
+                     + "\(PremiumFormat.num(targets.carbs)) g Kohlenhydrate, \(PremiumFormat.num(targets.fat)) g Fett")
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            GeometryReader { proxy in
-                HStack(spacing: 3) {
-                    Capsule().fill(NutritionPalette.protein).frame(width: max(0, proxy.size.width * proteinShare - 2))
-                    Capsule().fill(NutritionPalette.carbs).frame(width: max(0, proxy.size.width * carbShare - 2))
-                    Capsule().fill(NutritionPalette.fat)
-                }
-            }
-            .frame(height: 8)
-            .animation(.premium(0.4), value: proteinShare)
-
-            macroRow(
-                "Protein", color: NutritionPalette.protein,
-                detail: "\(PremiumFormat.fix(settings.proteinPerKg)) g/kg · \(proteinPurpose)",
-                grams: targets.protein, kcal: targets.protein * 4, share: proteinShare
-            )
-            if editingMacros {
-                slider(value: Binding(get: { goals.settings.proteinPerKg }, set: { goals.settings.proteinPerKg = ($0 * 10).rounded() / 10 }),
-                       range: 1.6...2.4, step: 0.1, color: NutritionPalette.protein, label: "Protein g pro kg")
-            }
-            macroRow(
-                "Kohlenhydrate", color: NutritionPalette.carbs, detail: "der Rest deines Ziels",
-                grams: targets.carbs, kcal: targets.carbs * 4, share: carbShare
-            )
-            macroRow(
-                "Fett", color: NutritionPalette.fat,
-                detail: "\(NutritionFormat.amount(settings.fatPerKg)) g pro kg",
-                grams: targets.fat, kcal: targets.fat * 9, share: fatShare
-            )
-            if editingMacros {
-                slider(value: Binding(get: { goals.settings.fatPerKg }, set: { goals.settings.fatPerKg = ($0 * 20).rounded() / 20 }),
-                       range: 0.6...1.5, step: 0.05, color: NutritionPalette.fat, label: "Fett g pro kg")
-            }
-        }
-        .nutritionCard(padding: 20)
-    }
-
-    private var proteinPurpose: String {
-        switch settings.goal {
-        case .lose: return "für Muskelerhalt"
-        case .maintain: return "für Regeneration"
-        case .gain: return "für Muskelaufbau"
+            NGMacroSplit(protein: targets.protein, carbs: targets.carbs, fat: targets.fat)
+                .padding(.top, 4)
         }
     }
 
-    private func macroRow(_ title: String, color: Color, detail: String, grams: Double, kcal: Double, share: Double) -> some View {
-        HStack(spacing: 12) {
-            Capsule().fill(color).frame(width: 6, height: 38)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(VelaFont.titleS).foregroundStyle(VelaColor.textPrimary)
-                Text(detail).font(VelaFont.labelRegular).foregroundStyle(VelaColor.textSecondary).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(PremiumFormat.num(grams)) g")
-                    .font(VelaFont.titleM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .monospacedDigit()
-                    .rollingNumber(Int(grams))
-                Text("\(PremiumFormat.num(kcal)) kcal · \(Int((share * 100).rounded())) %")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .monospacedDigit()
+    private func perKgRow(_ label: String, value: Double, grams: Double, range: ClosedRange<Double>, step: Double,
+                          set: @escaping (Double) -> Void) -> some View {
+        NGOptionRow(label: label, sub: "\(PremiumFormat.num(grams)) g am Tag") {
+            NGStepper(accessibilityName: label, canDecrement: value > range.lowerBound + 0.001,
+                      canIncrement: value < range.upperBound - 0.001, compact: true, onStep: { direction in
+                let next = ((value + Double(direction) * step) / step).rounded() * step
+                set(min(range.upperBound, max(range.lowerBound, next)))
+                Feedback.ng(.veryLight)
+            }) {
+                Text(VelaFormat.decimal(value, step < 0.1 ? 2 : 1) + " g/kg")
+                    .font(NGFont.fixed(15, weight: 600))
+                    .foregroundStyle(NGColor.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
     }
 
-    private func slider(value: Binding<Double>, range: ClosedRange<Double>, step: Double, color: Color, label: String) -> some View {
-        HStack(spacing: 12) {
-            Text(PremiumFormat.fix(range.lowerBound)).font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
-            Slider(value: value, in: range, step: step)
-                .tint(color)
-                .accessibilityLabel(label)
-            Text(PremiumFormat.fix(range.upperBound)).font(VelaFont.caption).foregroundStyle(VelaColor.textTertiary)
+    // MARK: Wasser
+
+    private var waterCard: some View {
+        NGOptionRow(label: "Wasser am Tag", sub: "Ein Glas sind 250 ml") {
+            NGStepper(accessibilityName: "Wasser", canDecrement: water.goalMl > 1000, canIncrement: water.goalMl < 5000,
+                      compact: true, onStep: { direction in
+                water.goalMl = min(5000, max(1000, water.goalMl + direction * 250))
+                Feedback.ng(.veryLight)
+            }) {
+                Text(VelaFormat.decimal(Double(water.goalMl) / 1000, water.goalMl % 1000 == 0 ? 0 : 2)
+                    .replacingOccurrences(of: ",50", with: ",5") + " l")
+                    .font(NGFont.fixed(15, weight: 600))
+                    .foregroundStyle(NGColor.ink)
+            }
         }
-        .padding(.leading, 18)
-        .transition(.opacity.combined(with: .move(edge: .top)))
+        .padding(NGSpace.l)
+        .ngMaterial()
     }
 
     // MARK: Automatik
 
     private var automationCard: some View {
-        VStack(spacing: 0) {
-            toggleRow(
-                icon: "sparkles", tint: VelaColor.actionPrimary, title: "Smarte Anpassung",
-                text: "AyriAI vergleicht jeden Montag Gewichtstrend und Essen und passt deinen Verbrauch an.",
-                isOn: Binding(get: { goals.settings.smartAdjust }, set: { goals.settings.smartAdjust = $0 })
-            )
+        NGNutritionCard(title: "Automatik") {
+            NGOptionRow(label: "Smarte Anpassung",
+                        sub: "AyriAI vergleicht jeden Montag Gewichtstrend und Essen und passt deinen Verbrauch an.") {
+                Toggle("Smarte Anpassung", isOn: Binding(get: { goals.settings.smartAdjust }, set: { goals.settings.smartAdjust = $0 }))
+                    .toggleStyle(.ng)
+                    .labelsHidden()
+            }
             if settings.smartAdjust, let note = settings.adjustmentNote {
-                Text(PremiumFormat.markdown(note))
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 58)
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 14)
-            }
-            rowDivider
-            toggleRow(
-                icon: "dumbbell", tint: VelaColor.actionPrimary, title: "Trainingstage höher",
-                text: "+250 kcal an Trainingstagen (aus dem Wochenplan), an Ruhetagen weniger – die Woche bleibt gleich.",
-                isOn: Binding(get: { goals.settings.trainingDaysHigher }, set: { goals.settings.trainingDaysHigher = $0 })
-            )
-            rowDivider
-            toggleRow(
-                icon: "flame", tint: NutritionPalette.accent, title: "Trainingskalorien gutschreiben",
-                text: settings.creditTraining
-                    ? "An: Trainings des Tages zählen zum Budget dazu, der Verbrauch rechnet ohne Training."
-                    : "Aus: Training ist im Verbrauch schon eingerechnet. Sonst wird doppelt gezählt.",
-                isOn: Binding(get: { goals.settings.creditTraining }, set: { goals.settings.creditTraining = $0 })
-            )
-        }
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
-    }
-
-    private var rowDivider: some View {
-        Rectangle().fill(VelaColor.bgOverlay).frame(height: 1).padding(.leading, 58)
-    }
-
-    private func toggleRow(icon: String, tint: Color, title: String, text: String, isOn: Binding<Bool>) -> some View {
-        HStack(alignment: .center, spacing: 14) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(tint)
-                .frame(width: 26)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
-                Text(text)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
+                Text(note.replacingOccurrences(of: "**", with: ""))
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8)
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(NutritionPalette.accent)
+            Rectangle().fill(NGColor.hairline).frame(height: 0.5)
+            NGOptionRow(label: "Trainingskalorien gutschreiben",
+                        sub: settings.creditTraining
+                            ? "An: Trainings des Tages zählen zum Budget dazu, der Verbrauch rechnet ohne Training."
+                            : "Aus: Training ist im Verbrauch schon eingerechnet. Sonst wird doppelt gezählt.") {
+                Toggle("Trainingskalorien gutschreiben",
+                       isOn: Binding(get: { goals.settings.creditTraining }, set: { goals.settings.creditTraining = $0 }))
+                    .toggleStyle(.ng)
+                    .labelsHidden()
+            }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
+    }
+
+    // MARK: Fasten
+
+    private var fastingCard: some View {
+        let fastingSettings = fasting.settings
+        return NGNutritionLinkRow(title: fastingSettings.enabled ? "Intervallfasten · \(fastingSettings.planTitle)" : "Intervallfasten einrichten",
+                                  icon: .chevron) {
+            fastingSetup = true
+        }
+        .padding(.horizontal, NGSpace.l)
+        .ngMaterial()
     }
 
     // MARK: Mahlzeiten
 
     private var mealsCard: some View {
         let shareSum = max(1, store.meals.reduce(0) { $0 + $1.share })
-        return VStack(spacing: 0) {
-            ForEach(Array(store.meals.enumerated()), id: \.element.id) { index, meal in
-                if index > 0 { rowDivider }
-                Button {
-                    editingMeal = meal
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: meal.icon)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(meal.color)
-                            .frame(width: 26)
-                        Text(meal.name)
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
-                        Spacer()
-                        Text("\(PremiumFormat.num(meal.share)) % · \(PremiumFormat.num(goals.baseTarget * meal.share / shareSum)) kcal")
-                            .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textSecondary)
-                            .monospacedDigit()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(VelaColor.textTertiary)
+        return NGNutritionCard(title: "Mahlzeiten") {
+            VStack(spacing: 0) {
+                ForEach(Array(store.meals.enumerated()), id: \.element.id) { index, meal in
+                    if index > 0 { Rectangle().fill(NGColor.hairline).frame(height: 0.5) }
+                    Button {
+                        Feedback.ng(.veryLight)
+                        editingMeal = meal
+                    } label: {
+                        HStack(spacing: 12) {
+                            NGRowIconTile(icon: meal.ngIcon)
+                            Text(meal.name)
+                                .font(Font(NGFont.uiFont(size: 16, weight: 600, tabular: false)))
+                                .foregroundStyle(NGColor.ink)
+                            Spacer()
+                            Text("\(PremiumFormat.num(meal.share)) % · \(PremiumFormat.num(goals.baseTarget * meal.share / shareSum)) kcal")
+                                .ngFont(.meta)
+                                .foregroundStyle(NGColor.inkMuted)
+                                .monospacedDigit()
+                            NGIcon(name: .chevron, size: 14)
+                                .foregroundStyle(NGColor.inkMuted)
+                        }
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 58)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.ngRow)
                 }
-                .buttonStyle(.plain)
-            }
-            if store.meals.count < 6 {
-                rowDivider
-                Button {
-                    editingMeal = MealConfig(id: 1000 + store.meals.count, name: "", icon: "fork.knife", share: 10)
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: "plus")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(NutritionPalette.accent)
-                            .frame(width: 26)
-                        Text("Mahlzeit hinzufügen")
-                            .font(VelaFont.bodyM)
-                            .foregroundStyle(NutritionPalette.accent)
-                        Spacer()
+                if store.meals.count < 6 {
+                    Rectangle().fill(NGColor.hairline).frame(height: 0.5)
+                    NGNutritionLinkRow(title: "Mahlzeit hinzufügen", icon: .plus) {
+                        editingMeal = MealConfig(id: 1000 + store.meals.count, name: "", icon: "fork.knife", share: 10)
                     }
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 54)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
             }
             if Int(shareSum) != 100 {
                 Text("Summe \(PremiumFormat.num(shareSum)) % – die Verteilung wird anteilig umgerechnet.")
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textTertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 12)
+                    .ngFont(.meta)
+                    .foregroundStyle(NGColor.inkMuted)
             }
         }
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 
     private func saveMeal(_ meal: MealConfig) {
@@ -515,13 +427,13 @@ private struct MealEditView: View {
 
     var body: some View {
         ZStack {
-            VelaColor.bgBase.ignoresSafeArea()
+            NGColor.ground.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
                         Button("Abbrechen", action: onClose)
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textSecondary)
+                            .foregroundStyle(NGColor.inkSoft)
                         Spacer()
                         Button("Sichern") {
                             var updated = meal
@@ -538,25 +450,25 @@ private struct MealEditView: View {
                     .frame(minHeight: 44)
                     .padding(.top, 12)
 
-                    TextField("", text: $name, prompt: Text("Name der Mahlzeit").foregroundColor(VelaColor.textTertiary))
+                    TextField("", text: $name, prompt: Text("Name der Mahlzeit").foregroundColor(NGColor.inkMuted))
                         .font(VelaFont.titleS)
-                        .foregroundStyle(VelaColor.textPrimary)
+                        .foregroundStyle(NGColor.ink)
                         .padding(.horizontal, 14)
                         .frame(height: 52)
-                        .background(VelaColor.bgOverlay, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                        .background(NGColor.fill, in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                         ForEach(Self.icons, id: \.self) { symbol in
                             Button {
                                 icon = symbol
-                                Feedback.play(.tick)
+                                Feedback.ng(.veryLight)
                             } label: {
                                 Image(systemName: symbol)
                                     .font(.title3.weight(.semibold))
-                                    .foregroundStyle(icon == symbol ? meal.color : VelaColor.textSecondary)
+                                    .foregroundStyle(icon == symbol ? meal.color : NGColor.inkSoft)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 48)
-                                    .background((icon == symbol ? VelaColor.bgPressed : VelaColor.bgRaised), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
+                                    .background((icon == symbol ? NGColor.fillStrong : NGColor.fillSoft), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
                             }
                             .accessibilityLabel("Symbol \(symbol)")
                             .buttonStyle(.plain)
@@ -567,30 +479,30 @@ private struct MealEditView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Anteil am Tagesziel")
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.textPrimary)
+                                .foregroundStyle(NGColor.ink)
                             Text("≈ \(PremiumFormat.num(kcalPerPercent * share)) kcal")
                                 .font(VelaFont.labelRegular)
-                                .foregroundStyle(VelaColor.textSecondary)
+                                .foregroundStyle(NGColor.inkSoft)
                         }
                         Spacer()
                         Stepper("\(PremiumFormat.num(share)) %", value: $share, in: 5...60, step: 5)
                             .font(VelaFont.bodyM)
-                            .foregroundStyle(VelaColor.textPrimary)
+                            .foregroundStyle(NGColor.ink)
                             .fixedSize()
                     }
                     .padding(16)
-                    .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
+                    .background(NGColor.fillSoft, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
 
                     if canDelete {
                         Button(role: .destructive, action: onDelete) {
                             Text("Mahlzeit entfernen")
                                 .font(VelaFont.bodyM)
-                                .foregroundStyle(VelaColor.statusCritical)
+                                .foregroundStyle(NGColor.alertLight)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
                         Text("Einträge dieser Mahlzeit wandern in die letzte Mahlzeit.")
                             .font(VelaFont.labelRegular)
-                            .foregroundStyle(VelaColor.textTertiary)
+                            .foregroundStyle(NGColor.inkMuted)
                             .frame(maxWidth: .infinity)
                     }
                 }

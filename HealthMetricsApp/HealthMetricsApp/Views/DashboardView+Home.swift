@@ -503,7 +503,7 @@ extension DashboardView {
             strainHistory: dataStore.strainHistory,
             training: PlannerDayContext(date: now, events: calendarService.today, weather: nil, routines: plannerStore.routines).training,
             onOpenTrends: { openScreen(.nutritionTrends) },
-            onOpenGoals: { openNutritionSubpage(.nutritionGoals) },
+            onOpenGoals: { openScreen(.nutritionGoals) },
             onClose: nil,
             bottomInset: Self.tabBarClearance,
             scrollToTopToken: scrollTokens[.food] ?? 0,

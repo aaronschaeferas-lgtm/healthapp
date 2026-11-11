@@ -249,6 +249,7 @@ struct NutritionView: View {
                 }
                 .buttonStyle(.ngGlass)
                 .accessibilityHint("Ziele öffnen")
+                .cardFrame("nutrition/screen-" + PremiumScreen.nutritionGoals.id)
                 if isToday {
                     Text(PremiumFormat.num(eaten) + " gegessen")
                         .ngFont(.callout)
