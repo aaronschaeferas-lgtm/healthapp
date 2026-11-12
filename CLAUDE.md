@@ -126,8 +126,9 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   sechs Blicke (Urlaub vier), `NGFeelScale` (Index ab 0, Check-in 1-basiert), speichert bei jeder Änderung (Quelle
   „tour“), AyriAI ab „Heute“ (`generateAyriBriefing` → erste Chat-Nachricht), Ende „In den Tag“/„Nachfragen“
   (`closeTour`). Alte `MorningTourView`/`TourSteps`/`MorningTourData`/`StartSplashView` gelöscht (`TourMotion` bleibt).
-  Die übrigen Abläufe (`design/nachtgold/Ablaeufe.md`, Auftrag §7: App-Tour, Check-in, Wochenplan, Pause, Einstellungen,
-  AyriAI-Chat) folgen im Design – bis dahin dort nichts Endgültiges bauen.
+  **Design-Nachtrag 13.11. (offen):** AyriAI im Siri-Stil (`design/handoff/NACHTGOLD.md` §7.2) und Einstellungen mit acht
+  Bereichen (§7.3) sind entworfen und können gebaut werden; Beschreibung in `design/nachtgold/Ablaeufe.md`. App-Tour, Check-in,
+  Wochenplan und Pause-Blatt sind zurückgestellt: dort nur Farben und Flächen angleichen.
 - **Nachtgold (aktuell, Branch `redesign/nachtgold`):** neues Design-System, ersetzt Vela. Alles unter
   `design/nachtgold/`, Auftrag und Ablauf in `design/handoff/NACHTGOLD.md` – **zuerst lesen**. Push auf
   `redesign/nachtgold`. Phase 0 (Plan, `docs/nachtgold-phase0.md`) erledigt, Entscheidungen freigegeben (Abschnitt
