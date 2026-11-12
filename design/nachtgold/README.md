@@ -99,6 +99,8 @@ Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brau
 
 **Kopf jedes Tabs** (`ng-trtab-head`): oben links auf Höhe des Schnellzugriffs die kleine Zeile (Datum, Woche), direkt darunter der große Titel, beide bündig am Seitenrand (16 px). Rechts neben dem Titel ist Platz für genau eine Sache (`ng-trhead-aside`): in Ernährung die Tagesauswahl (so viele Tage, wie passen, seitlich scrollbar, der gewählte Tag mittig), in Training die Mitteilung „Training erkannt“.
 
+**App-Start:** Beim Start spielt der Auftakt (`LaunchSequence`), bis die Daten da sind. Er zeigt nie Fortschritt: Ein Lichtpunkt wird zum Zifferblatt, jeder geladene Wert erscheint einmal als Punkt auf dem Ring und groß in der Mitte, Lücken füllen Momente aus lokalen Daten, am Ende zündet der Ring der Startseite an derselben Stelle. Einzelheiten im Baustein „App-Start“ und in „Bewegung“.
+
 **AyriAI** hat keine Zeile mehr in den Tabs. Neues (die Einschätzung des Tages) steht als erste Nachricht im Chat (`AyriChat`, Blatt mit Verlauf, Vorschlägen und Eingabe); am Orb oben rechts zeigt ein goldener Punkt, dass etwas Neues da ist (`AyriButton`). Öffnen nimmt den Punkt weg.
 
 **Bereichswechsel:** Die Tabs liegen in einer `TabStage`. Wer unten wechselt, sieht den alten Bereich leicht gegen die Richtung gleiten und ausblenden, der neue kommt aus der Richtung des Tabs, seine Blöcke steigen nacheinander auf und sein Ring leuchtet neu auf; das Plasma gleitet in den Ton des Bereichs. Details in **Bewegung.md**.
@@ -114,3 +116,5 @@ Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brau
 - **Bewegung nur, wenn jemand etwas tut:** Öffnen, Aufklappen, Abfahren. Nichts blendet beim Scrollen ein.
 
 **Scores erklären:** Ein normaler Tag ist 70, nicht 50 – jede Skala zeigt „Normal 70“. Bei der Belastung (0–21, nicht linear) ist der Zielbereich der Bezugspunkt. Begründungen nennen erst den größten Baustein, dann Abzüge mit Namen („Atemfrequenz erhöht −5“); die Rechnung steht aufgeklappt in einer kleinen Zeile je Baustein.
+
+---

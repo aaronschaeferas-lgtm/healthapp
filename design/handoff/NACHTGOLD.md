@@ -114,3 +114,39 @@ Nach der Übergabe im Design-System geändert, in `design/nachtgold/` schon enth
    - Bei „Bewegung reduzieren“ wechselt der Bereich sofort.
 
 Zum Ansehen: `prototyp.html` (Stand mit allen Nachträgen) und `components/Startseite/preview.html`.
+
+---
+
+## 6. Nachtrag am Design (12. November 2026): App-Start
+
+Neu im Design-System und in `design/nachtgold/` enthalten. Gehört zu **Phase 7 (Abläufe und Feinschliff, dort „Splash“)** und ersetzt den bisherigen Splash samt „Karte wird Seite“ beim Start.
+
+**Was es ist:** Der **Auftakt** (`LaunchSequence` in `bundle.js`, Styles `ng-launch…` in `bundle.css`) spielt beim Start, bis alle Daten geladen sind (meist 5–10 s). Er ist keine Ladeanzeige, sondern die Startseite, die entsteht. Wichtigste Vorgabe des Nutzers: **Die verstrichene Zeit darf nicht auffallen.**
+
+**Zuerst lesen:** `design/nachtgold/components/AppStart/README.md` (Ablauf, Regie, Gründe) und `Bewegung.md` → „App-Start (Auftakt)“ (alle Dauern und Kurven). Ansehen: `prototyp.html` (spielt ihn beim Öffnen, unter dem Gerät neu starten mit 3, 6 oder 10 s) und `components/AppStart/preview.html`.
+
+**Ablauf in Kürze:**
+
+1. Lichtpunkt (0–1,5 s): goldener Punkt an der Stelle der Zifferblatt-Mitte, wird zum Ring, Wortmarke „VELA“.
+2. Gruß (1,5–2,6 s): Striche des Zifferblatts laufen ein, oben links Datum und Gruß mit Namen.
+3. Lesen (bis die Daten da sind): Jede Quelle, die ankommt, setzt einen Punkt in ihrem Ton auf den Ring und zeigt ihren Wert in der Mitte. Das Plasma wechselt in den Ton. Unter dem Ring steht eine Zeile mit AyriAI-Orb.
+4. Übergabe (1,15 s): Der Ring der Startseite liegt deckungsgleich darunter und zündet. Kopf, Karten und Tab-Leiste kommen wie beim normalen Eintritt.
+
+**Regeln für die Umsetzung:**
+
+- **Keine Schleife, kein Fortschritt.** Kein Spinner, kein Balken, kein umlaufendes Licht. Jedes Bild kommt genau einmal. Die Punkte sitzen verstreut auf dem Ring (Winkel in `LAUNCH_SPREAD`), nicht der Reihe nach.
+- **Die Regie ist elastisch** (Werte in der Tabelle „Regie“ im Baustein):
+  - frühestes Ende nach 2,6 s
+  - je Wert mindestens 1,15 s
+  - nach 1,7 s ohne frischen Wert ein Moment aus lokalen Daten
+  - Übergabe, sobald alles geladen ist und der gezeigte Wert 0,7 s steht
+- **Werte kommen einzeln an.** Die App meldet jede Quelle, sobald sie fertig ist (Schlaf, HRV, Ruhepuls, Belastung, …), nicht alles am Ende. Dafür muss das Laden beim Start je Quelle einen Zwischenstand liefern.
+- **Momente sind lokal und sofort da:** Tage bis zum Ziel, Wochen in Folge, nächste Einheit oder nächster Termin. Zwei bis vier Stück, aus den vorhandenen Stores.
+- **Deckungsgleich mit „Heute“:** gleicher Kopf (`ng-trtab-head`), Zifferblatt 280 pt an derselben Stelle. Die Startseite wird erst bei der Übergabe aufgebaut; ihr Zifferblatt blendet nur ein (520 ms) und gleitet nicht.
+- **Startbildschirm des Systems:** nur `ground` und der goldene Punkt an derselben Stelle, damit der Übergang in den Auftakt nicht zu sehen ist.
+- **Haptik:** je Wert `soft`, bei der Übergabe `success`.
+- **VoiceOver:** einmal „Vela startet, deine Daten werden geladen“.
+- **Bewegung reduzieren:** nur Blenden (160 ms), Lichtpunkt und Gruß zusammen 1 s.
+
+**Bitte einschätzen:** Welche Quellen meldet die App heute einzeln, welche nur gesammelt? Was dauert beim Start wirklich am längsten (HealthKit, KI-Einschätzung)? Die KI-Einschätzung soll den Auftakt nicht aufhalten; sie darf nach der Übergabe nachkommen (goldener Punkt am Orb).
+

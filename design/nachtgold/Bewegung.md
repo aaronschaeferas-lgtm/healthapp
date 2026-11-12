@@ -2,6 +2,18 @@
 
 Bewegung ist das halbe System. Zwei Charaktere, nie vermischt: **Inhalt gleitet aus** (`ease-luxe`, kein Überschwingen), **Glas federt** (`ease-spring`, leichtes Überschwingen).
 
+## App-Start (Auftakt)
+
+Der Auftakt (`LaunchSequence`) spielt, bis die Daten da sind, meist 5–10 s. Er zeigt nie Fortschritt und wiederholt nichts: Jedes Bild kommt einmal, und am Ende wird er zur Startseite. Ablauf, Regie und Gründe stehen im Baustein „App-Start“.
+
+- **Lichtpunkt** (0–1,5 s): Punkt erscheint (900 ms, federt auf 1,3 und zurück), ein Ring läuft von ihm bis zum Rand des Zifferblatts (1 s, `ease-luxe`), der gepunktete Ring wächst von 0,9 auf 1 (1 s), die Wortmarke zieht ihre Laufweite von 0,9 em auf 0,46 em zusammen (760 ms). Das Plasma blendet wie immer in 1,8 s ein.
+- **Gruß** (1,5–2,6 s): Wortmarke hebt 10 pt ab und blendet aus (420 ms). Die Striche laufen im Uhrzeigersinn ein, je 11 ms versetzt. Der Gruß kommt Wort für Wort 16 pt von unten (760 ms, je 90 ms versetzt).
+- **Wert:** Der Punkt auf dem Ring springt auf (620 ms, `ease-spring`), ein Ring läuft einmal von ihm weg (1,1 s). Die fünf Striche um ihn färben sich im Ton. Der alte Wert geht 12 pt nach oben weg (260 ms), der neue kommt 14 pt von unten (620 ms, 140 ms später). Das Plasma gleitet in den Ton.
+- **Zeile unter dem Ring:** blendet mit „Lesen“ ein (600 ms); ein neuer Text kommt 6 pt von unten (520 ms).
+- **Übergabe** (1,15 s): Gruß und Wert gehen 10 pt nach oben weg (320 ms). Striche und Ring des Auftakts blenden in 520 ms aus, das Zifferblatt der Startseite blendet an derselben Stelle in 520 ms ein und zündet wie beim Eintritt. Die Punkte verlöschen in dem Moment, in dem der Lauf der Striche sie erreicht (380 ms + 17 ms je Strich). Kopf, Karten und Tab-Leiste folgen dem normalen Eintritt.
+- **Haptik:** je Wert `soft`, bei der Übergabe `success`.
+- **Bewegung reduzieren:** nur Blenden (160 ms), kein Gleiten, kein Ring; Lichtpunkt und Gruß dauern zusammen 1 s.
+
 ## Eintritt einer Ansicht
 
 - Das Plasma blendet in 1,8 s ein.
@@ -145,6 +157,6 @@ Jeder Wechsel hat einen Ort: Was man antippt, wird zur nächsten Ansicht. Der bi
 
 - Nichts bewegt sich nur, weil gescrollt wird, außer Titel, Kante und Plasma.
 - Kein Hüpfen von Inhalt, kein Kippen von Karten, kein Glanz, der über Flächen wischt. Einzige Ausnahme ist der Lichtlauf im Text eines Schiebers.
-- Keine Ladeschleifen als Deko.
+- Keine Ladeschleifen als Deko. Auch der Start der App hat keine: Der Auftakt zeigt Inhalte, nie Fortschritt.
 - Kein Seitenwechsel ohne räumlichen Bezug: Eine Detailseite kommt immer aus dem Element, das sie geöffnet hat.
 - Bei „Bewegung reduzieren“ steht alles in seinem fertigen Zustand.

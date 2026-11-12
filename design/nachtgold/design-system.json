@@ -18,9 +18,9 @@
   "groups": [],
   "lastChange": {
     "by": "Aaron Schaefer",
-    "at": "2026-11-10T13:46:00Z",
+    "at": "2026-11-12T12:23:27Z",
     "via": "Claude",
-    "note": "Kommentare umgesetzt: Kopf aller Tabs weiter nach oben links (kleine Zeile auf Höhe des Schnellzugriffs, Titel darunter), Tagesauswahl in Ernährung rechts neben dem Titel (scrollbar), „Training erkannt“ neben dem Titel; AyriAI-Zeile auf Heute entfernt, Einschätzung im Chat (AyriChat) mit goldenem Punkt am Orb (AyriButton). Neu: Bereichswechsel über die Tab-Leiste mit Übergang (TabStage), dokumentiert in Bewegung.md"
+    "note": "Neu: App-Start (Auftakt, LaunchSequence) – Startanimation, die spielt, bis die Daten da sind, ohne Fortschritt und ohne Schleife: Lichtpunkt, Gruß, geladene Werte als Punkte auf dem Ring, Übergabe in das Zifferblatt der Startseite. Baustein „App-Start“, Abschnitt in Bewegung.md, Startseite/Prototyp spielen ihn beim Öffnen."
   },
   "layout": "files",
   "libraries": [

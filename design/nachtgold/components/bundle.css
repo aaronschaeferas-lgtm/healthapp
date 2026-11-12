@@ -1118,6 +1118,7 @@ div.ng-mtrio { cursor: default; }
   .ng-tg-ring.is-glow .ng-tdial { animation: none; }
 }
 /* ========== /Tag ========== */
+
 /* ========== Training ========== */
 /* Bereich, Seiten und Fenster */
 .ng-trarea { position: absolute; inset: 0; }
@@ -1882,4 +1883,54 @@ button.ng-moment { cursor: pointer; }
   .ng-tabpane.is-out > :is(.ng-trarea, .ng-tabcontent) { animation: none; visibility: hidden; }
   .ng-tabpane.is-entering > :is(.ng-trarea, .ng-tabcontent), .ng-tabpane.is-entering .ng-trtab > *, .ng-tabpane.is-entering .ng-tabcascade > * { animation: none; }
   .ng-ayribtn-dot, .ng-chat-bubble, .ng-chat-orb.is-busy, .ng-chat-bubble.is-typing i { animation: none; }
+}
+
+/* ========== Auftakt: Start der App ========== */
+.ng-launch { position: absolute; inset: 0; z-index: 6; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 58px 16px 0; color: var(--ink); overflow: hidden; }
+.ng-launch-head { transition: opacity 320ms ease, translate 460ms var(--ease-luxe); }
+.ng-launch-date { color: var(--ink-soft); letter-spacing: .02em; opacity: 0; transition: opacity 700ms ease; }
+.ng-launch:not(.is-seed) .ng-launch-date { opacity: 1; }
+.ng-launch-greet { white-space: nowrap; }
+.ng-launch-word { display: inline-block; opacity: 0; }
+.ng-launch:not(.is-seed) .ng-launch-word { opacity: 1; animation: ngLaunchWord 760ms var(--ease-luxe) backwards; }
+@keyframes ngLaunchWord { from { opacity: 0; translate: 0 16px; } }
+.ng-launch-dialwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 6px; }
+.ng-launch-bezel { animation: ng-spin 140s linear infinite, ngLaunchBezel 1000ms var(--ease-luxe) 350ms backwards; transition: opacity 520ms ease 60ms; }
+@keyframes ngLaunchBezel { from { opacity: 0; scale: .9; } }
+.ng-launch-ticks { position: absolute; inset: 0; transition: opacity 520ms ease 60ms; }
+.ng-launch.is-seed .ng-launch-ticks { visibility: hidden; }
+.ng-launch:not(.is-seed) .ng-launch-tick { animation: ngLaunchTick 520ms ease backwards; }
+@keyframes ngLaunchTick { from { opacity: 0; } }
+.ng-launch-seed { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--gold-light); box-shadow: 0 0 18px var(--gold), 0 0 60px color-mix(in srgb, var(--gold) 55%, transparent); opacity: 0; animation: ngLaunchSeed 900ms var(--ease-luxe); }
+.ng-launch-seed i { position: absolute; left: 50%; top: 50%; width: 266px; height: 266px; margin: -133px 0 0 -133px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--gold-light); opacity: 0; animation: ngLaunchRing 1000ms var(--ease-luxe) 160ms; }
+@keyframes ngLaunchSeed { 0% { opacity: 0; scale: .2; } 28% { opacity: 1; scale: 1.3; } 55% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: .5; } }
+@keyframes ngLaunchRing { from { scale: .03; opacity: .9; } to { scale: 1; opacity: 0; } }
+.ng-launch-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 300; letter-spacing: .46em; padding-left: .46em; color: var(--ink); text-shadow: 0 2px 30px rgba(0, 0, 0, .35); animation: ngLaunchMark 760ms var(--ease-luxe) 380ms backwards; transition: opacity 420ms ease, translate 560ms var(--ease-luxe); }
+@keyframes ngLaunchMark { from { opacity: 0; letter-spacing: .9em; padding-left: .9em; } }
+.ng-launch:not(.is-seed) .ng-launch-mark { opacity: 0; translate: 0 -10px; }
+.ng-launch-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; z-index: 2; transition: opacity 360ms ease; }
+.ng-launch-dot i { position: absolute; inset: 0; border-radius: 50%; animation: ngLaunchDot 620ms var(--ease-spring) backwards; }
+.ng-launch-dot b { position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid; opacity: 0; animation: ngLaunchPing 1100ms var(--ease-luxe) 120ms; }
+@keyframes ngLaunchDot { from { scale: 0; opacity: 0; } }
+@keyframes ngLaunchPing { from { scale: 1; opacity: .8; } to { scale: 4.2; opacity: 0; } }
+.ng-launch-fact { gap: 6px; animation: ngLaunchFact 620ms var(--ease-luxe) 140ms backwards; transition: opacity 240ms ease, translate 320ms var(--ease-luxe); }
+.ng-launch-fact.is-out { animation: ngLaunchFactOut 260ms ease forwards; }
+@keyframes ngLaunchFact { from { opacity: 0; translate: 0 14px; scale: .97; } }
+@keyframes ngLaunchFactOut { to { opacity: 0; translate: 0 -12px; } }
+.ng-launch-value { display: flex; align-items: baseline; gap: 6px; font-size: 68px; line-height: 1; font-weight: 200; letter-spacing: -0.05em; }
+.ng-launch-value small { font-size: 20px; font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
+.ng-launch-status { gap: 8px; opacity: 0; translate: 0 8px; transition: opacity 600ms ease, translate 700ms var(--ease-luxe); }
+.ng-launch.is-read .ng-launch-status { opacity: 1; translate: 0 0; }
+.ng-launch-steptext { display: inline-block; animation: ngLaunchStep 520ms var(--ease-luxe) backwards; }
+@keyframes ngLaunchStep { from { opacity: 0; translate: 0 6px; } }
+/* Übergabe: alles Eigene geht, der Ring der Startseite liegt deckungsgleich darunter und zündet */
+.ng-launch.is-reveal { pointer-events: none; }
+.ng-launch.is-reveal .ng-launch-head { opacity: 0; translate: 0 -10px; }
+.ng-launch.is-reveal .ng-launch-ticks, .ng-launch.is-reveal .ng-launch-bezel { opacity: 0; }
+.ng-launch.is-reveal .ng-launch-dot { opacity: 0; }
+.ng-launch.is-reveal .ng-launch-fact { opacity: 0; translate: 0 -10px; }
+.ng-launch.is-reveal .ng-launch-status { transition-duration: 260ms; }
+@media (prefers-reduced-motion: reduce) {
+  .ng-launch, .ng-launch * { animation: none !important; translate: none !important; scale: none !important; transition-duration: 160ms !important; transition-delay: 0ms !important; }
+  .ng-launch-fact.is-out { display: none; }
 }

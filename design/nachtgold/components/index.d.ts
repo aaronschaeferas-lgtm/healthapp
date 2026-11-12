@@ -581,6 +581,52 @@ export declare function TabStage(props: { value: number; panes: ((state: { visib
 export declare function AyriButton(props: { unread?: boolean; size?: number }): React.ReactElement;
 /** AyriAI-Chat als Blatt: Verlauf (erste Nachricht z. B. die Einschätzung mit isNew), Vorschläge, Eingabe; reply liefert im Prototyp eine Antwort. */
 export declare function AyriChat(props: { open: boolean; onClose: () => void; messages?: { from: 'ai' | 'me'; text: string; title?: string; kicker?: string; isNew?: boolean }[]; suggestions?: string[]; reply?: (question: string) => string; height?: number }): React.ReactElement;
+/** Ein Wert, den der Auftakt einmal zeigt: Punkt auf dem Ring im Ton, Wert in der Mitte. */
+export interface LaunchBeat {
+  /** eindeutig; jeder Schlüssel wird höchstens einmal gezeigt */
+  key: string;
+  /** kleine Zeile über dem Wert, z. B. „Schlaf“ */
+  label: string;
+  /** fertig formatiert, z. B. „7:42“ */
+  value: string;
+  unit?: string;
+  /** Zeile unter dem Wert im Ton, z. B. „Score 86“ */
+  sub?: string;
+  tone?: Tone;
+  /** Platz auf dem Ring in Grad (−135 … 135, 0 = oben). Ohne Angabe verteilt der Auftakt die Punkte so, dass keine Reihenfolge lesbar ist. */
+  angle?: number;
+}
+/**
+ * Auftakt: die Animation beim Start der App. Sie spielt, bis `ready` wahr ist (meist 5–10 s), und ist keine Ladeanzeige:
+ * Lichtpunkt → Ring und Wortmarke (1,5 s) → Gruß und leeres Zifferblatt (bis 2,6 s) → „Lesen“: jeder Eintrag aus `facts`
+ * (frisch geladen) setzt einen Punkt auf den Ring und zeigt seinen Wert, mindestens 1,15 s; kommt 1,7 s nichts, füllt ein
+ * Eintrag aus `moments` (lokal, sofort da) → Übergabe. Nichts wiederholt sich, nichts zeigt Fortschritt oder Rest.
+ * Liegt deckungsgleich über „Heute“: gleicher Kopf, Zifferblatt an derselben Stelle. Bei `onReveal` baut die Seite
+ * sich darunter auf (Zifferblatt ohne Gleiten einblenden), nach 1,15 s folgt `onDone` und der Auftakt wird entfernt.
+ */
+export declare function LaunchSequence(props: {
+  /** wahr, sobald alle Daten geladen sind; frühestens nach 2,6 s wird übergeben */
+  ready: boolean;
+  /** frisch geladene Werte in der Reihenfolge, in der sie ankommen (Liste wächst) */
+  facts?: LaunchBeat[];
+  /** Momente aus lokalen Daten für Lücken: Serie, Tage bis zum Ziel, nächster Termin */
+  moments?: LaunchBeat[];
+  /** Gruß nach Tageszeit mit Namen, z. B. „Guten Abend, Aaron“ */
+  greeting?: string;
+  /** Datum wie im Kopf von „Heute“ */
+  date?: string;
+  /** Standard „VELA“ */
+  wordmark?: string;
+  /** Zeilen unter dem Ring, jede erscheint einmal; Standard: Nacht lesen, vergleichen, Einschätzung */
+  steps?: string[];
+  /** Ton des gezeigten Werts für das Plasma; `null` bei der Übergabe */
+  onTone?: (tone: Tone | null) => void;
+  /** Beginn der Übergabe: jetzt die Startseite einblenden */
+  onReveal?: () => void;
+  /** Auftakt ist fertig und kann entfernt werden */
+  onDone?: () => void;
+  label?: string; className?: string; style?: React.CSSProperties;
+}): React.ReactElement | null;
 /** Ring wie das Zifferblatt auf „Heute“: 270°-Skala aus 60 Strichen, Bezel, Marke mit Schein. fill 0–1 lässt die Striche aufleuchten, tickTone färbt je Strich (Tonname), points sitzen auf dem Bezel, labels innen (r 97) oder außen (r 152). */
 export declare function TabDial(props: { fill: number; tone?: Tone; tickTone?: ((q: number) => string) | null; markTone?: Tone; mark?: boolean; points?: { at: number; state?: string; tone?: string | null; key?: boolean; title?: string }[]; labels?: { at: number; text: string; r?: number; className?: string }[]; label?: string; labelTone?: Tone; value: React.ReactNode; unit?: string; numSize?: number; sub?: React.ReactNode; subTone?: Tone | null; size?: number; overlay?: React.ReactNode; ariaLabel?: string; onPress?: () => void; instant?: boolean; className?: string }): React.ReactElement;
 /** Die Woche als Ring: Mo–So, Striche bis heute in Kupfer, Einheiten als Punkte (erledigt, verpasst, geplant, Schlüssel), Mitte „2/4“. */
@@ -802,7 +848,7 @@ declare global {
       LoadDay: typeof LoadDay; LoadZones: typeof LoadZones; LoadSplit: typeof LoadSplit; LoadHistory: typeof LoadHistory; LoadCurve: typeof LoadCurve; LoadPage: typeof LoadPage;
       /** 21 × (1 − e^(−0,0065 × Tageslast)) */ strainFromLoad: (load: number) => number; zonesLoad: (minutes: number[]) => number; loadTarget: (recovery?: number | null) => [number, number];
       heartZones: { label: string; name: string; from: number; to: number }[];
-      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
+      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; LaunchSequence: typeof LaunchSequence; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
       Segmented: typeof Segmented; ChipRow: typeof ChipRow; Stepper: typeof Stepper; Toggle: typeof Toggle; OptionRow: typeof OptionRow; HoldButton: typeof HoldButton; SensorPill: typeof SensorPill;
       StartPicker: typeof StartPicker; CardioSetup: typeof CardioSetup; MapPreview: typeof MapPreview; GoalBanner: typeof GoalBanner; Countdown: typeof Countdown; CardioLive: typeof CardioLive; ZoneMeter: typeof ZoneMeter; ZoneTimes: typeof ZoneTimes; RouteMap: typeof RouteMap; SplitList: typeof SplitList; HeartBeat: typeof HeartBeat; LiveTile: typeof LiveTile; Spark: typeof Spark;
       StrengthLive: typeof StrengthLive; SetTable: typeof SetTable; ExercisePicker: typeof ExercisePicker; WorkoutSummary: typeof WorkoutSummary; RpeScale: typeof RpeScale; KeyStats: typeof KeyStats; ConfirmDialog: typeof ConfirmDialog; AiNote: typeof AiNote;
