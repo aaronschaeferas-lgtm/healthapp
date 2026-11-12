@@ -103,7 +103,9 @@ Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brau
 
 **Abläufe** (Morgen-Tour, Check-in, Wochenplan …) sind Fenster über dem Tab mit gemeinsamer Sprache: ein großer Satz in Worten führt (`SayLine`), darunter die Werte in einer Karte, Fragen über die Gefühls-Skala (`FeelScale`), eine goldene Aktion unten, nichts läuft von selbst weiter. Entworfen ist die Morgen-Tour (`MorningTour`); siehe Seite „Abläufe“.
 
-**AyriAI** hat keine Zeile mehr in den Tabs. Neues (die Einschätzung des Tages) steht als erste Nachricht im Chat (`AyriChat`, Blatt mit Verlauf, Vorschlägen und Eingabe); am Orb oben rechts zeigt ein goldener Punkt, dass etwas Neues da ist (`AyriButton`). Öffnen nimmt den Punkt weg.
+**AyriAI** hat keine Zeile mehr in den Tabs und kein Blatt: Ein Tipp auf den Orb oben rechts legt AyriAI als Ebene über alles, im Stil von Siri (`AyriChat`). Ein Lichtrand läuft um den ganzen Schirm, die Seite dahinter wird dunkel und unscharf, unten liegt das Eingabefeld aus Glas, darüber stehen die Antworten als Karten. Die Einschätzung des Tages ist die erste Karte; am Orb zeigt ein goldener Punkt, dass etwas Neues da ist (`AyriButton`). Siehe Seite „Abläufe“.
+
+**Einstellungen** (`Settings`) öffnen über das Profilbild oben rechts: Profil, Pause und acht Bereiche mit Kurzfassung, jeder Bereich eine eigene Seite. Siehe Seite „Abläufe“.
 
 **Bereichswechsel:** Die Tabs liegen in einer `TabStage`. Wer unten wechselt, sieht den alten Bereich leicht gegen die Richtung gleiten und ausblenden, der neue kommt aus der Richtung des Tabs, seine Blöcke steigen nacheinander auf und sein Ring leuchtet neu auf; das Plasma gleitet in den Ton des Bereichs. Details in **Bewegung.md**.
 

@@ -565,6 +565,7 @@
     var se = useState(false), settled = se[0];
     var ins = useState(false), ayriOpen = ins[0], unr = useState(true), unread = unr[0];
     var tb = useState(0);
+    var se0 = useState(false), setOpen = se0[0];
     var tr0 = useState(false), tourOpen = tr0[0], ts0 = useState(false), tourSeen = ts0[0];
     var sc = useState(false), scrolled = sc[0];
     var rn = useState(null), run = rn[0];
@@ -609,7 +610,7 @@
     var onNutri = tb[0] === 2, onDay = tb[0] === 3, onTab = onTraining || onNutri || onDay, nuCover = (onNutri && (!!nus.windowOpen || !!nus.pageOpen)) || (onDay && (!!tgs.windowOpen || !!tgs.pageOpen));
     var color = !boot.revealed ? N.tones[boot.tone || 'gold'] : onTraining && !zoomed ? N.tones.copper : onNutri && !zoomed ? N.tones.leaf : onDay && !zoomed ? N.tones[tgs.tone || 'gold'] : zoomed && recovery ? N.tones.jade : zoomed && sleep ? N.tones.moon : zoomed && load ? N.tones.copper : (zoomed && item ? (isOut(item) ? N.tones.alert : N.tones[item.tone]) : (live ? N.tones.copper : N.tones.gold));
     var speed = zoomed ? 0.55 : (live || (onTraining && trLive) ? 2.3 : 1);
-    var hideNav = zoomed || ayriOpen || tourOpen || !!trs.windowOpen || (onTraining && !!trs.pageOpen) || nuCover;
+    var hideNav = zoomed || ayriOpen || tourOpen || setOpen || !!trs.windowOpen || (onTraining && !!trs.pageOpen) || nuCover;
 
     function en(i, extra) {
       return {
@@ -685,10 +686,10 @@
 
       h(N.GlassGroup, {
         className: 'topglass', label: 'Schnellzugriff',
-        style: { opacity: ready && !zoomed && !ayriOpen && !tourOpen && !(onTraining && (trs.windowOpen || trs.pageOpen)) && !nuCover ? 1 : 0, pointerEvents: zoomed || ayriOpen || (onTraining && (trs.windowOpen || trs.pageOpen)) || nuCover ? 'none' : 'auto' },
+        style: { opacity: ready && !zoomed && !ayriOpen && !tourOpen && !setOpen && !(onTraining && (trs.windowOpen || trs.pageOpen)) && !nuCover ? 1 : 0, pointerEvents: zoomed || ayriOpen || (onTraining && (trs.windowOpen || trs.pageOpen)) || nuCover ? 'none' : 'auto' },
         items: [
           { label: unread ? 'AyriAI öffnen, eine neue Einschätzung' : 'AyriAI öffnen', content: h(N.AyriButton, { size: 28, unread: unread }), onPress: function () { ins[1](true); unr[1](false); } },
-          { label: 'Profil öffnen', content: h('span', { className: 'avatar' }, 'AS') }
+          { label: 'Einstellungen öffnen', onPress: function () { se0[1](true); }, content: h('span', { className: 'avatar' }, 'AS') }
         ]
       }),
       h(N.LiveActivity, {
@@ -711,6 +712,10 @@
         onTone: function (tn) { bo[1](function (o) { return Object.assign({}, o, { tone: tn }); }); },
         onReveal: function () { bo[1](function (o) { return Object.assign({}, o, { revealed: true }); }); },
         onDone: function () { bo[1](function (o) { return Object.assign({}, o, { done: true }); }); }
+      }),
+      h(N.Settings, {
+        open: setOpen, onClose: function () { se0[1](false); }, profile: { name: 'Aaron', initials: 'AS', sub: 'Profil und Körperdaten' },
+        onAction: function (k) { if (k === 'tour') { se0[1](false); setTimeout(function () { tr0[1](true); }, 520); } }
       }),
       h(N.MorningTour, {
         open: tourOpen, data: TOUR,

@@ -11,7 +11,7 @@ Die Vorschau ist voll bedienbar. Ihr Code in `preview.html` ist die Vorlage: jed
 3. Scroll-Kante oben (`blur-edge`, blendet ab 46 px Scrollweg ein) mit eingeklapptem Titel „Heute“ in `headline`, weiche Unschärfe unten hinter der Tab-Leiste.
 4. Glas: `GlassGroup` oben rechts (AyriAI als `AyriButton` mit goldenem Punkt bei Neuem, Profil), `LiveActivity` 98 px über dem Rand, `TabBar` 26 px über dem Rand.
 5. `ZoomTransition` mit der Bereichs- oder Detailseite.
-6. `AyriChat` als Blatt: die Einschätzung des Tages als erste Nachricht („Neu“), Vorschläge, Eingabe.
+6. `AyriChat` als Ebene im Stil von Siri (Lichtrand, Eingabefeld aus Glas, Antworten als Karten; die Einschätzung des Tages als erste Karte mit „Neu“), `MorningTour` und `Settings` als Fenster.
 
 Die Ebenen 2–3 und die Bereiche der anderen Tabs liegen in einer `TabStage` (eine Ebene je Tab, Übergang siehe **Bewegung.md**, „Bereich wechseln“).
 
