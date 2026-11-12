@@ -49,7 +49,8 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Wecker `Services/WakeAlarm.swift` – AlarmKit ab iOS 26, sonst Mitteilung).
 - Planer-Daten: `Models/PlannerStore.swift` (Top 3, Routinen, Journal), Kalender/Wetter
   `Services/PlannerContextService.swift`, Erinnerungen-App `Services/RemindersService.swift`.
-- Morgen-Tour: `Views/Premium/MorningTour/*`; Abend-Intro: `Views/Premium/EveningIntroView.swift`.
+- Auftakt (App-Start): `Views/Launch/NGLaunchSequence.swift`; Morgen-Tour: `Views/Tour/*` (`NGMorningTour`, Daten
+  `NGTourData`, Bausteine `NGTourParts`); Abend-Intro `Views/Premium/EveningIntroView.swift` startet nicht mehr von selbst.
 - Training (Teil 14/18/20): `Services/Training/*` (u. a. `ActiveWorkoutController`, `GoalPlanner`,
   `GoalProgress` – Cardio-Vorgaben aus Ziel-Einheiten), Views unter `Views/Training/*`.
 - Wochenplanung: `Models/WeekPlan.swift`, `Services/WeekPlanner.swift`, `Views/Premium/WeekPlan/*`.
@@ -116,10 +117,17 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Trainingsbereichs (noch mit Vela-Regeln geschrieben); Inhalte, Zustände und Daten gelten weiter, Gestaltung
   richtet sich nach Nachtgold.
 
-- **Design-Nachtrag 12.11. (offen, für Phase 7):** neue Startanimation „Auftakt“ (`LaunchSequence`) ersetzt den Splash –
-  `design/handoff/NACHTGOLD.md` §6, Baustein `design/nachtgold/components/AppStart/`.
-  Die Abläufe werden einzeln neu entworfen (`design/nachtgold/Ablaeufe.md`, Auftrag §7): Morgen-Tour ist fertig entworfen,
-  App-Tour, Check-in, Wochenplan, Pause, Einstellungen und AyriAI-Chat folgen – bis dahin dort nichts Endgültiges bauen.
+- **Design-Nachtrag 12.11.:** Auftakt und Morgen-Tour sind eingebaut (Phase 7a/7b, Testliste
+  `docs/nachtgold-phase7-tests.md`). Auftakt `Views/Launch/NGLaunchSequence.swift` (`NGBeat`, `NGFlyLine`/`NGWordFlow`
+  = Satz mit Schwung, `NGRibbon` = Lichtband im Canvas, `NGLaunchDirector` = Regie): spielt bei jedem Kaltstart
+  (`launch == .splash`), Sätze aus `launchFacts`/`launchMoments`/`launchGreeting` (`DashboardView+Launch.swift`, Satzbausteine
+  `NGTourData.sleepBeat/recoveryBeat/loadBeat`), Plasma gedimmt im Ton des Satzes (`launchTone`), Übergabe bei
+  `launchReady`, danach am Morgen automatisch die Tour (`finishLaunch`). Morgen-Tour `Views/Tour/NGMorningTour.swift`:
+  sechs Blicke (Urlaub vier), `NGFeelScale` (Index ab 0, Check-in 1-basiert), speichert bei jeder Änderung (Quelle
+  „tour“), AyriAI ab „Heute“ (`generateAyriBriefing` → erste Chat-Nachricht), Ende „In den Tag“/„Nachfragen“
+  (`closeTour`). Alte `MorningTourView`/`TourSteps`/`MorningTourData`/`StartSplashView` gelöscht (`TourMotion` bleibt).
+  Die übrigen Abläufe (`design/nachtgold/Ablaeufe.md`, Auftrag §7: App-Tour, Check-in, Wochenplan, Pause, Einstellungen,
+  AyriAI-Chat) folgen im Design – bis dahin dort nichts Endgültiges bauen.
 - **Nachtgold (aktuell, Branch `redesign/nachtgold`):** neues Design-System, ersetzt Vela. Alles unter
   `design/nachtgold/`, Auftrag und Ablauf in `design/handoff/NACHTGOLD.md` – **zuerst lesen**. Push auf
   `redesign/nachtgold`. Phase 0 (Plan, `docs/nachtgold-phase0.md`) erledigt, Entscheidungen freigegeben (Abschnitt

@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Start-Ablauf: Start-Animation, Morgen-Tour (Teil 7) und Abend-Intro (Teil 8).
+// Start-Ablauf: Auftakt (Nachtgold), danach am Morgen die Morgen-Tour; altes Abend-Intro (Teil 8) nur noch als Code.
 extension DashboardView {
-    // MARK: - Start-Animation & Morgen-Tour
+    // MARK: - Auftakt & Morgen-Tour
 
     /// Tour fällig: heute noch nicht gesehen und vor 14 Uhr (Startargument `-forceTour` erzwingt sie).
     static func tourDue(_ stored: String?, now: Date = Date()) -> Bool {
@@ -13,15 +13,8 @@ extension DashboardView {
         return stored != CheckInDay.key(now) && Calendar.current.component(.hour, from: now) < 14
     }
 
-    /// Welche Start-Ebene: Morgen-Tour (vor 14 Uhr, erster Start), Abend-Intro (erster Start in der
-    /// Planer-Phase Abend) oder die normale Start-Animation.
-    static func launchMode(planner: PlannerStore, now: Date = Date()) -> Launch {
-        if tourDue(UserDefaults.standard.string(forKey: tourDayKey), now: now) { return .tour }
-        if eveningDue(planner: planner, now: now) { return .evening }
-        return .splash
-    }
-
-    static func initialLaunch(planner: PlannerStore) -> Launch { launchMode(planner: planner) }
+    /// Jeder Start beginnt mit dem Auftakt; die Morgen-Tour öffnet sich erst danach (`finishLaunch`).
+    static func initialLaunch(planner: PlannerStore) -> Launch { .splash }
 
     /// Der logische Tag, zu dem der Abend gehört (bis Wecker − 90 Min. noch der Vortag, Teil 13).
     static func eveningDay(_ now: Date = Date()) -> Date {
@@ -188,7 +181,7 @@ extension DashboardView {
         return (done, entries.count, context.departure, state.departedAt != nil)
     }
 
-    /// Splash bzw. Tour neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).
+    /// Auftakt neu starten (Rückkehr nach mehr als 30 Min. im Hintergrund).
     func beginLaunch(_ mode: Launch) {
         launchToken += 1
         screen = nil
@@ -197,18 +190,16 @@ extension DashboardView {
         homeRevealed = false
         dataLoaded = false
         startupDone = false
-        splashSince = Date()
-        splashReadyAt = nil
-        splashExitAt = nil
+        launchReady = false
+        launchTone = nil
         launch = mode
-        if mode == .tour { refreshTourContext() }
         if mode == .splash { armSplashTimeout() }
     }
 
-    /// Wie ein Kaltstart (nach mehr als 30 Min. im Hintergrund oder nach einem Start im Hintergrund): Splash
-    /// bzw. Tour/Abend-Intro, frisch laden und Trainings nachholen – der Splash wartet auf alles.
+    /// Wie ein Kaltstart (nach mehr als 30 Min. im Hintergrund oder nach einem Start im Hintergrund): Auftakt,
+    /// frisch laden und Trainings nachholen – der Auftakt wartet auf alles, danach ggf. die Morgen-Tour.
     func relaunch() {
-        beginLaunch(Self.launchMode(planner: plannerStore, now: now))
+        beginLaunch(.splash)
         let token = launchToken
         Task {
             await viewModel.resumeIfNeeded()
@@ -221,8 +212,8 @@ extension DashboardView {
     }
 
     /// Teil 14b/18 nach dem Laden: fehlende Pulswerte nachgetragener Trainings (Google synchronisiert
-    /// verzögert) und vergessene Trainings der letzten 48 h – beim Start noch unter der Start-Animation.
-    /// Der Standortabgleich (bis zu 10 s GPS) läuft nebenher, ohne dass der Splash darauf wartet; ein noch
+    /// verzögert) und vergessene Trainings der letzten 48 h – beim Start noch unter dem Auftakt.
+    /// Der Standortabgleich (bis zu 10 s GPS) läuft nebenher, ohne dass der Auftakt darauf wartet; ein noch
     /// offener Aufenthalt zählt für die Suche ohnehin bis jetzt.
     func catchUpTrainings() async {
         Task { await PlaceLocator.shared.checkPlaces() }
@@ -235,49 +226,129 @@ extension DashboardView {
         ))
     }
 
-    /// Start-Arbeiten fertig: Der Splash endet, sobald auch kein Laden mehr läuft.
+    /// Start-Arbeiten fertig: Der Auftakt übergibt, sobald auch kein Laden mehr läuft.
     func completeStartup() {
         startupDone = true
         if !viewModel.isLoading { dataLoaded = true }
         finishSplashIfReady()
     }
 
-    /// Splash erst beenden, wenn wirklich alles geladen ist – sonst ruckelt die Startseite beim ersten Wischen.
+    /// Auftakt erst übergeben, wenn wirklich alles geladen ist – sonst ruckelt die Startseite beim ersten Wischen.
     func finishSplashIfReady() {
         guard launch == .splash, startupDone, !viewModel.isLoading else { return }
-        splashReady()
+        launchReady = true
     }
 
-    /// Sicherheitsnetz: Nach 15 s trotzdem zur Startseite; der Island-Ring übernimmt das Weiterladen.
+    /// Sicherheitsnetz: Nach 15 s trotzdem übergeben; die Startseite lädt dann selbst weiter.
     func armSplashTimeout() {
         let token = launchToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
-            guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
-            splashReady()
+            guard token == launchToken, launch == .splash else { return }
+            launchReady = true
         }
     }
 
-    /// Alles geladen: mindestens 700 ms Ladeanimation, dann Bögen schließen (ready), 450 ms später Ausflug (exit).
-    func splashReady() {
-        guard launch == .splash, splashReadyAt == nil else { return }
-        let token = launchToken
-        let wait = max(0, 0.7 - Date().timeIntervalSince(splashSince))
-        DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
-            guard token == launchToken, launch == .splash, splashReadyAt == nil else { return }
-            splashReadyAt = Date()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                guard token == launchToken else { return }
-                splashExitAt = Date()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    guard token == launchToken else { return }
-                    homeRevealed = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-                    guard token == launchToken else { return }
-                    launch = .idle
-                }
+    /// Übergabe: Lichtstreif, darunter baut sich die Startseite mit ihrem normalen Eintritt auf.
+    func revealAfterLaunch() {
+        homeRevealed = true
+    }
+
+    /// Auftakt vorbei (1 s nach der Übergabe): am Morgen gleitet die Morgen-Tour hoch, sonst ist die Startseite frei.
+    func finishLaunch() {
+        launchTone = nil
+        if tourStartsAfterLaunch {
+            dataLoaded = true
+            refreshTourContext()
+            withAnimation(NGMotion.luxe(0.52)) { launch = .tour }
+        } else {
+            launch = .idle
+        }
+    }
+
+    /// Tour fällig und es gibt Werte der Nacht (ohne Schlaf und Erholung bleibt sie über die Mitteilung erreichbar).
+    var tourStartsAfterLaunch: Bool {
+        guard Self.tourDue(tourDate, now: now) else { return false }
+        return dataStore.today != nil || dataStore.todayRecovery != nil
+    }
+
+    // MARK: - Sätze des Auftakts
+
+    /// Gruß nach Tageszeit, der Vorname leuchtet in Gold.
+    var launchGreeting: NGBeat {
+        let hour = Calendar.current.component(.hour, from: now)
+        let salutation: String
+        if hour < 5 { salutation = "Hallo" }
+        else if hour < 11 { salutation = "Guten Morgen" }
+        else if hour < 18 { salutation = "Guten Tag" }
+        else { salutation = "Guten Abend" }
+        let first = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(separator: " ").first.map(String.init) ?? ""
+        if first.isEmpty {
+            return NGBeat(key: "__gruss", text: salutation + ".", accent: nil, tone: .gold)
+        }
+        return NGBeat(key: "__gruss", text: "\(salutation), \(first).", accent: first, tone: .gold)
+    }
+
+    /// Je geladener Quelle ein Satz in Worten – keine Zahlen, keine Namen von Messwerten, ein betontes Wort.
+    var launchFacts: [NGBeat] {
+        var beats: [NGBeat] = []
+        if let night = dataStore.today, night.timeAsleep > 0 {
+            beats.append(NGTourData.sleepBeat(night))
+        }
+        if let recovery = dataStore.todayRecovery?.recoveryScore {
+            beats.append(NGTourData.recoveryBeat(recovery))
+            beats.append(NGTourData.loadBeat(recovery))
+        }
+        // Ernährung: Proteinziel gestern erreicht.
+        if let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) {
+            let key = CheckInDay.key(yesterday)
+            let eaten = NutritionStore.shared.totals(on: key)
+            let targets = NutritionGoals.shared.targets(on: key)
+            if eaten.kcal > 0, targets.protein > 0, eaten.protein >= targets.protein * 0.95 {
+                beats.append(NGBeat(key: "ernaehrung", text: "Gestern hast du gut gegessen.", accent: "gut", tone: .leaf))
             }
         }
+        return beats
+    }
+
+    /// Sätze aus lokalen Daten, sofort da: füllen Lücken, wenn eine Quelle auf sich warten lässt.
+    var launchMoments: [NGBeat] {
+        var beats: [NGBeat] = []
+        if let goal = GoalStore.shared.active.first(where: { ($0.name ?? "").trimmed.count >= 3 && $0.date > now }),
+           let name = goal.name?.trimmed, name.count <= 18 {
+            beats.append(NGBeat(key: "ziel", text: "\(name) rückt näher.", accent: name, tone: .copper))
+        }
+        let context = PlannerDayContext(date: now, events: calendarService.today, weather: weatherService.today, routines: plannerStore.routines)
+        if let training = context.training {
+            let title = PlannerDayContext.shortTitle(training.title)
+            if title.count <= 18 {
+                beats.append(NGBeat(key: "plan", text: "Heute wartet \(title).", accent: title, tone: .copper))
+            } else {
+                beats.append(NGBeat(key: "plan", text: "Heute wartet dein Training.", accent: "Training", tone: .copper))
+            }
+        } else if calendarService.access == .granted, context.timedEvents.isEmpty {
+            beats.append(NGBeat(key: "kalender", text: "Dein Kalender ist heute frei.", accent: "frei", tone: .dawn))
+        }
+        if trainedEachOfLastWeeks(3) {
+            beats.append(NGBeat(key: "serie", text: "Du bleibst dran, Woche für Woche.", accent: "dran", tone: .gold))
+        }
+        if beats.count < 2 {
+            beats.append(NGBeat(key: "da", text: "Schön, dass du da bist.", accent: "Schön", tone: .gold))
+        }
+        return beats
+    }
+
+    /// In jeder der letzten `weeks` abgeschlossenen Wochen mindestens ein Training.
+    private func trainedEachOfLastWeeks(_ weeks: Int) -> Bool {
+        let calendar = Calendar(identifier: .iso8601)
+        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return false }
+        let dates = workoutRows.map(\.date)
+        for offset in 1...weeks {
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -offset, to: thisWeek),
+                  let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return false }
+            if !dates.contains(where: { $0 >= start && $0 < end }) { return false }
+        }
+        return true
     }
 
     /// Kalender und Wetter für "Dein Tag" laden – nur, wenn die Freigaben schon erteilt sind.
@@ -288,8 +359,8 @@ extension DashboardView {
         }
     }
 
-    var tourData: MorningTourData {
-        MorningTourData.make(
+    var tourData: NGTourData {
+        NGTourData.make(
             name: userName,
             dataStore: dataStore,
             sleepPlan: sleepPlan,
@@ -301,27 +372,24 @@ extension DashboardView {
         )
     }
 
-    /// Tour manuell starten ("Deine Tagesübersicht ansehen").
+    /// Tour von Hand öffnen (Mitteilung auf Heute, Menü): das Fenster gleitet von unten herein.
     func startTourManually() {
         dataLoaded = true
         refreshTourContext()
-        withAnimation(.easeOut(duration: 0.3)) { launch = .tour }
+        withAnimation(NGMotion.luxe(0.52)) { launch = .tour }
     }
 
-    func finishTour(_ completed: Bool) {
-        if completed {
-            tourDate = CheckInDay.key(Date())
-            Feedback.play(.plan)
-        }
+    /// Tour schließen: „In den Tag“/„Nachfragen“ (`completed`) merkt sie sich für heute; das Kreuz verliert nichts
+    /// (Antworten sind schon gespeichert), die Tour bleibt über die Mitteilung offen. „Nachfragen“ öffnet danach den
+    /// Chat mit der Einschätzung als erster Nachricht.
+    func closeTour(completed: Bool, ask: Bool) {
+        if completed { tourDate = CheckInDay.key(Date()) }
         homeResetToken += 1
         homeRevealed = true
-        launch = .idle
-    }
-
-    /// Ohne Daten (Fehler oder leer) direkt zur Startseite – die Tour bleibt für heute offen.
-    func abortTour() {
-        homeRevealed = true
-        withAnimation(.easeOut(duration: 0.4)) { launch = .idle }
+        withAnimation(NGMotion.luxe(0.48)) { launch = .idle }
+        if ask {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.52) { openAyriChat() }
+        }
     }
 
     /// AyriAI: dieselbe Anfrage wie "Neu erstellen" im Fitness-Briefing; das Ergebnis wird heutiges Briefing.

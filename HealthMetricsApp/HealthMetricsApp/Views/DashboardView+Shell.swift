@@ -99,6 +99,10 @@ extension DashboardView {
     /// Erholung, Training kupfern, Ernährung grün, Tag im Ton der Tageszeit. Eine offene Seite nimmt den Ton ihrer
     /// Messgröße an und wird ruhiger; ein laufendes Training macht es kupfern, schneller und pulsierend.
     var plasmaMood: NGPlasmaMood {
+        // Auftakt: Plasma auf 0,6 gedimmt (das Band ist das Hellste), Ton folgt dem Satz.
+        if launch == .splash && !homeRevealed {
+            return NGPlasmaMood(tone: launchTone ?? .gold, dim: 0.6)
+        }
         if let screen {
             return NGPlasmaMood(tone: plasmaTone(for: screen), speed: 0.55, intensity: 1.12)
         }

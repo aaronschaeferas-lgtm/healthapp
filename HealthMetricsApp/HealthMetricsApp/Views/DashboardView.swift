@@ -91,17 +91,18 @@ struct DashboardView: View {
     /// Toleranz erlaubt iOS, das Aufwecken mit anderen Timern zu bündeln (spart Energie).
     let minuteTimer = Timer.publish(every: 60, tolerance: 5, on: .main, in: .common).autoconnect()
 
-    /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
-    /// Hintergrund läuft der Splash (`StartSplashView`), bis alles geladen ist; am ersten Start des Tages
-    /// vor 14 Uhr stattdessen die Morgen-Tour (`MorningTourView`).
+    /// Nachtgold · Start: Bei jedem Kaltstart und nach mehr als 30 Min. im Hintergrund spielt der Auftakt
+    /// (`NGLaunchSequence`, Fall `splash`), bis alles geladen ist. Danach öffnet sich am ersten Start des Tages vor
+    /// 14 Uhr die Morgen-Tour (`NGMorningTour`, Fall `tour`). `evening` (altes Abend-Intro) startet nicht mehr von selbst.
     enum Launch: Equatable { case idle, splash, tour, evening }
     static let tourDayKey = "hm.tourDate"
     /// Abend ("yyyy-MM-dd", nach Mitternacht der Vortag), an dem das Abend-Intro (Teil 8) zuletzt lief.
     static let eveningDayKey = "hm.eveningDate"
     @State var launch: Launch
-    @State var splashSince = Date()
-    @State var splashReadyAt: Date?
-    @State var splashExitAt: Date?
+    /// Auftakt: alles geladen (die Übergabe folgt, sobald der gezeigte Satz lange genug steht).
+    @State var launchReady = false
+    /// Ton des Satzes, den der Auftakt gerade zeigt (färbt das Plasma); `nil` = Ton der Seite.
+    @State var launchTone: NGTone?
     /// Startseite sichtbar – während Splash/Tour erst ab deren Ende, damit ihre Einblendungen danach laufen.
     @State var homeRevealed: Bool
     /// Zählt hoch, damit geplante Splash-Schritte nach einem Neustart des Ablaufs verfallen.
@@ -265,7 +266,7 @@ struct DashboardView: View {
             NGColor.ground
                 .ignoresSafeArea()
             NGShellPlasma(mood: plasmaMood)
-                .opacity(homeRevealed ? 1 : 0)
+                .opacity(homeRevealed || launch == .splash ? 1 : 0)
                 .animation(.easeOut(duration: 1.8), value: homeRevealed)
             NGTopScrim()
 
@@ -354,29 +355,32 @@ struct DashboardView: View {
                 .zIndex(3)
 
             if launch == .splash {
-                StartSplashView(loadingSince: splashSince, readyAt: splashReadyAt, exitAt: splashExitAt)
-                    .zIndex(3.5)
+                NGLaunchSequence(
+                    greeting: launchGreeting,
+                    facts: launchFacts,
+                    moments: launchMoments,
+                    ready: launchReady,
+                    onTone: { launchTone = $0 },
+                    onReveal: revealAfterLaunch,
+                    onDone: finishLaunch
+                )
+                .id(launchToken)
+                .transition(.identity)
+                .zIndex(3.5)
             }
 
             if launch == .tour {
-                MorningTourView(
+                NGMorningTour(
                     data: tourData,
-                    dataReady: dataLoaded,
                     initialCheckIn: checkInStore.todayEntry,
+                    skipQuestions: activePause.map { $0.effects.tour && $0.type != .weekend } ?? false,
+                    hasAI: APIKeySettingsStore.hasAnyKey,
                     onSaveCheckIn: { checkInStore.save($0) },
                     onQuestionsSeen: { checkInStore.markAsked() },
                     generate: generateAyriBriefing,
-                    routineDone: morningRoutineProgress.done,
-                    routineTotal: morningRoutineProgress.total,
-                    onOpenPlanner: { openPlanner() },
-                    onPlanDay: { openDayPlan() },
-                    skipsQuestions: activePause.map { $0.effects.tour && $0.type != .weekend } ?? false,
-                    onCloseStart: {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
-                    },
-                    onFinished: finishTour
+                    onClose: closeTour
                 )
-                .transition(.opacity)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 .zIndex(3.6)
             }
 
@@ -531,14 +535,11 @@ struct DashboardView: View {
             if tabRaw != tab.rawValue { tabRaw = tab.rawValue }
             visitedTabs.insert(tab)
             if launch == .splash { armSplashTimeout() }
-            if launch == .tour { refreshTourContext() }
         }
         .onChange(of: viewModel.isLoading) { _, loading in
             guard !loading else { return }
             dataLoaded = true
             finishSplashIfReady()
-            // Tour ohne Werte ergibt keinen Sinn – dann direkt zur Startseite (Tour später über die Zeile).
-            if launch == .tour, dataStore.today == nil, dataStore.todayRecovery == nil { abortTour() }
         }
         // Gesicherter Verlauf reicht bis heute: das Abend-Intro nicht auf das frische Laden warten lassen. Die
         // Start-Animation wartet dagegen auf alles (`completeStartup`), die Morgen-Tour auf das frische Laden –
@@ -552,7 +553,6 @@ struct DashboardView: View {
             Feedback.play(.error)
             dataLoaded = true
             finishSplashIfReady()
-            if launch == .tour { abortTour() }
         }
         .onReceive(minuteTimer) { date in
             now = date

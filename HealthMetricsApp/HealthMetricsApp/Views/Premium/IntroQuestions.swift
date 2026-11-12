@@ -507,3 +507,18 @@ struct IntroStatTile: View {
         .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(VelaColor.borderDefault, lineWidth: 1))
     }
 }
+
+/// Kleine Zeile mit Symbol über einem Abschnitt (früher in der Morgen-Tour).
+struct TourLabel: View {
+    let icon: String
+    let text: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: icon).font(.caption2)
+            PremiumLabel(text: text, color: color)
+        }
+        .foregroundStyle(color)
+    }
+}
