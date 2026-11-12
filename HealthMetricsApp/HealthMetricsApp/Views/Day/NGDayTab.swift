@@ -86,7 +86,7 @@ struct NGDayTab: View {
             await loadTasks()
         }
         .confirmationDialog("Noch nicht alles erledigt", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Trotzdem losgehen") { leave() }
+            Button("Trotzdem losgehen") { departNow() }
             Button("Abbrechen", role: .cancel) {}
         } message: {
             let open = openMorningCount
@@ -248,13 +248,13 @@ struct NGDayTab: View {
             .foregroundStyle(open == 0 ? NGColor.jadeLight : NGColor.copperLight)
             if flow.state.departedAt == nil {
                 NGGoldButton(title: leave == nil ? "Tag beginnen" : "Losgehen", icon: leave == nil ? .sun : .arrow) {
-                    if open > 0 { confirmLeave = true } else { leave() }
+                    if open > 0 { confirmLeave = true } else { departNow() }
                 }
             }
         }
     }
 
-    private func leave() {
+    private func departNow() {
         Feedback.ng(.success)
         withAnimation(NGMotion.luxe(0.6)) { planner.update(day) { $0.departedAt = Date() } }
     }
