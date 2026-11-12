@@ -154,6 +154,18 @@ Jeder Wechsel hat einen Ort: Was man antippt, wird zur nächsten Ansicht. Der bi
 - **Wecker stellen:** Goldener Knopf und bestätigte Zeile tauschen an Ort und Stelle; der Gruß wird „Gute Nacht“.
 - **Uhrzeit (nur Prototyp):** Das Feld springt aus dem Kopf (380 ms, 0,96 → 1).
 
+## Abläufe
+
+- **Fenster:** gleitet von unten herein (520 ms, `ease-luxe`) und nach unten weg (480 ms). Tab-Leiste und Schnellzugriff gehen weg.
+- **Blick wechseln:** Der Satz kommt Wort für Wort mit Schwung (je 60 ms versetzt, 820 ms, wie im Auftakt). Karten kommen 28 pt aus der Richtung und 18 pt von unten (700 ms, `ease-luxe`), nacheinander ab 160 ms im Abstand von 80 ms. Zurück kehrt die Richtung um. Der alte Blick verschwindet sofort; der Inhalt springt an den Anfang.
+- **Striche oben:** Der aktuelle wird breiter (22 → 34 pt, 480 ms) und nimmt den Ton an. Nichts füllt sich mit der Zeit.
+- **Plasma:** gleitet in den Ton des Blicks.
+- **Gefühls-Skala:** Die Linse erscheint beim ersten Wählen (wächst von 0,8 auf 1, federnd) und gleitet danach mit `ease-lens` (480 ms); die Füllung links zieht mit. Darüberziehen folgt dem Finger Wort für Wort, je Wort ein leichter Tick.
+- **Chips:** federn beim Antippen, Farbe wechselt in 200 ms.
+- **AyriAI schreibt:** Der Orb pulsiert (1,2 s), drei Punkte laufen. Ist die Einschätzung da, kommt ihr Satz mit Schwung, die Karte steigt auf.
+- **Haptik:** Blickwechsel leicht, Wahl auf der Skala sehr leicht, Abschluss `success`.
+- **Bewegung reduzieren:** Blicke wechseln ohne Flug, die Linse springt.
+
 ## Nie
 
 - Nichts bewegt sich nur, weil gescrollt wird, außer Titel, Kante und Plasma.

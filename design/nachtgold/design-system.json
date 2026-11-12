@@ -9,6 +9,7 @@
   "docs": {
     "readme": "project/README.md",
     "sections": [
+      "project/Ablaeufe.md",
       "project/Bewegung.md",
       "project/Ernaehrung.md",
       "project/Tag.md",
@@ -18,9 +19,9 @@
   "groups": [],
   "lastChange": {
     "by": "Aaron Schaefer",
-    "at": "2026-11-12T13:19:50Z",
+    "at": "2026-11-12T13:34:39Z",
     "via": "Claude",
-    "note": "App-Start neu entworfen: ohne Ring und ohne Werte. Ein Lichtband zieht mit Schwung durch den Schirm, dazu große Sätze in Worten (je geladener Quelle einer), am Ende ein Lichtstreif zur Startseite. LaunchSequence, Baustein „App-Start“, Bewegung.md und Prototyp angepasst."
+    "note": "Neu: Abläufe – Morgen-Tour (MorningTour) in sechs Blicken mit großem Satz, Werte-Karte und Fragen über die Gefühls-Skala (FeelScale), Einschätzung von AyriAI am Ende. Neue Bausteine SayLine, FeelScale, TourQuestion, TourChips, HeadNote; Seite „Abläufe“, Abschnitt in Bewegung.md; im Prototyp über die Mitteilung neben „Heute“."
   },
   "layout": "files",
   "libraries": [

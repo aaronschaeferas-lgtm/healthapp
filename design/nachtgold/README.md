@@ -101,6 +101,8 @@ Die Komponenten liegen in `components/bundle.js` als `window.Nachtgold` und brau
 
 **App-Start:** Beim Start spielt der Auftakt (`LaunchSequence`), bis die Daten da sind. Er zeigt keine Werte, keine Ringe und keinen Fortschritt: Ein Lichtband zieht mit Schwung durch den Schirm, dazu erscheinen große Sätze in Worten („Deine Nacht war ruhig.“), jeder einmal und in eigenem Ton. Am Ende fegt ein Lichtstreif über den Schirm und gibt die Startseite frei. Einzelheiten im Baustein „App-Start“ und in „Bewegung“.
 
+**Abläufe** (Morgen-Tour, Check-in, Wochenplan …) sind Fenster über dem Tab mit gemeinsamer Sprache: ein großer Satz in Worten führt (`SayLine`), darunter die Werte in einer Karte, Fragen über die Gefühls-Skala (`FeelScale`), eine goldene Aktion unten, nichts läuft von selbst weiter. Entworfen ist die Morgen-Tour (`MorningTour`); siehe Seite „Abläufe“.
+
 **AyriAI** hat keine Zeile mehr in den Tabs. Neues (die Einschätzung des Tages) steht als erste Nachricht im Chat (`AyriChat`, Blatt mit Verlauf, Vorschlägen und Eingabe); am Orb oben rechts zeigt ein goldener Punkt, dass etwas Neues da ist (`AyriButton`). Öffnen nimmt den Punkt weg.
 
 **Bereichswechsel:** Die Tabs liegen in einer `TabStage`. Wer unten wechselt, sieht den alten Bereich leicht gegen die Richtung gleiten und ausblenden, der neue kommt aus der Richtung des Tabs, seine Blöcke steigen nacheinander auf und sein Ring leuchtet neu auf; das Plasma gleitet in den Ton des Bereichs. Details in **Bewegung.md**.

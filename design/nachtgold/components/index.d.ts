@@ -622,6 +622,48 @@ export declare function LaunchSequence(props: {
   className?: string; style?: React.CSSProperties;
 }): React.ReactElement | null;
 /** Ring wie das Zifferblatt auf „Heute“: 270°-Skala aus 60 Strichen, Bezel, Marke mit Schein. fill 0–1 lässt die Striche aufleuchten, tickTone färbt je Strich (Tonname), points sitzen auf dem Bezel, labels innen (r 97) oder außen (r 152). */
+/** Großer Satz eines Ablaufs: Wörter kommen nacheinander mit Schwung, `accent` leuchtet im Ton. */
+export declare function SayLine(props: { text: string; accent?: string; tone?: Tone; /** Verzögerung in ms */ delay?: number; as?: string; className?: string; style?: React.CSSProperties }): React.ReactElement;
+/** Gefühls-Skala: 3–5 Wörter von schlecht nach gut, eine Glas-Linse gleitet auf die Wahl. `value` = Index oder `null`. */
+export declare function FeelScale(props: { options: string[]; value?: number | null; onChange?: (index: number) => void; tone?: Tone; label?: string; className?: string; style?: React.CSSProperties }): React.ReactElement;
+/** Frage-Karte: kleine Zeile (Standard „Und gefühlt?“), Frage, Skala, darunter `children` (meist TourChips). */
+export declare function TourQuestion(props: { title: string; kicker?: string; tone?: Tone; options?: string[]; value?: number | null; onChange?: (index: number) => void; children?: React.ReactNode; className?: string }): React.ReactElement;
+/** Chips zur Mehrfachauswahl mit optionalem Titel. */
+export declare function TourChips(props: { options: string[]; value?: string[]; onToggle: (tag: string) => void; title?: string; label?: string }): React.ReactElement;
+/** Mitteilungs-Kapsel im Kopf eines Tabs (neben dem Titel, höchstens eine). */
+export declare function HeadNote(props: { title: string; sub?: string; icon?: IconName; tone?: Tone; /** goldener Punkt, Standard an */ dot?: boolean; onPress?: () => void; className?: string }): React.ReactElement;
+/** Antworten der Morgen-Tour. Skalen als Index (0 = erstes Wort), Chips als Wörter. */
+export interface TourAnswers { sleepFeel?: number; sleepNotes?: string[]; fit?: number; sore?: string[]; mood?: number; tension?: number; yesterday?: string[] }
+export interface MorningTourData {
+  /** kleine Zeile über dem ersten Satz, z. B. „Guten Morgen, Aaron“ */
+  greeting?: string;
+  /** fehlt, wenn keine Nacht aufgezeichnet wurde */
+  sleep?: { line: string; accent?: string; duration: string; badge?: string; stages: Stage[]; facts?: { label: string; value: string }[]; hint?: string };
+  recovery?: { line: string; accent?: string; score: number; status: string; factors?: { name: string; value: string; ratio: number; tone?: Tone }[]; vitals?: { text: string; note?: string } };
+  day?: { line: string; accent?: string; target?: string; targetNote?: string; rows?: { icon?: IconName; tone?: Tone; title: string; sub?: string }[] };
+  /** Einschätzung von AyriAI: Satz, Text und Punkte für den Tag */
+  ai?: { title: string; accent?: string; text: string; points?: { icon?: IconName; tone?: Tone; text: string }[] };
+}
+/**
+ * Morgen-Tour: Fenster mit sechs Blicken (Nacht, Körper, Kopf, Gestern, Heute, AyriAI). Nichts läuft von selbst weiter.
+ * Siehe Seite „Abläufe“.
+ */
+export declare function MorningTour(props: {
+  open: boolean; data: MorningTourData;
+  /** schon gespeicherte Antworten von heute */
+  answers?: TourAnswers;
+  /** Urlaub: ohne Fragen und ohne die Blicke Kopf und Gestern */
+  skipQuestions?: boolean;
+  /** bei jeder Änderung */
+  onAnswers?: (a: TourAnswers) => void;
+  /** completed = bis zum Ende gesehen; action 'ask' = danach den AyriAI-Chat öffnen */
+  onClose?: (completed: boolean, answers: TourAnswers, action: 'ask' | null) => void;
+  /** Ton des aktuellen Blicks, `null` beim Schließen */
+  onTone?: (tone: Tone | null) => void;
+  /** nur Prototyp: so lange „schreibt“ AyriAI (ms) */
+  thinkMs?: number;
+  className?: string;
+}): React.ReactElement | null;
 export declare function TabDial(props: { fill: number; tone?: Tone; tickTone?: ((q: number) => string) | null; markTone?: Tone; mark?: boolean; points?: { at: number; state?: string; tone?: string | null; key?: boolean; title?: string }[]; labels?: { at: number; text: string; r?: number; className?: string }[]; label?: string; labelTone?: Tone; value: React.ReactNode; unit?: string; numSize?: number; sub?: React.ReactNode; subTone?: Tone | null; size?: number; overlay?: React.ReactNode; ariaLabel?: string; onPress?: () => void; instant?: boolean; className?: string }): React.ReactElement;
 /** Die Woche als Ring: Mo–So, Striche bis heute in Kupfer, Einheiten als Punkte (erledigt, verpasst, geplant, Schlüssel), Mitte „2/4“. */
 export declare function WeekDial(props: { week: TrainingWeek }): React.ReactElement;
@@ -842,7 +884,7 @@ declare global {
       LoadDay: typeof LoadDay; LoadZones: typeof LoadZones; LoadSplit: typeof LoadSplit; LoadHistory: typeof LoadHistory; LoadCurve: typeof LoadCurve; LoadPage: typeof LoadPage;
       /** 21 × (1 − e^(−0,0065 × Tageslast)) */ strainFromLoad: (load: number) => number; zonesLoad: (minutes: number[]) => number; loadTarget: (recovery?: number | null) => [number, number];
       heartZones: { label: string; name: string; from: number; to: number }[];
-      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; LaunchSequence: typeof LaunchSequence; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
+      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; LaunchSequence: typeof LaunchSequence; MorningTour: typeof MorningTour; FeelScale: typeof FeelScale; SayLine: typeof SayLine; TourQuestion: typeof TourQuestion; TourChips: typeof TourChips; HeadNote: typeof HeadNote; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
       Segmented: typeof Segmented; ChipRow: typeof ChipRow; Stepper: typeof Stepper; Toggle: typeof Toggle; OptionRow: typeof OptionRow; HoldButton: typeof HoldButton; SensorPill: typeof SensorPill;
       StartPicker: typeof StartPicker; CardioSetup: typeof CardioSetup; MapPreview: typeof MapPreview; GoalBanner: typeof GoalBanner; Countdown: typeof Countdown; CardioLive: typeof CardioLive; ZoneMeter: typeof ZoneMeter; ZoneTimes: typeof ZoneTimes; RouteMap: typeof RouteMap; SplitList: typeof SplitList; HeartBeat: typeof HeartBeat; LiveTile: typeof LiveTile; Spark: typeof Spark;
       StrengthLive: typeof StrengthLive; SetTable: typeof SetTable; ExercisePicker: typeof ExercisePicker; WorkoutSummary: typeof WorkoutSummary; RpeScale: typeof RpeScale; KeyStats: typeof KeyStats; ConfirmDialog: typeof ConfirmDialog; AiNote: typeof AiNote;

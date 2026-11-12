@@ -510,6 +510,38 @@
       return 'Im Prototyp antworte ich mit einem Beispiel. In der App kommt hier meine Antwort auf deine Frage.';
     }
   };
+  /* Morgen-Tour: Beispieldaten, passend zum Tag. Sätze in Worten, Werte nur in den Karten. */
+  var TOUR = {
+    greeting: 'Guten Morgen, Aaron',
+    sleep: {
+      line: 'Du hast tief geschlafen.', accent: 'tief', duration: '7:42', badge: 'Score 86',
+      stages: [{ label: 'Tief', value: 98, duration: '1:38', color: 'var(--stage-deep)' }, { label: 'Kern', value: 248, duration: '4:08', color: 'var(--stage-core)' }, { label: 'REM', value: 104, duration: '1:44', color: 'var(--stage-rem)' }, { label: 'Wach', value: 12, duration: '0:12', color: 'var(--stage-awake)' }],
+      facts: [{ label: 'Tiefschlaf', value: '1:38 h' }, { label: 'Bedarf', value: '8:10 h' }, { label: 'Im Bett', value: '23:08–7:02' }],
+      hint: '28 Minuten unter deinem Bedarf. Heute um 22:40 ins Bett.'
+    },
+    recovery: {
+      line: 'Dein Körper ist erholt.', accent: 'erholt', score: 78, status: 'Hoch · 8 über deinem Schnitt',
+      factors: [{ name: 'HRV', value: '71 ms', ratio: 0.8, tone: 'gold' }, { name: 'Ruhepuls', value: '48 bpm', ratio: 0.74, tone: 'jade' }, { name: 'Schlaf', value: '7:42 h', ratio: 0.86, tone: 'moon' }],
+      vitals: { text: '5 von 6 Vitalwerten im Normalbereich', note: 'Atemfrequenz erhöht' }
+    },
+    day: {
+      line: 'Heute ist Platz für Intervalle.', accent: 'Intervalle', target: '12–15', targetNote: 'dein Ziel für heute',
+      rows: [
+        { icon: 'run', tone: 'copper', title: 'Intervalle 6 × 800 m', sub: '18:00 · 50 min' },
+        { icon: 'kalender', tone: 'gold', title: '4 Termine', sub: 'der erste um 9:00 · Weekly Team' },
+        { icon: 'rain', tone: 'moon', title: '14 °C, ab 16 Uhr Regen', sub: 'Jacke einpacken' }
+      ]
+    },
+    ai: {
+      title: 'Grünes Licht für Intervalle.', accent: 'Intervalle',
+      text: 'Deine HRV liegt über dem Schnitt, der Ruhepuls ist stabil, und du fühlst dich so, wie die Werte aussehen. Heute verträgst du hohe Intensität. Die erhöhte Atemfrequenz behalte ich im Blick.',
+      points: [
+        { icon: 'run', tone: 'copper', text: 'Halte die 800er bei 4:05–4:15 mit 2 Minuten Trabpause.' },
+        { icon: 'apple', tone: 'leaf', text: 'Zwei Stunden vorher etwas mit Kohlenhydraten.' },
+        { icon: 'bed', tone: 'moon', text: 'Um 22:40 ins Bett, dann holst du den Schlaf auf.' }
+      ]
+    }
+  };
   /* Auftakt: BOOT_MS > 0 spielt beim Öffnen den Start der App mit simuliertem Laden (Prototyp). 0 = ohne Auftakt. */
   var BOOT_MS = 0;
   var BOOT = {
@@ -533,6 +565,7 @@
     var se = useState(false), settled = se[0];
     var ins = useState(false), ayriOpen = ins[0], unr = useState(true), unread = unr[0];
     var tb = useState(0);
+    var tr0 = useState(false), tourOpen = tr0[0], ts0 = useState(false), tourSeen = ts0[0];
     var sc = useState(false), scrolled = sc[0];
     var rn = useState(null), run = rn[0];
     var pz = useState(false), paused = pz[0];
@@ -576,7 +609,7 @@
     var onNutri = tb[0] === 2, onDay = tb[0] === 3, onTab = onTraining || onNutri || onDay, nuCover = (onNutri && (!!nus.windowOpen || !!nus.pageOpen)) || (onDay && (!!tgs.windowOpen || !!tgs.pageOpen));
     var color = !boot.revealed ? N.tones[boot.tone || 'gold'] : onTraining && !zoomed ? N.tones.copper : onNutri && !zoomed ? N.tones.leaf : onDay && !zoomed ? N.tones[tgs.tone || 'gold'] : zoomed && recovery ? N.tones.jade : zoomed && sleep ? N.tones.moon : zoomed && load ? N.tones.copper : (zoomed && item ? (isOut(item) ? N.tones.alert : N.tones[item.tone]) : (live ? N.tones.copper : N.tones.gold));
     var speed = zoomed ? 0.55 : (live || (onTraining && trLive) ? 2.3 : 1);
-    var hideNav = zoomed || ayriOpen || !!trs.windowOpen || (onTraining && !!trs.pageOpen) || nuCover;
+    var hideNav = zoomed || ayriOpen || tourOpen || !!trs.windowOpen || (onTraining && !!trs.pageOpen) || nuCover;
 
     function en(i, extra) {
       return {
@@ -615,7 +648,9 @@
             h('div', { className: 'col ng-tabcascade', style: { paddingBottom: run ? 200 : 128 } },
               h('header', assignEn(en(0, 'ng-trtab-head')),
                 h('span', { className: 'meta date' }, 'Freitag, 6. November'),
-                h('h1', { className: 'title-large' }, 'Heute')),
+                h('h1', { className: 'title-large' }, 'Heute'),
+                /* Mitteilung neben dem Titel: höchstens eine. Hier die Morgen-Tour, solange sie heute offen ist */
+                tourSeen ? null : h('div', { className: 'ng-trhead-aside' }, h(N.HeadNote, { icon: 'sunrise', tone: 'dawn', title: 'Morgen-Tour', sub: 'Nacht · Körper · Tag', onPress: function () { tr0[1](true); } }))),
               h('section', assignEn(en(2, 'dialwrap'), { 'aria-label': 'Erholung' }),
                 h(N.RecoveryDial, { zoom: 'dial', value: RECOVERY.score, label: 'Erholung', delta: RECOVERY.delta, onPress: function (e) { srcRef.current = e.currentTarget; sh[1]('erholung'); dt[1]('erholung'); } }),
                 h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität')),
@@ -650,7 +685,7 @@
 
       h(N.GlassGroup, {
         className: 'topglass', label: 'Schnellzugriff',
-        style: { opacity: ready && !zoomed && !ayriOpen && !(onTraining && (trs.windowOpen || trs.pageOpen)) && !nuCover ? 1 : 0, pointerEvents: zoomed || ayriOpen || (onTraining && (trs.windowOpen || trs.pageOpen)) || nuCover ? 'none' : 'auto' },
+        style: { opacity: ready && !zoomed && !ayriOpen && !tourOpen && !(onTraining && (trs.windowOpen || trs.pageOpen)) && !nuCover ? 1 : 0, pointerEvents: zoomed || ayriOpen || (onTraining && (trs.windowOpen || trs.pageOpen)) || nuCover ? 'none' : 'auto' },
         items: [
           { label: unread ? 'AyriAI öffnen, eine neue Einschätzung' : 'AyriAI öffnen', content: h(N.AyriButton, { size: 28, unread: unread }), onPress: function () { ins[1](true); unr[1](false); } },
           { label: 'Profil öffnen', content: h('span', { className: 'avatar' }, 'AS') }
@@ -676,6 +711,14 @@
         onTone: function (tn) { bo[1](function (o) { return Object.assign({}, o, { tone: tn }); }); },
         onReveal: function () { bo[1](function (o) { return Object.assign({}, o, { revealed: true }); }); },
         onDone: function () { bo[1](function (o) { return Object.assign({}, o, { done: true }); }); }
+      }),
+      h(N.MorningTour, {
+        open: tourOpen, data: TOUR,
+        onClose: function (completed, answers, action) {
+          tr0[1](false);
+          if (completed) { ts0[1](true); unr[1](true); }
+          if (action === 'ask') setTimeout(function () { ins[1](true); unr[1](false); }, 520);
+        }
       }),
       h(N.AyriChat, { open: ayriOpen, onClose: function () { ins[1](false); }, messages: AYRI.messages, suggestions: AYRI.suggestions, reply: AYRI.reply }));
   }

@@ -154,3 +154,33 @@ Neu im Design-System und in `design/nachtgold/` enthalten. Gehört zu **Phase 7 
 - **Bewegung reduzieren:** Band steht als ruhiger Bogen (45 %), Sätze wechseln ohne Flug, kein Lichtstreif.
 
 **Bitte einschätzen:** Welche Quellen meldet die App heute einzeln, welche nur gesammelt? Was dauert beim Start wirklich am längsten (HealthKit, KI-Einschätzung)? Die KI-Einschätzung soll den Auftakt nicht aufhalten; sie darf nach der Übergabe nachkommen (goldener Punkt am Orb).
+
+---
+
+## 7. Nachträge am Design: Abläufe (ab 12. November 2026)
+
+Die Abläufe aus Phase 7 werden einzeln neu entworfen: Morgen-Tour, App-Tour/Onboarding, Check-in, Wochenplan, Pause-Blatt, Einstellungen, AyriAI-Chat. Gemeinsame Sprache und jeder fertige Ablauf stehen in **`design/nachtgold/Ablaeufe.md`**; dieser Abschnitt wächst mit. **Für jeden Ablauf gilt der Entwurf dort, nicht eine bloße Umfärbung des alten Screens.**
+
+**Stand:** Morgen-Tour entworfen. Die übrigen folgen; bis dahin dort nichts Endgültiges bauen.
+
+### 7.1 Morgen-Tour
+
+**Zuerst lesen:** `Ablaeufe.md` (gemeinsame Sprache, Tabelle der sechs Blicke, Maße), `Bewegung.md` → „Abläufe“. Ansehen: `prototyp.html` (Mitteilung „Morgen-Tour“ neben „Heute“) und `components/MorgenTour/preview.html`. Referenz im Code: `MorningTour`, `FeelScale`, `SayLine`, `TourQuestion`, `TourChips`, `HeadNote` in `bundle.js`, Styles `ng-tour…`, `ng-feel…`, `ng-say…`.
+
+**Was sich gegenüber der App ändert** (`Views/Premium/MorningTour/*`):
+
+- **Sechs Blicke statt acht Seiten:** Nacht, Körper, Kopf, Gestern, Heute, AyriAI.
+  - Die Begrüßungsseite entfällt (Gruß klein über dem ersten Satz).
+  - Vitalwerte sind keine eigene Seite mehr, sondern eine Zeile beim Körper.
+  - Die Stimmungsfrage hat ihren eigenen Blick „Kopf“ (vorher bei den Vitalwerten).
+  - Die Seite „Soll AyriAI einschätzen?“ entfällt.
+- **Nichts läuft von selbst weiter.** Kein Zeitgeber, keine Leiste, die sich füllt, keine Tipp-Zonen. Weiter nur über den goldenen Knopf, Zurück oben links, Schließen oben rechts ohne Rückfrage.
+- **Jeder Blick beginnt mit einem Satz in Worten** (`line`, `accent`). Die Sätze kommen aus denselben Zuordnungen wie im Auftakt (§6); `MorningTourData` braucht dafür je Blick Satz und betontes Wort.
+- **Fragen über die Gefühls-Skala** statt Karten mit Wort-Knöpfen. Wörter und Chips bleiben die aus `CheckInOptions`; gespeichert wird wie bisher in `CheckInEntry` (`source: "tour"`). Achtung Index: Die Skala zählt ab 0, `CheckInEntry` für Schlaf, Körper und Stimmung ab 1.
+- **AyriAI startet von selbst,** sobald der Blick „Heute“ erreicht ist (`generate`). Am Ende „In den Tag“ (Gold) oder „Nachfragen“ (Glas, öffnet den AyriAI-Chat). Die Einschätzung liegt danach als erste Nachricht im Chat, der Orb trägt den Punkt.
+- **Entfällt am Ende:** „Tag planen“, „Morgen vorbereiten“, Stand der Morgenroutine (macht der Tab „Tag“).
+- **Einstieg:** Mitteilungs-Kapsel neben „Heute“ (`HeadNote`, gibt es als `todayNoteAside` schon) und die abschaltbare Automatik am Morgen nach dem Auftakt.
+- **Urlaub** (`skipsQuestions`): ohne Fragen und ohne die Blicke Kopf und Gestern.
+
+**Bitte einschätzen:** Reicht die Zeit von „Heute“ bis zum letzten Blick für die KI-Antwort, oder soll sie schon mit dem Öffnen der Tour starten und beim Ändern von Antworten neu laufen?
+

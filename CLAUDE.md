@@ -118,6 +118,8 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 
 - **Design-Nachtrag 12.11. (offen, für Phase 7):** neue Startanimation „Auftakt“ (`LaunchSequence`) ersetzt den Splash –
   `design/handoff/NACHTGOLD.md` §6, Baustein `design/nachtgold/components/AppStart/`.
+  Die Abläufe werden einzeln neu entworfen (`design/nachtgold/Ablaeufe.md`, Auftrag §7): Morgen-Tour ist fertig entworfen,
+  App-Tour, Check-in, Wochenplan, Pause, Einstellungen und AyriAI-Chat folgen – bis dahin dort nichts Endgültiges bauen.
 - **Nachtgold (aktuell, Branch `redesign/nachtgold`):** neues Design-System, ersetzt Vela. Alles unter
   `design/nachtgold/`, Auftrag und Ablauf in `design/handoff/NACHTGOLD.md` – **zuerst lesen**. Push auf
   `redesign/nachtgold`. Phase 0 (Plan, `docs/nachtgold-phase0.md`) erledigt, Entscheidungen freigegeben (Abschnitt

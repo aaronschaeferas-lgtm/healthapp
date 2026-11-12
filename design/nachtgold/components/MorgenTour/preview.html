@@ -1,0 +1,63 @@
+<!-- @dsCard group="Abläufe" height=844 width=390 page subtitle="Morgen-Tour: sechs Blicke auf den Morgen, je ein großer Satz, Fragen mit der Gefühls-Skala, am Ende AyriAI" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Morgen-Tour — Ablauf</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
+  .idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 40px; text-align: center; }
+  .idle .meta { color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, useState = React.useState;
+  /* Morgen-Tour: Beispieldaten, passend zum Tag. Sätze in Worten, Werte nur in den Karten. */
+  var TOUR = {
+    greeting: 'Guten Morgen, Aaron',
+    sleep: {
+      line: 'Du hast tief geschlafen.', accent: 'tief', duration: '7:42', badge: 'Score 86',
+      stages: [{ label: 'Tief', value: 98, duration: '1:38', color: 'var(--stage-deep)' }, { label: 'Kern', value: 248, duration: '4:08', color: 'var(--stage-core)' }, { label: 'REM', value: 104, duration: '1:44', color: 'var(--stage-rem)' }, { label: 'Wach', value: 12, duration: '0:12', color: 'var(--stage-awake)' }],
+      facts: [{ label: 'Tiefschlaf', value: '1:38 h' }, { label: 'Bedarf', value: '8:10 h' }, { label: 'Im Bett', value: '23:08–7:02' }],
+      hint: '28 Minuten unter deinem Bedarf. Heute um 22:40 ins Bett.'
+    },
+    recovery: {
+      line: 'Dein Körper ist erholt.', accent: 'erholt', score: 78, status: 'Hoch · 8 über deinem Schnitt',
+      factors: [{ name: 'HRV', value: '71 ms', ratio: 0.8, tone: 'gold' }, { name: 'Ruhepuls', value: '48 bpm', ratio: 0.74, tone: 'jade' }, { name: 'Schlaf', value: '7:42 h', ratio: 0.86, tone: 'moon' }],
+      vitals: { text: '5 von 6 Vitalwerten im Normalbereich', note: 'Atemfrequenz erhöht' }
+    },
+    day: {
+      line: 'Heute ist Platz für Intervalle.', accent: 'Intervalle', target: '12–15', targetNote: 'dein Ziel für heute',
+      rows: [
+        { icon: 'run', tone: 'copper', title: 'Intervalle 6 × 800 m', sub: '18:00 · 50 min' },
+        { icon: 'kalender', tone: 'gold', title: '4 Termine', sub: 'der erste um 9:00 · Weekly Team' },
+        { icon: 'rain', tone: 'moon', title: '14 °C, ab 16 Uhr Regen', sub: 'Jacke einpacken' }
+      ]
+    },
+    ai: {
+      title: 'Grünes Licht für Intervalle.', accent: 'Intervalle',
+      text: 'Deine HRV liegt über dem Schnitt, der Ruhepuls ist stabil, und du fühlst dich so, wie die Werte aussehen. Heute verträgst du hohe Intensität. Die erhöhte Atemfrequenz behalte ich im Blick.',
+      points: [
+        { icon: 'run', tone: 'copper', text: 'Halte die 800er bei 4:05–4:15 mit 2 Minuten Trabpause.' },
+        { icon: 'apple', tone: 'leaf', text: 'Zwei Stunden vorher etwas mit Kohlenhydraten.' },
+        { icon: 'bed', tone: 'moon', text: 'Um 22:40 ins Bett, dann holst du den Schlaf auf.' }
+      ]
+    }
+  };
+  function Seite() {
+    var o = useState(true), a = useState({}), q = useState(false), end = useState('');
+    return h('div', { className: 'screen' },
+      h(N.Plasma, { tone: 'gold', intensity: 0.7 }),
+      h('div', { className: 'idle' },
+        h('span', { className: 'meta' }, end[0] || 'Die Tour öffnet aus der Mitteilung neben „Heute“.'),
+        h('button', { type: 'button', className: 'ng-goldbtn', onClick: function () { o[1](true); } }, 'Morgen-Tour öffnen'),
+        h('button', { type: 'button', className: 'ng-tchip callout', onClick: function () { q[1](!q[0]); } }, q[0] ? 'Urlaub: ohne Fragen (an)' : 'Urlaub: ohne Fragen (aus)')),
+      h(N.MorningTour, {
+        open: o[0], data: TOUR, answers: a[0], skipQuestions: q[0], onAnswers: a[1],
+        onClose: function (completed, answers, action) { o[1](false); end[1](completed ? (action === 'ask' ? 'Fertig. In der App öffnet sich jetzt der AyriAI-Chat.' : 'Fertig. Die Antworten sind gespeichert.') : 'Geschlossen. Die Antworten bleiben erhalten.'); }
+      }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>

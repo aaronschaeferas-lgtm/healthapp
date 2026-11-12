@@ -1,0 +1,23 @@
+<!-- @dsCard group="Abläufe" height=336 subtitle="Gefühls-Skala: Wörter statt Zahlen, eine Glas-Linse gleitet auf die Wahl" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>FeelScale</title>
+<style>
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-sans); }
+  .wrap { width: 358px; margin: 0 auto; padding: 20px 0; display: flex; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, useState = React.useState;
+  function Demo() {
+    var a = useState(3), b = useState(null);
+    return h('div', { className: 'wrap' },
+      h(N.TourQuestion, { tone: 'moon', title: 'Wie erholt bist du aufgewacht?', options: ['Mies', 'Unruhig', 'Okay', 'Gut', 'Tief'], value: a[0], onChange: a[1] }),
+      h(N.TourQuestion, { tone: 'dawn', kicker: 'Anspannung', title: 'Fühlst du dich angespannt?', options: ['Gar nicht', 'Etwas', 'Deutlich', 'Stark'], value: b[0], onChange: b[1] }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>
