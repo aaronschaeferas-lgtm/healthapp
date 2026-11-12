@@ -4,15 +4,16 @@ Bewegung ist das halbe System. Zwei Charaktere, nie vermischt: **Inhalt gleitet 
 
 ## App-Start (Auftakt)
 
-Der Auftakt (`LaunchSequence`) spielt, bis die Daten da sind, meist 5–10 s. Er zeigt nie Fortschritt und wiederholt nichts: Jedes Bild kommt einmal, und am Ende wird er zur Startseite. Ablauf, Regie und Gründe stehen im Baustein „App-Start“.
+Der Auftakt (`LaunchSequence`) spielt, bis die Daten da sind, meist 5–10 s. Er zeigt keine Werte, keine Ringe und keinen Fortschritt, und nichts wiederholt sich. Ablauf, Regie und Regeln für die Sätze stehen im Baustein „App-Start“.
 
-- **Lichtpunkt** (0–1,5 s): Punkt erscheint (900 ms, federt auf 1,3 und zurück), ein Ring läuft von ihm bis zum Rand des Zifferblatts (1 s, `ease-luxe`), der gepunktete Ring wächst von 0,9 auf 1 (1 s), die Wortmarke zieht ihre Laufweite von 0,9 em auf 0,46 em zusammen (760 ms). Das Plasma blendet wie immer in 1,8 s ein.
-- **Gruß** (1,5–2,6 s): Wortmarke hebt 10 pt ab und blendet aus (420 ms). Die Striche laufen im Uhrzeigersinn ein, je 11 ms versetzt. Der Gruß kommt Wort für Wort 16 pt von unten (760 ms, je 90 ms versetzt).
-- **Wert:** Der Punkt auf dem Ring springt auf (620 ms, `ease-spring`), ein Ring läuft einmal von ihm weg (1,1 s). Die fünf Striche um ihn färben sich im Ton. Der alte Wert geht 12 pt nach oben weg (260 ms), der neue kommt 14 pt von unten (620 ms, 140 ms später). Das Plasma gleitet in den Ton.
-- **Zeile unter dem Ring:** blendet mit „Lesen“ ein (600 ms); ein neuer Text kommt 6 pt von unten (520 ms).
-- **Übergabe** (1,15 s): Gruß und Wert gehen 10 pt nach oben weg (320 ms). Striche und Ring des Auftakts blenden in 520 ms aus, das Zifferblatt der Startseite blendet an derselben Stelle in 520 ms ein und zündet wie beim Eintritt. Die Punkte verlöschen in dem Moment, in dem der Lauf der Striche sie erreicht (380 ms + 17 ms je Strich). Kopf, Karten und Tab-Leiste folgen dem normalen Eintritt.
-- **Haptik:** je Wert `soft`, bei der Übergabe `success`.
-- **Bewegung reduzieren:** nur Blenden (160 ms), kein Gleiten, kein Ring; Lichtpunkt und Gruß dauern zusammen 1 s.
+- **Lichtband:** Der Kopf des Bands folgt einer Bahn aus vier Schwingungen (waagrecht 1 und 2,31, senkrecht 1,37 und 3,17), die sich nicht wiederholt, und verlässt dabei links und rechts den Schirm. Grundtempo 1,05; das Band ist bis 900 pt lang, bei mehr Tempo also länger gezogen. Seine Breite schwankt wie gedrehte Seide (bis 34 pt) und läuft an beiden Enden aus. Vorn fast weiß, nach hinten im Ton und durchsichtig, mit weichem Schein (34 pt).
+- **Schwung:** Zum Start kommt das Band mit Tempo +3,4 von links unten. Jeder neue Satz gibt +2,6, die Übergabe +7. Der Schwung klingt exponentiell ab (Halbwert etwa 0,36 s). Die Farbe des Bands gleitet in etwa 0,6 s in den Ton des Satzes.
+- **Satz kommt:** Wörter nacheinander (je 70 ms), jedes aus 26 pt links und 30 pt unten, 5° gedreht und unscharf (9 pt) in seine Lage – 900 ms, `ease-luxe`.
+- **Satz geht:** als Ganzes 42 pt nach rechts und 34 pt nach oben, wird unscharf und blendet aus – 380 ms, beschleunigend. Kommen und Gehen überlappen.
+- **Wortmarke:** blendet nach 0,4 s ein und zieht ihre Laufweite zusammen (1,2 s).
+- **Übergabe** (1 s): Ein weicher Lichtstreif (26° geneigt) fegt von links unten nach rechts oben über den ganzen Schirm (900 ms). Der Satz fliegt in dieselbe Richtung hinaus (420 ms), das Band blendet aus (700 ms, nach 200 ms). Gleichzeitig beginnt der normale Eintritt der Startseite; das Plasma gleitet zurück in den Ton von „Heute“.
+- **Haptik:** je Satz `soft`, bei der Übergabe `success`.
+- **Bewegung reduzieren:** Das Band steht als ruhiger Bogen bei 45 %, Sätze wechseln ohne Flug, kein Lichtstreif.
 
 ## Eintritt einer Ansicht
 

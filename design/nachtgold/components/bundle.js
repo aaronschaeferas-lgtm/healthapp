@@ -2308,51 +2308,52 @@
 
   /* ========== Auftakt: Start der App ========== */
 
-  /* Der Auftakt spielt, bis alle Daten da sind (meist 5–10 s). Er ist keine Ladeanzeige, sondern die Startseite, die entsteht:
-     Lichtpunkt → Ring und Wortmarke → Gruß und leeres Zifferblatt → „Lesen“: jede Quelle, die ankommt, setzt einen Punkt auf
-     den Ring und zeigt ihren Wert in der Mitte (einmal, nie wiederholt) → Übergabe: der Ring der Startseite zündet an Ort und Stelle.
-     Nichts läuft im Kreis, nichts zeigt Fortschritt oder Rest. Die Regie ist elastisch: Sie wartet nie auf eine feste Dauer,
-     sondern füllt Lücken mit Momenten aus lokalen Daten (Serie, Ziel, nächster Termin). */
-  var LAUNCH_SPREAD = [-96, 38, -28, 104, -62, 72, 8, -118, 126, -8];
-  var LAUNCH_STEPS = ['Deine Nacht wird gelesen', 'Vergleich mit deinen letzten 30 Tagen', 'Deine Einschätzung entsteht'];
+  /* Der Auftakt spielt, bis alle Daten da sind (meist 5–10 s). Er zeigt keine Werte, keine Ringe und keinen Fortschritt:
+     Ein Lichtband zieht mit Schwung durch den Schirm, nie zweimal auf demselben Weg. Dazu erscheinen große Sätze, jeder einmal:
+     erst der Gruß, dann je geladener Quelle ein Satz in Worten („Deine Nacht war ruhig.“). Mit jedem Satz holt das Band Schwung
+     und wechselt den Ton. Lücken füllen Sätze aus lokalen Daten. Am Ende fegt das Band einmal quer über den Schirm und gibt
+     die Startseite frei. */
+  var LAUNCH_RGB = { gold: [231, 201, 143], jade: [166, 227, 198], copper: [240, 165, 124], moon: [185, 203, 242], leaf: [211, 228, 166], dawn: [248, 210, 181], alert: [245, 161, 155] };
   function LaunchSequence(p) {
-    var S = useState({ phase: 'seed', beat: null, prev: null, n: 0, shown: [], step: 0 }), s = S[0];
-    var live = useRef(null);
+    var S = useState({ phase: 'intro', beat: null, prev: null, n: 0 }), s = S[0];
+    var live = useRef(null), canvas = useRef(null), fx = useRef({ boost: 3.4, tone: 'gold', out: false });
     live.current = p;
+
+    /* Regie: wann welcher Satz kommt und wann übergeben wird */
     useEffect(function () {
       var reduce = prefersReduced();
-      var T1 = reduce ? 500 : 1500, T2 = reduce ? 1000 : 2600;
-      var st = { phase: 'seed', beat: null, prev: null, n: 0, shown: [], step: 0 };
+      var T0 = reduce ? 200 : 700;
+      var st = { phase: 'intro', beat: null, prev: null, n: 0 };
       var seen = {}, t0 = performance.now(), beatAt = 0, revealAt = 0, iv = 0;
-      function push() { S[1]({ phase: st.phase, beat: st.beat, prev: st.prev, n: st.n, shown: st.shown.slice(), step: st.step }); }
+      function push() { S[1]({ phase: st.phase, beat: st.beat, prev: st.prev, n: st.n }); }
       function next(list) { for (var i = 0; i < (list || []).length; i++) if (!seen[list[i].key]) return list[i]; return null; }
-      function show(b, now) {
-        var L = live.current, steps = L.steps || LAUNCH_STEPS;
+      function show(b, now, quiet) {
         seen[b.key] = 1;
-        var ang = b.angle == null ? LAUNCH_SPREAD[st.shown.length % LAUNCH_SPREAD.length] : b.angle;
-        st.prev = st.beat; st.beat = b; st.n += 1; st.shown.push({ key: b.key, tone: b.tone || 'gold', angle: ang });
-        st.step = Math.min(steps.length - 1, Math.floor(st.shown.length / 2));
-        beatAt = now; vibrate(6);
-        if (L.onTone) L.onTone(b.tone || 'gold');
+        st.prev = st.beat; st.beat = b; st.n += 1; beatAt = now;
+        fx.current.tone = b.tone || 'gold';
+        if (!quiet) { fx.current.boost = Math.max(fx.current.boost, 2.6); vibrate(6); }
+        if (live.current.onTone) live.current.onTone(b.tone || 'gold');
         push();
       }
       function tick() {
         var now = performance.now() - t0, L = live.current, since = now - beatAt;
-        if (st.phase === 'seed') { if (now >= T1) { st.phase = 'greet'; push(); } return; }
-        if (st.phase === 'greet') { if (now >= T2) { st.phase = 'read'; beatAt = now; push(); } return; }
+        if (st.phase === 'intro') {
+          if (now >= T0) { st.phase = 'read'; show({ key: '__gruss', text: L.greeting || 'Guten Morgen.', accent: L.name, tone: 'gold' }, now, true); }
+          return;
+        }
         if (st.phase === 'read') {
-          if (L.ready && (!st.beat || since >= 700)) {
-            st.phase = 'reveal'; revealAt = now; vibrate([8, 40, 14]);
+          if (L.ready && since >= (st.n <= 1 ? 1500 : 900)) {
+            st.phase = 'reveal'; revealAt = now; fx.current.boost = 7; fx.current.out = true; vibrate([8, 40, 14]);
             if (L.onTone) L.onTone(null);
             if (L.onReveal) L.onReveal();
             push(); return;
           }
           var f = next(L.facts), m = f ? null : next(L.moments);
-          if (f && (st.beat ? since >= 1150 : since >= 150)) show(f, now);
-          else if (m && (st.beat ? since >= 1700 : since >= 500)) show(m, now);
+          if (f && since >= 1500) show(f, now);
+          else if (m && since >= 2100) show(m, now);
           return;
         }
-        if (st.phase === 'reveal' && now - revealAt >= 1150) {
+        if (st.phase === 'reveal' && now - revealAt >= 1000) {
           st.phase = 'done'; clearInterval(iv); push();
           if (live.current.onDone) live.current.onDone();
         }
@@ -2361,58 +2362,86 @@
       return function () { clearInterval(iv); };
     }, []);
 
-    if (s.phase === 'done') return null;
-    var size = 280, N = 60, tint = {};
-    s.shown.forEach(function (d) {
-      var idx = Math.round((d.angle + 135) / 270 * N);
-      for (var k = -2; k <= 2; k++) if (idx + k >= 0 && idx + k <= N) tint[idx + k] = { c: tone(d.tone).solid, o: k === 0 ? 1 : (Math.abs(k) === 1 ? 0.62 : 0.34) };
-    });
-    var ticks = [];
-    for (var i = 0; i <= N; i++) {
-      var major = i % 5 === 0, th = major ? 15 : 9, tw = major ? 2.8 : 1.9, ang = -135 + 270 * i / N, tn = tint[i];
-      ticks.push(h('span', {
-        key: i, className: 'ng-tick ng-launch-tick',
-        style: {
-          width: tw, height: th, marginLeft: -tw / 2, marginTop: -th / 2, left: size / 2, top: size / 2,
-          background: tn ? tn.c : (major ? 'var(--tick-major-off)' : 'var(--tick-off)'), opacity: tn ? tn.o : 1,
-          transform: 'rotate(' + ang.toFixed(2) + 'deg) translateY(-' + (118 - th / 2).toFixed(2) + 'px)',
-          animationDelay: (i * 11) + 'ms'
+    /* Lichtband: ein Kopf wandert auf einer Bahn aus vier Schwingungen, die sich nicht wiederholt; dahinter ein Band,
+       das sich wie Seide dreht (Breite schwankt) und zum Ende hin ausläuft. Schwung = kurzzeitig höheres Tempo. */
+    useEffect(function () {
+      var cv = canvas.current; if (!cv) return undefined;
+      var ctx = cv.getContext('2d'); if (!ctx) return undefined;
+      var reduce = prefersReduced(), W = 1, H = 1, raf = 0, last = 0, u = -1.95, pts = [], col = LAUNCH_RGB.gold.slice(), alive = true;
+      function size() {
+        var r = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(1, cv.clientWidth); H = Math.max(1, cv.clientHeight);
+        cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0);
+      }
+      function head(v) {
+        return {
+          x: W * (0.5 + 0.62 * Math.sin(v + 0.3) + 0.12 * Math.sin(v * 2.31 + 1.7)),
+          y: H * (0.56 + 0.25 * Math.sin(v * 1.37 + 2.1) + 0.08 * Math.sin(v * 3.17 + 0.4)),
+          u: v
+        };
+      }
+      function step(dt) {
+        var f = fx.current;
+        f.boost *= Math.exp(-dt * 1.9);
+        var n = Math.max(1, Math.ceil(dt * 240)), dv = dt * (1.05 + f.boost) / n;
+        for (var i = 0; i < n; i++) { u += dv; pts.push(head(u)); }
+        /* Bandlänge nach Weg, nicht nach Zeit: schnell = lang gezogen */
+        var len = 0, k = pts.length - 1;
+        for (; k > 0; k--) { len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y); if (len > 900) break; }
+        if (k > 0) pts.splice(0, k);
+        var t = LAUNCH_RGB[f.tone] || LAUNCH_RGB.gold, q = Math.min(1, dt * 2.4);
+        for (var c = 0; c < 3; c++) col[c] += (t[c] - col[c]) * q;
+      }
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        var n = pts.length; if (n < 4) return;
+        var L = [], R = [];
+        for (var i = 0; i < n; i++) {
+          var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+          var fr = i / (n - 1), taper = Math.pow(Math.sin(Math.PI * Math.pow(fr, 1.6)), 0.7);
+          var w = 17 * taper * (0.22 + 0.78 * Math.abs(Math.sin(pts[i].u * 2.3 + 0.6)));
+          L.push([pts[i].x - dy / d * w, pts[i].y + dx / d * w]); R.push([pts[i].x + dy / d * w, pts[i].y - dx / d * w]);
         }
+        var rgb = Math.round(col[0]) + ',' + Math.round(col[1]) + ',' + Math.round(col[2]);
+        var g = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[n - 1].x, pts[n - 1].y);
+        var hot = Math.round(col[0] * 0.4 + 153) + ',' + Math.round(col[1] * 0.4 + 150) + ',' + Math.round(col[2] * 0.4 + 144);
+        g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(0.4, 'rgba(' + rgb + ',.46)'); g.addColorStop(0.82, 'rgba(' + rgb + ',.8)'); g.addColorStop(1, 'rgba(' + hot + ',.92)');
+        ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+        for (var j = 1; j < n; j++) ctx.lineTo(L[j][0], L[j][1]);
+        for (var m = n - 1; m >= 0; m--) ctx.lineTo(R[m][0], R[m][1]);
+        ctx.closePath();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.shadowColor = 'rgba(' + rgb + ',.9)'; ctx.shadowBlur = 34; ctx.fillStyle = g; ctx.fill();
+        ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
+      }
+      function frame(now) {
+        if (!alive) return;
+        var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+        step(dt); draw();
+        raf = requestAnimationFrame(frame);
+      }
+      size();
+      if (reduce) { u = 0.4; for (var i = 0; i < 70; i++) step(1 / 60); draw(); }
+      else raf = requestAnimationFrame(frame);
+      window.addEventListener('resize', size);
+      return function () { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size); };
+    }, []);
+
+    if (s.phase === 'done') return null;
+    function line(b, key, out) {
+      var words = String(b.text || '').split(' '), acc = b.accent ? String(b.accent).split(' ') : [];
+      return h('p', { key: key, className: cx('ng-launch-line', out && 'is-out') }, words.map(function (w, i) {
+        var bare = w.replace(/[.,!?…]/g, ''), on = acc.indexOf(bare) >= 0;
+        return h('span', { key: i, className: cx('ng-launch-w', on && 'is-accent'), style: { animationDelay: (i * 70) + 'ms', color: on ? tone(b.tone || 'gold').text : undefined } }, w);
       }));
     }
-    var b = s.beat;
-    function fact(f, key, out) {
-      return h('span', { key: key, className: cx('ng-dial-center ng-launch-fact', out && 'is-out') },
-        h(Eyebrow, { tone: f.tone || 'gold', className: 'ng-dial-label' }, String(f.label || '').toUpperCase()),
-        h('span', { className: 'ng-launch-value ng-num' }, f.value, f.unit ? h('small', null, f.unit) : null),
-        f.sub ? h('span', { className: 'meta', style: { color: tone(f.tone || 'gold').text } }, f.sub) : null);
-    }
-    var steps = p.steps || LAUNCH_STEPS;
-    var words = String(p.greeting || 'Guten Morgen').split(' ');
-    return h('div', { className: cx('ng-launch', 'is-' + s.phase, p.className), style: p.style, role: 'status', 'aria-label': p.label || 'Vela startet, deine Daten werden geladen' },
-      h('header', { className: 'ng-trtab-head ng-launch-head', 'aria-hidden': 'true' },
-        h('span', { className: 'meta ng-launch-date' }, p.date || ''),
-        h('h1', { className: 'title-large ng-launch-greet' }, words.map(function (w, i) {
-          return h('span', { key: i, className: 'ng-launch-word', style: { animationDelay: (140 + i * 90) + 'ms' } }, w + (i < words.length - 1 ? ' ' : ''));
-        }))),
-      h('div', { className: 'ng-launch-dialwrap', 'aria-hidden': 'true' },
-        h('div', { className: 'ng-dial ng-launch-dial', style: { width: size, height: size } },
-          h('svg', { className: 'ng-dial-bezel ng-launch-bezel', width: size, height: size, viewBox: '0 0 280 280' },
-            h('circle', { cx: 140, cy: 140, r: 133, fill: 'none', stroke: 'rgba(201,164,90,.42)', strokeWidth: 1.6, strokeLinecap: 'round', strokeDasharray: '0.6 6.4' })),
-          h('span', { className: 'ng-launch-ticks' }, ticks),
-          s.shown.map(function (d, i) {
-            var idx = Math.round((d.angle + 135) / 270 * N), t = tone(d.tone);
-            return h('span', { key: d.key, className: 'ng-launch-dot', style: { left: size / 2, top: size / 2, transform: 'rotate(' + d.angle.toFixed(1) + 'deg) translateY(-133px)', transitionDelay: (Math.min(47, idx) * 17 + 380) + 'ms' } },
-              h('i', { style: { background: t.solid, boxShadow: '0 0 12px ' + t.solid } }),
-              h('b', { style: { borderColor: t.solid } }));
-          }),
-          h('span', { className: 'ng-launch-seed' }, h('i')),
-          h('span', { className: 'ng-launch-mark' }, p.wordmark || 'VELA'),
-          s.prev ? fact(s.prev, 'b' + (s.n - 1), true) : null,
-          b ? fact(b, 'b' + s.n, false) : null),
-        h('span', { className: 'ng-pill callout ng-launch-status' },
-          h(AiOrb, { size: 18 }),
-          h('span', { key: s.step, className: 'ng-launch-steptext' }, steps[s.step] || ''))));
+    return h('div', { className: cx('ng-launch', 'is-' + s.phase, p.className), style: p.style },
+      h('canvas', { ref: canvas, className: 'ng-launch-ribbon', 'aria-hidden': 'true' }),
+      h('div', { className: 'ng-launch-sweep', 'aria-hidden': 'true' }),
+      h('div', { className: 'ng-launch-lines', role: 'status', 'aria-live': 'polite' },
+        s.prev ? line(s.prev, 'b' + (s.n - 1), true) : null,
+        s.beat ? line(s.beat, 'b' + s.n, false) : null),
+      h('span', { className: 'ng-launch-mark', 'aria-hidden': 'true' }, p.wordmark || 'VELA'));
   }
 
   /* ========== Training: Grundlagen ========== */

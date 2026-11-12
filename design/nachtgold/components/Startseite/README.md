@@ -57,4 +57,4 @@ Unten 128 px Luft, während ein Training läuft 200 px (Live-Leiste).
 - Der Schieber auf „Heute“ startet in der Vorschau noch die eigene kleine Simulation; in der App öffnet er dasselbe Trainingsfenster wie die Heute-Karte im Tab Training.
 - Profil, Einstellungen (dort auch Maximalpuls, Trainingserkennung und Ziele-Archiv).
 
-Im Prototyp spielt vor der Startseite der Auftakt (`LaunchSequence`, Baustein „App-Start“): `BOOT_MS` in der Vorschau ist die simulierte Ladezeit, 0 lässt ihn weg. Bei der Übergabe wird die Seite erst eingehängt; das Zifferblatt blendet dann nur ein, statt zu gleiten, weil es schon unter dem des Auftakts liegt.
+Im Prototyp spielt vor der Startseite der Auftakt (`LaunchSequence`, Baustein „App-Start“): `BOOT_MS` in der Vorschau ist die simulierte Ladezeit, 0 lässt ihn weg. Die Seite wird erst bei der Übergabe eingehängt und spielt dann ihren normalen Eintritt.

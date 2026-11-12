@@ -18,9 +18,9 @@
   "groups": [],
   "lastChange": {
     "by": "Aaron Schaefer",
-    "at": "2026-11-12T12:23:27Z",
+    "at": "2026-11-12T13:19:50Z",
     "via": "Claude",
-    "note": "Neu: App-Start (Auftakt, LaunchSequence) – Startanimation, die spielt, bis die Daten da sind, ohne Fortschritt und ohne Schleife: Lichtpunkt, Gruß, geladene Werte als Punkte auf dem Ring, Übergabe in das Zifferblatt der Startseite. Baustein „App-Start“, Abschnitt in Bewegung.md, Startseite/Prototyp spielen ihn beim Öffnen."
+    "note": "App-Start neu entworfen: ohne Ring und ohne Werte. Ein Lichtband zieht mit Schwung durch den Schirm, dazu große Sätze in Worten (je geladener Quelle einer), am Ende ein Lichtstreif zur Startseite. LaunchSequence, Baustein „App-Start“, Bewegung.md und Prototyp angepasst."
   },
   "layout": "files",
   "libraries": [

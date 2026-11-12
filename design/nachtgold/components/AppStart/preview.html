@@ -1,4 +1,4 @@
-<!-- @dsCard group="Seiten" height=844 width=390 page subtitle="Auftakt beim Start der App: spielt, bis die Daten da sind, und wird dann zur Startseite" -->
+<!-- @dsCard group="Seiten" height=844 width=390 page subtitle="Auftakt beim Start der App: Lichtband mit Schwung und große Sätze, bis die Daten da sind" -->
 <!doctype html>
 <html lang="de">
 <head><meta charset="utf-8"><title>App-Start — Auftakt</title>
@@ -6,7 +6,7 @@
   .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
   .col { position: absolute; inset: 0; box-sizing: border-box; padding: 58px var(--space-l) 0; display: flex; flex-direction: column; gap: 14px; }
   .date { color: var(--ink-soft); letter-spacing: .02em; }
-  .dialwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 6px; transition: opacity 520ms ease; }
+  .dialwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 6px; }
   .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .again { position: absolute; left: var(--space-l); right: var(--space-l); bottom: var(--space-3xl); display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 600ms ease; }
   .again .meta { color: var(--ink-soft); margin-right: 4px; }
@@ -16,18 +16,17 @@
 <div id="root"></div>
 <script>
   var N = window.Nachtgold, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
-  /* Beispielwerte, passend zur Startseite. at = Anteil der Ladezeit, zu dem die Quelle ankommt. */
+  /* Je geladener Quelle ein Satz in Worten, nie ein Wert. at = Anteil der Ladezeit, zu dem die Quelle ankommt. */
   var FACTS = [
-    { at: 0.26, key: 'schlaf', label: 'Schlaf', value: '7:42', unit: 'h', sub: 'Score 86', tone: 'moon' },
-    { at: 0.34, key: 'hrv', label: 'HRV', value: '71', unit: 'ms', sub: '9 über deinem Schnitt', tone: 'gold' },
-    { at: 0.70, key: 'ruhepuls', label: 'Ruhepuls', value: '48', unit: 'bpm', sub: 'stabil seit zwei Wochen', tone: 'jade' },
-    { at: 0.82, key: 'belastung', label: 'Belastung', value: '8,7', sub: 'Ziel heute 12–15', tone: 'copper' }
+    { at: 0.30, key: 'schlaf', text: 'Deine Nacht war ruhig.', accent: 'ruhig', tone: 'moon' },
+    { at: 0.52, key: 'erholung', text: 'Dein Körper ist erholt.', accent: 'erholt', tone: 'jade' },
+    { at: 0.80, key: 'belastung', text: 'Heute ist Platz für mehr.', accent: 'mehr', tone: 'copper' }
   ];
-  /* Momente aus lokalen Daten: sofort da, füllen Lücken */
+  /* Sätze aus lokalen Daten: sofort da, füllen Lücken */
   var MOMENTS = [
-    { key: 'ziel', label: 'Stadtlauf', value: '30', unit: 'Tage', sub: 'bis zu deinem Ziel', tone: 'copper' },
-    { key: 'serie', label: 'Serie', value: '6', unit: 'Wochen', sub: 'in Folge trainiert', tone: 'gold' },
-    { key: 'plan', label: 'Heute geplant', value: '18:00', sub: 'Intervalle 6 × 800 m', tone: 'dawn' }
+    { key: 'ziel', text: 'Der Stadtlauf rückt näher.', accent: 'Stadtlauf', tone: 'copper' },
+    { key: 'serie', text: 'Du bleibst dran, Woche für Woche.', accent: 'dran', tone: 'gold' },
+    { key: 'plan', text: 'Heute Abend warten Intervalle.', accent: 'Intervalle', tone: 'dawn' }
   ];
   function AppStart() {
     var S = useState({ seq: 0, ms: 6000, facts: [], loaded: false, tone: null, revealed: false, done: false }), s = S[0];
@@ -47,13 +46,12 @@
     function again(ms) { S[1](function (x) { return { seq: x.seq + 1, ms: ms, facts: [], loaded: false, tone: null, revealed: false, done: false }; }); }
     function en(i) { return { className: 'ng-enter' + (ready ? '' : ' ng-enter-out'), style: { transitionDelay: (i * 75) + 'ms, ' + (i * 75) + 'ms, 0ms' } }; }
     return h('div', { className: 'screen' },
-      h(N.Plasma, { color: N.tones[s.revealed ? 'gold' : (s.tone || 'gold')], intensity: s.revealed ? 1 : 0.72 }),
+      h(N.Plasma, { color: N.tones[s.revealed ? 'gold' : (s.tone || 'gold')], intensity: s.revealed ? 1 : 0.6 }),
       !s.revealed ? null : h('div', { key: 'home' + s.seq, className: 'col' },
         h('header', { className: 'ng-trtab-head ' + en(0).className, style: en(0).style },
           h('span', { className: 'meta date' }, 'Freitag, 6. November'),
           h('h1', { className: 'title-large' }, 'Heute')),
-        /* Das Zifferblatt liegt genau unter dem des Auftakts: nur einblenden, nicht gleiten */
-        h('section', { className: 'dialwrap', style: { opacity: ready ? 1 : 0 } },
+        h('section', { className: 'dialwrap ' + en(2).className, style: en(2).style },
           h(N.RecoveryDial, { value: 78, label: 'Erholung', delta: '▲ 8 über Ø 7 Tage' }),
           h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität')),
         h('div', { className: 'grid2' },
@@ -61,7 +59,7 @@
             h(N.LoadBars, { values: [6.1, 9.4, 4.2, 11.8, 7.3, 12.6, 8.7], target: [12, 15], max: 16, tone: 'copper', delay: 520 })),
           h(N.MetricCard, Object.assign(en(4), { tone: 'moon', label: 'Schlaf', value: '7:42', unit: 'h', caption: 'Score 86', height: 178 })))),
       s.done ? null : h(N.LaunchSequence, {
-        key: 'boot' + s.seq, ready: s.loaded, facts: s.facts, moments: MOMENTS, greeting: 'Guten Abend, Aaron', date: 'Freitag, 6. November',
+        key: 'boot' + s.seq, ready: s.loaded, facts: s.facts, moments: MOMENTS, greeting: 'Guten Abend, Aaron.', name: 'Aaron',
         onTone: function (t) { patch({ tone: t }); }, onReveal: function () { patch({ revealed: true }); }, onDone: function () { patch({ done: true }); }
       }),
       h('div', { className: 'again', style: { opacity: s.done ? 1 : 0, pointerEvents: s.done ? 'auto' : 'none' } },

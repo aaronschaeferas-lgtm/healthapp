@@ -1,51 +1,62 @@
 # App-Start (Auftakt)
 
-Der Auftakt ist die Animation beim Start der App. `LaunchSequence({ ready, facts, moments, greeting, date, onTone, onReveal, onDone })` spielt, bis alle Daten geladen sind (meist 5–10 s). Er ist keine Ladeanzeige: Er ist die Startseite, die entsteht.
+Der Auftakt ist die Animation beim Start der App. `LaunchSequence({ ready, facts, moments, greeting, name, onTone, onReveal, onDone })` spielt, bis alle Daten geladen sind (meist 5–10 s). Er ist keine Ladeanzeige: keine Werte, keine Ringe, kein Fortschritt.
 
-## Ablauf
+## Was man sieht
 
-1. **Lichtpunkt** (0–1,5 s): Auf dem Grund sitzt ein goldener Punkt, genau dort, wo später die Mitte des Zifferblatts liegt. Er öffnet sich zum gepunkteten Ring, das Plasma geht auf, die Wortmarke „VELA“ zieht sich in der Mitte zusammen.
-2. **Gruß** (1,5–2,6 s): Die Wortmarke hebt ab. Die 61 Striche des Zifferblatts laufen einmal im Uhrzeigersinn ein, oben links erscheinen Datum und Gruß („Guten Abend, Aaron“), Wort für Wort.
-3. **Lesen** (ab 2,6 s, bis die Daten da sind): Jede Quelle, die ankommt, setzt einen Punkt in ihrem Ton auf den Ring und zeigt ihren Wert groß in der Mitte („Schlaf 7:42 h · Score 86“). Das Plasma gleitet in den Ton des Werts. Unter dem Ring steht eine ruhige Zeile mit AyriAI-Orb, die sagt, was gerade passiert.
-4. **Übergabe** (sobald `ready`): Gruß, Wert und Zeile gehen, die Punkte verlöschen der Reihe nach. Darunter liegt das Zifferblatt der Startseite deckungsgleich: Seine Striche zünden, die Erholung zählt hoch, „Heute“, Karten und Tab-Leiste kommen wie beim normalen Eintritt.
+- **Ein Lichtband mit Schwung.** Ein Band aus Licht zieht in weiten Bögen durch den Schirm, wie ein Pinselstrich in der Luft. Es dreht sich dabei wie Seide (mal breit, mal schmal), läuft vorn hell und hinten weich aus und verlässt immer wieder den Rand. Seine Bahn wiederholt sich nicht.
+- **Große Sätze, jeder einmal.** Links oben im Schirm steht ein Satz in großer, fetter Schrift (46 pt), ein Wort leuchtet im Ton. Zuerst der Gruß („Guten Abend, Aaron.“), dann je geladener Quelle ein Satz **in Worten**: „Deine Nacht war ruhig.“, „Dein Körper ist erholt.“, „Heute ist Platz für mehr.“
+- **Jeder Satz gibt Schwung.** Mit einem neuen Satz beschleunigt das Band kurz und wechselt die Farbe. Das Plasma dahinter gleitet in denselben Ton.
+- **Wortmarke** „VELA“ klein unten in der Mitte, sonst nichts.
+- **Übergabe:** Das Band holt ein letztes Mal Schwung, ein Lichtstreif fegt schräg über den Schirm, der Satz fliegt mit hinaus. Darunter baut sich die Startseite mit ihrem normalen Eintritt auf.
 
 ## Warum die Zeit nicht auffällt
 
-- **Nichts läuft im Kreis.** Es gibt keine Schleife, keinen Spinner, keinen Balken. Jedes Bild kommt genau einmal. Wer nichts wiederkehren sieht, zählt nicht mit.
-- **Kein Fortschritt, kein Rest.** Die Punkte sitzen verstreut auf dem Ring, nicht der Reihe nach. Man kann nicht ablesen, wie viele noch fehlen.
-- **Alle ein bis zwei Sekunden gibt es etwas zu lesen,** und es ist etwas Eigenes: die eigene Nacht, der eigene Puls. Jeder Wert bleibt mindestens 1,15 s.
-- **Jeder Wert wechselt die Farbe des ganzen Schirms** (Plasma im Ton des Werts). Das Auge bekommt jedes Mal eine neue Szene.
-- **Lücken füllt die App selbst.** Kommt 1,7 s lang nichts Frisches, zeigt der Auftakt einen Moment aus lokalen Daten, die sofort da sind: Tage bis zum Ziel, Wochen in Folge, die nächste Einheit. Reichen auch die nicht, bleibt der letzte Wert stehen; lebendig bleiben Plasma und Orb.
-- **Das Ende ist kein Ende.** Der Auftakt blendet nicht weg, er wird zur Startseite. Der Ring bleibt an seinem Platz.
+- **Nichts läuft im Kreis.** Es gibt keine Schleife, keinen Spinner, keinen Balken. Die Bahn des Bands setzt sich aus vier Schwingungen zusammen, die nie gleichzeitig von vorn beginnen. Wer nichts wiederkehren sieht, zählt nicht mit.
+- **Kein Fortschritt, kein Rest.** Nichts auf dem Schirm füllt sich oder wird weniger.
+- **Tempo wechselt.** Das Band bummelt nie gleichmäßig: Es holt mit jedem Satz Schwung und läuft dann aus. Gleichmäßige Bewegung macht Warten spürbar, wechselnde nicht.
+- **Alle anderthalb bis zwei Sekunden ein neuer Satz,** und er handelt von einem selbst. Lesen füllt die Zeit.
+- **Jeder Satz wechselt die Farbe des ganzen Schirms.** Das Auge bekommt jedes Mal eine neue Szene.
+- **Lücken füllt die App selbst.** Kommt 2,1 s lang nichts Frisches, zeigt der Auftakt einen Satz aus lokalen Daten, die sofort da sind: „Der Stadtlauf rückt näher.“, „Du bleibst dran, Woche für Woche.“ Reichen auch die nicht, bleibt der letzte Satz stehen; das Band zieht weiter.
+- **Das Ende hat Wucht.** Der Lichtstreif der Übergabe ist der schnellste Moment. Was in Erinnerung bleibt, ist der Schwung, nicht das Warten.
 
 ## Regie
 
 | Regel | Wert |
 |---|---|
-| Frühestes Ende | 2,6 s (Lichtpunkt und Gruß spielen immer aus) |
-| Erster Wert | sofort, wenn „Lesen“ beginnt; ein Moment frühestens nach 0,5 s |
-| Dauer je Wert | mindestens 1,15 s, dann der nächste, der schon da ist |
-| Lücke bis zu einem Moment | 1,7 s ohne frischen Wert |
-| Übergabe | sobald alles geladen ist und der gezeigte Wert 0,7 s steht; wartende Werte entfallen |
-| Dauer der Übergabe | 1,15 s, danach wird der Auftakt entfernt |
+| Gruß | nach 0,7 s, steht mindestens 1,5 s |
+| Frühestes Ende | 2,2 s |
+| Dauer je Satz | mindestens 1,5 s, dann der nächste, der schon da ist |
+| Lücke bis zu einem lokalen Satz | 2,1 s ohne frischen Satz |
+| Übergabe | sobald alles geladen ist und der gezeigte Satz 0,9 s steht; wartende Sätze entfallen |
+| Dauer der Übergabe | 1 s, danach wird der Auftakt entfernt |
 
-Die Zeile unter dem Ring wechselt mit der Zahl der gezeigten Werte, nicht mit der Uhr: „Deine Nacht wird gelesen“ → „Vergleich mit deinen letzten 30 Tagen“ → „Deine Einschätzung entsteht“. Jede Zeile erscheint einmal.
+## Sätze schreiben
+
+- Ein Satz, ein Gedanke, mit Punkt. Höchstens etwa 32 Zeichen, damit er in zwei Zeilen passt.
+- **Keine Zahlen, keine Einheiten, keine Namen von Messwerten** (nicht „HRV“, nicht „Score“). Der Satz sagt, was der Wert bedeutet.
+- Du-Form, ruhig, ohne Ausrufezeichen. Auch Schlechtes freundlich: „Deine Nacht war kurz.“, „Heute lieber locker.“
+- Genau ein betontes Wort (`accent`), das trägt: „ruhig“, „erholt“, „mehr“.
+- Ton nach Bereich: Schlaf `moon`, Erholung `jade`, Belastung und Training `copper`, Ernährung `leaf`, Morgen `dawn`. Auffälliges bleibt in seinem Bereichston; `alert` kommt im Auftakt nicht vor.
 
 ## Was die App liefert
 
-- `facts`: frisch geladene Werte in der Reihenfolge, in der sie ankommen (`label`, `value`, `unit`, `sub`, `tone`). Die Liste wächst während des Ladens.
-- `moments`: zwei bis vier Einträge aus lokalen Daten, gleiche Form.
+- `facts`: je frisch geladener Quelle ein Satz (`key`, `text`, `accent`, `tone`), in der Reihenfolge des Ankommens. Die Liste wächst während des Ladens.
+- `moments`: zwei bis vier Sätze aus lokalen Daten, gleiche Form.
+- `greeting` und `name`: Gruß nach Tageszeit, der Name leuchtet in Gold.
 - `ready`: wahr, wenn alles geladen ist.
 - `onTone` färbt das Plasma der Seite, `onReveal` blendet die Startseite ein, `onDone` entfernt den Auftakt.
 
-Der Startbildschirm des Systems (vor dem ersten Frame) zeigt nur `ground` und den goldenen Punkt an derselben Stelle. So ist der Übergang vom System in den Auftakt nicht zu sehen.
+Der Startbildschirm des Systems (vor dem ersten Frame) zeigt nur `ground`. Das Band kommt von links unten herein, es gibt also nichts, was dort schon stehen müsste.
 
 ## Regeln
 
-- Der Auftakt liegt deckungsgleich über „Heute“: gleicher Kopf, Zifferblatt 280 pt an derselben Stelle. Die Startseite blendet ihr Zifferblatt nur ein (520 ms), sie lässt es nicht gleiten.
-- Kein Gold als Fläche, keine Aktion: Während des Auftakts ist nichts zu tippen. Tab-Leiste und Schnellzugriff kommen erst mit der Übergabe.
-- Haptik: je Wert ein leichter Tick, bei der Übergabe einmal „Erfolg“.
-- VoiceOver liest einmal „Vela startet, deine Daten werden geladen“; die Werte liest danach die Startseite.
-- Bei „Bewegung reduzieren“ steht alles; Gruß, Werte und Übergabe blenden nur (160 ms), Lichtpunkt und Gruß sind auf 1 s verkürzt.
+- Keine Kreise, keine Ringe, keine Zahlen, keine Karten. Nur Plasma, Band, ein Satz und die Wortmarke.
+- Während des Auftakts ist nichts zu tippen. Tab-Leiste und Schnellzugriff kommen erst mit der Übergabe.
+- Das Band darf hinter dem Satz durchlaufen; der Satz bleibt lesbar (weiß, fett, weicher Schatten).
+- Plasma im Auftakt auf 0,6 gedimmt, damit das Band das Hellste ist.
+- Haptik: je Satz ein leichter Tick, bei der Übergabe einmal „Erfolg“.
+- VoiceOver liest jeden Satz (`aria-live`), das Band ist Dekoration.
+- Bei „Bewegung reduzieren“ steht das Band als ruhiger Bogen (45 %), die Sätze wechseln ohne Flug, die Übergabe ist ein Schnitt in den normalen Eintritt der Startseite.
 
-Die Vorschau lädt 6 s lang Beispielwerte. Danach lässt sie sich mit 3, 6 oder 10 s neu starten.
+Die Vorschau lädt 6 s lang Beispielsätze. Danach lässt sie sich mit 3, 6 oder 10 s neu starten.

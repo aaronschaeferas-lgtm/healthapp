@@ -513,19 +513,18 @@
   /* Auftakt: BOOT_MS > 0 spielt beim Öffnen den Start der App mit simuliertem Laden (Prototyp). 0 = ohne Auftakt. */
   var BOOT_MS = 0;
   var BOOT = {
-    greeting: 'Guten Abend, Aaron', date: 'Freitag, 6. November',
-    /* frisch geladene Werte: at = Anteil der Ladezeit, zu dem die Quelle ankommt */
+    greeting: 'Guten Abend, Aaron.', name: 'Aaron',
+    /* je geladener Quelle ein Satz in Worten, nie ein Wert. at = Anteil der Ladezeit, zu dem die Quelle ankommt */
     facts: [
-      { at: 0.26, key: 'schlaf', label: 'Schlaf', value: '7:42', unit: 'h', sub: 'Score 86', tone: 'moon' },
-      { at: 0.34, key: 'hrv', label: 'HRV', value: '71', unit: 'ms', sub: '9 über deinem Schnitt', tone: 'gold' },
-      { at: 0.70, key: 'ruhepuls', label: 'Ruhepuls', value: '48', unit: 'bpm', sub: 'stabil seit zwei Wochen', tone: 'jade' },
-      { at: 0.82, key: 'belastung', label: 'Belastung', value: '8,7', sub: 'Ziel heute 12–15', tone: 'copper' }
+      { at: 0.30, key: 'schlaf', text: 'Deine Nacht war ruhig.', accent: 'ruhig', tone: 'moon' },
+      { at: 0.52, key: 'erholung', text: 'Dein Körper ist erholt.', accent: 'erholt', tone: 'jade' },
+      { at: 0.80, key: 'belastung', text: 'Heute ist Platz für mehr.', accent: 'mehr', tone: 'copper' }
     ],
-    /* Momente aus lokalen Daten, sofort da: füllen Lücken, wenn eine Quelle auf sich warten lässt */
+    /* Sätze aus lokalen Daten, sofort da: füllen Lücken, wenn eine Quelle auf sich warten lässt */
     moments: [
-      { key: 'ziel', label: 'Stadtlauf', value: '30', unit: 'Tage', sub: 'bis zu deinem Ziel', tone: 'copper' },
-      { key: 'serie', label: 'Serie', value: '6', unit: 'Wochen', sub: 'in Folge trainiert', tone: 'gold' },
-      { key: 'plan', label: 'Heute geplant', value: '18:00', sub: 'Intervalle 6 × 800 m', tone: 'dawn' }
+      { key: 'ziel', text: 'Der Stadtlauf rückt näher.', accent: 'Stadtlauf', tone: 'copper' },
+      { key: 'serie', text: 'Du bleibst dran, Woche für Woche.', accent: 'dran', tone: 'gold' },
+      { key: 'plan', text: 'Heute Abend warten Intervalle.', accent: 'Intervalle', tone: 'dawn' }
     ]
   };
   function Startseite() {
@@ -606,7 +605,7 @@
     var liveSub = run ? clock(run.elapsed) + (phase === 1 ? ' · Pace 4:08 /km' : ' · locker, Zone 2') : '';
 
     return h('div', { className: 'screen' },
-      h(ScrollPlasma, { api: plasmaApi, slideApi: slideApi, warmable: !live && !zoomed && !onTab, color: color, speed: speed, intensity: !boot.revealed ? 0.72 : zoomed ? 1.12 : (onTraining ? (trLive ? 0.9 : 0.62) : (onNutri ? 0.6 : (onDay ? 0.62 : 1))), pulse: (live || trLive) && !zoomed, dim: 1 }),
+      h(ScrollPlasma, { api: plasmaApi, slideApi: slideApi, warmable: !live && !zoomed && !onTab, color: color, speed: speed, intensity: !boot.revealed ? 0.6 : zoomed ? 1.12 : (onTraining ? (trLive ? 0.9 : 0.62) : (onNutri ? 0.6 : (onDay ? 0.62 : 1))), pulse: (live || trLive) && !zoomed, dim: 1 }),
 
       h(N.TabStage, { value: tb[0], panes: [
         function (c) { return h('div', { ref: behindRef, className: 'zoomwrap ng-tabcontent', style: { visibility: c.visible ? 'visible' : 'hidden' } },
@@ -617,8 +616,7 @@
               h('header', assignEn(en(0, 'ng-trtab-head')),
                 h('span', { className: 'meta date' }, 'Freitag, 6. November'),
                 h('h1', { className: 'title-large' }, 'Heute')),
-              /* Nach dem Auftakt liegt das Zifferblatt schon an seinem Platz: nur einblenden, nicht gleiten */
-              h('section', boot.ms > 0 ? { className: 'dialwrap', 'aria-label': 'Erholung', style: { opacity: ready ? 1 : 0, transition: 'opacity 520ms ease' } } : assignEn(en(2, 'dialwrap'), { 'aria-label': 'Erholung' }),
+              h('section', assignEn(en(2, 'dialwrap'), { 'aria-label': 'Erholung' }),
                 h(N.RecoveryDial, { zoom: 'dial', value: RECOVERY.score, label: 'Erholung', delta: RECOVERY.delta, onPress: function (e) { srcRef.current = e.currentTarget; sh[1]('erholung'); dt[1]('erholung'); } }),
                 h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität')),
               h('div', { className: 'grid2' },
@@ -674,7 +672,7 @@
         h('div', { key: 'rest', className: 'placeholder ng-zoom-in' }, h('span', { className: 'meta ng-muted' }, 'Platzhalter · Inhalt der Detailseite folgt'))
       ] : null),
       boot.done ? null : h(N.LaunchSequence, {
-        key: 'boot' + boot.seq, ready: boot.loaded, facts: boot.facts, moments: BOOT.moments, greeting: BOOT.greeting, date: BOOT.date,
+        key: 'boot' + boot.seq, ready: boot.loaded, facts: boot.facts, moments: BOOT.moments, greeting: BOOT.greeting, name: BOOT.name,
         onTone: function (tn) { bo[1](function (o) { return Object.assign({}, o, { tone: tn }); }); },
         onReveal: function () { bo[1](function (o) { return Object.assign({}, o, { revealed: true }); }); },
         onDone: function () { bo[1](function (o) { return Object.assign({}, o, { done: true }); }); }
