@@ -61,6 +61,9 @@ struct NGDayHero: Equatable {
 }
 
 struct NGDayFlow {
+    /// Stimmung des Tages (1–5) für Rückblick und Journal.
+    static let moodWords = ["Schwer", "Mäßig", "Okay", "Gut", "Super"]
+
     let now: Date
     let info: PlannerPhaseInfo
     /// Weckzeit und Bettzeit in Minuten seit Mitternacht.

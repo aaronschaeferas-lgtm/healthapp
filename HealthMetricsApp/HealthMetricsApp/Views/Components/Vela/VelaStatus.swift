@@ -506,23 +506,3 @@ struct VelaDeviation: Equatable {
     }
 }
 
-/// Kleine Marke neben einem Wert: Pfeil + optional „über/unter Normal“ auf Tint.
-struct VelaDeviationBadge: View {
-    let deviation: VelaDeviation
-    var showsText = true
-
-    var body: some View {
-        HStack(spacing: 3) {
-            VelaIcon(name: deviation.arrow, size: 14)
-            if showsText {
-                Text(deviation.shortText).font(VelaFont.scaled(11, weight: 500, relativeTo: .caption2))
-            }
-        }
-        .foregroundStyle(deviation.color)
-        .padding(.horizontal, showsText ? 7 : 4)
-        .frame(height: 20)
-        .background(deviation.tint, in: Capsule())
-        .accessibilityElement()
-        .accessibilityLabel(deviation.accessibilityText)
-    }
-}

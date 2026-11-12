@@ -403,34 +403,6 @@ extension VelaDetailPage where DayContent == EmptyView {
 
 // MARK: - Abschnitts-Bausteine
 
-/// Zeile „Name · Wert · Abweichung“ für Einflussfaktoren und Vergleiche.
-struct VelaFactorRow: View {
-    let title: String
-    let value: String
-    var unit: String?
-    let delta: String
-    var deltaColor: Color = VelaColor.textTertiary
-
-    var body: some View {
-        HStack(spacing: VelaSpace.s3) {
-            Text(title).font(VelaFont.bodyM).foregroundStyle(VelaColor.textPrimary)
-            Spacer(minLength: VelaSpace.s2)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value).font(VelaFont.bodyM).monospacedDigit().foregroundStyle(VelaColor.textPrimary)
-                if let unit { Text(unit).font(VelaFont.caption).foregroundStyle(VelaColor.textSecondary) }
-            }
-            Text(delta)
-                .font(VelaFont.labelRegular)
-                .monospacedDigit()
-                .foregroundStyle(deltaColor)
-                .frame(minWidth: 84, alignment: .trailing)
-        }
-        .padding(.horizontal, VelaSpace.s4)
-        .frame(minHeight: 56)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// Abschnitt mit Titel und Karte (Ebene 1) für beliebige Inhalte.
 struct VelaDetailSection<Content: View>: View {
     let title: String

@@ -73,10 +73,10 @@ targets:
         # Planer (Teil 3): Termine fürs Los-Check/Zeitleiste und Wetter (Regen → Regenschirm) am Standort.
         NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus), deine Tageszeitleiste und die Wochenplanung mit AyriAI. Geplante Trainings werden nur auf deinen Wunsch in den Kalender eingetragen."
         NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
-        # Teil 22: überfällige Erinnerungen als Vorschläge für die Top 3 ("Tag planen").
-        NSRemindersFullAccessUsageDescription: "„Tag planen“ schlägt überfällige Erinnerungen für deine Top 3 vor. Was du in der App erledigst, wird dort abgehakt."
-        # Teil 22: Wecker aus "Tag abschließen → Morgen vorbereiten" (AlarmKit, ab iOS 26; nur mit Schalter).
-        NSAlarmKitUsageDescription: "Beim Tag abschließen kannst du deinen Wecker für morgen stellen – passend zu deinem ersten Termin oder Training. Er klingelt auch im Stumm- und Fokusmodus."
+        # Nachtgold Phase 6: Aufgaben im Tab „Tag“ liegen in der Erinnerungen-Liste „Vela“.
+        NSRemindersFullAccessUsageDescription: "Deine Aufgaben im Tab „Tag“ liegen in der Erinnerungen-Liste „Vela“. Was du in der App erledigst, wird dort abgehakt."
+        # Wecker für morgen im Tab „Tag“ am Abend (AlarmKit, ab iOS 26).
+        NSAlarmKitUsageDescription: "Am Abend kannst du im Tab „Tag“ deinen Wecker für morgen stellen – passend zu deinem ersten Termin oder Training. Er klingelt auch im Stumm- und Fokusmodus."
         # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
         NSCameraUsageDescription: "Die Kamera wird zum Scannen von Barcodes und für Fotos von Mahlzeiten oder Nährwerttabellen genutzt, die AyriAI auswertet. Fotos werden nicht gespeichert."
         NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."

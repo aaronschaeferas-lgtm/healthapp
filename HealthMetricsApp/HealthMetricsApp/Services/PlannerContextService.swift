@@ -195,34 +195,8 @@ final class CalendarService: ObservableObject {
 
     // MARK: Fokuszeiten (Teil 22)
 
-    /// Kennzeichnung der von "Tag planen" eingetragenen Fokuszeiten (Notiz).
+    /// Kennzeichnung der früher von "Tag planen" eingetragenen Fokuszeiten (Notiz) – solche Termine bleiben ausgeblendet.
     static let focusMarker = "Fokuszeit von AyriAI"
-
-    /// Trägt die angenommenen Fokuszeiten des Tages in den Standardkalender ein (vorher eingetragene des
-    /// Tages werden ersetzt). Nur mit Einstellung "Fokuszeiten in den Kalender eintragen".
-    func writeFocusBlocks(_ blocks: [DayBlock], day: Date) async {
-        if access != .granted {
-            let granted = (try? await store.requestFullAccessToEvents()) ?? false
-            access = granted ? .granted : .denied
-        }
-        guard access == .granted, let target = store.defaultCalendarForNewEvents else { return }
-        let calendar = Calendar.current
-        let start = calendar.startOfDay(for: day)
-        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
-        let existing = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
-            .filter { ($0.notes ?? "").hasPrefix(Self.focusMarker) }
-        for event in existing { try? store.remove(event, span: .thisEvent, commit: false) }
-        for block in blocks {
-            let event = EKEvent(eventStore: store)
-            event.calendar = target
-            event.title = block.title
-            event.startDate = block.start
-            event.endDate = block.end
-            event.notes = Self.focusMarker
-            try? store.save(event, span: .thisEvent, commit: false)
-        }
-        try? store.commit()
-    }
 
     /// Teil 22 · "Kopf leeren": Termin im Standardkalender anlegen (fragt beim ersten Mal nach dem Zugriff).
     /// `false` ohne Zugriff – dann wird daraus eine Aufgabe.
@@ -602,12 +576,3 @@ extension WeatherService: CLLocationManagerDelegate {
 
 // MARK: - Akku
 
-enum DeviceBattery {
-    /// Akkustand des iPhones in Prozent (für "Handy" im Los-Check), `nil` wenn unbekannt.
-    @MainActor
-    static var percent: Int? {
-        UIDevice.current.isBatteryMonitoringEnabled = true
-        let level = UIDevice.current.batteryLevel
-        return level < 0 ? nil : Int((level * 100).rounded())
-    }
-}

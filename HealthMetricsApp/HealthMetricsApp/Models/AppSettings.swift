@@ -17,13 +17,8 @@ enum AppSettings {
     static let birthDateKey = "hm.birthDate"
     // Mitteilungen
     static let weekPlanReminderKey = "hm.settings.notifyWeekPlan"
-    /// Teil 22: Angenommene Fokuszeiten aus "Tag planen" in den Kalender eintragen (Standard aus).
-    static let focusToCalendarKey = "hm.settings.focusToCalendar"
     // Abläufe: automatisch zeigen (Standard an)
     static let autoMorningTourKey = "hm.settings.autoMorningTour"
-    static let autoEveningIntroKey = "hm.settings.autoEveningIntro"
-    /// Teil 22: "Wofür bist du dankbar?" beim Tag abschließen (Standard aus).
-    static let closeGratefulKey = "hm.settings.closeGrateful"
     /// Teil 22: Wecker-Schalter in "Morgen vorbereiten" (zuletzt gewählt, Standard aus).
     static let wakeAlarmKey = "hm.settings.wakeAlarm"
     // Onboarding & "Startklar"
@@ -45,8 +40,6 @@ enum AppSettings {
     }
 
     static var autoMorningTour: Bool { UserDefaults.standard.object(forKey: autoMorningTourKey) as? Bool ?? true }
-    static var autoEveningIntro: Bool { UserDefaults.standard.object(forKey: autoEveningIntroKey) as? Bool ?? true }
-    static var closeGrateful: Bool { UserDefaults.standard.bool(forKey: closeGratefulKey) }
 
     static var heightCm: Double? {
         let value = UserDefaults.standard.double(forKey: heightCmKey)

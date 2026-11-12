@@ -44,7 +44,6 @@ extension DashboardView {
             onRemindersChanged: rescheduleAllReminders,
             onProfileChanged: { viewModel.applySettingsToProfile() },
             onStartTour: startTourFromSettings,
-            plannerLayout: LayoutPage.planner(plannerPhase.phase),
             onCustomize: customizeFromSettings,
             // Sheets werden nie gestapelt: erst die Einstellungen schließen, dann „Pause einlegen“.
             onPause: { request in
@@ -61,6 +60,12 @@ extension DashboardView {
 
     /// Station öffnen (Vela): Heute sichtbar, Unterseiten und Bearbeiten geschlossen. Die Stationen zeigen den
     /// Fokus und den Jetzt-Slot auf Heute, die fünf Tabs und die globalen Knöpfe im Header.
+    /// Station ohne Ziel auf dem Schirm (heute keine Einheit → kein „Was jetzt dran ist“).
+    func stationAvailable(_ index: Int) -> Bool {
+        guard TourStation.all.indices.contains(index) else { return false }
+        return TourStation.all[index].target != .nowSlot || todaySessionCard != nil
+    }
+
     func goToStation(_ index: Int) {
         if tab != .home { tabRaw = RootTab.home.rawValue }
         closeAllScreens()
@@ -73,8 +78,10 @@ extension DashboardView {
 
     func nextStation() {
         guard case .station(let index) = onboarding else { return }
-        if index + 1 < TourStation.all.count {
-            goToStation(index + 1)
+        var next = index + 1
+        while next < TourStation.all.count && !stationAvailable(next) { next += 1 }
+        if next < TourStation.all.count {
+            goToStation(next)
         } else {
             setOnboarding(.ready)
         }
@@ -82,7 +89,9 @@ extension DashboardView {
 
     func previousStation() {
         guard case .station(let index) = onboarding else { return }
-        goToStation(max(0, index - 1))
+        var previous = index - 1
+        while previous > 0 && !stationAvailable(previous) { previous -= 1 }
+        goToStation(max(0, previous))
     }
 
     func skipOnboarding() {

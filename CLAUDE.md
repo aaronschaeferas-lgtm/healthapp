@@ -35,22 +35,17 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
 ## Architektur – wo was liegt
 
 `HealthMetricsApp/HealthMetricsApp/`:
-- `Views/DashboardView.swift` (+ Extensions `+Home`, `+Launch`, `+Planner`, `+Onboarding`, `+WeekPlan`):
-  Wurzel mit eigenen ZStack-Ebenen. z-Reihenfolge: Root, Tab-Leiste 1, Planer-Sheet 1.5, Premium-Screens 2,
-  Layout-Edit 2.4, Wochenplan 2.5, Toast 3, Splash 3.5, Tour/Abend 3.6, Tag planen 3.65, Tag abschließen 3.7.
-- Tabs: **Heute · Training · Ernährung** (`RootTab`). Der Planer ist kein Tab mehr, sondern ein Sheet
-  (`Views/Premium/PlannerSheet.swift`, `PlannerView.swift`).
-- **Leiste „Als Nächstes“** auf Heute: `Views/Premium/NextUpStrip.swift` (Pause → Los-Check → Tag planen →
-  Tag abschließen/Nach Abschluss → nächster Termin → nichts mehr).
-- **Tag planen** (morgens, 4 Schritte): `Views/Premium/DayPlan/*`, Logik `Services/DayPlanner.swift`,
-  Daten `Models/DayPlan.swift` (`DayPlanStore`, UserDefaults `hm.days`).
-- **Tag abschließen** (abends, 5 Schritte, Dankbarkeit optional): `Views/Premium/DayReviewFlowView.swift` +
-  `Views/Premium/DayClose/*` (Top 3, Kopf leeren mit `Services/BrainDumpSorter.swift`, Morgen vorbereiten mit
-  Wecker `Services/WakeAlarm.swift` – AlarmKit ab iOS 26, sonst Mitteilung).
-- Planer-Daten: `Models/PlannerStore.swift` (Top 3, Routinen, Journal), Kalender/Wetter
-  `Services/PlannerContextService.swift`, Erinnerungen-App `Services/RemindersService.swift`.
+- `Views/DashboardView.swift` (+ Extensions `+Home`, `+Today`, `+Shell`, `+Launch`, `+Planner`, `+Onboarding`, `+WeekPlan`,
+  `+Ayri`): Wurzel mit eigenen ZStack-Ebenen. z-Reihenfolge: Bereiche, Tab-Leiste 1, Seiten-Stapel 2, Layout-Edit 2.4
+  (nur AyriAge), Wochenplan 2.5, Toast 3, Auftakt 3.5, Morgen-Tour 3.6.
+- Tabs (Nachtgold): **Heute · Training · Ernährung · Tag** (`RootTab`). Mitteilungen auf Heute über `todayNoteAside`.
+- Tab „Tag“: `Views/Day/*` (siehe Phase 6). Alter Planer, Leiste „Als Nächstes“, „Tag planen“, „Tag abschließen“ und
+  Abend-Intro sind gelöscht (Phase 7d); Daten bleiben in `PlannerStore` (`hm.planner…`) und `Models/DayPlan.swift`
+  (`BrainDumpItem` für Kopf leeren).
+- Planer-Daten: `Models/PlannerStore.swift` (Routinen, Journal, Tageszustand), Kalender/Wetter
+  `Services/PlannerContextService.swift`, Erinnerungen-App `Services/RemindersService.swift`, Wecker `Services/WakeAlarm.swift`.
 - Auftakt (App-Start): `Views/Launch/NGLaunchSequence.swift`; Morgen-Tour: `Views/Tour/*` (`NGMorningTour`, Daten
-  `NGTourData`, Bausteine `NGTourParts`); Abend-Intro `Views/Premium/EveningIntroView.swift` startet nicht mehr von selbst.
+  `NGTourData`, Bausteine `NGTourParts`).
 - Training (Teil 14/18/20): `Services/Training/*` (u. a. `ActiveWorkoutController`, `GoalPlanner`,
   `GoalProgress` – Cardio-Vorgaben aus Ziel-Einheiten), Views unter `Views/Training/*`.
 - Wochenplanung: `Models/WeekPlan.swift`, `Services/WeekPlanner.swift`, `Views/Premium/WeekPlan/*`.
@@ -66,18 +61,6 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   Dateikopf): `VelaOrb(state:size:tint:)`, 9 Zustände, Größen 64/32/20, steht bei Reduce Motion. Eingesetzt statt
   Spinnern bei KI-Arbeit (AyriAI-Blatt, Heute, Briefing, Essen erkennen, Kopf leeren, Wochenplan-Wünsche) und
   als „listening“ im Diktat-Knopf. Nur zeigen, solange die KI wirklich arbeitet.
-- **Metall-Rahmen:** `Views/Components/Vela/VelaMetal.swift` (`VelaMetalBorder(preset:cornerRadius:animated:)`) +
-  `VelaMetal.metal` (Port von Paper Shaders „liquidMetal“, Apache-2.0; Presets nach metal-fx, MIT). Shader als
-  ShapeStyle des Strichs, 15 fps, steht bei Reduce Motion/Stromsparen/Hintergrund. Einsatz: AyriAI-Briefing-Karte
-  auf Heute (`TodayAyriRow`, Pillenform `TodayAyriPillChrome` Radius 32), fließt immer.
-- **Border Beam:** `Views/Components/Vela/VelaBorderBeam.swift` = Port von border-beam 1.4.1 „md“ (MIT):
-  `VelaBorderBeam(size:variant:strength:)` als Overlay, um das Eingabefeld im AyriAI-Blatt (colorful, 0,7).
-- **Touren:** AyriAI-Zeichen in Morgen-Tour, Onboarding-/Vela-Tour, Abend-Intro und Tour-Hinweis = `VelaOrb`
-  (`.breathing`, beim Denken `.working`) statt `AuroraOrb`.
-- **AyriAI-Avatar:** `Views/Components/Vela/VelaBotAvatar.swift` = SwiftUI-Port des „ghost“ aus bot-avatars 0.2.2
-  (MIT): Rig 1:1 (Blick, Blinzeln, Sprung mit Drehung, Hüpfen beim Arbeiten, Schlaf), Körper als 17 Schichten mit
-  „smooth“-Schattierung (kein Fell). Im AyriAI-Blatt mittig im Leerzustand (`working`, solange AyriAI denkt);
-  „Letzte Fragen“ und der 90-Tage-Satz sind dafür entfallen.
 - **Übergänge (umgesetzt):** Tab-Wechsel = T4 „Kaskade“: `Views/Components/Vela/VelaTransitions.swift`
   (`.velaCascade(index)`, Umgebung `velaCascadeActive/At/Style`; Auslöser `tabSwitchAt` in `selectTab`, Crossfade
   140 ms in `RootVisibility`), dehnbare Chalk-Linie in `VelaTabBar`. Seite öffnen = „Karte wird Seite“ wie der
@@ -184,8 +167,13 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   `NGNewEntryView`, `NGRoutinesPage` (ersetzt RoutinesScreen); Kalender `NGCalendarPage.swift` (`.calendar(Date)`, Planer mit
   Ziehen, Monat). `CalendarService`: `events(from:to:)`, `create/update/move/setAlarm/delete` (EventDraft); `PlannerEvent`
   hat Link, Notiz, Kennung, `canEdit`, Wiederholung, Koordinaten, Teilnehmende, Erinnerung. Shell-Toast mit „Rückgängig“.
-  Alter Planer (`PlannerView`, Tag planen, Abend-Intro, Tag abschließen-Ablauf) ist nicht mehr verdrahtet – Aufräumen in
-  Phase 7. Nächste: Phase 7 (Abläufe + Feinschliff).
+  **Phase 7c/7d (Verknüpfungen + Aufräumen) erledigt:** Einstellungen ohne Körper/Planer-Anpassen, Fokuszeiten,
+  Abend-Intro und „Tag abschließen“; App-Tour überspringt „Was jetzt dran ist“ ohne Einheit, Texte auf die 4 Tabs;
+  Berechtigungstexte (Erinnerungen, Wecker) auf den Tab „Tag“. Gelöscht: alter Planer, Leiste, Tag planen/abschließen,
+  Abend-Intro, alte Heute-Karten, TrendCard/GoalDetailView, Event-/Ergebnis-Karten (jetzt `NGSessionCard`),
+  VelaBotAvatar/VelaMetal/VelaBorderBeam und ungenutzte Typen in noch genutzten Dateien. `UnitBezier` liegt in
+  `TourMotion.swift`. Haushalts-Code bleibt ruhend (in `project.yml` ausgeschlossen). Nächste: übrige Abläufe, sobald
+  entworfen.
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:

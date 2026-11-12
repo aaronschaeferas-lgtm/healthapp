@@ -1,27 +1,8 @@
 import SwiftUI
 
-// Wochenplanung mit AyriAI (Teil 10): Karte, Abend-Intro-Option, Ablauf öffnen/schließen.
+// Wochenplanung mit AyriAI (Teil 10): Untertitel, Ablauf öffnen/schließen.
 extension DashboardView {
     // MARK: - Wochenplanung (Teil 10)
-
-    var weekPlanSubtitle: String {
-        let goal = fitnessGoalsStore.targetWeeklyWorkouts
-        if let count = nextWeekEventCount, count > 0 {
-            return "\(goal) Einheiten um \(count) Termine"
-        }
-        return "\(goal) Einheiten um deinen Kalender"
-    }
-
-    /// Dritter Button im Abend-Intro: sonntags ab 19 Uhr, solange die Woche nicht geplant ist.
-    var eveningWeekPlanOption: EveningIntroView.WeekPlanOption? {
-        let sundayEvening = Calendar.current.component(.weekday, from: now) == 1 && Calendar.current.component(.hour, from: now) >= 19
-        guard sundayEvening || ProcessInfo.processInfo.arguments.contains("-forceWeekPlan"),
-              let weekStart = weekPlans.needsPlanning(now: now) else { return nil }
-        return EveningIntroView.WeekPlanOption(
-            weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
-            subtitle: weekPlanSubtitle
-        )
-    }
 
     func openWeekPlan() {
         guard weekPlanModel == nil else { return }

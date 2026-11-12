@@ -63,22 +63,3 @@ struct AuroraOrb: View {
     }
 }
 
-/// Wortmarke "✦ AyriAI" in Teal.
-struct AyriAIWordmark: View {
-    var size: CGFloat = 14
-    var showsIcon = true
-
-    var body: some View {
-        HStack(spacing: 7) {
-            if showsIcon {
-                Image(systemName: "sparkle")
-                    .font(VelaFont.symbol(size * 0.9, .bold))
-            }
-            Text("AyriAI")
-                .font(VelaFont.sized(size, .black))
-                .tracking(size * 0.02)
-        }
-        // Pulse: einfarbig Teal statt Verlauf.
-        .foregroundStyle(VelaColor.actionPrimary)
-    }
-}

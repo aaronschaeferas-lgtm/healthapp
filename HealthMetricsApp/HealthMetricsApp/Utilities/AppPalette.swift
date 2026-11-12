@@ -85,19 +85,3 @@ private struct LiquidRevealModifier: ViewModifier {
     }
 }
 
-/// Gestrichelte Trennlinie zwischen Listenzeilen .
-struct DashedDivider: View {
-    var color: Color = VelaColor.borderSubtle
-    var lineWidth: CGFloat = 2
-
-    var body: some View {
-        Rectangle()
-            .fill(.clear)
-            .frame(height: lineWidth)
-            .overlay(
-                Rectangle()
-                    .stroke(style: StrokeStyle(lineWidth: lineWidth, dash: [5, 4]))
-                    .foregroundStyle(color)
-            )
-    }
-}

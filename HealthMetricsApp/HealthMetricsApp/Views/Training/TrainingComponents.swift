@@ -247,42 +247,6 @@ struct LocationDot: View {
 
 // MARK: - Kacheln & Pillen
 
-/// Wert "Gesamtzeit 23:41" (Label klein, Wert groß, Einheit grau) – ohne Fläche, für die OLED-Live-Ansicht.
-struct TrainingStatTile: View {
-    let label: String
-    let value: String
-    var unit: String? = nil
-    var color: Color = VelaColor.textPrimary
-    var valueSize: CGFloat = 36
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: VelaSpace.s1) {
-            Text(label)
-                .font(VelaFont.labelRegular)
-                .foregroundStyle(VelaColor.textSecondary)
-                .lineLimit(1)
-            HStack(alignment: .firstTextBaseline, spacing: VelaSpace.s1) {
-                Text(value)
-                    .font(VelaFont.scaled(valueSize, weight: 300, relativeTo: .title))
-                    .monospacedDigit()
-                    .foregroundStyle(color)
-                    .rollingNumber(value)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let unit {
-                    Text(unit)
-                        .font(VelaFont.bodyM)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, VelaSpace.s1)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// Status-Pille mit (pulsierendem) Punkt: "Puls verbunden · 74", "GPS bereit".
 struct TrainingStatusPill: View {
     let text: String
@@ -314,83 +278,7 @@ struct TrainingStatusPill: View {
     }
 }
 
-/// Puls-Pille für Auswahl/Setup/Live: verbunden (Wert), getrennt (bernstein) oder nicht verbunden.
-struct HeartRatePill: View {
-    @ObservedObject var monitor: HeartRateMonitor
-    var lost = false
-    var onTap: (() -> Void)? = nil
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 2)) { context in
-            if let bpm = monitor.currentBPM(now: context.date) {
-                TrainingStatusPill(text: "Puls verbunden · \(bpm)", dot: VelaColor.accentStrain, action: onTap)
-            } else if lost {
-                TrainingStatusPill(text: "Puls getrennt – verbinde neu …", color: VelaColor.stateLowText, dot: VelaColor.stateLowText, action: onTap)
-            } else if monitor.state == .connecting || monitor.state == .searching || monitor.state == .connected {
-                TrainingStatusPill(text: "Puls verbindet …", color: VelaColor.textSecondary, dot: VelaColor.textTertiary, action: onTap)
-            } else {
-                TrainingStatusPill(text: "Puls nicht verbunden", icon: "heart.slash", color: VelaColor.stateLowText, action: onTap)
-            }
-        }
-    }
-}
-
 // MARK: - Beenden per Halten
-
-/// "Halten" (0,8 s): Ein Ring füllt sich auf dem Knopf (Stopp-Symbol), dann Haptik und `onComplete`. Die Beschriftung
-/// setzt der Aufrufer darunter.
-struct HoldToEndButton: View {
-    var size: CGFloat = 64
-    let onComplete: () -> Void
-
-    @State private var progress: CGFloat = 0
-    @State private var holding = false
-    @State private var completeTask: Task<Void, Never>?
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(VelaColor.bgSurface)
-            Circle()
-                .strokeBorder(VelaColor.borderDefault, lineWidth: 1)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(VelaColor.statusCritical, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .padding(2)
-            VelaIcon(name: .stop, size: size * 0.3)
-                .foregroundStyle(VelaColor.textPrimary)
-        }
-        .frame(width: size, height: size)
-        .scaleEffect(holding ? 0.94 : 1)
-        .contentShape(Circle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !holding else { return }
-                    holding = true
-                    withAnimation(.linear(duration: 0.8)) { progress = 1 }
-                    Feedback.holdRamp { holding }
-                    completeTask = Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(800))
-                        guard !Task.isCancelled, holding else { return }
-                        VelaHaptic.confirm.play()
-                        holding = false
-                        progress = 0
-                        onComplete()
-                    }
-                }
-                .onEnded { _ in
-                    completeTask?.cancel()
-                    holding = false
-                    withAnimation(VelaMotion.exit()) { progress = 0 }
-                }
-        )
-        .accessibilityLabel("Beenden – gedrückt halten")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onComplete() }
-    }
-}
 
 // MARK: - Puls verbinden
 

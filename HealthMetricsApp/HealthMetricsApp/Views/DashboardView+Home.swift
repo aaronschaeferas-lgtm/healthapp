@@ -19,12 +19,6 @@ extension DashboardView {
         tabRaw = target.rawValue
     }
 
-    /// Ernährung ist ein Tab (Teil 21) – Verweise wechseln dorthin statt eine Unterseite zu öffnen.
-    func openNutritionTab() {
-        closeAllScreens()
-        selectTab(.food)
-    }
-
     var eveningRoutineProgress: (done: Int, total: Int) {
         let state = plannerStore.state(for: plannerPhase.logicalDay)
         let steps = plannerStore.routines.evening
@@ -36,17 +30,6 @@ extension DashboardView {
     /// Vela: Heute mit fester Struktur (siehe `DashboardView+Today`).
     var homeScroll: some View {
         todayScreen
-    }
-
-    var goalsCard: some View {
-        TrendCard(
-            recoveryHistory: dataStore.recoveryHistory,
-            strainHistory: dataStore.strainHistory,
-            userProfile: dataStore.userProfile,
-            goalsStore: fitnessGoalsStore,
-            onSaveWeight: { kg in await viewModel.saveWeight(kg) },
-            onOpenNutrition: openNutritionTab
-        )
     }
 
     /// Teil 20 · Event-Tag: Lauf mit Pace-Plan bzw. Testtag mit Aufwärmschema.
@@ -85,107 +68,6 @@ extension DashboardView {
         workoutRows.filter { $0.type == .kraft }.map(\.date)
     }
 
-    /// Kontext-Karten über dem ersten sichtbaren Bereich (Woche planen, Tour-Zeile, Routine, Wochenrückblick,
-    /// Check-in) – egal, welcher Bereich das ist.
-    @ViewBuilder
-    var homeContextCards: some View {
-        // Teil 19: Pausen-Band ganz oben, vor allen anderen Kontext-Karten. Das Wochenende steht nur klein im
-        // Kopf (siehe `header`).
-        if let pause = activePause, pause.type != .weekend {
-            PauseBand(
-                pause: pause,
-                now: now,
-                onOpen: { openPauseDetails(pause) },
-                onEnd: { withAnimation(PremiumMotion.ease(0.6)) { endPause(pause) } }
-            )
-            .transition(.opacity)
-        }
-
-        // Teil 20: Ergebnis nach dem Event bzw. Testtag, am Event-Tag selbst die Event-Karte.
-        if let goal = goalStore.unseenResult, let result = goal.result {
-            GoalResultCard(
-                goal: goal, result: result,
-                onNext: {
-                    goalStore.markResultSeen(goal.id)
-                    goalStore.request = .create(nil)
-                },
-                onDismiss: { withAnimation(PremiumMotion.ease(0.5)) { goalStore.markResultSeen(goal.id) } }
-            )
-            .transition(.opacity)
-        }
-        if let goal = GoalLifecycle.eventToday(now: now) {
-            GoalEventCard(
-                goal: goal,
-                recovery: dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil },
-                weather: weatherService.today,
-                onStart: { startEventDay(goal) }
-            )
-            .transition(.opacity)
-            .task { await weatherService.refreshIfAuthorized() }
-        }
-
-        // Teil 18: rückwirkend erkannte Trainings (gestapelt).
-        let detected = detection.openCandidates
-        if !detected.isEmpty {
-            DetectedWorkoutStack(
-                candidates: detected,
-                onAccept: { candidate, type in detectedSheet = DetectedSheetRequest(candidate: candidate, type: type) },
-                onReject: { candidate in
-                    TrainingDetectionStore.shared.reject(candidate)
-                    toast.show("Gemerkt – so etwas schlage ich nicht mehr vor.")
-                }
-            )
-            .transition(.opacity)
-        }
-
-        // Wochenplanung: sonntags ab 17 Uhr bis Montag 12 Uhr, solange die Woche nicht geplant ist. Steht der
-        // Wochenrückblick noch aus, kommt erst er (mit "Nächste Woche planen" am Ende) – eine Karte statt zwei.
-        if !showsReviewHint, let weekStart = weekPlans.needsPlanning(now: now) {
-            WeekPlanCard(
-                weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart),
-                subtitle: weekPlanSubtitle,
-                action: openWeekPlan
-            )
-            .transition(.opacity)
-            .task(id: weekStart) {
-                nextWeekEventCount = await calendarService.busyDays(weekStart: weekStart, requestAccess: false)
-                    .map { days in days.reduce(0) { $0 + $1.slots.count + $1.allDayTitles.count } }
-            }
-        }
-
-        // Tour heute noch nicht gesehen (z.B. erst nach 14 Uhr geöffnet): manuell starten.
-        if showsTourHint {
-            TourHintRow(action: startTourManually)
-        }
-
-        if showsEveningBox {
-            RoutineBox(
-                kind: .evening,
-                done: eveningRoutineProgress.done,
-                total: eveningRoutineProgress.total,
-                time: sleepPlan.bedtime,
-                now: now,
-                action: { openPlanner() }
-            )
-            .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))))
-        }
-
-        if showsReviewHint {
-            WeeklyReviewHintCard(
-                weekNumber: Calendar(identifier: .iso8601).component(.weekOfYear, from: WeeklyReview.reviewWeekStart(now: now)),
-                subtitle: makeReview().headline.trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-                action: { openScreen(.review) }
-            )
-            .cardFrame("today/screen-review")
-        }
-
-        // Die Tour enthält die Check-in-Fragen – steht ihre Zeile da, kein zweiter Hinweis.
-        if !isEvening && !showsTourHint && checkInStore.showsBanner(now: now) && screen != .checkIn {
-            CheckInBanner { openScreen(.checkIn) }
-                .transition(.opacity.combined(with: .scale(scale: 0.97)))
-        }
-    }
-
     // MARK: - Seiten anpassen (Teil 15)
 
     /// Langes Drücken öffnet den Bearbeiten-Modus nur auf einer ruhigen Seite (Startseite, AyriAge, Planer).
@@ -197,7 +79,7 @@ extension DashboardView {
     func openLayoutEditor(_ page: LayoutPage) {
         guard !layoutEditing else { return }
         layoutEditNumber = page == .home || page == .age || page == .body
-            ? HomeAgeCard.bodyAgeText(dataStore: dataStore, strengthDates: strengthDates) : nil
+            ? BodyAgeCalculator.displayText(dataStore: dataStore, strengthDates: strengthDates) : nil
         withAnimation(reduceMotion ? .easeInOut(duration: VelaMotion.fast) : VelaMotion.standard(VelaMotion.slow)) {
             editingLayout = page
         }

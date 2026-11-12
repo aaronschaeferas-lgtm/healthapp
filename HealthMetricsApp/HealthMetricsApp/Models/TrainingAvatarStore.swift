@@ -1,18 +1,5 @@
 import Foundation
 
-/// Rang-Name je nach Anzahl der in der laufenden Woche auf das Wochenziel angerechneten Einheiten –
-/// geteilte Quelle der Wahrheit für den kleinen Rang-Tag in der Übersichtskarte (`TrainingAvatarCard`).
-enum TrainingRank {
-    static func name(doneCount: Int) -> String {
-        switch doneCount {
-        case 0, 1: return "Beta"
-        case 2: return "Twink"
-        case 3: return "Sigma"
-        default: return "True Alpha Sigma"
-        }
-    }
-}
-
 /// Hält die dauerhafte, wochenübergreifende Historie eingetragener Trainingseinheiten sowie die
 /// wiederverwendbaren Vorlagen ("Meine Vorlagen") – beides in UserDefaults persistiert (JSON). Anders als
 /// zuvor (`completed: Set<...>` für vier feste Wochen-Slots im früheren Kategorie-System) wird der Wochenfortschritt jetzt

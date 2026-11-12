@@ -44,96 +44,6 @@ struct ScreenGlow: View {
 
 // MARK: - Atmosphäre (Teil 12)
 
-/// Leuchtfarben der Root-Screens (Heute, AyriAge, Planer) nach Tageszeit: Morgen, Tag, Abend, Nacht mit
-/// je 60 Min. weichem Übergang um die Phasengrenzen (05, 11, 17, 22 Uhr). Abend und Nacht folgen der
-/// Planer-Phase (Teil 13), damit Planer und Startseite gleichzeitig umschlagen. Die Erholung tönt die
-/// Hauptfarbe dezent mit (höchstens 30 %): niedrig wärmer/gedämpft, hoch frischer/grüner.
-enum Atmosphere {
-    private struct RGBA {
-        var r: Double, g: Double, b: Double, a: Double
-
-        func mixed(with other: RGBA, _ t: Double) -> RGBA {
-            RGBA(r: r + (other.r - r) * t, g: g + (other.g - g) * t, b: b + (other.b - b) * t, a: a + (other.a - a) * t)
-        }
-
-        var color: Color { Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: a) }
-    }
-
-    /// (Beginn in Minuten, glow1, glow2) – Morgen, Tag, Abend, Nacht.
-    private static let phases: [(start: Int, glow1: RGBA, glow2: RGBA)] = [
-        (5 * 60, RGBA(r: 253, g: 178, b: 126, a: 0.38), RGBA(r: 242, g: 212, b: 146, a: 0.20)),
-        (11 * 60, RGBA(r: 92, g: 240, b: 192, a: 0.28), RGBA(r: 143, g: 212, b: 255, a: 0.16)),
-        (17 * 60, RGBA(r: 143, g: 212, b: 255, a: 0.30), RGBA(r: 183, g: 156, b: 240, a: 0.26)),
-        (22 * 60, RGBA(r: 110, g: 100, b: 220, a: 0.22), RGBA(r: 60, g: 60, b: 140, a: 0.16)),
-    ]
-    private static let blendMinutes = 60
-
-    static func colors(now: Date, recovery: Double?, phase: PlannerPhase? = nil) -> (Color, Color) {
-        // Auf 5 Minuten gerundet – passend zu `key`, damit sich die Farbe nur mit dem Überblenden ändert.
-        let rounded = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 300).rounded(.down) * 300)
-        let components = Calendar.current.dateComponents([.hour, .minute], from: rounded)
-        let minute = (components.hour ?? 12) * 60 + (components.minute ?? 0)
-        let count = phases.count
-        // Aktuelle Phase: letzte, deren Beginn erreicht ist (vor 05:00 noch die Nacht).
-        let index = phases.lastIndex { $0.start <= minute } ?? count - 1
-        let current = phases[index]
-        let previous = phases[(index + count - 1) % count]
-        let next = phases[(index + 1) % count]
-        let half = Double(blendMinutes) / 2
-        let sinceStart = Double((minute - current.start + 1440) % 1440)
-        let untilNext = Double((next.start - minute + 1440) % 1440)
-
-        var glow1 = current.glow1
-        var glow2 = current.glow2
-        // Weicher Übergang um die festen Phasengrenzen.
-        func blend() {
-            if sinceStart < half {
-                let t = 0.5 + sinceStart / Double(blendMinutes)
-                glow1 = previous.glow1.mixed(with: current.glow1, t)
-                glow2 = previous.glow2.mixed(with: current.glow2, t)
-            } else if untilNext < half {
-                let t = 0.5 - untilNext / Double(blendMinutes)
-                glow1 = current.glow1.mixed(with: next.glow1, t)
-                glow2 = current.glow2.mixed(with: next.glow2, t)
-            }
-        }
-        switch phase {
-        case .evening:
-            glow1 = phases[2].glow1
-            glow2 = phases[2].glow2
-        case .night:
-            glow1 = phases[3].glow1
-            glow2 = phases[3].glow2
-        case .morning, .day:
-            // Feste Zeiten, aber nie schon Abend/Nacht, solange der Planer noch Tag zeigt.
-            if index >= 2 || minute < phases[0].start {
-                glow1 = phases[1].glow1
-                glow2 = phases[1].glow2
-            } else {
-                blend()
-            }
-        case nil:
-            blend()
-        }
-
-        if let recovery {
-            if recovery < 34 {
-                let tint = RGBA(r: 232, g: 184, b: 75, a: glow1.a * 0.85)
-                glow1 = glow1.mixed(with: tint, 0.3 * min(1, (34 - recovery) / 20))
-            } else if recovery > 66 {
-                let tint = RGBA(r: 92, g: 240, b: 192, a: glow1.a)
-                glow1 = glow1.mixed(with: tint, 0.3 * min(1, (recovery - 66) / 20))
-            }
-        }
-        return (glow1.color, glow2.color)
-    }
-
-    /// Ändert sich nur alle 5 Minuten bzw. bei neuer Erholung – Schlüssel fürs weiche Überblenden.
-    static func key(now: Date, recovery: Double?, phase: PlannerPhase? = nil) -> String {
-        "\(Int(now.timeIntervalSince1970 / 300))-\(Int((recovery ?? -1).rounded()))-\(phase?.rawValue ?? "")"
-    }
-}
-
 // MARK: - Buttons & Labels
 
 /// Runder Icon-Button (Einstellungen, Aktualisieren, Zurück, Schließen): 44 × 44 pt, weiß 6 % mit 1-pt-Rand.
@@ -170,34 +80,6 @@ struct PremiumLabel: View {
         Text(text)
             .font(size >= 12 ? VelaFont.label : VelaFont.labelRegular)
             .foregroundStyle(color)
-    }
-}
-
-/// Kartenkopf: Titel (16 pt, Versalien) links, optional ein kleiner Zusatz rechts.
-struct CardHeader: View {
-    let title: String
-    var trailing: String? = nil
-    var trailingIsLabel = false
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                .font(VelaFont.bodyM)
-                .foregroundStyle(VelaColor.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            if let trailing {
-                if trailingIsLabel {
-                    PremiumLabel(text: trailing)
-                        .multilineTextAlignment(.trailing)
-                } else {
-                    Text(trailing)
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
-        }
     }
 }
 
@@ -258,24 +140,6 @@ struct MetricTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .subTile(padding: 14)
-    }
-}
-
-/// Einfarbiger 4-pt-Fortschrittsbalken (kein Verlauf mehr), wächst beim ersten Erscheinen von links.
-struct SolidBar: View {
-    let fraction: Double
-    let color: Color
-    var height: CGFloat = 4
-    var track: Color = VelaColor.bgOverlay
-    var delay: Double = 0
-
-    var body: some View {
-        ZStack(alignment: .leading) {
-            Capsule().fill(track)
-            Capsule().fill(color)
-                .growX(fraction: Statistics.clamp(fraction, 0, 1), delay: delay)
-        }
-        .frame(height: height)
     }
 }
 

@@ -44,15 +44,11 @@ struct DashboardView: View {
     @State var onboardingPending: Bool
     @AppStorage(AppSettings.goalsSetKey) var goalsSet = false
     @AppStorage(AppSettings.sleepSetKey) var sleepSet = false
-    /// Sprung der Startseite (Tour-Demo der Bereichs-Leiste).
-    @State var homeJump = FocusJump()
     /// Teil 15: Reihenfolge der Bereiche (Startseite, AyriAge, Planer) und der offene Bearbeiten-Modus.
     @ObservedObject var layouts = LayoutStore.shared
     @State var editingLayout: LayoutPage?
     /// AyriAge-Wert für die Zahlen-Vorschau im Bearbeiten-Modus (beim Öffnen berechnet).
     @State var layoutEditNumber: String?
-    /// Teil 17: offener Tagesrückblick (aus Abend-Intro, Planer oder Nacht).
-    @State var reviewRequest: DayReviewRequest?
     /// Teil 18: erkannte Trainings (Karte auf der Startseite) und das offene "Training übernehmen".
     @ObservedObject var detection = TrainingDetectionStore.shared
     @ObservedObject var liveDetection = LiveTrainingDetection.shared
@@ -93,11 +89,9 @@ struct DashboardView: View {
 
     /// Nachtgold · Start: Bei jedem Kaltstart und nach mehr als 30 Min. im Hintergrund spielt der Auftakt
     /// (`NGLaunchSequence`, Fall `splash`), bis alles geladen ist. Danach öffnet sich am ersten Start des Tages vor
-    /// 14 Uhr die Morgen-Tour (`NGMorningTour`, Fall `tour`). `evening` (altes Abend-Intro) startet nicht mehr von selbst.
-    enum Launch: Equatable { case idle, splash, tour, evening }
+    /// 14 Uhr die Morgen-Tour (`NGMorningTour`, Fall `tour`).
+    enum Launch: Equatable { case idle, splash, tour }
     static let tourDayKey = "hm.tourDate"
-    /// Abend ("yyyy-MM-dd", nach Mitternacht der Vortag), an dem das Abend-Intro (Teil 8) zuletzt lief.
-    static let eveningDayKey = "hm.eveningDate"
     @State var launch: Launch
     /// Auftakt: alles geladen (die Übergabe folgt, sobald der gezeigte Satz lange genug steht).
     @State var launchReady = false
@@ -118,9 +112,6 @@ struct DashboardView: View {
     /// AyriAge-Enthüllung läuft (Navigationsleiste blendet erst danach ein).
     @State var ageRevealActive = false
     @AppStorage("hm.tourDate") var tourDate = ""
-    @AppStorage("hm.eveningDate") var eveningDate = ""
-    /// Bildschirmposition des Mond-Symbols im Abendroutine-Kasten (Ziel der Mond-Animation).
-    @State var eveningMoonTarget: CGRect = .zero
     @AppStorage("hm.userName") var userName = ""
 
     // Wochenplanung (Teil 10)
@@ -129,9 +120,6 @@ struct DashboardView: View {
     @ObservedObject var goalStore = GoalStore.shared
     /// Vela: Der Planer ist der Tab „Tag“. Erhöhen → Planer zurück auf den ersten Bereich (nach dem Anpassen).
     @State var plannerResetToken = 0
-    @ObservedObject var dayPlans = DayPlanStore.shared
-    /// Teil 22: offener Ablauf "Tag planen".
-    @State var dayPlanModel: DayPlanFlowModel?
     @ObservedObject var notifications = NotificationRouter.shared
     /// Vela: laufendes Training für die Live-Leiste über der Tab Bar.
     @ObservedObject var workoutController = ActiveWorkoutController.shared
@@ -153,7 +141,6 @@ struct DashboardView: View {
     /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
     @State var weekPlanModel: WeekPlanFlowModel?
     /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).
-    @State var nextWeekEventCount: Int?
     @AppStorage("hm.ai.sendEventTitles") var sendEventTitles = false
 
     // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
@@ -163,11 +150,10 @@ struct DashboardView: View {
         _googleHealthAuth = StateObject(wrappedValue: auth)
         let planner = PlannerStore()
         _plannerStore = StateObject(wrappedValue: planner)
-        // Erster Start: Das Onboarding ersetzt heute Morgen-Tour und Abend-Intro.
+        // Erster Start: Das Onboarding ersetzt heute die Morgen-Tour.
         let onboardingDue = AppSettings.onboardingDue
         if onboardingDue {
             UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.tourDayKey)
-            UserDefaults.standard.set(CheckInDay.key(Self.eveningDay(Date())), forKey: Self.eveningDayKey)
         }
         _onboardingPending = State(initialValue: onboardingDue)
         _launch = State(initialValue: Self.initialLaunch(planner: planner))
@@ -189,11 +175,6 @@ struct DashboardView: View {
     /// richtet Abendmodus, Abendroutine-Kasten und Atmosphäre danach.
     var plannerPhase: PlannerPhaseInfo { dayValues.phase }
     var isEvening: Bool { plannerPhase.phase == .evening || plannerPhase.phase == .night }
-    var atmosphereKey: String {
-        Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase)
-            + (activePause.map { "|" + $0.type.rawValue } ?? "")
-    }
-
     /// Teil 19: laufende Pause (Urlaub/Krank/Eigene vor Wochenende) – alle Module fragen über `PauseCenter`.
     var activePause: ActivePause? { PauseCenter.pauseAt(now) }
 
@@ -225,13 +206,6 @@ struct DashboardView: View {
         dayMemo.key = key
         dayMemo.values = values
         return values
-    }
-
-    /// Stress-Durchschnitt des Tages, zu dem der Abend gehört (nach Mitternacht: der Vortag).
-    var eveningStressAverage: Double? {
-        let calendar = Calendar.current
-        let reference = plannerPhase.logicalDay
-        return dataStore.stressHistory.last { calendar.isDate($0.date, inSameDayAs: reference) }?.average
     }
 
     var showsReviewHint: Bool {
@@ -274,8 +248,6 @@ struct DashboardView: View {
                 rootScreens
                     // Teil 15: Langes Drücken auf eine Karte öffnet den Bearbeiten-Modus der Seite.
                     .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
-                    // Teil 17: "Geführt beantworten" (Planer) und "Kurz nachtragen" (Nacht).
-                    .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
                     // Platz für Tab Bar und Live-Leiste: Scroll-Inhalte enden darüber.
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         Color.clear.frame(height: bottomChromeHeight)
@@ -384,46 +356,6 @@ struct DashboardView: View {
                 .zIndex(3.6)
             }
 
-            if launch == .evening {
-                EveningIntroView(
-                    content: eveningIntroContent,
-                    dataReady: dataLoaded,
-                    dashboardTarget: eveningMoonTarget,
-                    onChoose: chooseEvening,
-                    onFinished: { launch = .idle }
-                )
-                .transition(.opacity)
-                .zIndex(3.6)
-            }
-
-            // Teil 22: "Tag planen" – über Heute und der ausklingenden Morgen-Tour.
-            dayPlanLayer
-                .zIndex(3.65)
-
-            // Teil 17: Tagesrückblick als eigener Ablauf über allem (auch über dem ausklingenden Abend-Intro).
-            if let reviewRequest {
-                DayReviewFlowView(
-                    planner: plannerStore,
-                    calendar: calendarService,
-                    request: reviewRequest,
-                    context: dayReviewContext(for: reviewRequest.day),
-                    onStartRoutine: {
-                        closeDayReview()
-                        openPlanner()
-                    },
-                    onPlanWeek: {
-                        closeDayReview()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
-                    },
-                    onClose: {
-                        closeDayReview()
-                        if tab != .home && tab != .day { selectTab(.home) }
-                    }
-                )
-                .id(reviewRequest.id)
-                .transition(.opacity)
-                .zIndex(3.7)
-            }
 
             // Vela: Laden zeigt Heute als Skeleton mit Tick-Spinner (statt Ring an der Dynamic Island).
         }
@@ -540,13 +472,6 @@ struct DashboardView: View {
             guard !loading else { return }
             dataLoaded = true
             finishSplashIfReady()
-        }
-        // Gesicherter Verlauf reicht bis heute: das Abend-Intro nicht auf das frische Laden warten lassen. Die
-        // Start-Animation wartet dagegen auf alles (`completeStartup`), die Morgen-Tour auf das frische Laden –
-        // sie erklärt die Werte der letzten Nacht.
-        .onChange(of: viewModel.hasCurrentCachedData) { _, current in
-            guard current, launch == .evening else { return }
-            dataLoaded = true
         }
         .onChange(of: viewModel.errorMessage) { _, message in
             guard message != nil else { return }

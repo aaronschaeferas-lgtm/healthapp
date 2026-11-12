@@ -35,15 +35,6 @@ extension View {
     }
 }
 
-/// Runder 44-pt-Knopf mit dem AyriAI-Zeichen (Orbit auf Tide-Tint).
-struct AskAyriButton: View {
-    @Environment(\.askAyri) private var askAyri
-
-    var body: some View {
-        VelaAyriButton { askAyri?() }
-    }
-}
-
 /// Chip am Ende der Detailseiten: "Frag AyriAI zu <Thema>" – der Seiten-Kontext ist vorausgefüllt.
 struct AskTopicChip: View {
     let topic: AskTopic

@@ -25,8 +25,6 @@ struct AppSettingsView: View {
     /// Profilwerte geändert (Grundbedarf, Größe, Geburtsdatum) → neu berechnen.
     let onProfileChanged: () -> Void
     let onStartTour: () -> Void
-    /// Teil 15: Planer-Seite der aktuellen Phase (für "Planer anpassen").
-    let plannerLayout: LayoutPage
     /// Teil 15: Bearbeiten-Modus einer Seite öffnen.
     let onCustomize: (LayoutPage) -> Void
     /// Teil 19: "Pause einlegen" bzw. eine Pause bearbeiten.
@@ -44,16 +42,12 @@ struct AppSettingsView: View {
     @AppStorage(AppSettings.wakeMinutesKey) private var wakeMinutes = -1
     @AppStorage(AppSettings.sleepNeedMinutesKey) private var sleepNeedMinutes = AppSettings.defaultSleepNeedMinutes
     @AppStorage("hm.ai.sendEventTitles") private var sendEventTitles = false
-    /// Teil 22: angenommene Fokuszeiten aus "Tag planen" in den Kalender eintragen.
-    @AppStorage(AppSettings.focusToCalendarKey) private var focusToCalendar = false
     @AppStorage(AppSettings.weekPlanReminderKey) private var weekPlanReminder = true
     @AppStorage(Feedback.soundsKey) private var soundsOn = true
     @AppStorage(Feedback.hapticsKey) private var hapticsOn = true
     /// Teil 14: Bildschirm bleibt während eines Trainings an.
     @AppStorage("hm.settings.keepScreenOn") private var keepScreenOn = true
     @AppStorage(AppSettings.autoMorningTourKey) private var autoMorningTour = true
-    @AppStorage(AppSettings.autoEveningIntroKey) private var autoEveningIntro = true
-    @AppStorage(AppSettings.closeGratefulKey) private var closeGrateful = false
     @AppStorage(AppSettings.goalsSetKey) private var goalsSet = false
     @AppStorage(AppSettings.sleepSetKey) private var sleepSet = false
 
@@ -81,7 +75,6 @@ struct AppSettingsView: View {
                             dataSourceGroup
                             notificationsGroup
                             flowsGroup
-                            dayCloseGroup
                             trainingGroup
                             helpGroup
                         }
@@ -180,12 +173,8 @@ struct AppSettingsView: View {
     }
 
     private var generalGroup: some View {
-        group("Allgemein", footnote: "Tipp: Halte im Tab Körper, auf AyriAge oder im Tab Tag eine Karte gedrückt, um Bereiche anzupassen.") {
-            row("waveform.path.ecg", VelaColor.accentRecovery, LayoutPage.body.settingsTitle, layouts.countText(.body)) { onCustomize(.body) }
-            divider
+        group("Allgemein", footnote: "Tipp: Halte auf der AyriAge-Seite eine Karte gedrückt, um Bereiche anzupassen.") {
             row("hourglass", VelaColor.mood, LayoutPage.age.settingsTitle, layouts.countText(.age)) { onCustomize(.age) }
-            divider
-            row("checklist", VelaColor.accentRecovery, plannerLayout.settingsTitle, layouts.countText(plannerLayout)) { onCustomize(plannerLayout) }
         }
     }
 
@@ -214,8 +203,6 @@ struct AppSettingsView: View {
             row("calendar", VelaColor.mood, "Kalender verbinden", calendarStatus) { connectCalendar() }
             divider
             toggleRow("lock", VelaColor.accentRecovery, "Termintitel an AyriAI senden", isOn: $sendEventTitles)
-            divider
-            toggleRow("calendar.badge.plus", VelaColor.accentStrain, "Fokuszeiten in den Kalender eintragen", isOn: $focusToCalendar)
             divider
             row("sparkle", VelaColor.accentRecovery, "Gemini-Schlüssel", apiKeySettings.hasGeminiKey ? "hinterlegt" : "hinterlegen") { editor = .aiKey }
             divider
@@ -278,21 +265,12 @@ struct AppSettingsView: View {
         }
     }
 
-    /// Morgen-Tour und Abend-Intro lassen sich abwählen – dann bleibt der Start schlicht.
+    /// Die Morgen-Tour lässt sich abwählen – dann führt der Auftakt direkt zu Heute.
     private var flowsGroup: some View {
-        group("Abläufe", footnote: "Aus: Die App startet direkt. Die Morgen-Tour bleibt über die Zeile auf der Startseite erreichbar.") {
+        group("Abläufe", footnote: "Aus: Nach dem Start geht es direkt zu Heute. Die Morgen-Tour bleibt über die Mitteilung auf Heute erreichbar.") {
             toggleRow("sun.max", VelaColor.accentStrain, "Morgen-Tour automatisch", isOn: $autoMorningTour)
             divider
-            toggleRow("moon", VelaColor.accentRecovery, "Abend-Intro automatisch", isOn: $autoEveningIntro)
-            divider
             toggleRow("iphone", VelaColor.accentRecovery, "Bildschirm an beim Training", isOn: $keepScreenOn)
-        }
-    }
-
-    /// Teil 22: "Tag abschließen" – die Dankbarkeitsfrage ist optional.
-    private var dayCloseGroup: some View {
-        group("Tag abschließen", footnote: "An: Nach „Was lief gut?“ fragt der Abschluss zusätzlich nach Dankbarkeit (dann 6 Schritte).") {
-            toggleRow("heart", VelaColor.accentRecovery, "„Wofür bist du dankbar?“", isOn: $closeGrateful)
         }
     }
 
@@ -489,7 +467,7 @@ struct AppSettingsView: View {
                 .presentationDetents([.medium])
         case .sleepNeed:
             SettingsStepperEditor(title: "Grundbedarf", value: "\(sleepNeedMinutes / 60):\(String(format: "%02d", sleepNeedMinutes % 60)) h",
-                                  caption: "Dein Schlafbedarf ohne Zuschläge für Belastung und Schlafschuld. Wirkt auf Bettzeit, Abend-Intro und Schlafleistung.") { step in
+                                  caption: "Dein Schlafbedarf ohne Zuschläge für Belastung und Schlafschuld. Wirkt auf Bettzeit, Wecker und Schlafleistung.") { step in
                 sleepNeedMinutes = min(10 * 60, max(5 * 60, sleepNeedMinutes + 15 * step))
                 sleepSet = true
             }
@@ -631,7 +609,7 @@ private struct SettingsWakeEditor: View {
                     .environment(\.locale, Locale(identifier: "de_DE"))
                     .frame(maxWidth: .infinity)
             }
-            Text("Wirkt auf Bettzeit, Abend-Intro und Abendroutine.")
+            Text("Wirkt auf Bettzeit, Wecker und Abendroutine.")
                 .font(VelaFont.labelRegular)
                 .foregroundStyle(VelaColor.textTertiary)
             Spacer(minLength: 0)

@@ -173,3 +173,20 @@ struct WeeklyReviewArchiveScreen: View {
         return "Woche \(week) · \(PremiumFormat.dayMonth(weekStart))–\(PremiumFormat.dayMonth(end))"
     }
 }
+
+/// AyriAge als Zahl für die Vorschau im Bearbeiten-Modus (früher `HomeAgeCard`).
+extension BodyAgeCalculator {
+    static func displayText(dataStore: HealthKitDataStore, strengthDates: [Date]) -> String? {
+        let stored = UserDefaults.standard.double(forKey: "hm.birthDate")
+        guard let birthDate = stored > 0 ? Date(timeIntervalSince1970: stored) : dataStore.userProfile.dateOfBirth else { return nil }
+        let cutoff = BodyAgeCalculator.cutoff()
+        let available = BodyAgeCalculator.availableDays(sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory, before: cutoff)
+        guard available >= BodyAgeCalculator.minimumDays else { return nil }
+        let result = BodyAgeCalculator.result(
+            birthDate: birthDate, sex: dataStore.userProfile.biologicalSex, cutoff: cutoff,
+            sleepHistory: dataStore.sleepHistory, recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory, strengthDates: strengthDates
+        )
+        return PremiumFormat.fix(result.bodyAge)
+    }
+}

@@ -66,24 +66,39 @@ extension AnyTransition {
     }
 }
 
-/// Schimmernder Platzhalter (`.sk` aus Teil 4).
-struct ShimmerBar: View {
-    let t: Double
-    var width: CGFloat? = nil
-    var height: CGFloat = 14
+/// CSS-`cubic-bezier(x1,y1,x2,y2)` als Zeitkurve: `solve(x)` liefert den Fortschritt y zum Zeitanteil x.
+/// Auch von Start-Animation und Morgen-Tour genutzt.
+struct UnitBezier {
+    private let cx, bx, ax, cy, by, ay: Double
 
-    var body: some View {
-        let phase = (t.truncatingRemainder(dividingBy: 1.6)) / 1.6
-        RoundedRectangle(cornerRadius: height / 2, style: .continuous)
-            .fill(LinearGradient(
-                stops: [
-                    .init(color: .white.opacity(0.04), location: max(0, 1 - phase * 1.5 - 0.2)),
-                    .init(color: .white.opacity(0.10), location: max(0, min(1, 1.2 - phase * 1.5))),
-                    .init(color: .white.opacity(0.04), location: min(1, 1.4 - phase * 1.5 + 0.2)),
-                ],
-                startPoint: .leading, endPoint: .trailing
-            ))
-            .frame(width: width, height: height)
-            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
+    init(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {
+        cx = 3 * x1; bx = 3 * (x2 - x1) - cx; ax = 1 - cx - bx
+        cy = 3 * y1; by = 3 * (y2 - y1) - cy; ay = 1 - cy - by
+    }
+
+    private func sampleX(_ t: Double) -> Double { ((ax * t + bx) * t + cx) * t }
+    private func sampleY(_ t: Double) -> Double { ((ay * t + by) * t + cy) * t }
+    private func derivativeX(_ t: Double) -> Double { (3 * ax * t + 2 * bx) * t + cx }
+
+    func solve(_ x: Double) -> Double {
+        let x = min(1, max(0, x))
+        var t = x
+        for _ in 0..<8 {
+            let error = sampleX(t) - x
+            if abs(error) < 1e-5 { return sampleY(t) }
+            let d = derivativeX(t)
+            if abs(d) < 1e-6 { break }
+            t -= error / d
+        }
+        // Fallback: Bisektion
+        var lo = 0.0, hi = 1.0
+        t = x
+        for _ in 0..<20 {
+            let value = sampleX(t)
+            if abs(value - x) < 1e-5 { break }
+            if value < x { lo = t } else { hi = t }
+            t = (lo + hi) / 2
+        }
+        return sampleY(t)
     }
 }

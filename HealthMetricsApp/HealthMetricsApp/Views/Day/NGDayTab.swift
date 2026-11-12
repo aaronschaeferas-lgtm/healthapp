@@ -710,7 +710,7 @@ struct NGDayTab: View {
         let state = flow.state
         return NGDisclosure("Stimmung und ein Satz", defaultOpen: false) {
             VStack(alignment: .leading, spacing: NGSpace.s) {
-                NGChipRow(options: PlannerReviewCard.moodWords.enumerated().map { (value: $0.offset + 1, label: $0.element, icon: NGIconName?.none) },
+                NGChipRow(options: NGDayFlow.moodWords.enumerated().map { (value: $0.offset + 1, label: $0.element, icon: NGIconName?.none) },
                           isOn: { $0 == state.mood }, wrap: true) { value in
                     Feedback.ng(.veryLight)
                     planner.update(day) { entry in

@@ -1,77 +1,5 @@
 import SwiftUI
 
-/// Teil 20 · Bereich "Mein Ziel" auf Heute (`5_startseite_ziel.png`, `Ziel-Karte.dc.html`): Status-Pille,
-/// Titel mit Event und Countdown, Prognose groß, Verlauf der Prognose mit Ziel- und Ideallinie, Phasen-Leiste
-/// und die nächste Ziel-Einheit mit Play-Knopf. Antippen öffnet das Ziel-Detail als Unterseite.
-struct GoalHomeCard: View {
-    let goal: TrainingGoal
-    let onOpen: () -> Void
-    /// Heutige Ziel-Einheit starten.
-    let onStart: (WeekPlan.Session) -> Void
-
-    @ObservedObject private var weekPlans = WeekPlanStore.shared
-
-    private static let peach = VelaColor.accentStrain
-
-    var body: some View {
-        let _ = weekPlans.revision
-        let shape = RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous)
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Image(systemName: "flag")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(Self.peach)
-                PremiumLabel(text: "Mein Ziel", color: Self.peach)
-                Spacer(minLength: 8)
-                GoalStatusPill(goal: goal)
-            }
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(goal.title)
-                        .font(VelaFont.titleM)
-                        .tracking(-0.4)
-                        .foregroundStyle(VelaColor.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    Text("\(goal.eventName) · \(GoalFormat.dayShort(goal.date)) · \(GoalText.countdown(goal.date))")
-                        .font(VelaFont.labelRegular)
-                        .foregroundStyle(VelaColor.textSecondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 2) {
-                    PremiumLabel(text: GoalText.forecastLabel(goal.kind), size: 9.5)
-                    Text(goal.prediction.map(goal.formatted) ?? "–")
-                        .font(VelaFont.displayS)
-                        .monospacedDigit()
-                        .foregroundStyle(Self.peach)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-            }
-            GoalProgressSection(goal: goal, chartHeight: 92)
-            if let session = GoalSchedule.upcoming(for: goal) {
-                GoalSessionRow(goal: goal, session: session, onStart: onStart)
-            }
-        }
-        .padding(20)
-        .background(
-            VelaColor.bgSurface,
-            in: shape
-        )
-        .background(VelaColor.bgBase.opacity(0.55), in: shape)
-        .overlay(shape.strokeBorder(Self.peach.opacity(0.22), lineWidth: 1))
-        .contentShape(shape)
-        .onTapGesture {
-            Feedback.play(.press)
-            onOpen()
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Mein Ziel: \(goal.title), \(GoalText.countdown(goal.date))")
-    }
-}
-
 // MARK: - Texte
 
 enum GoalText {
@@ -108,27 +36,6 @@ enum GoalText {
 }
 
 // MARK: - Status
-
-struct GoalStatusPill: View {
-    let goal: TrainingGoal
-
-    var body: some View {
-        let status = GoalText.paused ? nil : goal.status()
-        let title = GoalText.paused ? "Pausiert" : (status?.title ?? (goal.kind == .run ? "Testlauf zuerst" : "Startwert folgt"))
-        let color = GoalText.paused ? VelaColor.textSecondary : (status?.color ?? VelaColor.accentStrain)
-        HStack(spacing: 6) {
-            Image(systemName: GoalText.paused ? "pause.fill" : (status?.icon ?? "scope"))
-                .font(.caption2.weight(.heavy))
-            Text(title)
-                .font(VelaFont.label)
-                .lineLimit(1)
-        }
-        .foregroundStyle(color)
-        .padding(.horizontal, 12)
-        .frame(height: 30)
-        .background(color.opacity(0.14), in: Capsule())
-    }
-}
 
 // MARK: - Verlauf, Achse, Phasen
 
@@ -336,59 +243,3 @@ struct GoalProgressChart: View {
 
 // MARK: - Nächste Einheit
 
-/// "Heute · 4 × 1.000 m" mit Play-Knopf (nur heute; sonst die nächste Einheit ohne Knopf).
-struct GoalSessionRow: View {
-    let goal: TrainingGoal
-    let session: WeekPlan.Session
-    let onStart: (WeekPlan.Session) -> Void
-
-    var body: some View {
-        let kind = session.goal?.kind ?? "easy"
-        let color = GoalPlanSession.color(kind: kind)
-        let isToday = Calendar.current.isDateInToday(session.date)
-        HStack(spacing: 14) {
-            Image(systemName: GoalPlanSession.icon(kind: kind))
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
-                .frame(width: 44, height: 44)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: VelaRadius.md, style: .continuous).strokeBorder(color.opacity(0.22), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(GoalText.dayLabel(session.date)) · \(session.template)")
-                    .font(VelaFont.bodyM)
-                    .foregroundStyle(VelaColor.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(subtitle)
-                    .font(VelaFont.labelRegular)
-                    .foregroundStyle(VelaColor.textSecondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 6)
-            if isToday {
-                Button {
-                    Feedback.play(.press)
-                    onStart(session)
-                } label: {
-                    Image(systemName: "play.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(VelaColor.bgBase)
-                        .frame(width: 52, height: 52)
-                        .background(VelaColor.accentStrain, in: Circle())
-                }
-                .buttonStyle(VelaPlainPressStyle())
-                .accessibilityLabel("\(session.template) starten")
-            }
-        }
-        .padding(14)
-        .background(VelaColor.bgRaised, in: RoundedRectangle(cornerRadius: VelaRadius.xl, style: .continuous))
-    }
-
-    private var subtitle: String {
-        var parts: [String] = []
-        if let detail = session.goal?.detail, !detail.isEmpty { parts.append(detail) }
-        if session.goal?.key == true { parts.append(session.goal?.kind == "race" ? "Ziel-Lauf" : "Schlüssel-Einheit") }
-        if let week = session.goal?.week { parts.append("Woche \(week)") }
-        return parts.joined(separator: " · ")
-    }
-}

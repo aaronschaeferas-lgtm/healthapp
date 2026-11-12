@@ -35,10 +35,10 @@ struct TourStation {
 
     static let all: [TourStation] = [
         TourStation(target: .todayFocus, title: "Wie es dir geht",
-                    text: "Oben steht dein Hauptwert für heute. Tippen führt zur Detailseite mit Verlauf und Einflüssen.",
+                    text: "Oben steht deine Erholung für heute. Tippen führt zur Seite mit Verlauf und Einflüssen.",
                     accent: VelaColor.accentRecovery, radius: 24),
         TourStation(target: .nowSlot, title: "Was jetzt dran ist",
-                    text: "Hier steht immer genau eine Sache, die gerade zählt – Los-Check, Training, Check-in oder dein nächster Termin.",
+                    text: "Deine Einheit für heute – aus dem Wochenplan oder deinem Ziel. Ein Tippen führt zum Start.",
                     accent: VelaColor.textPrimary, radius: 22),
         TourStation(target: .tabTraining, title: "Training",
                     text: "Heute laut Plan starten, dein Ziel verfolgen, Vorlagen und deine Entwicklung.",
@@ -47,7 +47,7 @@ struct TourStation {
                     text: "Essen erfassen, scannen oder fotografieren – mit Tagesbudget, Zielen, Trends und Intervallfasten.",
                     accent: VelaColor.textPrimary, radius: 32),
         TourStation(target: .tabDay, title: "Tag",
-                    text: "Dein Planer: Los-Check, Top 3, Zeitleiste, Abendroutine und Journal.",
+                    text: "Dein Tag: Morgen, Termine, Aufgaben und Abend – dazu der Kalender und deine Routinen.",
                     accent: VelaColor.textPrimary, radius: 32),
         TourStation(target: .ayriButton, title: "AyriAI",
                     text: "Deine Einschätzung des Tages und alle Fragen zu deinen Daten – ein goldener Punkt zeigt, wenn etwas Neues da ist.",
@@ -452,7 +452,7 @@ private struct OnboardingReady: View {
                             subtitle: "Training pro Woche, Zielgewicht, Schritte", done: setup.goals)
                         Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                         row(.sleep, icon: "alarm", color: VelaColor.accentRecovery, title: "Weckzeit & Schlafbedarf",
-                            subtitle: "für Bettzeit und Abend-Intro", done: setup.sleep)
+                            subtitle: "für Bettzeit und Wecker", done: setup.sleep)
                         Rectangle().fill(VelaColor.bgOverlay).frame(height: 1)
                         row(.calendar, icon: "calendar", color: VelaColor.mood, title: "Kalender verbinden",
                             subtitle: "damit AyriAI um deine Termine plant", done: setup.calendar)

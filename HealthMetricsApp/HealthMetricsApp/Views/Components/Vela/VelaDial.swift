@@ -174,18 +174,6 @@ struct VelaDialBracket: Shape {
     }
 }
 
-/// Merkt sich je Skala, ob sie heute schon einmal gefüllt wurde (Reveal nur beim ersten Öffnen am Tag).
-enum VelaDialReveal {
-    static func shouldReveal(_ key: String, now: Date = Date()) -> Bool {
-        let storeKey = "hm.vela.reveal." + key
-        let today = Calendar.current.startOfDay(for: now).timeIntervalSince1970
-        let last = UserDefaults.standard.double(forKey: storeKey)
-        guard last != today else { return false }
-        UserDefaults.standard.set(today, forKey: storeKey)
-        return true
-    }
-}
-
 #Preview("Skala") {
     ScrollView {
         VStack(spacing: VelaSpace.s8) {
