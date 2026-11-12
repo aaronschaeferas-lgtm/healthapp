@@ -579,8 +579,13 @@ export declare function DetectedNote(props: { item: DetectedWorkout | null | und
 export declare function TabStage(props: { value: number; panes: ((state: { visible: boolean; active: boolean; enter: number }) => React.ReactNode)[]; className?: string }): React.ReactElement;
 /** AyriAI-Orb für den Schnellzugriff; unread zeigt einen goldenen Punkt. */
 export declare function AyriButton(props: { unread?: boolean; size?: number }): React.ReactElement;
-/** AyriAI-Chat als Blatt: Verlauf (erste Nachricht z. B. die Einschätzung mit isNew), Vorschläge, Eingabe; reply liefert im Prototyp eine Antwort. */
-export declare function AyriChat(props: { open: boolean; onClose: () => void; messages?: { from: 'ai' | 'me'; text: string; title?: string; kicker?: string; isNew?: boolean }[]; suggestions?: string[]; reply?: (question: string) => string; height?: number }): React.ReactElement;
+/**
+ * AyriAI als Ebene im Stil von Siri (kein Blatt): Lichtrand um den ganzen Schirm, Seite dahinter dunkel und unscharf,
+ * unten das Eingabefeld aus Glas (Text oder Sprechen), darüber Fragen groß und Antworten als Karten. Zustände
+ * ruhig · hört zu · denkt nach · antwortet zeigt der Lichtrand. Die erste Nachricht ist meist die Einschätzung (`isNew`).
+ * `reply` liefert im Prototyp die Antwort, `heard` den Satz, den „Sprechen“ versteht.
+ */
+export declare function AyriChat(props: { open: boolean; onClose: () => void; messages?: { from: 'ai' | 'me'; text: string; title?: string; kicker?: string; isNew?: boolean }[]; suggestions?: string[]; reply?: (question: string) => string; heard?: string; thinkMs?: number; className?: string }): React.ReactElement | null;
 /** Ein Satz, den der Auftakt einmal zeigt. In Worten, nie mit Zahl oder Einheit. */
 export interface LaunchBeat {
   /** eindeutig; jeder Schlüssel wird höchstens einmal gezeigt */
@@ -632,6 +637,27 @@ export declare function TourQuestion(props: { title: string; kicker?: string; to
 export declare function TourChips(props: { options: string[]; value?: string[]; onToggle: (tag: string) => void; title?: string; label?: string }): React.ReactElement;
 /** Mitteilungs-Kapsel im Kopf eines Tabs (neben dem Titel, höchstens eine). */
 export declare function HeadNote(props: { title: string; sub?: string; icon?: IconName; tone?: Tone; /** goldener Punkt, Standard an */ dot?: boolean; onPress?: () => void; className?: string }): React.ReactElement;
+/** Zeile einer Einstellungs-Karte. Rechts genau eines: `value` (mit Pfeil, wenn `onPress`), `toggle` oder `children` (z. B. Stepper). */
+export declare function SetRow(props: { title: string; sub?: string; icon?: IconName; /** AyriAI-Orb statt Symbol */ orb?: boolean; tone?: Tone; value?: React.ReactNode; /** Wert in Jade (verbunden, hinterlegt) */ good?: boolean; danger?: boolean; toggle?: { on: boolean; onChange: (on: boolean) => void }; onPress?: () => void; children?: React.ReactNode; className?: string }): React.ReactElement;
+/** Karte mit Zeilen; kleine Überschrift darüber, Erklärung darunter. */
+export declare function SetGroup(props: { title?: string; footnote?: string; children?: React.ReactNode; className?: string }): React.ReactElement;
+/** Werte der Einstellungen (Beispiel-Schlüssel der Referenz). */
+export interface SettingsValues { workouts: number; steps: number; weight: number; kcal: number; goalsActive: number; goalsReached: number; wakeAuto: boolean; wake: string; sleepNeed: number; tourAuto: boolean; gratitude: boolean; weekend: boolean; pause: string | null; detect: boolean; screenOn: boolean; maxHr: number; nLeave: boolean; nEvening: boolean; nWeek: boolean; sounds: boolean; haptics: boolean; calendar: boolean; titles: boolean; focus: boolean; gemini: boolean; claude: boolean; google: boolean; apple: boolean }
+/**
+ * Einstellungen: Fenster über dem Tab. Startseite mit Profil, Pause und acht Bereichen (je mit Kurzfassung der Werte);
+ * ein Bereich öffnet als eigene Seite von rechts. Jede Änderung gilt sofort. Siehe Seite „Abläufe“.
+ */
+export declare function Settings(props: {
+  open: boolean; onClose: () => void;
+  profile?: { name: string; initials: string; sub?: string };
+  values?: Partial<SettingsValues>;
+  /** direkt in einen Bereich springen */
+  focus?: 'ziele' | 'schlaf' | 'tag' | 'training' | 'mitteilungen' | 'ayri' | 'daten' | 'hilfe';
+  onChange?: (key: keyof SettingsValues, value: unknown, all: SettingsValues) => void;
+  /** Zeilen, die woandershin führen: profil, pause, ernaehrung, trainingsziele, weckzeit, gemini, claude, tour, tipps */
+  onAction?: (key: string) => void;
+  version?: string; className?: string;
+}): React.ReactElement | null;
 /** Antworten der Morgen-Tour. Skalen als Index (0 = erstes Wort), Chips als Wörter. */
 export interface TourAnswers { sleepFeel?: number; sleepNotes?: string[]; fit?: number; sore?: string[]; mood?: number; tension?: number; yesterday?: string[] }
 export interface MorningTourData {
@@ -884,7 +910,7 @@ declare global {
       LoadDay: typeof LoadDay; LoadZones: typeof LoadZones; LoadSplit: typeof LoadSplit; LoadHistory: typeof LoadHistory; LoadCurve: typeof LoadCurve; LoadPage: typeof LoadPage;
       /** 21 × (1 − e^(−0,0065 × Tageslast)) */ strainFromLoad: (load: number) => number; zonesLoad: (minutes: number[]) => number; loadTarget: (recovery?: number | null) => [number, number];
       heartZones: { label: string; name: string; from: number; to: number }[];
-      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; LaunchSequence: typeof LaunchSequence; MorningTour: typeof MorningTour; FeelScale: typeof FeelScale; SayLine: typeof SayLine; TourQuestion: typeof TourQuestion; TourChips: typeof TourChips; HeadNote: typeof HeadNote; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
+      TrainingArea: typeof TrainingArea; TrainingTab: typeof TrainingTab; TodayCard: typeof TodayCard; TodayStage: typeof TodayStage; SessionShape: typeof SessionShape; WeekMedals: typeof WeekMedals; GoalJourney: typeof GoalJourney; MomentCard: typeof MomentCard; TabStage: typeof TabStage; AyriButton: typeof AyriButton; AyriChat: typeof AyriChat; LaunchSequence: typeof LaunchSequence; MorningTour: typeof MorningTour; FeelScale: typeof FeelScale; SayLine: typeof SayLine; TourQuestion: typeof TourQuestion; TourChips: typeof TourChips; HeadNote: typeof HeadNote; Settings: typeof Settings; SetGroup: typeof SetGroup; SetRow: typeof SetRow; TabDial: typeof TabDial; WeekDial: typeof WeekDial; WeekCard: typeof WeekCard; TodayFold: typeof TodayFold; DetectedNote: typeof DetectedNote; WeekStrip: typeof WeekStrip; GoalCard: typeof GoalCard; PhaseBar: typeof PhaseBar; DetectedBanner: typeof DetectedBanner; WorkoutRow: typeof WorkoutRow; TypeIcon: typeof TypeIcon;
       Segmented: typeof Segmented; ChipRow: typeof ChipRow; Stepper: typeof Stepper; Toggle: typeof Toggle; OptionRow: typeof OptionRow; HoldButton: typeof HoldButton; SensorPill: typeof SensorPill;
       StartPicker: typeof StartPicker; CardioSetup: typeof CardioSetup; MapPreview: typeof MapPreview; GoalBanner: typeof GoalBanner; Countdown: typeof Countdown; CardioLive: typeof CardioLive; ZoneMeter: typeof ZoneMeter; ZoneTimes: typeof ZoneTimes; RouteMap: typeof RouteMap; SplitList: typeof SplitList; HeartBeat: typeof HeartBeat; LiveTile: typeof LiveTile; Spark: typeof Spark;
       StrengthLive: typeof StrengthLive; SetTable: typeof SetTable; ExercisePicker: typeof ExercisePicker; WorkoutSummary: typeof WorkoutSummary; RpeScale: typeof RpeScale; KeyStats: typeof KeyStats; ConfirmDialog: typeof ConfirmDialog; AiNote: typeof AiNote;

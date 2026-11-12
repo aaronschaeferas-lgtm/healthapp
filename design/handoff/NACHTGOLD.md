@@ -161,7 +161,7 @@ Neu im Design-System und in `design/nachtgold/` enthalten. Gehört zu **Phase 7 
 
 Die Abläufe aus Phase 7 werden einzeln neu entworfen: Morgen-Tour, App-Tour/Onboarding, Check-in, Wochenplan, Pause-Blatt, Einstellungen, AyriAI-Chat. Gemeinsame Sprache und jeder fertige Ablauf stehen in **`design/nachtgold/Ablaeufe.md`**; dieser Abschnitt wächst mit. **Für jeden Ablauf gilt der Entwurf dort, nicht eine bloße Umfärbung des alten Screens.**
 
-**Stand:** Morgen-Tour entworfen. Die übrigen folgen; bis dahin dort nichts Endgültiges bauen.
+**Stand (13. November):** Morgen-Tour (7.1), AyriAI (7.2) und Einstellungen (7.3) sind entworfen und können gebaut werden. App-Tour/Onboarding, Check-in, Wochenplan und Pause-Blatt hat der Nutzer zurückgestellt: Dort vorerst nur Farben und Flächen angleichen, nichts neu erfinden.
 
 ### 7.1 Morgen-Tour
 
@@ -183,4 +183,37 @@ Die Abläufe aus Phase 7 werden einzeln neu entworfen: Morgen-Tour, App-Tour/Onb
 - **Urlaub** (`skipsQuestions`): ohne Fragen und ohne die Blicke Kopf und Gestern.
 
 **Bitte einschätzen:** Reicht die Zeit von „Heute“ bis zum letzten Blick für die KI-Antwort, oder soll sie schon mit dem Öffnen der Tour starten und beim Ändern von Antworten neu laufen?
+
+### 7.2 AyriAI im Stil von Siri
+
+Ersetzt das AyriAI-Blatt (`AskAyriView`, in Phase 2 nur teilweise umgestellt). **Zuerst lesen:** `Ablaeufe.md` → „AyriAI“ (was man sieht, Tabelle der Zustände, Regeln), `Bewegung.md` → „AyriAI“. Ansehen: `prototyp.html` (Orb oben rechts) und `components/AyriAI/preview.html`. Referenz: `AyriChat` in `bundle.js`, Styles `ng-ayri…`.
+
+- **Kein Blatt mehr.** AyriAI ist eine Ebene über allem: Die Seite dahinter bleibt stehen, wird dunkel und unscharf.
+- **Lichtrand um den ganzen Schirm** in den Tönen des Orbs, feine Linie plus weicher Schein, folgt den Ecken des Geräts.
+  - In SwiftUI: `AngularGradient` als Strich eines `RoundedRectangle` (Eckradius des Displays, `.continuous`), darüber dieselbe Form mit `blur`; die Drehung über den Startwinkel in einer `TimelineView`.
+  - Ab iOS 26 prüfen, ob sich der Rand mit dem Glas des Eingabefelds verträgt.
+- **Zustände** ruhig, hört zu, denkt nach, antwortet: Der Lichtrand zeigt sie (Tempo und Stärke laut Tabelle). „Hört zu“ hängt am vorhandenen Diktat.
+- **Eingabefeld aus Glas unten** mit eigenem feinen Lichtrand (ersetzt `VelaBorderBeam`): Orb, Text, Mikrofon; mit Text wird das Mikrofon zum goldenen Senden-Knopf. Über der Tastatur mitführen.
+- **Verlauf:** Frage groß ohne Blase, Antwort als Material-Karte, ältere Paare treten zurück. Antworttext erscheint Wort für Wort (passt zu `streamJSON`).
+- **Einschätzung des Tages** bleibt die erste Karte mit „Neu“.
+- **Entfällt:** der Avatar `VelaBotAvatar` im Leerzustand, Blasen, das Blatt mit Griff.
+
+### 7.3 Einstellungen
+
+Ersetzt `AppSettingsView` (eine lange Seite mit zwölf Gruppen). **Zuerst lesen:** `Ablaeufe.md` → „Einstellungen“ (Startseite, Tabelle der acht Bereiche, Regeln, was sich ändert), `Bewegung.md` → „Einstellungen“. Ansehen: `prototyp.html` (Profilbild oben rechts) und `components/Einstellungen/preview.html`. Referenz: `Settings`, `SetGroup`, `SetRow` in `bundle.js`, Styles `ng-pref…`.
+
+- **Startseite:** Profil-Karte, Pause-Zeile, acht Bereiche in zwei Karten. Jede Bereichs-Zeile zeigt in der zweiten Zeile die Kurzfassung der Werte (Texte wie in `PAGES[…].sum`).
+- **Jeder Bereich ist eine eigene Seite** im selben Fenster (von rechts herein, Zurück oben links). Der bisherige `focus` (`goals`, `sleep`, `calendar`) springt direkt in Ziele, Schlaf bzw. AyriAI und Kalender.
+- **Zuordnung der alten Gruppen:**
+  - Ziele → Ziele (dazu Trainingsziele/Archiv aus „Training“)
+  - Schlaf → Schlaf
+  - Abläufe + Tag abschließen + Wochenend-Modus → Tag und Abläufe
+  - Training → Training (dazu „Bildschirm an beim Training“ und neu Maximalpuls)
+  - Mitteilungen → Mitteilungen („Los-Check“ heißt „Losgehen“, „Abendroutine“ heißt „Abend“)
+  - Kalender & AyriAI → AyriAI und Kalender
+  - Datenquelle → Datenquellen
+  - Hilfe → Hilfe und Info
+- **Entfällt:** „Abend-Intro automatisch“ und „Allgemein → Bereiche anpassen“. Bitte melden, falls „Bereiche anpassen“ noch gebraucht wird (AyriAge, Körperdaten).
+- **Neu: Maximalpuls** unter Training. Der Wert fehlt bisher in der App (in Phase 3 als offen notiert); er speist die fünf Zonen.
+- Pause, Profil, Schlüssel-Eingabe und Weckzeit-Wahl bleiben eigene Blätter mit ihrem bisherigen Inhalt, nur in Nachtgold-Flächen.
 

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Nachtgold","components":[{"name":"Plasma"},{"name":"Icon"},{"name":"AiOrb"},{"name":"Eyebrow"},{"name":"MetricCard"},{"name":"LoadBars"},{"name":"StageBar"},{"name":"HourBars"},{"name":"GoalCurve"},{"name":"TrendChart"},{"name":"RangeIndicator"},{"name":"RecoveryDial"},{"name":"ZoneScale"},{"name":"ScoreComposition"},{"name":"DeviationGauge"},{"name":"ScoreBreakdown"},{"name":"ScoreHistory"},{"name":"ScoreCurve"},{"name":"InfoList"},{"name":"RecoveryPage"},{"name":"NightCurve"},{"name":"SleepWindows"},{"name":"Disclosure"},{"name":"SleepPage"},{"name":"LoadDay"},{"name":"LoadZones"},{"name":"LoadSplit"},{"name":"LoadHistory"},{"name":"LoadCurve"},{"name":"LoadPage"},{"name":"StatusPill"},{"name":"InsightRow"},{"name":"VitalsCard"},{"name":"DetailHeader"},{"name":"PlayButton"},{"name":"SlideToConfirm"},{"name":"SessionCard"},{"name":"FactorRow"},{"name":"GlassButton"},{"name":"GlassGroup"},{"name":"TabBar"},{"name":"LiveActivity"},{"name":"Sheet"},{"name":"ZoomTransition"},{"name":"TrainingArea"},{"name":"TrainingTab"},{"name":"TodayCard"},{"name":"WeekStrip"},{"name":"GoalCard"},{"name":"PhaseBar"},{"name":"DetectedBanner"},{"name":"WorkoutRow"},{"name":"TypeIcon"},{"name":"Segmented"},{"name":"ChipRow"},{"name":"Stepper"},{"name":"Toggle"},{"name":"OptionRow"},{"name":"HoldButton"},{"name":"SensorPill"},{"name":"StartPicker"},{"name":"CardioSetup"},{"name":"MapPreview"},{"name":"GoalBanner"},{"name":"Countdown"},{"name":"CardioLive"},{"name":"ZoneMeter"},{"name":"ZoneTimes"},{"name":"RouteMap"},{"name":"SplitList"},{"name":"HeartBeat"},{"name":"LiveTile"},{"name":"Spark"},{"name":"StrengthLive"},{"name":"SetTable"},{"name":"ExercisePicker"},{"name":"WorkoutSummary"},{"name":"RpeScale"},{"name":"KeyStats"},{"name":"ConfirmDialog"},{"name":"AiNote"},{"name":"GoalReview"},{"name":"UnitRow"},{"name":"GoalForm"},{"name":"MonthGrid"},{"name":"GoalPlanLoading"},{"name":"GoalPlan"},{"name":"PlanWeeks"},{"name":"EventDayCard"},{"name":"GoalResultCard"},{"name":"WeekPrompt"},{"name":"WorkoutsPage"},{"name":"WeekSummary"},{"name":"WorkoutDetail"},{"name":"EffectMeter"},{"name":"ExerciseDetail"},{"name":"DevelopmentPage"},{"name":"StackBars"},{"name":"TemplatesPage"},{"name":"AdoptSheet"},{"name":"LogPage"},{"name":"SectionHead"},{"name":"EmptyState"},{"name":"WinHead"},{"name":"NutritionArea"},{"name":"NutritionTab"},{"name":"EnergyBar"},{"name":"MacroTrio"},{"name":"MacroSplit"},{"name":"MacroRows"},{"name":"WaterGlasses"},{"name":"MealRow"},{"name":"DayStrip"},{"name":"WeekBars"},{"name":"KcalBars"},{"name":"FoodRow"},{"name":"LogWindow"},{"name":"FoodDetail"},{"name":"CameraView"},{"name":"AiResult"},{"name":"TextLog"},{"name":"QuickAdd"},{"name":"RecipeForm"},{"name":"MealPage"},{"name":"NutrientsPage"},{"name":"HistoryPage"},{"name":"GoalsForm"},{"name":"WeightForm"},{"name":"DayArea"},{"name":"DayTab"},{"name":"CheckRow"},{"name":"Checklist"},{"name":"RoutineProgress"},{"name":"WeekScroller"},{"name":"DayTimeline"},{"name":"SwapStage"},{"name":"PlaceMap"},{"name":"EventPage"},{"name":"CalendarPage"},{"name":"RoutinesPage"},{"name":"NewEntry"},{"name":"EditList"},{"name":"TaskList"},{"name":"TomorrowCard"},{"name":"TodayStage"},{"name":"SessionShape"},{"name":"WeekMedals"},{"name":"GoalJourney"},{"name":"MomentCard"},{"name":"WeekCard"},{"name":"TodayFold"},{"name":"DetectedNote"},{"name":"DaySteps"},{"name":"Planner"},{"name":"AgendaCard"},{"name":"DayDone"},{"name":"DayDial"},{"name":"TabDial"},{"name":"WeekDial"},{"name":"TabStage"},{"name":"AyriButton"},{"name":"AyriChat"},{"name":"LaunchSequence"},{"name":"MorningTour"},{"name":"FeelScale"},{"name":"SayLine"},{"name":"TourQuestion"},{"name":"TourChips"},{"name":"HeadNote"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Nachtgold","components":[{"name":"Plasma"},{"name":"Icon"},{"name":"AiOrb"},{"name":"Eyebrow"},{"name":"MetricCard"},{"name":"LoadBars"},{"name":"StageBar"},{"name":"HourBars"},{"name":"GoalCurve"},{"name":"TrendChart"},{"name":"RangeIndicator"},{"name":"RecoveryDial"},{"name":"ZoneScale"},{"name":"ScoreComposition"},{"name":"DeviationGauge"},{"name":"ScoreBreakdown"},{"name":"ScoreHistory"},{"name":"ScoreCurve"},{"name":"InfoList"},{"name":"RecoveryPage"},{"name":"NightCurve"},{"name":"SleepWindows"},{"name":"Disclosure"},{"name":"SleepPage"},{"name":"LoadDay"},{"name":"LoadZones"},{"name":"LoadSplit"},{"name":"LoadHistory"},{"name":"LoadCurve"},{"name":"LoadPage"},{"name":"StatusPill"},{"name":"InsightRow"},{"name":"VitalsCard"},{"name":"DetailHeader"},{"name":"PlayButton"},{"name":"SlideToConfirm"},{"name":"SessionCard"},{"name":"FactorRow"},{"name":"GlassButton"},{"name":"GlassGroup"},{"name":"TabBar"},{"name":"LiveActivity"},{"name":"Sheet"},{"name":"ZoomTransition"},{"name":"TrainingArea"},{"name":"TrainingTab"},{"name":"TodayCard"},{"name":"WeekStrip"},{"name":"GoalCard"},{"name":"PhaseBar"},{"name":"DetectedBanner"},{"name":"WorkoutRow"},{"name":"TypeIcon"},{"name":"Segmented"},{"name":"ChipRow"},{"name":"Stepper"},{"name":"Toggle"},{"name":"OptionRow"},{"name":"HoldButton"},{"name":"SensorPill"},{"name":"StartPicker"},{"name":"CardioSetup"},{"name":"MapPreview"},{"name":"GoalBanner"},{"name":"Countdown"},{"name":"CardioLive"},{"name":"ZoneMeter"},{"name":"ZoneTimes"},{"name":"RouteMap"},{"name":"SplitList"},{"name":"HeartBeat"},{"name":"LiveTile"},{"name":"Spark"},{"name":"StrengthLive"},{"name":"SetTable"},{"name":"ExercisePicker"},{"name":"WorkoutSummary"},{"name":"RpeScale"},{"name":"KeyStats"},{"name":"ConfirmDialog"},{"name":"AiNote"},{"name":"GoalReview"},{"name":"UnitRow"},{"name":"GoalForm"},{"name":"MonthGrid"},{"name":"GoalPlanLoading"},{"name":"GoalPlan"},{"name":"PlanWeeks"},{"name":"EventDayCard"},{"name":"GoalResultCard"},{"name":"WeekPrompt"},{"name":"WorkoutsPage"},{"name":"WeekSummary"},{"name":"WorkoutDetail"},{"name":"EffectMeter"},{"name":"ExerciseDetail"},{"name":"DevelopmentPage"},{"name":"StackBars"},{"name":"TemplatesPage"},{"name":"AdoptSheet"},{"name":"LogPage"},{"name":"SectionHead"},{"name":"EmptyState"},{"name":"WinHead"},{"name":"NutritionArea"},{"name":"NutritionTab"},{"name":"EnergyBar"},{"name":"MacroTrio"},{"name":"MacroSplit"},{"name":"MacroRows"},{"name":"WaterGlasses"},{"name":"MealRow"},{"name":"DayStrip"},{"name":"WeekBars"},{"name":"KcalBars"},{"name":"FoodRow"},{"name":"LogWindow"},{"name":"FoodDetail"},{"name":"CameraView"},{"name":"AiResult"},{"name":"TextLog"},{"name":"QuickAdd"},{"name":"RecipeForm"},{"name":"MealPage"},{"name":"NutrientsPage"},{"name":"HistoryPage"},{"name":"GoalsForm"},{"name":"WeightForm"},{"name":"DayArea"},{"name":"DayTab"},{"name":"CheckRow"},{"name":"Checklist"},{"name":"RoutineProgress"},{"name":"WeekScroller"},{"name":"DayTimeline"},{"name":"SwapStage"},{"name":"PlaceMap"},{"name":"EventPage"},{"name":"CalendarPage"},{"name":"RoutinesPage"},{"name":"NewEntry"},{"name":"EditList"},{"name":"TaskList"},{"name":"TomorrowCard"},{"name":"TodayStage"},{"name":"SessionShape"},{"name":"WeekMedals"},{"name":"GoalJourney"},{"name":"MomentCard"},{"name":"WeekCard"},{"name":"TodayFold"},{"name":"DetectedNote"},{"name":"DaySteps"},{"name":"Planner"},{"name":"AgendaCard"},{"name":"DayDone"},{"name":"DayDial"},{"name":"TabDial"},{"name":"WeekDial"},{"name":"TabStage"},{"name":"AyriButton"},{"name":"AyriChat"},{"name":"LaunchSequence"},{"name":"MorningTour"},{"name":"FeelScale"},{"name":"SayLine"},{"name":"TourQuestion"},{"name":"TourChips"},{"name":"HeadNote"},{"name":"Settings"},{"name":"SetGroup"},{"name":"SetRow"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -2274,36 +2274,79 @@
       p.unread ? h('span', { className: 'ng-ayribtn-dot' }) : null);
   }
 
-  /* AyriAI-Chat als Blatt. Die Einschätzung des Tages steht als erste Nachricht (mit „Neu“),
-     darunter Vorschläge; eine eigene Frage bekommt im Prototyp eine Beispielantwort. */
+  /* AyriAI im Stil von Siri: kein Blatt, sondern eine Ebene über allem. Ein Lichtrand läuft um den ganzen Schirm,
+     die Seite dahinter wird dunkel und unscharf. Unten liegt das Eingabefeld aus Glas mit eigenem Lichtrand,
+     darüber die Antworten als Karten. Zustände: ruhig · hört zu · denkt nach · antwortet – der Lichtrand zeigt sie.
+     Die Einschätzung des Tages ist die erste Karte (mit „Neu“). */
   function AyriChat(p) {
-    var M = useState(p.messages || []), msgs = M[0], txt = useState(''), busy = useState(false), list = useRef(null), T = useRef(0);
+    var M = useState(p.messages || []), msgs = M[0], txt = useState(''), Ph = useState('idle'), phase = Ph[0];
+    var mounted = useState(!!p.open), closing = useState(false), list = useRef(null), input = useRef(null), T = useRef(0);
+    useEffect(function () {
+      if (p.open) { mounted[1](true); closing[1](false); }
+      else if (mounted[0]) { closing[1](true); clearTimeout(T.current); Ph[1]('idle'); var t = setTimeout(function () { mounted[1](false); }, 420); return function () { clearTimeout(t); }; }
+      return undefined;
+    }, [p.open]);
     useEffect(function () { return function () { clearTimeout(T.current); }; }, []);
-    useEffect(function () { var el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, busy[0]]);
+    useEffect(function () { var el = list.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, phase, mounted[0]]);
+    useEffect(function () {
+      if (!p.open) return undefined;
+      function key(e) { if (e.key === 'Escape' && p.onClose) p.onClose(); }
+      window.addEventListener('keydown', key); return function () { window.removeEventListener('keydown', key); };
+    }, [p.open]);
+    if (!mounted[0]) return null;
     function ask(q) {
-      var v = String(q || '').trim(); if (!v || busy[0]) return;
-      M[1](function (m) { return m.concat([{ from: 'me', text: v }]); }); txt[1](''); busy[1](true); vibrate(6);
+      var v = String(q || '').trim(); if (!v || phase === 'thinking') return;
+      clearTimeout(T.current);
+      M[1](function (m) { return m.map(function (x) { return x.fresh ? assign({}, x, { fresh: false }) : x; }).concat([{ from: 'me', text: v }]); });
+      txt[1](''); Ph[1]('thinking'); vibrate(6);
       T.current = setTimeout(function () {
         var a = p.reply ? p.reply(v) : 'Im Prototyp antworte ich mit einem Beispiel. In der App kommt hier meine Antwort auf deine Frage.';
-        M[1](function (m) { return m.concat([{ from: 'ai', text: a }]); }); busy[1](false); vibrate([6, 30, 6]);
-      }, 1300);
+        M[1](function (m) { return m.concat([{ from: 'ai', text: a, fresh: true }]); }); Ph[1]('answering'); vibrate([6, 30, 6]);
+        T.current = setTimeout(function () { Ph[1]('idle'); }, Math.min(4200, 600 + String(a).split(' ').length * 34));
+      }, p.thinkMs == null ? 1700 : p.thinkMs);
     }
-    return h(Sheet, { open: !!p.open, onClose: p.onClose, label: 'AyriAI', tone: 'gold', height: p.height || 640, className: 'ng-ayrisheet' },
-      h('div', { ref: list, className: 'ng-chat', role: 'log', 'aria-live': 'polite', 'aria-label': 'Verlauf mit AyriAI' },
-        msgs.map(function (m, i) {
-          if (m.from === 'me') return h('div', { key: i, className: 'ng-chat-row is-me' }, h('p', { className: 'ng-chat-bubble is-me body' }, m.text));
-          return h('div', { key: i, className: cx('ng-chat-row is-ai', m.isNew && 'is-new') },
-            h(AiOrb, { size: 26, className: 'ng-chat-orb' }),
-            h('div', { className: 'ng-chat-bubble is-ai' },
-              m.isNew || m.kicker ? h('span', { className: 'ng-chat-kicker meta' }, m.isNew ? h('span', { className: 'ng-chat-new' }, 'Neu') : null, m.kicker || null) : null,
-              m.title ? h('p', { className: 'ng-chat-title' }, m.title) : null,
-              h('p', { className: 'body ng-body' }, m.text)));
-        }),
-        busy[0] ? h('div', { className: 'ng-chat-row is-ai' }, h(AiOrb, { size: 26, className: 'ng-chat-orb is-busy' }), h('div', { className: 'ng-chat-bubble is-ai is-typing', 'aria-label': 'AyriAI schreibt' }, h('i'), h('i'), h('i'))) : null),
-      (p.suggestions || []).length && msgs.length <= (p.messages || []).length ? h('div', { className: 'ng-chat-sugg' }, p.suggestions.map(function (q) { return h('button', { key: q, type: 'button', className: 'ng-tchip callout', onClick: function () { ask(q); } }, q); })) : null,
-      h('form', { className: 'ng-chat-input', onSubmit: function (e) { e.preventDefault(); ask(txt[0]); } },
-        h('input', { className: 'ng-input', value: txt[0], placeholder: 'Frag AyriAI', 'aria-label': 'Nachricht an AyriAI', onChange: function (e) { txt[1](e.target.value); } }),
-        h('button', { type: 'submit', className: 'ng-chat-send', disabled: !txt[0].trim() || busy[0], 'aria-label': 'Senden' }, h(Icon, { name: 'arrow', size: 18, strokeWidth: 2.4 }))));
+    function listen() {
+      if (phase === 'listening') { clearTimeout(T.current); Ph[1]('idle'); return; }
+      if (phase === 'thinking') return;
+      vibrate(8); Ph[1]('listening');
+      T.current = setTimeout(function () { ask(p.heard || (p.suggestions || [])[0] || 'Wie war meine Nacht?'); }, 2400);
+    }
+    /* Fragen und Antworten paarweise: eine Frage steht groß über ihrer Antwort */
+    var turns = [], cur = null;
+    msgs.forEach(function (m) { if (m.from === 'me') { cur = { q: m.text, a: [] }; turns.push(cur); } else { if (!cur) { cur = { q: null, a: [] }; turns.push(cur); } cur.a.push(m); cur = null; } });
+    var hasText = !!txt[0].trim(), showSugg = (p.suggestions || []).length && phase === 'idle' && !hasText;
+    return h('div', { className: cx('ng-ayri', 'is-' + phase, closing[0] && 'is-closing', p.className), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'AyriAI' },
+      h('div', { className: 'ng-ayri-scrim', onClick: p.onClose }),
+      h('div', { className: 'ng-ayri-glow', 'aria-hidden': 'true' }, h('span', null, h('i')), h('b'), h('em')),
+      h('div', { className: 'ng-ayri-top' },
+        h(Eyebrow, { tone: 'gold' }, 'AYRIAI'),
+        h(GlassButton, { label: 'AyriAI schließen', icon: 'close', size: 44, onPress: p.onClose })),
+      h('div', { ref: list, className: 'ng-ayri-log ng-chat', onClick: function (e) { if (e.target === e.currentTarget && p.onClose) p.onClose(); }, role: 'log', 'aria-live': 'polite', 'aria-label': 'Verlauf mit AyriAI' },
+        turns.map(function (t, i) {
+          return h('div', { key: i, className: 'ng-ayri-turn' },
+            t.q ? h('p', { className: 'ng-ayri-ask' }, t.q) : null,
+            t.a.map(function (m, k) {
+              var words = String(m.text || '').split(' ');
+              return h('section', { key: k, className: cx('ng-material ng-ayri-card', m.isNew && 'is-new') },
+                h('div', { className: 'ng-ayri-cardhead' }, h(AiOrb, { size: 22 }),
+                  h('span', { className: 'meta' }, m.kicker || 'AyriAI'), m.isNew ? h('span', { className: 'ng-chat-new' }, 'Neu') : null),
+                m.title ? h('p', { className: 'ng-chat-title' }, m.title) : null,
+                h('p', { className: 'body ng-body' }, m.fresh ? words.map(function (w, j) { return h('span', { key: j, className: 'ng-ayri-word', style: { animationDelay: (j * 34) + 'ms' } }, w + ' '); }) : m.text));
+            }),
+            t.q && !t.a.length ? h('section', { className: 'ng-material ng-ayri-card is-thinking', 'aria-label': 'AyriAI denkt nach' },
+              h(AiOrb, { size: 22, className: 'ng-chat-orb is-busy' }), h('span', { className: 'callout ng-soft' }, 'AyriAI denkt nach'), h('span', { className: 'ng-ayri-dots' }, h('i'), h('i'), h('i'))) : null);
+        })),
+      h('div', { className: cx('ng-ayri-sugg ng-chat-sugg', !showSugg && 'is-off'), 'aria-hidden': showSugg ? undefined : 'true' },
+        (p.suggestions || []).map(function (q) { return h('button', { key: q, type: 'button', className: 'ng-glass ng-spring ng-ayri-chip callout', tabIndex: showSugg ? 0 : -1, onClick: function () { ask(q); } }, q); })),
+      h('form', { className: 'ng-glass ng-ayri-composer', onSubmit: function (e) { e.preventDefault(); ask(txt[0]); } },
+        h('span', { className: 'ng-ayri-ring', 'aria-hidden': 'true' }, h('i')),
+        h(AiOrb, { size: 28, className: phase === 'thinking' ? 'ng-chat-orb is-busy' : '' }),
+        phase === 'listening'
+          ? h('span', { className: 'ng-ayri-hear', role: 'status' }, h('span', { className: 'ng-ayri-wave', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'), h('i'), h('i')), h('span', { className: 'body ng-soft' }, 'Ich höre zu'))
+          : h('input', { ref: input, className: 'ng-ayri-input', value: txt[0], placeholder: 'Frag AyriAI', 'aria-label': 'Nachricht an AyriAI', enterKeyHint: 'send', onChange: function (e) { txt[1](e.target.value); } }),
+        hasText && phase !== 'listening'
+          ? h('button', { type: 'submit', className: 'ng-ayri-send ng-chat-send', disabled: phase === 'thinking', 'aria-label': 'Senden' }, h(Icon, { name: 'arrow', size: 18, strokeWidth: 2.4 }))
+          : h('button', { type: 'button', className: cx('ng-ayri-mic', phase === 'listening' && 'is-on'), onClick: listen, 'aria-label': phase === 'listening' ? 'Zuhören beenden' : 'Sprechen', 'aria-pressed': phase === 'listening' ? 'true' : 'false' }, h(Icon, { name: 'mic', size: 20 }))));
   }
 
   /* ========== Auftakt: Start der App ========== */
@@ -2661,6 +2704,166 @@
       h('span', { className: 'ng-trnote-text' },
         h('span', { className: 'ng-trnote-title' }, p.title),
         p.sub ? h('span', { className: 'ng-trnote-sub ng-num' }, p.sub) : null));
+  }
+
+  /* ========== Einstellungen ========== */
+
+  /* Zeile einer Einstellungs-Karte: Symbol im Ton, Titel, optional zweite Zeile; rechts Wert mit Pfeil, Schalter oder eigener Inhalt */
+  function SetRow(p) {
+    var t = tone(p.tone || 'gold'), nav = !!p.onPress && !p.toggle && !p.children;
+    var inner = [
+      p.icon || p.orb ? h('span', { key: 'i', className: 'ng-pref-icon', style: p.orb ? null : { color: p.danger ? 'var(--alert-light)' : t.text, background: 'color-mix(in srgb, ' + (p.danger ? 'var(--alert)' : t.solid) + ' 20%, transparent)' } }, p.orb ? h(AiOrb, { size: 30 }) : h(Icon, { name: p.icon, size: 17 })) : null,
+      h('span', { key: 't', className: 'ng-pref-text' },
+        h('span', { className: 'body ng-strong', style: p.danger ? { color: 'var(--alert-light)' } : null }, p.title),
+        p.sub ? h('span', { className: 'meta ng-muted' }, p.sub) : null),
+      p.value != null ? h('span', { key: 'v', className: cx('callout ng-pref-value ng-num', p.good && 'is-good') }, p.value) : null,
+      p.toggle ? h(Toggle, { key: 'g', label: p.title, on: !!p.toggle.on, onChange: function (on) { vibrate(5); p.toggle.onChange(on); } }) : null,
+      p.children ? h('span', { key: 'c', className: 'ng-pref-ctrl' }, p.children) : null,
+      nav ? h(Icon, { key: 'ch', name: 'chevron', size: 15, className: 'ng-pref-chev' }) : null
+    ];
+    return nav ? h('button', { type: 'button', className: cx('ng-pref-row ng-press', p.className), onClick: p.onPress }, inner)
+      : h('div', { className: cx('ng-pref-row', p.className) }, inner);
+  }
+  /* Karte mit Zeilen, darüber optional eine kleine Überschrift, darunter optional eine Erklärung */
+  function SetGroup(p) {
+    return h('section', { className: cx('ng-pref-group', p.className), 'aria-label': p.title },
+      p.title ? h('h3', { className: 'meta ng-pref-grouptitle' }, p.title) : null,
+      h('div', { className: 'ng-material ng-pref-card' }, p.children),
+      p.footnote ? h('p', { className: 'meta ng-muted ng-pref-foot' }, p.footnote) : null);
+  }
+
+  var SET_DEFAULTS = {
+    workouts: 4, steps: 10000, weight: 78.5, kcal: 2650, goalsActive: 1, goalsReached: 2,
+    wakeAuto: true, wake: '7:00', sleepNeed: 490,
+    tourAuto: true, gratitude: false, weekend: false, pause: null,
+    detect: true, screenOn: true, maxHr: 191,
+    nLeave: true, nEvening: true, nWeek: false, sounds: true, haptics: true,
+    calendar: true, titles: false, focus: true, gemini: true, claude: false,
+    google: true, apple: true
+  };
+  function setNum(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function setHm(min) { return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2) + ' h'; }
+
+  /* Einstellungen: Fenster über dem Tab. Startseite = Profil, Pause und acht Bereiche mit Kurzfassung;
+     jeder Bereich ist eine eigene Seite, die von rechts hereingleitet. Jede Änderung gilt sofort (onChange). */
+  function Settings(p) {
+    var V = useState(assign({}, SET_DEFAULTS, p.values || {})), v = V[0];
+    var Nv = useState({ page: null, dir: 1, seq: 0 }), nv = Nv[0];
+    var mounted = useState(!!p.open), closing = useState(false), body = useRef(null);
+    var prof = p.profile || {};
+    useEffect(function () {
+      if (p.open) { mounted[1](true); closing[1](false); Nv[1]({ page: p.focus || null, dir: 1, seq: 0 }); }
+      else if (mounted[0]) { closing[1](true); var t = setTimeout(function () { mounted[1](false); }, 500); return function () { clearTimeout(t); }; }
+      return undefined;
+    }, [p.open]);
+    useEffect(function () { if (body.current) body.current.scrollTop = 0; }, [nv.seq]);
+    if (!mounted[0]) return null;
+    function set(k, val) { var nx = assign({}, v); nx[k] = val; V[1](nx); if (p.onChange) p.onChange(k, val, nx); }
+    function tg(k) { return { on: v[k], onChange: function (on) { set(k, on); } }; }
+    function go(page) { vibrate(5); Nv[1]({ page: page, dir: page ? 1 : -1, seq: nv.seq + 1 }); }
+    function act(k) { if (p.onAction) p.onAction(k); }
+    function step(k, d, lo, hi) { return function (dir) { set(k, Math.max(lo, Math.min(hi, Math.round((v[k] + dir * d) * 10) / 10))); }; }
+    function stepper(k, d, lo, hi, text) { return h(Stepper, { compact: true, label: text, value: v[k], min: lo, max: hi, onStep: step(k, d, lo, hi) }, h('span', { className: 'callout ng-strong ng-num ng-pref-stepval' }, text)); }
+
+    var PAGES = {
+      ziele: { title: 'Ziele', tone: 'copper', icon: 'flag', sum: v.workouts + '× Training · ' + setNum(v.steps) + ' Schritte' },
+      schlaf: { title: 'Schlaf', tone: 'moon', icon: 'moon', sum: (v.wakeAuto ? 'Wecker automatisch' : 'Wecker ' + v.wake) + ' · Bedarf ' + setHm(v.sleepNeed) },
+      tag: { title: 'Tag und Abläufe', tone: 'dawn', icon: 'sunrise', sum: v.tourAuto ? 'Morgen-Tour automatisch' : 'Morgen-Tour von Hand' },
+      training: { title: 'Training', tone: 'copper', icon: 'run', sum: (v.detect ? 'Erkennung an' : 'Erkennung aus') + ' · Maximalpuls ' + v.maxHr },
+      mitteilungen: { title: 'Mitteilungen', tone: 'gold', icon: 'bell', sum: [v.nLeave, v.nEvening, v.nWeek].filter(Boolean).length + ' von 3 an' + (v.sounds ? ' · Töne' : '') + (v.haptics ? ' · Haptik' : '') },
+      ayri: { title: 'AyriAI und Kalender', tone: 'gold', orb: true, sum: (v.calendar ? 'Kalender verbunden' : 'Kalender getrennt') + ' · Titel ' + (v.titles ? 'sichtbar' : 'verborgen') },
+      daten: { title: 'Datenquellen', tone: 'jade', icon: 'heart', sum: [v.google ? 'Google Health' : null, v.apple ? 'Apple Health' : null].filter(Boolean).join(' · ') || 'nichts verbunden' },
+      hilfe: { title: 'Hilfe und Info', tone: 'moon', icon: 'info', sum: 'App-Tour · Version ' + (p.version || '3.2') }
+    };
+    function root() {
+      return [
+        h('button', { key: 'p', type: 'button', className: 'ng-material ng-press ng-pref-profile', onClick: function () { act('profil'); } },
+          h('span', { className: 'ng-pref-avatar' }, prof.initials || 'AS'),
+          h('span', { className: 'ng-pref-text' }, h('span', { className: 'title ng-pref-name' }, prof.name || 'Aaron'), h('span', { className: 'meta ng-muted' }, prof.sub || 'Profil und Körperdaten')),
+          h(Icon, { name: 'chevron', size: 15, className: 'ng-pref-chev' })),
+        h(SetGroup, { key: 'a' },
+          h(SetRow, { icon: 'pause', tone: 'moon', title: v.pause ? 'Pause läuft' : 'Pause einlegen', sub: v.pause ? 'bis ' + v.pause : 'Ziele und Erinnerungen ruhen, gemessen wird weiter', onPress: function () { act('pause'); } })),
+        h(SetGroup, { key: 'b' }, ['ziele', 'schlaf', 'tag', 'training'].map(function (k) { var g = PAGES[k]; return h(SetRow, { key: k, icon: g.icon, tone: g.tone, title: g.title, sub: g.sum, onPress: function () { go(k); } }); })),
+        h(SetGroup, { key: 'c' }, ['mitteilungen', 'ayri', 'daten', 'hilfe'].map(function (k) { var g = PAGES[k]; return h(SetRow, { key: k, icon: g.icon, orb: g.orb, tone: g.tone, title: g.title, sub: g.sum, onPress: function () { go(k); } }); }))
+      ];
+    }
+    function page(k) {
+      if (k === 'ziele') return [
+        h(SetGroup, { key: 'a', title: 'Jede Woche, jeden Tag' },
+          h(SetRow, { icon: 'training', tone: 'copper', title: 'Training pro Woche' }, stepper('workouts', 1, 1, 7, v.workouts + '×')),
+          h(SetRow, { icon: 'walk', tone: 'copper', title: 'Schritte am Tag' }, stepper('steps', 500, 2000, 30000, setNum(v.steps))),
+          h(SetRow, { icon: 'scale', tone: 'leaf', title: 'Zielgewicht' }, stepper('weight', 0.5, 40, 160, String(v.weight.toFixed(1)).replace('.', ',') + ' kg'))),
+        h(SetGroup, { key: 'b', footnote: 'Dein Kalorienziel berechnet sich aus Grundumsatz, Alltag, Training und Tempo. Ändern kannst du es unter Ernährung.' },
+          h(SetRow, { icon: 'apple', tone: 'leaf', title: 'Kalorien am Tag', value: setNum(v.kcal) + ' kcal', onPress: function () { act('ernaehrung'); } })),
+        h(SetGroup, { key: 'c', title: 'Trainingsziele', footnote: 'Ziele mit Datum: AyriAI plant jede Woche darauf hin.' },
+          h(SetRow, { icon: 'flag', tone: 'copper', title: 'Ziele und Archiv', value: v.goalsActive + ' aktiv · ' + v.goalsReached + ' erreicht', onPress: function () { act('trainingsziele'); } }))
+      ];
+      if (k === 'schlaf') return [
+        h(SetGroup, { key: 'a', title: 'Weckzeit', footnote: 'Wirkt auf Bettzeit, den Abend im Tab „Tag“ und den Wecker.' },
+          h(SetRow, { icon: 'alarm', tone: 'moon', title: 'Automatisch', sub: 'Typische Aufwachzeit der letzten Nächte: ' + v.wake, toggle: tg('wakeAuto') }),
+          v.wakeAuto ? null : h(SetRow, { icon: 'clock', tone: 'moon', title: 'Feste Weckzeit', value: v.wake, onPress: function () { act('weckzeit'); } })),
+        h(SetGroup, { key: 'b', title: 'Bedarf', footnote: 'So viel Schlaf brauchst du ohne Training. Belastung und Schlafschuld kommen jede Nacht dazu.' },
+          h(SetRow, { icon: 'bed', tone: 'moon', title: 'Grundbedarf' }, stepper('sleepNeed', 5, 360, 600, setHm(v.sleepNeed))))
+      ];
+      if (k === 'tag') return [
+        h(SetGroup, { key: 'a', title: 'Morgen', footnote: 'Aus: Die App startet direkt. Die Morgen-Tour bleibt über die Mitteilung neben „Heute“ erreichbar.' },
+          h(SetRow, { icon: 'sunrise', tone: 'dawn', title: 'Morgen-Tour automatisch', toggle: tg('tourAuto') })),
+        h(SetGroup, { key: 'b', title: 'Abend', footnote: 'An: „Tag abschließen“ fragt zusätzlich, wofür du dankbar bist.' },
+          h(SetRow, { icon: 'heart', tone: 'moon', title: 'Dankbarkeit abfragen', toggle: tg('gratitude') })),
+        h(SetGroup, { key: 'c', title: 'Wochenende', footnote: 'Samstag und Sonntag ohne Wecker-Vorschlag und ohne Erinnerungen am Morgen.' },
+          h(SetRow, { icon: 'sun', tone: 'gold', title: 'Wochenend-Modus', toggle: tg('weekend') }))
+      ];
+      if (k === 'training') return [
+        h(SetGroup, { key: 'a', footnote: 'Die Erkennung fragt nach, wenn es nach Training aussieht, und trägt es auf Wunsch nach.' },
+          h(SetRow, { icon: 'bolt', tone: 'copper', title: 'Trainingserkennung', toggle: tg('detect') }),
+          h(SetRow, { icon: 'lock', tone: 'copper', title: 'Bildschirm an beim Training', toggle: tg('screenOn') })),
+        h(SetGroup, { key: 'b', title: 'Puls', footnote: 'Aus dem Maximalpuls berechnen sich deine fünf Zonen. Geschätzt aus deinen härtesten Einheiten; ändere ihn nur, wenn du ihn gemessen hast.' },
+          h(SetRow, { icon: 'heart', tone: 'copper', title: 'Maximalpuls' }, stepper('maxHr', 1, 140, 220, v.maxHr + ' bpm')))
+      ];
+      if (k === 'mitteilungen') return [
+        h(SetGroup, { key: 'a', title: 'Erinnern' },
+          h(SetRow, { icon: 'bag', tone: 'dawn', title: 'Losgehen', sub: 'rechtzeitig vor dem ersten Termin', toggle: tg('nLeave') }),
+          h(SetRow, { icon: 'moon', tone: 'moon', title: 'Abend', sub: 'wenn es Zeit wird, den Tag abzuschließen', toggle: tg('nEvening') }),
+          h(SetRow, { icon: 'kalender', tone: 'gold', title: 'Wochenplanung', sub: 'sonntags am Abend', toggle: tg('nWeek') })),
+        h(SetGroup, { key: 'b', title: 'In der App' },
+          h(SetRow, { icon: 'bell', tone: 'gold', title: 'Töne', toggle: tg('sounds') }),
+          h(SetRow, { icon: 'bolt', tone: 'gold', title: 'Haptik', toggle: tg('haptics') }))
+      ];
+      if (k === 'ayri') return [
+        h(SetGroup, { key: 'a', title: 'Kalender', footnote: 'Titel aus: AyriAI sieht nur, wann du belegt bist, nicht, was du vorhast.' },
+          h(SetRow, { icon: 'kalender', tone: 'gold', title: 'Kalender', value: v.calendar ? 'Verbunden' : 'Verbinden', good: v.calendar, onPress: function () { set('calendar', !v.calendar); } }),
+          h(SetRow, { icon: 'lock', tone: 'gold', title: 'Termintitel an AyriAI senden', toggle: tg('titles') }),
+          h(SetRow, { icon: 'plus', tone: 'gold', title: 'Fokuszeiten eintragen', sub: 'als Termine in deinen Kalender', toggle: tg('focus') })),
+        h(SetGroup, { key: 'b', title: 'Schlüssel', footnote: 'AyriAI nutzt Gemini. Antwortet Gemini nicht, springt Claude ein, falls hinterlegt. Schlüssel liegen nur im Schlüsselbund dieses Geräts.' },
+          h(SetRow, { icon: 'star', tone: 'gold', title: 'Gemini', value: v.gemini ? 'Hinterlegt' : 'Hinterlegen', good: v.gemini, onPress: function () { act('gemini'); } }),
+          h(SetRow, { icon: 'star-fill', tone: 'gold', title: 'Claude als Ersatz', value: v.claude ? 'Hinterlegt' : 'Optional', good: v.claude, onPress: function () { act('claude'); } }))
+      ];
+      if (k === 'daten') return [
+        h(SetGroup, { key: 'a', footnote: 'Google Health (Fitbit- oder Wear-OS-Uhr) liefert Schlaf, Puls, Vitalwerte und Workouts. Gegessene Kalorien und Wasser kommen aus Apple Health. Gesundheitsdaten bleiben auf deinem Gerät.' },
+          h(SetRow, { icon: 'heart', tone: 'jade', title: 'Google Health', value: v.google ? 'Verbunden' : 'Verbinden', good: v.google, onPress: function () { set('google', !v.google); } }),
+          h(SetRow, { icon: 'apple', tone: 'jade', title: 'Apple Health', value: v.apple ? 'Verbunden' : 'In iOS erlauben', good: v.apple, onPress: function () { set('apple', !v.apple); } }))
+      ];
+      return [
+        h(SetGroup, { key: 'a', footnote: 'Die App-Tour zeigt dir in einer Minute die wichtigsten Bereiche.' },
+          h(SetRow, { icon: 'play', tone: 'gold', title: 'App-Tour ansehen', onPress: function () { act('tour'); } }),
+          h(SetRow, { icon: 'info', tone: 'moon', title: 'Tipps und Erklärungen', onPress: function () { act('tipps'); } })),
+        h(SetGroup, { key: 'b', title: 'Über Vela Health', footnote: 'Erholung, Schlaf, Belastung und dein Tag, mit AyriAI als Coach. An AyriAI gehen nur kompakte Kennzahlen. Markenprodukte und Barcodes: Open Food Facts (ODbL).' },
+          h(SetRow, { icon: 'heute', tone: 'gold', title: 'Version', value: p.version || '3.2' }))
+      ];
+    }
+    var pg = nv.page ? PAGES[nv.page] : null;
+    return h('div', { className: cx('ng-trwin ng-tour ng-prefs', closing[0] && 'is-closing', p.className), role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Einstellungen' },
+      h(Plasma, { tone: pg ? pg.tone : 'gold', intensity: 0.5, speed: 0.6, interactive: false, className: 'ng-tour-plasma' }),
+      h('div', { className: 'ng-tour-top ng-pref-top' },
+        pg ? h(GlassButton, { label: 'Zurück zu Einstellungen', icon: 'back', size: 44, onPress: function () { go(null); } }) : h('span', { className: 'ng-tour-gap' }),
+        h('span', null),
+        h(GlassButton, { label: 'Einstellungen schließen', icon: 'close', size: 44, onPress: p.onClose })),
+      h('div', { ref: body, className: 'ng-tour-body ng-pref-body', style: { '--dir': nv.dir } },
+        h('div', { key: (nv.page || 'root') + nv.seq, className: 'ng-tour-page' },
+          h('header', { className: 'ng-pref-head' },
+            pg ? h(Eyebrow, { tone: pg.tone }, 'EINSTELLUNGEN') : null,
+            h('h1', { className: 'title-large' }, pg ? pg.title : 'Einstellungen')),
+          nv.page ? page(nv.page) : root())));
   }
 
   /* ========== Training: Grundlagen ========== */
@@ -7152,7 +7355,7 @@
     ZoneScale: ZoneScale, ScoreComposition: ScoreComposition, DeviationGauge: DeviationGauge, ScoreBreakdown: ScoreBreakdown,
     ScoreHistory: ScoreHistory, ScoreCurve: ScoreCurve, InfoList: InfoList, RecoveryPage: RecoveryPage, recoveryZones: RECOVERY_ZONES,
     NightCurve: NightCurve, SleepWindows: SleepWindows, Disclosure: Disclosure, SleepPage: SleepPage, sleepZones: SLEEP_ZONES,
-    TrainingArea: TrainingArea, TrainingTab: TrainingTab, TodayCard: TodayCard, TodayStage: TodayStage, SessionShape: SessionShape, WeekMedals: WeekMedals, GoalJourney: GoalJourney, MomentCard: MomentCard, TabStage: TabStage, AyriButton: AyriButton, AyriChat: AyriChat, LaunchSequence: LaunchSequence, MorningTour: MorningTour, FeelScale: FeelScale, SayLine: SayLine, TourQuestion: TourQuestion, TourChips: TourChips, HeadNote: HeadNote, TabDial: TabDial, WeekDial: WeekDial, WeekCard: WeekCard, TodayFold: TodayFold, DetectedNote: DetectedNote, WeekStrip: WeekStrip, GoalCard: GoalCard, PhaseBar: PhaseBar, DetectedBanner: DetectedBanner, WorkoutRow: WorkoutRow, TypeIcon: TypeIcon, Segmented: Segmented, ChipRow: ChipRow, Stepper: Stepper, Toggle: Toggle, OptionRow: OptionRow, HoldButton: HoldButton, SensorPill: SensorPill, StartPicker: StartPicker, CardioSetup: CardioSetup, MapPreview: MapPreview, GoalBanner: GoalBanner, Countdown: Countdown, CardioLive: CardioLive, ZoneMeter: ZoneMeter, ZoneTimes: ZoneTimes, RouteMap: RouteMap, SplitList: SplitList, HeartBeat: HeartBeat, LiveTile: LiveTile, Spark: Spark, StrengthLive: StrengthLive, SetTable: SetTable, ExercisePicker: ExercisePicker, WorkoutSummary: WorkoutSummary, RpeScale: RpeScale, KeyStats: KeyStats, ConfirmDialog: ConfirmDialog, AiNote: AiNote, GoalReview: GoalReview, UnitRow: UnitRow, GoalForm: GoalForm, MonthGrid: MonthGrid, GoalPlanLoading: GoalPlanLoading, GoalPlan: GoalPlan, PlanWeeks: PlanWeeks, EventDayCard: EventDayCard, GoalResultCard: GoalResultCard, WeekPrompt: WeekPrompt, WorkoutsPage: WorkoutsPage, WeekSummary: WeekSummary, WorkoutDetail: WorkoutDetail, EffectMeter: EffectMeter, ExerciseDetail: ExerciseDetail, DevelopmentPage: DevelopmentPage, StackBars: StackBars, TemplatesPage: TemplatesPage, AdoptSheet: AdoptSheet, LogPage: LogPage, SectionHead: SectionHead, EmptyState: EmptyState, WinHead: WinHead,
+    TrainingArea: TrainingArea, TrainingTab: TrainingTab, TodayCard: TodayCard, TodayStage: TodayStage, SessionShape: SessionShape, WeekMedals: WeekMedals, GoalJourney: GoalJourney, MomentCard: MomentCard, TabStage: TabStage, AyriButton: AyriButton, AyriChat: AyriChat, LaunchSequence: LaunchSequence, MorningTour: MorningTour, FeelScale: FeelScale, SayLine: SayLine, TourQuestion: TourQuestion, TourChips: TourChips, HeadNote: HeadNote, Settings: Settings, SetGroup: SetGroup, SetRow: SetRow, TabDial: TabDial, WeekDial: WeekDial, WeekCard: WeekCard, TodayFold: TodayFold, DetectedNote: DetectedNote, WeekStrip: WeekStrip, GoalCard: GoalCard, PhaseBar: PhaseBar, DetectedBanner: DetectedBanner, WorkoutRow: WorkoutRow, TypeIcon: TypeIcon, Segmented: Segmented, ChipRow: ChipRow, Stepper: Stepper, Toggle: Toggle, OptionRow: OptionRow, HoldButton: HoldButton, SensorPill: SensorPill, StartPicker: StartPicker, CardioSetup: CardioSetup, MapPreview: MapPreview, GoalBanner: GoalBanner, Countdown: Countdown, CardioLive: CardioLive, ZoneMeter: ZoneMeter, ZoneTimes: ZoneTimes, RouteMap: RouteMap, SplitList: SplitList, HeartBeat: HeartBeat, LiveTile: LiveTile, Spark: Spark, StrengthLive: StrengthLive, SetTable: SetTable, ExercisePicker: ExercisePicker, WorkoutSummary: WorkoutSummary, RpeScale: RpeScale, KeyStats: KeyStats, ConfirmDialog: ConfirmDialog, AiNote: AiNote, GoalReview: GoalReview, UnitRow: UnitRow, GoalForm: GoalForm, MonthGrid: MonthGrid, GoalPlanLoading: GoalPlanLoading, GoalPlan: GoalPlan, PlanWeeks: PlanWeeks, EventDayCard: EventDayCard, GoalResultCard: GoalResultCard, WeekPrompt: WeekPrompt, WorkoutsPage: WorkoutsPage, WeekSummary: WeekSummary, WorkoutDetail: WorkoutDetail, EffectMeter: EffectMeter, ExerciseDetail: ExerciseDetail, DevelopmentPage: DevelopmentPage, StackBars: StackBars, TemplatesPage: TemplatesPage, AdoptSheet: AdoptSheet, LogPage: LogPage, SectionHead: SectionHead, EmptyState: EmptyState, WinHead: WinHead,
     workoutTypes: TYPE_META, hrZoneNames: HR_ZONE_NAMES, formatSeconds: fmtSec, formatPace: fmtPace,
     LoadDay: LoadDay, LoadZones: LoadZones, LoadSplit: LoadSplit, LoadHistory: LoadHistory, LoadCurve: LoadCurve, LoadPage: LoadPage,
     strainFromLoad: strainFromLoad, zonesLoad: zonesLoad, loadTarget: loadTarget, heartZones: HR_ZONES,

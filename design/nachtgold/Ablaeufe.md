@@ -2,7 +2,7 @@
 
 Abläufe sind geführte Wege durch die App, die über einem Tab liegen: Morgen-Tour, App-Tour, Check-in, Wochenplan, Pause, Einstellungen und der AyriAI-Chat. Diese Seite beschreibt ihre gemeinsame Sprache und jeden Ablauf einzeln. Der Start der App (Auftakt) steht im Baustein „App-Start“.
 
-Stand: Die **Morgen-Tour** ist entworfen. App-Tour, Check-in, Wochenplan, Pause, Einstellungen und AyriAI-Chat folgen.
+Stand: **Morgen-Tour**, **AyriAI** und **Einstellungen** sind entworfen. App-Tour, Check-in, Wochenplan und Pause sind zurückgestellt.
 
 ## Gemeinsame Sprache
 
@@ -62,10 +62,81 @@ Stand: Die **Morgen-Tour** ist entworfen. App-Tour, Check-in, Wochenplan, Pause,
 - Gefühls-Skala: 52 pt hoch, Linse 44 pt, Wörter 12,5 pt halbfett.
 - Knopf unten: 58 pt hoch, 34 pt über dem Rand.
 
+## AyriAI
+
+`AyriChat({ open, onClose, messages, suggestions, reply })`. AyriAI ist kein Blatt und keine eigene Seite, sondern eine Ebene über allem, im Stil von Siri. Sie öffnet über den Orb oben rechts, von jedem Tab aus.
+
+### Was man sieht
+
+- **Lichtrand.** Um den ganzen Schirm läuft ein Rand aus Licht in den Tönen des Orbs (Gold, Kupfer, Jade, Mond): eine feine Linie (2,5 pt) und dahinter ein weicher Schein. Die Farben wandern langsam im Kreis. Der Rand folgt den Ecken des Geräts.
+- **Die Seite dahinter** bleibt stehen, wird dunkel (`rgba(12, 10, 8, .56)`) und unscharf (22 pt). Man sieht, wo man herkommt.
+- **Oben** links klein „AyriAI“, rechts der Glas-Knopf zum Schließen, an der Stelle des Schnellzugriffs.
+- **Unten das Eingabefeld** aus Glas (58 pt hoch, 30 pt über dem Rand) mit eigenem feinen Lichtrand: Orb, „Frag AyriAI“, rechts das Mikrofon. Sobald Text da ist, wird das Mikrofon zum goldenen Senden-Knopf.
+- **Vorschläge** als Glas-Kapseln in einer Zeile über dem Feld, seitlich scrollbar. Sie verschwinden, sobald man tippt, spricht oder AyriAI arbeitet.
+- **Der Verlauf** steht über dem Feld, das Neueste unten. Eine Frage steht groß und ohne Blase (24 pt, fett), darunter die Antwort als Karte auf Material mit kleinem Orb. Ältere Paare treten zurück (46 %).
+- **Die Einschätzung des Tages** ist die erste Karte: kleine Zeile mit Uhrzeit, „Neu“ in Gold, Titel, Text, feiner Goldrand.
+
+### Zustände
+
+| Zustand | Lichtrand | Unten |
+|---|---|---|
+| Ruhig | Farben wandern langsam (9 s je Umlauf), Schein bei 70 % | Eingabefeld, Vorschläge |
+| Hört zu | Schein breiter (30 pt) und atmet (0,9 s) | Sieben Balken schwingen, „Ich höre zu“, Mikrofon gefüllt; nochmal tippen bricht ab |
+| Denkt nach | Farben wandern schnell (2,6 s), Schein voll | Orb im Feld pulsiert; im Verlauf die Kapsel „AyriAI denkt nach“ mit drei Punkten |
+| Antwortet | Schein bei 85 %, beruhigt sich | Der Text der Antwort erscheint Wort für Wort |
+
+### Regeln
+
+- Der Lichtrand ist die einzige Dauerbewegung der App außer dem Plasma und dem Live-Puls. Er läuft nur, solange AyriAI offen ist.
+- Kein Gold als Fläche außer dem Senden-Knopf: Er ist die eine goldene Aktion.
+- Schließen: Glas-Knopf, Tipp auf die dunkle Fläche oder Esc. Der Verlauf bleibt erhalten.
+- Öffnen nimmt den goldenen Punkt am Orb weg.
+- Kommt AyriAI aus einem Ablauf („Nachfragen“ in der Morgen-Tour), steht dessen Einschätzung schon als erste Karte da.
+- VoiceOver: Der Verlauf ist eine Live-Region; neue Antworten werden vorgelesen, der Lichtrand ist Dekoration.
+- Bei „Bewegung reduzieren“ steht der Lichtrand, Antworten erscheinen auf einmal.
+
+## Einstellungen
+
+`Settings({ open, onClose, profile, values, onChange, onAction })`. Die Einstellungen öffnen über das Profilbild oben rechts als Fenster. Statt einer langen Liste gibt es eine Startseite und acht Bereiche.
+
+### Startseite
+
+1. **Profil-Karte:** Bild oder Initialen (56 pt), Name, „Profil und Körperdaten“.
+2. **Pause:** eine eigene Zeile, weil sie alles andere betrifft. Läuft eine Pause, steht dort „Pause läuft · bis …“.
+3. **Acht Bereiche** in zwei Karten. Jede Zeile zeigt Symbol im Ton, Namen und in der zweiten Zeile die **Kurzfassung der wichtigsten Werte** („4× Training · 10.000 Schritte“). So sieht man den Stand, ohne hineinzugehen.
+
+| Bereich | Ton | Inhalt |
+|---|---|---|
+| Ziele | `copper` | Training pro Woche, Schritte am Tag, Zielgewicht (Stepper); Kalorien am Tag (führt zu Ernährung); Trainingsziele und Archiv |
+| Schlaf | `moon` | Weckzeit automatisch oder fest; Grundbedarf (Stepper) |
+| Tag und Abläufe | `dawn` | Morgen-Tour automatisch; Dankbarkeit abfragen; Wochenend-Modus |
+| Training | `copper` | Trainingserkennung; Bildschirm an beim Training; Maximalpuls (Stepper) |
+| Mitteilungen | Gold | Losgehen, Abend, Wochenplanung; Töne, Haptik |
+| AyriAI und Kalender | Gold (Orb) | Kalender verbinden, Termintitel an AyriAI, Fokuszeiten eintragen; Schlüssel für Gemini und Claude |
+| Datenquellen | `jade` | Google Health, Apple Health |
+| Hilfe und Info | `moon` | App-Tour ansehen, Tipps und Erklärungen; Version, Hinweise zu Daten |
+
+### Regeln
+
+- **Jede Änderung gilt sofort.** Es gibt kein Speichern und keine goldene Aktion.
+- **Eine Zeile, eine Sache.** Rechts steht genau eines: Wert mit Pfeil (führt weiter), Schalter oder Stepper. Verbundenes und Hinterlegtes steht in `jade-light`.
+- **Erklärungen stehen unter der Karte,** nicht in der Zeile (`meta`, `ink-soft`), in ganzen Sätzen.
+- **Das Plasma nimmt den Ton des Bereichs an,** ruhig (0,5) und langsam.
+- **Bereich öffnen:** Die Seite kommt von rechts, Zurück oben links, Schließen oben rechts. `focus` springt direkt in einen Bereich, etwa aus „Wecker“ im Tab „Tag“ nach Schlaf.
+- Zeilen 60 pt hoch, Symbolfeld 34 pt mit Radius 11, Trennlinie ab dem Text.
+
+### Was sich gegenüber der App ändert
+
+- Zwölf Gruppen auf einer Seite werden zu acht Bereichen mit eigener Seite.
+- „Abend-Intro automatisch“ entfällt (der Tab „Tag“ führt abends selbst).
+- „Allgemein → Bereiche anpassen“ entfällt: Die Seiten haben in Nachtgold einen festen Aufbau.
+- Neu: Maximalpuls unter Training.
+
 ## Bausteine
 
 - **Satz** (`SayLine`): großer Satz, Wörter kommen nacheinander, `accent` leuchtet im `tone`.
 - **Gefühls-Skala** (`FeelScale`): drei bis fünf Wörter, Wert als Index. Antippen oder darüberziehen; links der Wahl füllt sich der Ton.
 - **Frage-Karte** (`TourQuestion`): kleine Zeile, Frage, Skala, darunter beliebiger Inhalt (meist `TourChips`).
 - **Chips** (`TourChips`): Mehrfachauswahl mit optionalem Titel.
+- **Einstellungs-Zeile und -Karte** (`SetRow`, `SetGroup`): Symbol im Ton, Titel, zweite Zeile; rechts Wert, Schalter oder Stepper.
 - **Mitteilung im Kopf** (`HeadNote`): Glas-Kapsel neben dem Titel eines Tabs, höchstens eine.

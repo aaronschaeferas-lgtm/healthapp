@@ -1,0 +1,31 @@
+<!-- @dsCard group="Abläufe" height=844 width=390 page subtitle="Einstellungen: Profil, Pause und acht Bereiche mit Kurzfassung; jeder Bereich ist eine eigene Seite" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Einstellungen</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
+  .idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 40px; text-align: center; }
+  .idle .meta { color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, useState = React.useState;
+  function Seite() {
+    var o = useState(true), last = useState('Die Einstellungen öffnen über das Profilbild oben rechts.');
+    return h('div', { className: 'screen' },
+      h(N.Plasma, { tone: 'gold', intensity: 0.7 }),
+      h('div', { className: 'idle' },
+        h('span', { className: 'meta' }, last[0]),
+        h('button', { type: 'button', className: 'ng-goldbtn', onClick: function () { o[1](true); } }, 'Einstellungen öffnen')),
+      h(N.Settings, {
+        open: o[0], onClose: function () { o[1](false); }, profile: { name: 'Aaron', initials: 'AS', sub: 'Profil und Körperdaten' },
+        onChange: function (k, v) { last[1]('Zuletzt geändert: ' + k + ' = ' + v); },
+        onAction: function (k) { last[1]('In der App öffnet sich jetzt: ' + k); }
+      }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>

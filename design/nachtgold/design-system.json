@@ -19,9 +19,9 @@
   "groups": [],
   "lastChange": {
     "by": "Aaron Schaefer",
-    "at": "2026-11-12T13:34:39Z",
+    "at": "2026-11-12T19:28:57Z",
     "via": "Claude",
-    "note": "Neu: Abläufe – Morgen-Tour (MorningTour) in sechs Blicken mit großem Satz, Werte-Karte und Fragen über die Gefühls-Skala (FeelScale), Einschätzung von AyriAI am Ende. Neue Bausteine SayLine, FeelScale, TourQuestion, TourChips, HeadNote; Seite „Abläufe“, Abschnitt in Bewegung.md; im Prototyp über die Mitteilung neben „Heute“."
+    "note": "AyriAI neu im Stil von Siri (AyriChat: Lichtrand um den Schirm, Eingabefeld aus Glas, Antworten als Karten, Zustände ruhig/hört zu/denkt nach/antwortet). Neu: Einstellungen (Settings, SetGroup, SetRow) mit Startseite und acht Bereichen. Seite „Abläufe“, Bewegung.md, Vorschauen und Prototyp ergänzt."
   },
   "layout": "files",
   "libraries": [

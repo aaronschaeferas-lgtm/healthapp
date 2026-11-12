@@ -1,0 +1,40 @@
+<!-- @dsCard group="Abläufe" height=844 width=390 page subtitle="AyriAI im Stil von Siri: Lichtrand um den Schirm, Eingabefeld aus Glas, Antworten als Karten" -->
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>AyriAI</title>
+<style>
+  .screen { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; background: var(--ground); color: var(--ink); }
+  .col { position: absolute; inset: 0; box-sizing: border-box; padding: 58px var(--space-l) 0; display: flex; flex-direction: column; gap: 14px; }
+  .date { color: var(--ink-soft); letter-spacing: .02em; }
+  .dialwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 6px; }
+  .orbbtn { position: absolute; top: 54px; right: 16px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var N = window.Nachtgold, h = React.createElement, useState = React.useState;
+  var AYRI = {
+    messages: [{ from: 'ai', isNew: true, kicker: 'Einschätzung · heute 7:12', title: 'HRV hoch – Intervalle passen.', text: 'Deine HRV liegt 9 ms über dem Schnitt, der Ruhepuls ist stabil. Heute verträgst du hohe Intensität: Halte die 800er bei 4:05–4:15 und gönn dir 2 Minuten Trabpause.' }],
+    suggestions: ['Warum ist meine HRV hoch?', 'Was esse ich vor den Intervallen?', 'Plan für heute anpassen'],
+    reply: function (q) {
+      if (/hrv/i.test(q)) return 'Du hast 7:42 h geschlafen, davon viel Tiefschlaf, und gestern nur locker trainiert. Das hebt die HRV. Ein Wert, kein Trend – morgen schauen wir wieder.';
+      if (/ess|nahrung|vor den/i.test(q)) return 'Zwei Stunden vorher etwas mit Kohlenhydraten und wenig Fett, etwa eine Banane und ein Brot mit Honig. Danach Eiweiß: Dir fehlen heute noch 64 g.';
+      if (/plan|anpass/i.test(q)) return 'Dein Plan passt zu deiner Erholung. Wenn du tauschen willst, ginge die lange Runde auf heute und die Intervalle auf Sonntag.';
+      return 'Im Prototyp antworte ich mit einem Beispiel. In der App kommt hier meine Antwort auf deine Frage.';
+    }
+  };
+  function Seite() {
+    var o = useState(true), u = useState(true);
+    return h('div', { className: 'screen' },
+      h(N.Plasma, { tone: 'gold', intensity: 0.9 }),
+      h('div', { className: 'col' },
+        h('header', { className: 'ng-trtab-head' }, h('span', { className: 'meta date' }, 'Freitag, 6. November'), h('h1', { className: 'title-large' }, 'Heute')),
+        h('section', { className: 'dialwrap' }, h(N.RecoveryDial, { value: 78, label: 'Erholung', delta: '▲ 8 über Ø 7 Tage' }), h(N.StatusPill, { tone: 'jade' }, 'Bereit für Intensität'))),
+      h(N.GlassButton, { className: 'orbbtn', label: 'AyriAI öffnen', size: 48, onPress: function () { o[1](true); u[1](false); } }, h(N.AyriButton, { unread: u[0] && !o[0] })),
+      h(N.AyriChat, { open: o[0], onClose: function () { o[1](false); }, messages: AYRI.messages, suggestions: AYRI.suggestions, reply: AYRI.reply }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Seite));
+</script>
+</body>
+</html>

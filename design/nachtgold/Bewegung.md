@@ -166,6 +166,23 @@ Jeder Wechsel hat einen Ort: Was man antippt, wird zur nächsten Ansicht. Der bi
 - **Haptik:** Blickwechsel leicht, Wahl auf der Skala sehr leicht, Abschluss `success`.
 - **Bewegung reduzieren:** Blicke wechseln ohne Flug, die Linse springt.
 
+## AyriAI
+
+- **Öffnen:** Vom Orb läuft eine Welle über den Schirm (900 ms, `ease-luxe`). Der Lichtrand blendet ein und setzt sich von 1,05 auf 1 (760 ms). Die Seite dahinter wird in 420 ms dunkel und unscharf. Kopf, Verlauf, Vorschläge und Eingabefeld steigen 18 pt auf (520–620 ms, nacheinander ab 80 ms); das Eingabefeld federt.
+- **Lichtrand:** Ein Farbkreis dreht sich hinter einer Maske, die nur den Rand freilässt: 9 s je Umlauf in Ruhe, 2,6 s beim Nachdenken. Beim Zuhören atmet der Schein (0,9 s, 100 % ↔ 55 %).
+- **Frage stellen:** Die Frage steigt groß in den Verlauf, ältere Paare treten auf 46 % zurück (420 ms). Die Kapsel „AyriAI denkt nach“ erscheint, drei Punkte laufen.
+- **Antwort:** Die Karte steigt auf, ihr Text erscheint Wort für Wort (je 34 ms, jedes Wort aus leichter Unschärfe, 420 ms).
+- **Senden-Knopf:** springt herein, sobald Text da ist (380 ms, `ease-spring`).
+- **Schließen:** alles blendet in 260–380 ms aus und sinkt 16 pt.
+- **Haptik:** Frage leicht, Antwort doppelt kurz, Zuhören beginnt mittel.
+- **Bewegung reduzieren:** Der Lichtrand steht, keine Welle, Antworten erscheinen auf einmal.
+
+## Einstellungen
+
+- **Fenster** wie jeder Ablauf: von unten herein (520 ms), nach unten weg (480 ms).
+- **Bereich öffnen und zurück:** Karten kommen 28 pt aus der Richtung und 18 pt von unten (700 ms, `ease-luxe`, nacheinander im Abstand von 80 ms); zurück kehrt die Richtung um. Das Plasma gleitet in den Ton des Bereichs.
+- **Schalter** federt, Stepper zählt beim Halten weiter (nach 420 ms alle 90 ms). Jede Änderung gibt einen leichten Tick.
+
 ## Nie
 
 - Nichts bewegt sich nur, weil gescrollt wird, außer Titel, Kante und Plasma.
