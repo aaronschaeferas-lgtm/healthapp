@@ -284,3 +284,8 @@ private struct VitalTileView: View {
         .contentShape(Rectangle())
     }
 }
+
+/// Wert mit fester Anzahl Nachkommastellen (früher in `TrendShared.swift`).
+func trendFormat(_ value: Double, decimals: Int) -> String {
+    String(format: "%.\(decimals)f", value)
+}
