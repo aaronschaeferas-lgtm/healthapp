@@ -176,6 +176,7 @@ struct WeeklyReviewArchiveScreen: View {
 
 /// AyriAge als Zahl für die Vorschau im Bearbeiten-Modus (früher `HomeAgeCard`).
 extension BodyAgeCalculator {
+    @MainActor
     static func displayText(dataStore: HealthKitDataStore, strengthDates: [Date]) -> String? {
         let stored = UserDefaults.standard.double(forKey: "hm.birthDate")
         guard let birthDate = stored > 0 ? Date(timeIntervalSince1970: stored) : dataStore.userProfile.dateOfBirth else { return nil }
