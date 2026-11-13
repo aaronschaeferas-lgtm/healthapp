@@ -175,6 +175,12 @@ Dieses Dokument ist die Übergabe aus einer langen Sitzung – erst lesen, dann 
   VelaBotAvatar/VelaMetal/VelaBorderBeam und ungenutzte Typen in noch genutzten Dateien. `UnitBezier` liegt in
   `TourMotion.swift`. Haushalts-Code bleibt ruhend (in `project.yml` ausgeschlossen). Nächste: übrige Abläufe, sobald
   entworfen.
+  **Zoom mit gemeinsamen Elementen (7e):** `Views/Shell/NGZoom.swift` – Karte meldet Teile mit
+  `.ngZoomSource("today/zoom/<seite>.<teil>")` (Rahmen in `CardFrames`, ausgeblendet über `NGZoomShared.hidden`), die Seite
+  markiert Gegenstücke mit `.ngZoomTarget("<seite>.<teil>", mode:)` (fliegt per `visualEffect` aus Lage/Größe der Quelle) und den
+  Rest mit `.ngZoomRest(i)` (ab 170 ms + 45 ms je Block). Beim Öffnen hält `openScreen` die Rahmen in `ScreenRoute.shared` fest,
+  `NGZoomReveal` reicht `\.ngZoomFlight` (Fortschritt + Quellen) an die Seite. Eingebaut: Erholung (Zifferblatt), Schlaf und
+  Belastung (Titel, Wert, Einheit, Zeile → Kapsel). Weitere Seiten: Teile genauso markieren, `NGAreaPage(zoomKey:)` für den Titel.
 - **Vela-Overhaul (Branch `redesign/vela`):** kompletter Umbau nach `design/vela/` (DESIGN.md, redesign-map.md,
   VelaTokens.swift, Referenz-HTML/PNG), Arbeitsauftrag in Phasen 0–6, Plan und Entscheidungen in
   `docs/vela-phase0.md`. Nach jeder Phase STOPP und auf OK warten. Erledigt: Phase 0 (Plan), Phase 1 (Fundament:

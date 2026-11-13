@@ -80,6 +80,7 @@ extension DashboardView {
                 onPress: { openScreen(.recovery) }
             )
             .cardFrame("today/screen-recovery", circle: true)
+            .ngZoomSource(score == nil ? nil : "today/zoom/recovery.dial")
             .tourTarget(.todayFocus)
             NGStatusPill(text: todayStatusText, tone: recoveryTone, showsIcon: score != nil)
             if let pauseLine {
@@ -129,7 +130,8 @@ extension DashboardView {
             value: strain.map { VelaFormat.decimal($0, 1) },
             caption: "Ziel " + targetText,
             accessibilityText: "Belastung \(VelaFormat.decimal(strain ?? 0, 1)) von 21, Ziel \(targetText)",
-            onPress: { openScreen(.strain) }
+            onPress: { openScreen(.strain) },
+            zoomKey: "today/zoom/strain"
         ) {
             NGLoadBars(values: week, target: target, tone: .copper, delay: 0.52,
                        accessibilityText: "Belastung der letzten sieben Tage")
@@ -146,7 +148,8 @@ extension DashboardView {
             value: duration, unit: "h",
             caption: score.map { "Score \($0)" } ?? "Keine Daten der letzten Nacht",
             accessibilityText: duration.map { "Schlaf \($0) Stunden" + (score.map { ", Score \($0)" } ?? "") } ?? "Schlaf, keine Daten",
-            onPress: { openScreen(.sleep) }
+            onPress: { openScreen(.sleep) },
+            zoomKey: "today/zoom/sleep"
         ) {
             NGStageBar(stages: night.map(Self.sleepStages) ?? [], delay: 0.64)
         }

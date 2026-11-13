@@ -17,7 +17,11 @@ struct NGMetricCard<Viz: View>: View {
     var height: CGFloat? = 178
     var accessibilityText: String?
     var onPress: (() -> Void)?
+    /// Gemeinsame Elemente für den Zoom zur Seite ("today/zoom/sleep" → Titel, Wert, Einheit, Zeile fliegen mit).
+    var zoomKey: String?
     @ViewBuilder var viz: () -> Viz
+
+    @ObservedObject private var zoom = NGZoomShared.shared
 
     var body: some View {
         Group {
@@ -34,9 +38,20 @@ struct NGMetricCard<Viz: View>: View {
         .accessibilityAddTraits(onPress == nil ? [] : .isButton)
     }
 
+    /// Die Seite ist offen bzw. fliegt gerade zurück: Was kein Gegenstück hat, blendet aus (150 ms).
+    private var zooming: Bool {
+        guard let zoomKey else { return false }
+        return zoom.hidden.contains(zoomKey + ".value") || zoom.hidden.contains(zoomKey + ".title")
+    }
+
+    private func part(_ name: String) -> String? {
+        zoomKey.map { $0 + "." + name }
+    }
+
     private var card: some View {
         VStack(alignment: .leading, spacing: NGSpace.s) {
             NGEyebrow(label, tone: tone)
+                .ngZoomSource(part("title"))
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -46,10 +61,12 @@ struct NGMetricCard<Viz: View>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .contentTransition(.numericText())
+                        .ngZoomSource(value == nil ? nil : part("value"))
                     if let unit, value != nil {
                         Text(unit)
                             .font(NGFont.fixed(15, weight: 500, tabular: false))
                             .foregroundStyle(NGColor.inkMuted)
+                            .ngZoomSource(part("unit"))
                     }
                 }
                 if let caption {
@@ -58,10 +75,13 @@ struct NGMetricCard<Viz: View>: View {
                         .foregroundStyle(NGColor.inkMuted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .ngZoomSource(value == nil ? nil : part("caption"))
                 }
             }
             Spacer(minLength: 0)
             viz()
+                .opacity(zooming ? 0 : 1)
+                .animation(.easeOut(duration: zooming ? 0.15 : 0.2), value: zooming)
         }
         .padding(NGSpace.l)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)

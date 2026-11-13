@@ -182,6 +182,7 @@ extension DashboardView {
                 screenStack = []
                 screenEdgeProgress = 0
             }
+            if !NGZoomShared.shared.hidden.isEmpty { NGZoomShared.shared.hidden = [] }
         }
     }
 
@@ -194,6 +195,8 @@ extension DashboardView {
         }
         guard screen != target else { return }
         let origin: ScreenRoute.Origin
+        var shared: [String: CGRect] = [:]
+        var sourceIDs: Set<String> = []
         if !screenStack.isEmpty {
             origin = .trailing
         } else {
@@ -202,14 +205,21 @@ extension DashboardView {
             let id = tab.cardPrefix + "/screen-" + target.id
             if target != .checkIn, let source = frames.visibleFrame(id, in: frames.screen) {
                 origin = .zoom(source, circle: frames.circles.contains(id))
+                // Gemeinsame Elemente der Karte (Titel, Zahl, Zifferblatt …), die zur Seite fliegen.
+                if !reduceMotion {
+                    let captured = NGZoomShared.capture(prefix: tab.cardPrefix, screenID: target.id)
+                    shared = captured.shared
+                    sourceIDs = captured.ids
+                }
             } else {
                 origin = .bottom
             }
         }
-        pushScreen(target, origin: origin)
+        pushScreen(target, origin: origin, shared: shared, sourceIDs: sourceIDs)
     }
 
-    func pushScreen(_ target: PremiumScreen, origin: ScreenRoute.Origin) {
+    func pushScreen(_ target: PremiumScreen, origin: ScreenRoute.Origin,
+                    shared: [String: CGRect] = [:], sourceIDs: Set<String> = []) {
         screenEdgeProgress = 0
         let animation: Animation
         if reduceMotion {
@@ -220,7 +230,19 @@ extension DashboardView {
             animation = NGZoomMotion.slide
         }
         if case .zoom = origin { Feedback.ng(.veryLight) }
-        withAnimation(animation) { screenStack.append(ScreenRoute(screen: target, origin: origin)) }
+        if !sourceIDs.isEmpty { NGZoomShared.shared.hidden.formUnion(sourceIDs) }
+        withAnimation(animation) {
+            screenStack.append(ScreenRoute(screen: target, origin: origin, shared: shared, sourceIDs: sourceIDs))
+        }
+    }
+
+    /// Quellen in der Karte erst wieder zeigen, wenn ihre Seite fertig zurückgeflogen ist.
+    func releaseZoomSources() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + NGMotion.unzoom) {
+            let open = Set(screenStack.flatMap(\.sourceIDs))
+            let zoom = NGZoomShared.shared
+            if zoom.hidden != open { zoom.hidden = zoom.hidden.intersection(open) }
+        }
     }
 
     /// Schließt die oberste Seite – zurück in ihr Ausgangselement bzw. dorthin, woher sie kam.
@@ -238,6 +260,7 @@ extension DashboardView {
             screenStack.removeLast()
             screenEdgeProgress = 0
         }
+        if !top.sourceIDs.isEmpty { releaseZoomSources() }
     }
 
     /// Schließt alle Seiten (Mitteilungen, Tab-Wechsel von außen, Einstellungen).
@@ -247,6 +270,7 @@ extension DashboardView {
             screenStack.removeAll()
             screenEdgeProgress = 0
         }
+        releaseZoomSources()
     }
 
     @ViewBuilder

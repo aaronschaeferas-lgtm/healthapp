@@ -26,7 +26,7 @@ struct NGSleepPage: View {
     private var previous: [SleepMetrics] { Array(nights.dropLast().suffix(30)) }
 
     var body: some View {
-        NGAreaPage(kicker: kicker, title: "Schlaf", foot: foot, onClose: onClose) { available in
+        NGAreaPage(kicker: kicker, title: "Schlaf", foot: foot, onClose: onClose, zoomKey: "sleep") { available in
             firstScreen(available)
                 .frame(height: available)
         } rest: {
@@ -72,15 +72,18 @@ struct NGSleepPage: View {
                             .foregroundStyle(NGColor.moonLight)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
+                            .ngZoomTarget("sleep.value")
                         Text("h")
                             .font(NGFont.fixed(34, weight: 300, tabular: false))
                             .foregroundStyle(NGColor.inkSoft)
+                            .ngZoomTarget("sleep.unit")
                     }
                     Text(lead(night))
                         .font(Font(NGFont.uiFont(size: NGFont.size(.headline), weight: 400, tabular: false)))
                         .lineSpacing(4)
                         .foregroundStyle(NGColor.inkBody)
                         .fixedSize(horizontal: false, vertical: true)
+                        .ngZoomRest(2)
                     HStack(spacing: 6) {
                         NGDot(color: zone.color)
                         Text("Score \(Int(night.sleepPerformanceScore.rounded()))")
@@ -94,10 +97,12 @@ struct NGSleepPage: View {
                     .frame(height: 34)
                     .background(Capsule().fill(NGColor.scrimPill))
                     .accessibilityElement(children: .combine)
+                    .ngZoomTarget("sleep.caption")
                 }
                 .padding(.horizontal, 4)
                 Spacer(minLength: NGSpace.l)
                 nightBlock(night, curveHeight: min(300, max(140, available - 330)))
+                    .ngZoomRest(3)
             } else {
                 Spacer(minLength: 0)
                 NGPageLead(text: "Für die letzte Nacht liegen keine Schlafdaten vor. Trag die Uhr beim Schlafen.")

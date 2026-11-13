@@ -12,6 +12,8 @@ struct NGAreaPage<First: View, Rest: View>: View {
     let title: String
     var foot: String?
     let onClose: () -> Void
+    /// Gemeinsame Elemente beim Zoom (z. B. "sleep": der Titel fliegt aus dem Label der Karte).
+    var zoomKey: String?
     /// Erster Bildschirm; bekommt die Höhe, die unter dem Kopf bis zum unteren Rand bleibt.
     @ViewBuilder var first: (CGFloat) -> First
     @ViewBuilder var rest: () -> Rest
@@ -30,6 +32,7 @@ struct NGAreaPage<First: View, Rest: View>: View {
                             first(max(420, viewport - 160))
                         }
                         rest()
+                            .ngZoomRest(4)
                         if let foot {
                             Text(foot)
                                 .ngFont(.meta)
@@ -38,6 +41,7 @@ struct NGAreaPage<First: View, Rest: View>: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.horizontal, 4)
                                 .padding(.top, 18)
+                                .ngZoomRest(5)
                         }
                     }
                     .padding(.horizontal, NGLayout.margin)
@@ -67,11 +71,13 @@ struct NGAreaPage<First: View, Rest: View>: View {
                 Text(kicker)
                     .ngFont(.meta)
                     .foregroundStyle(NGColor.inkSoft)
+                    .ngZoomRest(1)
             }
             Text(title)
                 .ngFont(.titleLarge)
                 .foregroundStyle(NGColor.ink)
                 .accessibilityAddTraits(.isHeader)
+                .ngZoomTarget(zoomKey.map { $0 + ".title" })
         }
         .padding(.horizontal, 4)
     }
@@ -114,6 +120,7 @@ struct NGAreaPage<First: View, Rest: View>: View {
             }
             .padding(.horizontal, NGLayout.margin)
             .padding(.top, 2)
+            .ngZoomRest(0)
         }
         .animation(.easeOut(duration: NGMotion.fade), value: scrolled)
     }

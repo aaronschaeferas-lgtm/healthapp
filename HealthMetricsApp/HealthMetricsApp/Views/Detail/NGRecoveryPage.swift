@@ -19,7 +19,8 @@ struct NGRecoveryPage: View {
     private var baseline: [RecoveryMetrics] { Array(history.dropLast().suffix(30)) }
 
     var body: some View {
-        NGAreaPage(kicker: day.map { PremiumFormat.headerDate($0.date) }, title: "Erholung", foot: foot, onClose: onClose) { available in
+        NGAreaPage(kicker: day.map { PremiumFormat.headerDate($0.date) }, title: "Erholung", foot: foot, onClose: onClose,
+                   zoomKey: "recovery") { available in
             firstScreen
                 .frame(height: available)
         } rest: {
@@ -68,12 +69,15 @@ struct NGRecoveryPage: View {
                 instant: true,
                 accessibilityText: score.map { "Erholung \(Int($0.rounded())) von 100, \(zone.label)" } ?? "Erholung, keine Daten"
             )
+            .ngZoomTarget("recovery.dial", mode: .box)
             NGPageLead(text: lead)
+                .ngZoomRest(2)
             Spacer(minLength: 0)
             if let score {
                 NGZoneScale(value: score, delay: 0.7)
                     .padding(.horizontal, 4)
                     .padding(.bottom, 6)
+                    .ngZoomRest(3)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

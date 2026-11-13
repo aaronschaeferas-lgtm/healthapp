@@ -26,7 +26,7 @@ struct NGLoadPage: View {
     }
 
     var body: some View {
-        NGAreaPage(kicker: kicker, title: "Belastung", foot: foot, onClose: onClose) { available in
+        NGAreaPage(kicker: kicker, title: "Belastung", foot: foot, onClose: onClose, zoomKey: "strain") { available in
             firstScreen(available)
                 .frame(height: available)
         } rest: {
@@ -79,18 +79,22 @@ struct NGLoadPage: View {
                         .foregroundStyle(NGColor.copperLight)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        .ngZoomTarget("strain.value")
                     Text(lead(day))
                         .font(Font(NGFont.uiFont(size: NGFont.size(.headline), weight: 400, tabular: false)))
                         .lineSpacing(4)
                         .foregroundStyle(NGColor.inkBody)
                         .fixedSize(horizontal: false, vertical: true)
+                        .ngZoomRest(2)
                     targetPill(day)
+                        .ngZoomTarget("strain.caption")
                 }
                 .padding(.horizontal, 4)
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
                 NGLoadDay(points: points, day: day.date, now: Date(), target: target, workouts: workouts(day),
                           height: min(280, max(180, available - 260)))
+                    .ngZoomRest(3)
             } else {
                 Spacer(minLength: 0)
                 Text("Für heute liegen noch keine Pulswerte vor. Sobald deine Uhr Daten liefert, steht hier deine Belastung.")

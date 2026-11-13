@@ -55,3 +55,16 @@ Splash-Dateien gelöscht).
 26. Fehlen Daten: „Von heute Nacht gibt es keine Daten.“ bzw. „Für deine Erholung fehlen noch Daten.“; die jeweilige
     Karte fehlt.
 27. Bewegung reduzieren: Karten und Wörter stehen sofort; das Fenster blendet statt zu gleiten.
+
+## Zoom mit gemeinsamen Elementen (7e)
+
+28. Heute → Erholung: Das Zifferblatt fliegt aus seiner Lage an seinen Platz auf der Seite (es wird nicht ausgeblendet). Der
+    Ausschnitt wächst als Kreis. Zurück-Knopf, Datum, Satz und Zonen-Skala gleiten danach gestaffelt hoch.
+29. Heute → Schlaf: „Schlaf“ wird zum Titel, die Dauer zur großen Zahl, „h“ zur großen Einheit, „Score …“ zur Kapsel – alles
+    ohne Sprung. Die Phasenleiste der Karte blendet in 150 ms aus, Satz und Nachtlinie kommen gestaffelt.
+30. Heute → Belastung: Label → Titel, Wert → große Zahl, „Ziel …“ → Kapsel; Tageskurve kommt danach.
+31. Schließen (Zurück oder Wischen): Der Inhalt blendet zuerst aus, die Teile fliegen zurück in die Karte. Erst wenn sie dort
+    angekommen sind, steht die Karte wieder vollständig da – ohne Doppelbild.
+32. Schnell öffnen und schließen hintereinander: Keine Karte bleibt leer.
+33. Ohne Werte (z. B. keine Schlafdaten): Die Seite öffnet wie bisher ohne fliegende Teile.
+34. Bewegung reduzieren: nur Überblenden, keine fliegenden Teile.
