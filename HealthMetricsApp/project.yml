@@ -1,0 +1,184 @@
+name: HealthMetricsApp
+
+options:
+  bundleIdPrefix: com.example
+  # Aktuelle Xcode-Version als "zuletzt geprüft" eintragen – sonst meldet Xcode nach jedem
+  # "xcodegen generate" erneut "Update to recommended settings".
+  xcodeVersion: "26.0"
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: de
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Von Xcode empfohlene Einstellungen (sonst Hinweis "Update to recommended settings").
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  HealthMetricsApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    # Tests laufen mit ⌘U im App-Schema.
+    scheme:
+      testTargets:
+        - HealthMetricsAppTests
+    sources:
+      - path: HealthMetricsApp
+        excludes:
+          - "Resources/HealthMetricsApp.entitlements"
+          # Ruhender Haushalts-Code (Budget, Einkauf, Rezepte, To-dos, Haushalts-Sync) – bleibt für eine
+          # spätere eigene App im Ordner, wird aber nicht mehr mitkompiliert (schnellerer Build, kleinere App).
+          - "Views/Components/BudgetGaugeCard.swift"
+          - "Views/Components/BudgetGaugeView.swift"
+          - "Views/Components/MonthlyBudgetCard.swift"
+          - "Views/Components/NutritionCard.swift"
+          - "Views/Components/RecipeSheetView.swift"
+          - "Views/Components/ShoppingListsCard.swift"
+          - "Views/Components/TodoCard.swift"
+          - "Views/Components/HouseholdSyncSheet.swift"
+          - "Models/BudgetModels.swift"
+          - "Models/BudgetStore.swift"
+          - "Models/HouseholdSyncStore.swift"
+          # Früherer Kalorienziel-Speicher (nur noch von der ruhenden NutritionCard genutzt) – seit Teil 16
+          # gilt allein `NutritionGoals`.
+          - "Models/NutritionGoalStore.swift"
+          - "Models/RecipeModels.swift"
+          - "Models/TodoItem.swift"
+          - "Services/CloudSyncService.swift"
+          - "Services/FirebaseConfig.swift"
+      - path: Shared
+    dependencies:
+      - target: HealthWidgets
+        embed: true
+    entitlements:
+      path: HealthMetricsApp/Resources/HealthMetricsApp.entitlements
+    info:
+      path: HealthMetricsApp/Info.plist
+      properties:
+        # Name unter dem Icon auf dem Home-Bildschirm (Projekt/Target/Bundle-ID bleiben bewusst
+        # "HealthMetricsApp" – eine neue Bundle-ID wäre für iOS eine andere App: Health-Berechtigungen,
+        # gespeicherte Daten und Schlüssel gingen verloren).
+        CFBundleDisplayName: Vela Health
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # Ernährung (konsumierte Kalorien) läuft dauerhaft über Apple Health (kein Google-Lese-Scope
+        # dafür), alle anderen Werte nur für Tage älter als "gestern" – siehe
+        # DashboardViewModel.provider(for:)/GoogleHealthConfig für den Hintergrund dazu.
+        NSHealthShareUsageDescription: "Diese App liest deine Gesundheitsdaten (Schlaf, Herzfrequenz, Atemfrequenz, SpO₂, Hauttemperatur, Körpergewicht, VO2max, konsumierte Kalorien, Workouts) aus Apple Health, um deine Schlaf-, Erholungs-, Belastungs- und Ernährungswerte sowie Trends zu berechnen. Für heute/gestern werden diese Werte stattdessen bevorzugt über Google Health bezogen."
+        NSHealthUpdateUsageDescription: "Diese App schreibt dein in der App eingetragenes Körpergewicht, deine berechnete Herzfrequenzvariabilität, die in der App aufgezeichneten Trainings (mit Herzfrequenz, aktiven Kalorien, Distanz und Route) sowie deine erfassten Mahlzeiten (Kalorien und Nährwerte) nach Apple Health."
+        # Planer (Teil 3): Termine fürs Los-Check/Zeitleiste und Wetter (Regen → Regenschirm) am Standort.
+        NSCalendarsFullAccessUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste (z.B. Sporttasche bei Training, Laptop bei Terminen außer Haus), deine Tageszeitleiste und die Wochenplanung mit AyriAI. Geplante Trainings werden nur auf deinen Wunsch in den Kalender eingetragen."
+        NSCalendarsUsageDescription: "Der Planer liest deine Termine für Abfahrtszeit, Packliste, Tageszeitleiste und Wochenplanung."
+        # Teil 22: überfällige Erinnerungen als Vorschläge für die Top 3 ("Tag planen").
+        NSRemindersFullAccessUsageDescription: "„Tag planen“ schlägt überfällige Erinnerungen für deine Top 3 vor. Was du in der App erledigst, wird dort abgehakt."
+        # Teil 22: Wecker aus "Tag abschließen → Morgen vorbereiten" (AlarmKit, ab iOS 26; nur mit Schalter).
+        NSAlarmKitUsageDescription: "Beim Tag abschließen kannst du deinen Wecker für morgen stellen – passend zu deinem ersten Termin oder Training. Er klingelt auch im Stumm- und Fokusmodus."
+        # Frag AyriAI (Teil 12): Fragen per Diktat statt Tippen.
+        NSCameraUsageDescription: "Die Kamera wird zum Scannen von Barcodes und für Fotos von Mahlzeiten oder Nährwerttabellen genutzt, die AyriAI auswertet. Fotos werden nicht gespeichert."
+        NSSpeechRecognitionUsageDescription: "Damit du Fragen an AyriAI und deinen Tagesrückblick diktieren kannst, wird deine Sprache in Text umgewandelt."
+        NSMicrophoneUsageDescription: "Das Mikrofon wird nur benutzt, während du diktierst – eine Frage an AyriAI oder deinen Tagesrückblick."
+        NSLocationWhenInUseUsageDescription: "Dein Standort wird für das Wetter von heute und morgen (z.B. Regenschirm in die Packliste) und während eines Cardio-Trainings draußen für Strecke, Tempo und Route genutzt – auch bei gesperrtem Bildschirm, solange das Training läuft. Für die Trainingserkennung prüft die App, ob du an einem deiner Trainingsorte bist."
+        # Teil 18: Ankunft an "Meine Orte" auch bei geschlossener App (nur mit angelegten Orten angefragt).
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Damit Vela Health dich auch bei geschlossener App fragen kann, ob du trainieren willst, wenn du in deinem Studio oder an deiner Laufstrecke ankommst. Es werden nur deine selbst angelegten Trainingsorte überwacht – der Standort verlässt dein Gerät nicht."
+        # Teil 14: Schritte/Kadenz (Laufband, schwaches GPS) und Höhenmeter beim Cardio-Training.
+        NSMotionUsageDescription: "Während eines Cardio-Trainings werden Schritte, Kadenz und Höhenmeter gemessen – auf dem Laufband auch die Distanz. Die Trainingserkennung nutzt die Bewegungsdaten des iPhones, um vergessene Einheiten (z. B. einen Lauf) zu finden. Alles bleibt auf dem Gerät."
+        # Live-Puls während eines Trainings: Bluetooth-Herzfrequenz von Fitbit Air/Pulsgurt, auch bei
+        # gesperrtem Bildschirm (Hintergrundmodus bluetooth-central).
+        NSBluetoothAlwaysUsageDescription: "Bluetooth wird nur während eines Trainings genutzt, um deinen Puls live von deiner Fitbit Air oder einem Pulsgurt zu empfangen."
+        # Teil 14: Aufzeichnung läuft auch im Hintergrund weiter – Puls (Bluetooth), Route (Standort) und
+        # Sprachansagen (Audio).
+        UIBackgroundModes:
+          - bluetooth-central
+          - location
+          - audio
+          # Teil 18: gelegentliche Prüfung auf ein laufendes Training (BGAppRefreshTask).
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - hm.trainingDetection.refresh
+        NSHealthClinicalHealthRecordsShareUsageDescription: "Diese App verwendet keine klinischen Gesundheitsakten."
+        # Pulse-Schriften: Montserrat (Wörter) und Barlow (Zahlen) – die Dateien liegen in
+        # HealthMetricsApp/Resources/Fonts und landen als Ressourcen im App-Bundle; ohne diese Liste kennt iOS
+        # die Schrift nicht und `Font.custom` fiele stillschweigend auf die Systemschrift zurück.
+        UIAppFonts:
+          - Montserrat-Medium.ttf
+          - Montserrat-SemiBold.ttf
+          - Montserrat-Bold.ttf
+          - Montserrat-ExtraBold.ttf
+          - Barlow-Medium.ttf
+          - Barlow-SemiBold.ttf
+          - Barlow-Bold.ttf
+        # Damit die Pausentimer-Live-Aktivität (RestTimerActivityController) überhaupt gestartet werden darf.
+        NSSupportsLiveActivities: true
+        # Redirect-Ziel für den Google-OAuth-Login (Google Health API), siehe GoogleHealthAuthManager.
+        # Muss exakt dem "iOS-URL-Schema" aus der Google Cloud Console entsprechen (GoogleHealthConfig.urlScheme).
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - com.googleusercontent.apps.646052528535-8k43corcaev58c2ups9bdren1rkrj1g6
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Ohne explizite Geräte-Familie kann Xcode/XcodeGen die App als iPad-Build einstufen, die dann auf
+        # einem iPhone im "iPad-Kompatibilitätsmodus" läuft – verkleinert und mit schwarzen Rändern oben/unten.
+        # "1" = iPhone, da die App ausschließlich für iPhone designed ist (kein iPad-Layout vorhanden).
+        TARGETED_DEVICE_FAMILY: "1"
+        # Umgestellt von GENERATE_INFOPLIST_FILE/INFOPLIST_KEY_* auf eine von XcodeGen aus "info.properties"
+        # generierte physische Info.plist (siehe HealthWidgets weiter unten für denselben, bereits bewährten
+        # Mechanismus) – der Grund ist UIAppFonts: das ist ein Array und lässt sich über die flachen
+        # INFOPLIST_KEY_*-Einstellungen nicht abbilden (genau das Problem, das schon beim Widget-
+        # NSExtension-Schlüssel auftrat). "UILaunchScreen: {}" entspricht dem bisherigen
+        # INFOPLIST_KEY_UILaunchScreen_Generation: YES (von Xcode automatisch generierter, leerer Launch Screen).
+        GENERATE_INFOPLIST_FILE: NO
+
+  HealthWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      # Die Info.plist wird nicht mehr manuell im Ordner gepflegt (siehe "info:" unten) und taucht
+      # daher gar nicht mehr im Quellordner auf. Kein App-Group-Entitlement mehr nötig – seit es nur
+      # noch ein einziges, festes Design gibt (siehe AppPalette.swift), muss nichts mehr per
+      # UserDefaults zwischen App und Extension synchronisiert werden.
+      - path: HealthWidgets
+      - path: Shared
+      - path: HealthMetricsApp/Utilities/AppPalette.swift
+    # Zwei manuelle Ansätze (info.path auf eine handgeschriebene Datei, und eine direkt gesetzte
+    # INFOPLIST_FILE-Build-Setting) führten beide dazu, dass im fertig gebauten .appex-Bundle der
+    # NSExtension-Schlüssel fehlte – die Datei kam auf dem Gerät offenbar nie so an, wie sie auf der
+    # Festplatte lag. Deshalb hier: XcodeGen schreibt die Info.plist bei jedem "xcodegen generate"
+    # selbst komplett neu aus dieser YAML-Angabe – keine separat gepflegte Datei mehr, die veraltet
+    # oder anders behandelt werden könnte.
+    info:
+      path: HealthWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Vela Health
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.HealthWidgets
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+
+  # Unit-Tests der reinen Logik (Wochenplaner, Schlafplan, AyriAge, Plan-Hilfen) – ⌘U in Xcode.
+  HealthMetricsAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: HealthMetricsAppTests
+    dependencies:
+      - target: HealthMetricsApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.HealthMetricsApp.Tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"

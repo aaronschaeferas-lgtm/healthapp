@@ -1,0 +1,812 @@
+import SwiftUI
+import Combine
+
+/// App-Fokus ist rein gesundheitsbezogen – Budget & Einkauf sowie Journal sind bewusst ausgebaut (sollen
+/// später eine eigene, separate App werden) und deshalb nicht mehr verdrahtet: nur noch der frühere
+/// "Fitness"-Tab, daher auch kein Tab-Switcher mehr. Die zugehörigen Views/Stores/Models (u.a.
+/// `BudgetStore`, `TodoStore`, `HouseholdSyncStore`, `MonthlyBudgetCard`, `NutritionCard`, `TodoCard`)
+/// bleiben unverändert im Ordner, damit sich die separate App später ohne Verlust daraus aufbauen lässt –
+/// sind aber per `excludes` in project.yml aus dem Build genommen.
+///
+/// Premium-Update: Startseite mit Tagesform-Karte (Hero B), Abendmodus (20:00–03:59, Abend-Karte oben),
+/// Morgen-Check-in (Banner + automatischer Start), Wochenrückblick-Hinweis und neuen Unterseiten, die sich
+/// als eigene Ebene über die Startseite legen (die dahinter auf 96 % schrumpft – iOS-Sheet-Gefühl).
+///
+/// Aufgeteilt in Extensions: `+Home` (Startseite, Kopf, Unterseiten), `+Launch` (Start-Animation,
+/// Morgen-Tour, Abend-Intro), `+WeekPlan` (Wochenplanung) und `+Onboarding` (App-Tour, Einstellungen).
+/// Zustand und `body` bleiben hier.
+struct DashboardView: View {
+    @StateObject var viewModel: DashboardViewModel
+    // Hier statt in TrainingAvatarCard selbst gehalten, damit auch die Unterseiten (WorkoutsView,
+    // Trainingsablauf, TrainingDevelopmentView) dieselbe Historie sehen (z.B. sofort nach dem Speichern
+    // einer Trainingseinheit).
+    @StateObject var trainingStore = TrainingAvatarStore()
+    @StateObject var apiKeySettings = APIKeySettingsStore()
+    @StateObject var fitnessBriefingStore = FitnessBriefingStore()
+    @StateObject var fitnessGoalsStore = FitnessGoalsStore()
+    @StateObject var checkInStore = CheckInStore()
+    @StateObject var preferences = PremiumPreferences()
+    @StateObject var toast = ToastCenter()
+    @StateObject var plannerStore: PlannerStore
+    @StateObject var calendarService = CalendarService()
+    @StateObject var weatherService = WeatherService()
+    @StateObject var googleHealthAuth: GoogleHealthAuthManager
+    /// Teil 12: Frag AyriAI (Unterhaltung bleibt für die Sitzung erhalten).
+    @StateObject var askModel = AskAyriModel()
+    /// Pull-to-Refresh läuft (Teil 12) – dann zeigt nur die Tropfen-Kugel das Laden, nicht der Island-Ring.
+    @State var pullRefreshing = false
+    @Environment(\.scenePhase) var scenePhase
+    /// Einstellungen (Teil 11) als Vollbild-Ebene; `settingsFocus` springt direkt zu einer Gruppe.
+    @State var showingSettings = false
+    @State var settingsFocus: AppSettingsView.Section?
+    /// App-Tour (Teil 11): beim allerersten Start nach der Start-Animation, danach nur über die Einstellungen.
+    @State var onboarding: OnboardingStage?
+    @State var onboardingPending: Bool
+    @AppStorage(AppSettings.goalsSetKey) var goalsSet = false
+    @AppStorage(AppSettings.sleepSetKey) var sleepSet = false
+    /// Sprung der Startseite (Tour-Demo der Bereichs-Leiste).
+    @State var homeJump = FocusJump()
+    /// Teil 15: Reihenfolge der Bereiche (Startseite, AyriAge, Planer) und der offene Bearbeiten-Modus.
+    @ObservedObject var layouts = LayoutStore.shared
+    @State var editingLayout: LayoutPage?
+    /// AyriAge-Wert für die Zahlen-Vorschau im Bearbeiten-Modus (beim Öffnen berechnet).
+    @State var layoutEditNumber: String?
+    /// Teil 17: offener Tagesrückblick (aus Abend-Intro, Planer oder Nacht).
+    @State var reviewRequest: DayReviewRequest?
+    /// Teil 18: erkannte Trainings (Karte auf der Startseite) und das offene "Training übernehmen".
+    @ObservedObject var detection = TrainingDetectionStore.shared
+    @ObservedObject var liveDetection = LiveTrainingDetection.shared
+    @State var detectedSheet: DetectedSheetRequest?
+    /// Teil 19: Pausenmodus (Wochenende, Urlaub, Krank) und das offene "Pause einlegen".
+    @ObservedObject var pauseStore = PauseStore.shared
+    @State var pauseSheet: PauseSheetRequest?
+    var layoutEditing: Bool { editingLayout != nil }
+    /// Aktuell geöffnete Premium-Unterseite (Schlaf, Erholung, Belastung, Stress, Rückblick, Check-in).
+    @State var screen: PremiumScreen?
+    // Teil 12: Übergänge der Unterseiten.
+    /// Bildschirm-Rahmen der angetippten Karte ("Karte wird Seite"); `nil` = von unten einfahren.
+    @State var screenSource: CGRect?
+    /// Unterseite schiebt sich von rechts herein (Trends/Ziele der Ernährung).
+    @State var screenFromTrailing = false
+    /// Teil 21: AyriAge-Seite (Unterseite von Heute) nach dem Anpassen wieder auf den ersten Bereich.
+    @State var ageResetToken = 0
+    /// Fortschritt der Wischgeste vom linken Rand (0…1) – die Startseite tritt dabei wieder hervor.
+    @State var screenEdgeProgress: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    /// Zwischenspeicher für `dayValues`.
+    @State var dayMemo = DayValuesMemo()
+    /// Minütlich aktualisierte Uhrzeit für Abendmodus, Banner und Rückblick-Hinweis.
+    @State var now = Date()
+    /// Aktiver Bereich (Heute / AyriAge / Planer), zuletzt gewählter bleibt gemerkt.
+    @AppStorage("hm.tab") var tabRaw = RootTab.today.rawValue
+    /// Bereiche, die schon einmal geöffnet wurden – erst dann werden sie aufgebaut (sonst fragte z.B. der
+    /// Planer schon beim App-Start nach Kalender und Standort).
+    @State var visitedTabs: Set<RootTab> = []
+    /// Erneutes Tippen auf den aktiven Bereich scrollt nach oben.
+    @State var scrollTokens: [RootTab: Int] = [:]
+    /// Bereich im Fokus auf der Startseite (bleibt beim Öffnen von Unterseiten erhalten).
+    /// Erhöhen → Startseite zurück auf den ersten Bereich (Fokus selbst lebt in `FocusStackView`).
+    @State var homeResetToken = 0
+
+    /// Toleranz erlaubt iOS, das Aufwecken mit anderen Timern zu bündeln (spart Energie).
+    let minuteTimer = Timer.publish(every: 60, tolerance: 5, on: .main, in: .common).autoconnect()
+
+    /// Start-Animation & Morgen-Tour (Teil 7): Bei jedem Kaltstart und nach mehr als 30 Min. im
+    /// Hintergrund läuft der Splash (`StartSplashView`), bis alles geladen ist; am ersten Start des Tages
+    /// vor 14 Uhr stattdessen die Morgen-Tour (`MorningTourView`).
+    enum Launch: Equatable { case idle, splash, tour, evening }
+    static let tourDayKey = "hm.tourDate"
+    /// Abend ("yyyy-MM-dd", nach Mitternacht der Vortag), an dem das Abend-Intro (Teil 8) zuletzt lief.
+    static let eveningDayKey = "hm.eveningDate"
+    @State var launch: Launch
+    @State var splashSince = Date()
+    @State var splashReadyAt: Date?
+    @State var splashExitAt: Date?
+    /// Startseite sichtbar – während Splash/Tour erst ab deren Ende, damit ihre Einblendungen danach laufen.
+    @State var homeRevealed: Bool
+    /// Zählt hoch, damit geplante Splash-Schritte nach einem Neustart des Ablaufs verfallen.
+    @State var launchToken = 0
+    /// Daten seit dem letzten Start/Neuladen fertig geladen (Tour-Schritt 1 wartet darauf).
+    @State var dataLoaded = false
+    /// Start-Arbeiten seit dem letzten Start fertig (frisches Laden, Ernährung, Erinnerungen, Ziele,
+    /// Trainings-Erkennung) – erst dann endet der Splash, damit danach nichts mehr nachlädt und ruckelt.
+    @State var startupDone = false
+    /// Im Hintergrund gestartet (Ortsereignis, Hintergrund-Prüfung): beim ersten Öffnen wie ein Kaltstart.
+    @State var startedHidden = false
+    @State var backgroundedAt: Date?
+    /// AyriAge-Enthüllung läuft (Navigationsleiste blendet erst danach ein).
+    @State var ageRevealActive = false
+    @AppStorage("hm.tourDate") var tourDate = ""
+    @AppStorage("hm.eveningDate") var eveningDate = ""
+    /// Bildschirmposition des Mond-Symbols im Abendroutine-Kasten (Ziel der Mond-Animation).
+    @State var eveningMoonTarget: CGRect = .zero
+    @AppStorage("hm.userName") var userName = ""
+
+    // Wochenplanung (Teil 10)
+    @ObservedObject var weekPlans = WeekPlanStore.shared
+    /// Teil 20: Ziele (Bereich "Mein Ziel", Ziel-Detail).
+    @ObservedObject var goalStore = GoalStore.shared
+    /// Teil 22: Planer als Sheet über Heute (statt eigenem Tab) und der Tagesplan ("Tag planen").
+    @State var plannerSheetOpen = false
+    @State var plannerSheetDetent: PlannerSheetDetent = .large
+    /// Erhöhen → Planer zurück auf den ersten Bereich (nach dem Anpassen).
+    @State var plannerResetToken = 0
+    @ObservedObject var dayPlans = DayPlanStore.shared
+    /// Teil 22: offener Ablauf "Tag planen".
+    @State var dayPlanModel: DayPlanFlowModel?
+    @ObservedObject var notifications = NotificationRouter.shared
+    /// Offener Wochenplanungs-Ablauf (Vollbild-Ebene, fährt von unten ein).
+    @State var weekPlanModel: WeekPlanFlowModel?
+    /// Termine der kommenden Woche für den Untertitel der Karte (nur bei erteiltem Kalenderzugriff).
+    @State var nextWeekEventCount: Int?
+    @AppStorage("hm.ai.sendEventTitles") var sendEventTitles = false
+
+    // Gleicher Grund wie in DashboardViewModel.init: ein Default-Parameter-Ausdruck darf in Swift 6
+    // keinen @MainActor-Initializer aufrufen, daher `nil`-Default + Konstruktion im Init-Body.
+    init(viewModel: DashboardViewModel? = nil, googleHealthAuth: GoogleHealthAuthManager? = nil) {
+        let auth = googleHealthAuth ?? GoogleHealthAuthManager()
+        _googleHealthAuth = StateObject(wrappedValue: auth)
+        let planner = PlannerStore()
+        _plannerStore = StateObject(wrappedValue: planner)
+        // Erster Start: Das Onboarding ersetzt heute Morgen-Tour und Abend-Intro.
+        let onboardingDue = AppSettings.onboardingDue
+        if onboardingDue {
+            UserDefaults.standard.set(CheckInDay.key(Date()), forKey: Self.tourDayKey)
+            UserDefaults.standard.set(CheckInDay.key(Self.eveningDay(Date())), forKey: Self.eveningDayKey)
+        }
+        _onboardingPending = State(initialValue: onboardingDue)
+        _launch = State(initialValue: Self.initialLaunch(planner: planner))
+        _homeRevealed = State(initialValue: false)
+        _viewModel = StateObject(wrappedValue: viewModel ?? DashboardViewModel(googleHealthAuth: auth))
+    }
+
+    var dataStore: HealthKitDataStore { viewModel.dataStore }
+    var tab: RootTab { RootTab(rawValue: tabRaw) ?? .today }
+
+    var workoutRows: [WorkoutDisplayEntry] {
+        WorkoutDisplayEntry.rows(store: trainingStore)
+    }
+
+    var journalTags: JournalTagSource {
+        JournalTagSource(workoutRows: workoutRows, checkIns: checkInStore.entries)
+    }
+    /// Teil 13: Phase des Planers (Morgen/Tag/Abend/Nacht) aus Weck- und Bettzeit – auch die Startseite
+    /// richtet Abendmodus, Abendroutine-Kasten und Atmosphäre danach.
+    var plannerPhase: PlannerPhaseInfo { dayValues.phase }
+    var isEvening: Bool { plannerPhase.phase == .evening || plannerPhase.phase == .night }
+    var atmosphereKey: String {
+        Atmosphere.key(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase)
+            + (activePause.map { "|" + $0.type.rawValue } ?? "")
+    }
+
+    /// Teil 19: laufende Pause (Urlaub/Krank/Eigene vor Wochenende) – alle Module fragen über `PauseCenter`.
+    var activePause: ActivePause? { PauseCenter.pauseAt(now) }
+
+    var dateText: String { PremiumFormat.headerDate(now) }
+
+    /// Zeitabhängige Begrüßung (ohne die frühere leichte Drehung).
+    var greeting: String {
+        if activePause?.type == .sick { return "Gute Besserung" }
+        switch Calendar.current.component(.hour, from: now) {
+        case 5..<12: return "Guten Morgen"
+        case 12..<18: return "Guten Mittag"
+        case 18..<22: return "Guten Abend"
+        default: return "Gute Nacht"
+        }
+    }
+
+    var sleepPlan: SleepPlan { dayValues.plan }
+
+    /// Schlafplan und Planer-Phase werden pro Zeichnen an vielen Stellen gebraucht (Abendmodus,
+    /// Atmosphäre, Kästen, Erinnerungen) – einmal je Minute bzw. Datenstand berechnet statt jedes Mal neu.
+    var dayValues: (plan: SleepPlan, phase: PlannerPhaseInfo) {
+        let key = DayValuesMemo.Key(
+            now: now, revision: dataStore.historyRevision, profile: dataStore.userProfile,
+            wake: AppSettings.wakeMinutes, need: AppSettings.sleepNeed, pause: pauseStore.revision
+        )
+        if let cached = dayMemo.values, dayMemo.key == key { return cached }
+        let plan = SleepPlan.make(profile: dataStore.userProfile, sleepHistory: dataStore.sleepHistory, strainHistory: dataStore.strainHistory, now: now)
+        let values = (plan: plan, phase: PlannerPhaseCalculator.current(now: now, plan: plan))
+        dayMemo.key = key
+        dayMemo.values = values
+        return values
+    }
+
+    /// Stress-Durchschnitt des Tages, zu dem der Abend gehört (nach Mitternacht: der Vortag).
+    var eveningStressAverage: Double? {
+        let calendar = Calendar.current
+        let reference = plannerPhase.logicalDay
+        return dataStore.stressHistory.last { calendar.isDate($0.date, inSameDayAs: reference) }?.average
+    }
+
+    var showsReviewHint: Bool {
+        guard WeeklyReview.isHintWindow(now) else { return false }
+        return preferences.reviewSeenWeek != WeeklyReview.weekKey(for: WeeklyReview.reviewWeekStart(now: now))
+    }
+
+    func makeReview() -> WeeklyReview {
+        let start = WeeklyReview.reviewWeekStart(now: now)
+        return WeeklyReview.build(
+            now: now,
+            sleepHistory: dataStore.sleepHistory,
+            recoveryHistory: dataStore.recoveryHistory,
+            strainHistory: dataStore.strainHistory,
+            stressHistory: dataStore.stressHistory,
+            workoutRows: WorkoutDisplayEntry.rows(store: trainingStore),
+            trainingDone: trainingStore.doneCount(inWeekOf: start),
+            trainingGoal: PauseCenter.weeklyGoal(base: fitnessGoalsStore.targetWeeklyWorkouts, weekContaining: start)
+                ?? fitnessGoalsStore.targetWeeklyWorkouts,
+            checkIns: checkInStore.entries
+        )
+    }
+
+    var body: some View {
+        // Bewusst kein NavigationStack: Detailansichten laufen über .fullScreenCover() bzw. (Premium-
+        // Unterseiten) als eigene Ebene in diesem ZStack.
+        ZStack {
+            // Teil 12: Leuchten nach Tageszeit und Erholung, alle 5 Min. neu, weich überblendet (2 s).
+            ZStack {
+                ScreenGlow(colors: PauseText.tinted(
+                    Atmosphere.colors(now: now, recovery: dataStore.todayRecovery?.recoveryScore, phase: plannerPhase.phase),
+                    pause: activePause
+                ))
+                    .id(atmosphereKey)
+                    .transition(.opacity)
+            }
+            .animation(.easeInOut(duration: 2), value: atmosphereKey)
+
+            if homeRevealed {
+                rootScreens
+                    // Teil 15: Langes Drücken auf eine Karte öffnet den Bearbeiten-Modus der Seite.
+                    .environment(\.layoutEditRequest, canEditLayout ? openLayoutEditor : nil)
+                    // Teil 17: "Geführt beantworten" (Planer) und "Kurz nachtragen" (Nacht).
+                    .environment(\.dayReviewRequest, { day, origin in openDayReview(day: day, origin: origin) })
+                    // Teil 22: Hinter dem Planer-Sheet tritt Heute zurück (93 %, runde Ecken, abgedunkelt).
+                    .clipShape(plannerRecedeClip)
+                    .scaleEffect(plannerSheetOpen && !reduceMotion ? 0.93 : 1, anchor: .top)
+                    .offset(y: plannerSheetOpen && !reduceMotion ? 6 : 0)
+                    // Im Bearbeiten-Modus tritt die Seite zurück (88 %, unscharf, abgedunkelt).
+                    .scaleEffect(layoutEditing ? (reduceMotion ? 1 : 0.88) : (screen == nil ? 1 : rootRecede.scale))
+                    .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
+                    .overlay {
+                        Color.black.opacity(layoutEditing || plannerSheetOpen ? 0.55 : 0)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
+                    .opacity(screen == nil ? 1 : rootRecede.opacity)
+                    .allowsHitTesting(screen == nil && !layoutEditing && !plannerSheetOpen)
+                    // Verdeckt (Unterseite, Bearbeiten, Einstellungen, Planer) → Dauer-Animationen anhalten.
+                    .environment(\.decorativeMotion, screen == nil && !layoutEditing && !showingSettings && !plannerSheetOpen)
+            }
+
+            VStack {
+                Spacer()
+                RootTabBar(
+                    selection: tab,
+                    // Badge: erkannte, noch nicht übernommene Einheit (Teil 18).
+                    badges: detection.openCandidates.isEmpty ? [] : [.training],
+                    onSelect: selectTab
+                )
+                    .padding(.bottom, 10)
+                    .offset(y: screen == nil && !layoutEditing && !plannerSheetOpen ? 0 : 140)
+                    .animation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.3), value: screen == nil && !layoutEditing && !plannerSheetOpen)
+            }
+            .ignoresSafeArea(.keyboard)
+            .opacity(homeRevealed && !ageRevealActive ? 1 : 0)
+            .animation(PremiumMotion.ease(0.8).delay(0.3), value: homeRevealed)
+            .zIndex(1)
+
+            // Teil 22: Planer als Sheet – über Heute und Tab-Leiste, unter Unterseiten, Wochenplanung und Toasts.
+            plannerSheetLayer
+                .zIndex(1.5)
+
+            if let screen {
+                premiumScreen(screen)
+                    .modifier(EdgeSwipeDismiss(progress: $screenEdgeProgress, onDismiss: dismissScreen))
+                    // AyriAge-Seite anpassen: die Seite tritt zurück wie die Startseite.
+                    .blur(radius: layoutEditing && !reduceMotion ? 16 : 0)
+                    .overlay {
+                        Color.black.opacity(layoutEditing ? 0.55 : 0)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
+                    .allowsHitTesting(!layoutEditing)
+                    .transition(screenTransition)
+                    .zIndex(2)
+            }
+
+            if let editingLayout {
+                LayoutEditView(page: editingLayout, initialOrder: layouts.order(editingLayout), numberText: layoutEditNumber, onDone: closeLayoutEditor)
+                    .id(editingLayout)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.04)))
+                    .zIndex(2.4)
+            }
+
+            if let weekPlanModel {
+                WeekPlanFlowView(model: weekPlanModel, onClose: closeWeekPlan)
+                    .transition(.move(edge: .bottom))
+                    .zIndex(2.5)
+            }
+
+            ToastOverlay(center: toast, bottomPadding: screen == nil ? 100 : 28)
+                .zIndex(3)
+
+            // Teil 18: "Im Studio angekommen" (Dynamic-Island-Karte).
+            if let prompt = liveDetection.studioPrompt, launch == .idle {
+                StudioIslandView(
+                    prompt: prompt,
+                    onStart: { liveDetection.startStrength(templateName: prompt.templateName) },
+                    onOther: {
+                        liveDetection.studioPrompt = nil
+                        ActiveWorkoutController.shared.open()
+                    },
+                    onDismiss: { liveDetection.studioPrompt = nil }
+                )
+                .id(prompt.id)
+                .transition(.opacity)
+                .zIndex(3.2)
+            }
+
+            if launch == .splash {
+                StartSplashView(loadingSince: splashSince, readyAt: splashReadyAt, exitAt: splashExitAt)
+                    .zIndex(3.5)
+            }
+
+            if launch == .tour {
+                MorningTourView(
+                    data: tourData,
+                    dataReady: dataLoaded,
+                    initialCheckIn: checkInStore.todayEntry,
+                    onSaveCheckIn: { checkInStore.save($0) },
+                    onQuestionsSeen: { checkInStore.markAsked() },
+                    generate: generateAyriBriefing,
+                    routineDone: morningRoutineProgress.done,
+                    routineTotal: morningRoutineProgress.total,
+                    onOpenPlanner: { openPlanner() },
+                    onPlanDay: { openDayPlan() },
+                    skipsQuestions: activePause.map { $0.effects.tour && $0.type != .weekend } ?? false,
+                    onCloseStart: {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { homeRevealed = true }
+                    },
+                    onFinished: finishTour
+                )
+                .transition(.opacity)
+                .zIndex(3.6)
+            }
+
+            if launch == .evening {
+                EveningIntroView(
+                    content: eveningIntroContent,
+                    dataReady: dataLoaded,
+                    dashboardTarget: eveningMoonTarget,
+                    onChoose: chooseEvening,
+                    onFinished: { launch = .idle }
+                )
+                .transition(.opacity)
+                .zIndex(3.6)
+            }
+
+            // Teil 22: "Tag planen" – über Heute und der ausklingenden Morgen-Tour.
+            dayPlanLayer
+                .zIndex(3.65)
+
+            // Teil 17: Tagesrückblick als eigener Ablauf über allem (auch über dem ausklingenden Abend-Intro).
+            if let reviewRequest {
+                DayReviewFlowView(
+                    planner: plannerStore,
+                    calendar: calendarService,
+                    request: reviewRequest,
+                    context: dayReviewContext(for: reviewRequest.day),
+                    onStartRoutine: {
+                        closeDayReview()
+                        openPlanner()
+                    },
+                    onPlanWeek: {
+                        closeDayReview()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
+                    },
+                    onClose: {
+                        closeDayReview()
+                        if tab != .today { selectTab(.today) }
+                    }
+                )
+                .id(reviewRequest.id)
+                .transition(.opacity)
+                .zIndex(3.7)
+            }
+
+            // Lade-Anzeige: Farbring um die Dynamic Island, solange Health-Daten laden.
+            // Beim Kaltstart läuft nur die Start-Animation; der Ring übernimmt danach (Aktualisieren,
+            // Briefing, Weiterladen nach Zeitüberschreitung des Splashs).
+            IslandRing(isLoading: viewModel.isLoading && launch == .idle && !pullRefreshing)
+                .zIndex(4)
+        }
+        .askAyriPresenter()
+        .environment(\.askAyriModel, askModel)
+        .background(
+            GeometryReader { proxy in
+                // Sichtbarer Bereich nur für "Karte wird Seite" – bewusst kein @State (jede Änderung, z.B. durch
+                // die Tastatur, hätte die ganze Oberfläche neu gezeichnet).
+                let _ = CardFrames.shared.setScreen(proxy.frame(in: .global))
+                Color.clear
+            }
+            .ignoresSafeArea()
+        )
+        // App-Tour über allem (misst ihre Ziele per Anker), darüber nur noch die Einstellungen.
+        .overlayPreferenceValue(TourTargetKey.self) { anchors in
+            onboardingLayer(anchors)
+        }
+        .overlay { settingsLayer }
+        .alert("Fehler", isPresented: .constant(viewModel.errorMessage != nil), actions: {
+            Button("OK") { viewModel.errorMessage = nil }
+        }, message: {
+            Text(viewModel.errorMessage ?? "")
+        })
+        // EINE einzige zentrale "Fertig"-Taste über der Tastatur für die ganze App. Mehrere Karten, die
+        // jede für sich eine eigene `.toolbar(placement: .keyboard)` registrieren, lässt SwiftUI zu einer
+        // mehrfach angezeigten, dabei nicht mehr zuverlässig funktionierenden Tastenreihe verschmelzen,
+        // sobald mehr als eine dieser Karten gleichzeitig eingehängt ist. Mit genau einer Registrierung
+        // hier und `KeyboardDismiss.now()` (löst den First Responder, unabhängig von dessen konkretem
+        // FocusState) als Aktion gibt es nur noch diesen einen Button, der zuverlässig das jeweils aktive
+        // Feld schließt.
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Fertig") { KeyboardDismiss.now() }
+            }
+        }
+        .sheet(item: $pauseSheet) { request in
+            PauseSheet(request: request, onClose: { pauseSheet = nil }, onDone: { text in
+                pauseSheet = nil
+                toast.show(text)
+            })
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
+        }
+        // Pausen geändert → Erinnerungen (Los-Check, Abend, Training, Sonntag) neu planen.
+        .onChange(of: pauseStore.revision) { _, _ in
+            // Teil 20: An Pausen-Tagen stehen keine Ziel-Einheiten.
+            GoalSchedule.syncCurrentWeek(history: trainingStore.history)
+            reschedulePauseDependentReminders()
+        }
+        .sheet(item: $detectedSheet) { request in
+            DetectedWorkoutSheet(
+                candidate: request.candidate, initialType: request.type, store: trainingStore,
+                onClose: { detectedSheet = nil },
+                onContinue: { workout in continueDetected(request.candidate, workout: workout) }
+            )
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
+        }
+        .task {
+            let token = launchToken
+            let hidden = UIApplication.shared.applicationState == .background
+            startedHidden = hidden
+            // Früher zwei Abendroutine-Erinnerungen (Planer + Runterfahren) – jetzt nur noch eine.
+            if plannerStore.routines.remindEvening {
+                plannerStore.routines.remindEvening = false
+                preferences.windDownReminder = true
+            }
+            await viewModel.requestAuthorizationAndLoad()
+            // Teil 16: bisherige Kalorien aus Apple Health einmalig ins Ernährungstagebuch übernehmen.
+            if dataStore.isAuthorized { await NutritionStore.shared.importFromHealthIfNeeded() }
+            refreshNutritionGoals()
+            await rescheduleReminderIfNeeded()
+            await PlannerReminders.reschedule(routines: plannerStore.routines, windDown: sleepPlan.windDown)
+            let sundayPrompt = UserDefaults.standard.object(forKey: AppSettings.weekPlanReminderKey) as? Bool ?? true
+            await WeekPlanReminders.scheduleSundayPrompt(enabled: sundayPrompt, requestPermission: false)
+            // Teil 20: abgelaufene Ziele ins Archiv, Ziel-Einheiten der laufenden Woche in den Wochenplan.
+            GoalLifecycle.expireOverdue()
+            GoalSchedule.syncCurrentWeek(history: trainingStore.history)
+            // Im Hintergrund (Gerät meist gesperrt) fände die Suche nichts – das holt `relaunch` beim Öffnen nach.
+            if !hidden { await catchUpTrainings() }
+            if token == launchToken { completeStartup() }
+        }
+        .onAppear {
+            askModel.configure(
+                dataStore: dataStore, training: trainingStore, goals: fitnessGoalsStore,
+                checkIns: checkInStore, apiKeys: apiKeySettings
+            )
+            visitedTabs.insert(tab)
+            if launch == .splash { armSplashTimeout() }
+            if launch == .tour { refreshTourContext() }
+        }
+        .onChange(of: viewModel.isLoading) { _, loading in
+            guard !loading else { return }
+            dataLoaded = true
+            finishSplashIfReady()
+            // Tour ohne Werte ergibt keinen Sinn – dann direkt zur Startseite (Tour später über die Zeile).
+            if launch == .tour, dataStore.today == nil, dataStore.todayRecovery == nil { abortTour() }
+        }
+        // Gesicherter Verlauf reicht bis heute: das Abend-Intro nicht auf das frische Laden warten lassen. Die
+        // Start-Animation wartet dagegen auf alles (`completeStartup`), die Morgen-Tour auf das frische Laden –
+        // sie erklärt die Werte der letzten Nacht.
+        .onChange(of: viewModel.hasCurrentCachedData) { _, current in
+            guard current, launch == .evening else { return }
+            dataLoaded = true
+        }
+        .onChange(of: viewModel.errorMessage) { _, message in
+            guard message != nil else { return }
+            Feedback.play(.error)
+            dataLoaded = true
+            finishSplashIfReady()
+            if launch == .tour { abortTour() }
+        }
+        .onReceive(minuteTimer) { date in
+            now = date
+            fitnessBriefingStore.expireIfStale(now: date)
+        }
+        // Bei jedem
+        // Zurückkehren in die App erneut prüfen, ohne gleich die ganze Historie neu zu laden.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { backgroundedAt = Date() }
+            // Teil 18: Live-Prüfung jede Minute nur bei offener App, sonst Hintergrund-Prüfung planen.
+            if phase != .inactive { LiveTrainingDetection.shared.setActive(phase == .active) }
+            guard phase == .active else { return }
+            now = Date()
+            fitnessBriefingStore.expireIfStale()
+            GoalLifecycle.expireOverdue(now: now)
+            GoalSchedule.syncCurrentWeek(now: now, history: trainingStore.history)
+            // Mehr als 30 Min. im Hintergrund oder im Hintergrund gestartet: wie ein Kaltstart (Splash bzw. am
+            // neuen Tag die Tour) – der Splash bleibt, bis frisch geladen und alles nachgeholt ist.
+            let longAway = backgroundedAt.map { now.timeIntervalSince($0) > 30 * 60 } ?? false
+            if startedHidden || (launch == .idle && longAway) {
+                relaunch()
+            } else {
+                // Letztes Laden gescheitert oder älter als 10 Min.: still nachladen, damit heutige Puls-/
+                // Belastungswerte aktuell sind; danach Trainings nachholen (beim Start macht das der Start-Ablauf).
+                let catchUp = startupDone
+                Task {
+                    await viewModel.resumeIfNeeded()
+                    if catchUp { await catchUpTrainings() }
+                }
+            }
+            startedHidden = false
+            backgroundedAt = nil
+            // Leiste "Als Nächstes" und Planer: Termine/Wetter können sich geändert haben (ohne Nachfrage).
+            Task { await refreshDayContext() }
+        }
+    }
+
+    // MARK: - Bereiche
+
+    @ViewBuilder
+    var rootScreens: some View {
+        ZStack {
+            homeScroll
+                .modifier(RootVisibility(isActive: tab == .today))
+            // Teil 21: Tabs werden erst beim ersten Öffnen aufgebaut und behalten danach ihren Zustand.
+            if visitedTabs.contains(.training) {
+                TrainingTabView(
+                    store: trainingStore,
+                    goalsStore: fitnessGoalsStore,
+                    strainHistory: dataStore.strainHistory,
+                    recoveryHistory: dataStore.recoveryHistory,
+                    recoveryToday: dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil },
+                    maxHeartRate: dataStore.userProfile.estimatedMaxHeartRate(),
+                    scrollToTopToken: scrollTokens[.training] ?? 0,
+                    onOpenDetected: { candidate in detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type) },
+                    onOpenWeekPlan: openWeekPlan
+                )
+                .modifier(RootVisibility(isActive: tab == .training))
+            }
+            if visitedTabs.contains(.nutrition) {
+                nutritionTab
+                    .modifier(RootVisibility(isActive: tab == .nutrition))
+            }
+        }
+        // Erster Start: nach der Start-Animation das Onboarding (danach nie wieder automatisch).
+        .onChange(of: launch) { _, mode in
+            guard mode == .idle, onboardingPending else { return }
+            onboardingPending = false
+            UserDefaults.standard.set(true, forKey: AppSettings.onboardingDoneKey)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { setOnboarding(.welcome) }
+        }
+        // Wochenplan: Status der Einheiten aus den absolvierten Workouts.
+        .onAppear { weekPlans.refreshStatuses(workouts: workoutRows) }
+        .onChange(of: workoutRows.count) { _, _ in weekPlans.refreshStatuses(workouts: workoutRows) }
+        // Teil 21: Mitteilung mit Ziel-Tab → dorthin wechseln (Unterseiten schließen).
+        .onReceive(notifications.$pendingTab) { target in
+            guard let target else { return }
+            notifications.pendingTab = nil
+            if screen != nil { close() }
+            closePlannerSheet()
+            selectTab(target)
+        }
+        // Teil 22: Planer-Mitteilungen (Los-Check, Routinen, Rückblick) → Heute mit Planer-Sheet.
+        .onReceive(notifications.$pendingPlanner) { pending in
+            guard pending else { return }
+            notifications.pendingPlanner = false
+            openPlanner()
+        }
+        // Sonntags-Erinnerung "Nächste Woche planen" → Heute, Wochenplanung.
+        .onReceive(notifications.$pendingWeekPlan) { pending in
+            guard pending else { return }
+            notifications.pendingWeekPlan = false
+            if screen != nil { close() }
+            closePlannerSheet()
+            if tab != .today { selectTab(.today) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openWeekPlan() }
+        }
+        // Teil 20: Anpassungsvorschlag → Tab Training → Ziel-Detail.
+        .onReceive(notifications.$pendingGoalID) { id in
+            guard let id else { return }
+            notifications.pendingGoalID = nil
+            goalStore.request = .open(id)
+        }
+        // Teil 20: Ziel anlegen/öffnen (Einstellungen, Frag AyriAI, Ergebnis-Karte) → Tab Training.
+        .onChange(of: goalStore.request) { _, request in
+            guard request != nil else { return }
+            if showingSettings { closeSettings() }
+            if screen != nil { close() }
+            visitedTabs.insert(.training)
+            if tab != .training { selectTab(.training) }
+        }
+        // Teil 18/21: angetippte Erkennung → Tab Training mit "Training übernehmen".
+        .onReceive(notifications.$pendingDetectedID) { id in
+            guard let id else { return }
+            notifications.pendingDetectedID = nil
+            guard let candidate = detection.openCandidates.first(where: { $0.id == id }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                detectedSheet = DetectedSheetRequest(candidate: candidate, type: candidate.type)
+            }
+        }
+        // Angetippte Trainings-Erinnerung → Training mit der Vorlage starten (Teil 14); im Tab Training.
+        .onReceive(notifications.$pendingTemplate) { name in
+            guard let name else { return }
+            notifications.pendingTemplate = nil
+            if tab != .training { selectTab(.training) }
+            let training = ActiveWorkoutController.shared
+            guard training.workout == nil else { return training.open() }
+            if let template = trainingStore.templates.first(where: { $0.name == name }) {
+                if template.type.isStrength {
+                    training.startStrength(template: template, store: trainingStore)
+                } else {
+                    training.open()
+                    training.showSetup(template.type)
+                }
+            } else if let session = weekPlans.plan(containing: now)?.sessions(on: now).first(where: { $0.goal != nil && $0.template == name }) {
+                // Teil 20: Erinnerung an eine Ziel-Einheit → mit Vorgaben starten.
+                training.startGoalSession(session, store: trainingStore)
+            } else {
+                training.open()
+            }
+        }
+        // Teil 14: Trainingsfenster, laufendes Training wiederherstellen, alte Historie einmalig übernehmen.
+        .modifier(TrainingLifecycle(viewModel: viewModel, dataStore: dataStore, store: trainingStore, goalsStore: fitnessGoalsStore))
+    }
+
+    // MARK: - Check-in, Erinnerung, Wochenziel
+
+    func setReminder(_ isOn: Bool) {
+        preferences.windDownReminder = isOn
+        let plan = sleepPlan
+        guard isOn else {
+            BedtimeReminder.cancel()
+            toast.show("Erinnerung entfernt")
+            return
+        }
+        Task {
+            let scheduled = await BedtimeReminder.schedule(windDown: plan.windDown, bedtime: plan.bedtime)
+            if scheduled {
+                toast.show("Erinnerung um \(PremiumFormat.time(plan.windDown)) gesetzt")
+            } else {
+                preferences.windDownReminder = false
+                toast.show("Mitteilungen sind für die App ausgeschaltet")
+            }
+        }
+    }
+
+    /// Die Runterfahr-Zeit ändert sich täglich (Belastung, Schlafschuld) – nach jedem Laden neu planen.
+    func rescheduleReminderIfNeeded() async {
+        guard preferences.windDownReminder else { return }
+        let plan = sleepPlan
+        await BedtimeReminder.schedule(windDown: plan.windDown, bedtime: plan.bedtime)
+    }
+
+    /// Tage der Rückblick-Woche mit Journal-Eintrag.
+    var journalDaysInReviewWeek: Int {
+        let start = WeeklyReview.reviewWeekStart(now: now)
+        return (0..<7).filter { offset in
+            guard let day = Calendar.current.date(byAdding: .day, value: offset, to: start) else { return false }
+            return plannerStore.state(for: day).hasJournalContent
+        }.count
+    }
+
+    func setWeekFocus() {
+        let review = makeReview()
+        let replaced = preferences.setWeekFocus(review.focus.title)
+        toast.show(replaced == nil ? "Wochenfokus gesetzt" : "Wochenfokus ersetzt (vorher: \(replaced ?? ""))")
+    }
+}
+
+#Preview {
+    DashboardView()
+}
+
+/// Blendet einen Bereich weich ein/aus (Deckkraft + leichter Zoom), ohne ihn abzubauen – so bleibt die
+/// Scroll-Position je Bereich erhalten.
+private struct RootVisibility: ViewModifier {
+    let isActive: Bool
+    @Environment(\.decorativeMotion) private var parentMotion
+
+    func body(content: Content) -> some View {
+        content
+            // Ausgeblendete Bereiche bleiben aufgebaut, ihre Dauer-Animationen stehen aber still.
+            .environment(\.decorativeMotion, parentMotion && isActive)
+            .opacity(isActive ? 1 : 0)
+            // Teil 21: Inhalt blendet mit leichtem Zoom über (0,98 → 1).
+            .scaleEffect(isActive ? 1 : 0.98)
+            .allowsHitTesting(isActive)
+            .accessibilityHidden(!isActive)
+            .zIndex(isActive ? 1 : 0)
+    }
+}
+
+/// Referenztyp im `@State`: Schreiben beim Zeichnen löst kein erneutes Zeichnen aus.
+final class DayValuesMemo {
+    struct Key: Equatable {
+        let now: Date
+        let revision: Int
+        let profile: UserProfile
+        let wake: Int?
+        let need: TimeInterval
+        /// Teil 19: Pausen ändern Weckzeit/Bettzeit.
+        let pause: Int
+    }
+
+    var key: Key?
+    var values: (plan: SleepPlan, phase: PlannerPhaseInfo)?
+}
+
+/// Teil 14: Trainingsfenster einrichten, ein laufendes Training wiederherstellen, die alte Historie einmalig
+/// übernehmen und Profil/Gewicht/Ruhepuls/Erholung an die Aufzeichnung weitergeben.
+private struct TrainingLifecycle: ViewModifier {
+    let viewModel: DashboardViewModel
+    @ObservedObject var dataStore: HealthKitDataStore
+    let store: TrainingAvatarStore
+    let goalsStore: FitnessGoalsStore
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                configure()
+                // Teil 18: Daten für die Live-Erkennung (auch bei Ortsereignissen im Hintergrund).
+                let store = self.store
+                let dataStore = self.dataStore
+                let model = self.viewModel
+                LiveTrainingDetection.shared.contextProvider = {
+                    TrainingDetector.Context(
+                        sessions: store.history,
+                        templates: store.templates,
+                        restingHeartRate: dataStore.recoveryHistory.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
+                        heartRateLookup: ActiveWorkoutController.shared.heartRateLookup
+                    )
+                }
+                LiveTrainingDetection.shared.setActive(true)
+                // Teil 14b: Puls für nachgetragene Trainings (Google Health, sonst Apple Health).
+                ActiveWorkoutController.shared.heartRateLookup = { [weak model] start, end in
+                    await model?.heartRateSamples(from: start, to: end) ?? (samples: [], fromGoogle: false)
+                }
+                TrainingWindowPresenter.shared.install(store: store, goalsStore: goalsStore)
+                ActiveWorkoutController.shared.restore()
+                TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)
+            }
+            .onChange(of: dataStore.strainHistory.count) { _, _ in
+                TrainingImportMigration.runIfNeeded(store: store, strainHistory: dataStore.strainHistory)
+            }
+            .onChange(of: dataStore.recoveryHistory.count) { _, _ in configure() }
+            // Fehlende Pulswerte und vergessene Trainings holt `catchUpTrainings` nach dem Laden nach.
+            .onChange(of: dataStore.userProfile) { _, _ in configure() }
+    }
+
+    private func configure() {
+        let recovery = dataStore.recoveryHistory
+        ActiveWorkoutController.shared.configure(
+            profile: dataStore.userProfile,
+            weightKg: recovery.last(where: { $0.bodyWeightKg != nil })?.bodyWeightKg,
+            restingHeartRate: recovery.last(where: { $0.restingHeartRate != nil })?.restingHeartRate,
+            recoveryScore: dataStore.todayRecovery.flatMap { Calendar.current.isDateInToday($0.date) ? $0.recoveryScore : nil }
+        )
+    }
+}
